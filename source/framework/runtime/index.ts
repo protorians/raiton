@@ -26,7 +26,6 @@ function currentRuntimeType(): RuntimeType {
 }
 
 const eagerType = currentRuntimeType()
-const eagerAdapter = await adapters[eagerType]()
 
 export class Runtime implements RuntimeInterface {
     private adapterInstance?: RuntimeAdapterInterface
@@ -34,7 +33,6 @@ export class Runtime implements RuntimeInterface {
     constructor(
         public readonly type: RuntimeType = eagerType
     ) {
-        if (type === eagerType) this.adapterInstance = eagerAdapter
     }
 
     get isNode(): boolean {
