@@ -14,6 +14,8 @@ import {defaultExample, errorsForRoute, fillPathParams} from "../debug/examples.
 import {ArtifactRegistry} from "../core/bridge/registry.ts";
 import {BridgeLoader} from "../core/bridge/loader.ts";
 import type {BridgeManifestSection} from "../types/bridge.ts";
+import {EventBusManager} from "../core/events/manager.ts";
+import type {EventsManifest} from "./schema.ts";
 
 import pkg from "../../package.json" with {type: "json"};
 
@@ -254,6 +256,31 @@ function buildEnv(workdir: string): string[] {
     return [...names].sort();
 }
 
+
+function buildEvents(workdir: string): EventsManifest {
+    const manager = EventBusManager.current;
+    const contracts = manager.getContractCatalog().map(contract => ({
+        ...contract,
+        origin: contract.origin === "package" ? "bridge" : contract.origin,
+        ...(contract.file ? {file: relative(workdir, contract.file)} : {}),
+    }));
+    const subscribers = manager.getSubscribers().map(subscriber => ({
+        ...subscriber,
+        origin: subscriber.origin === "package" ? "bridge" : subscriber.origin,
+        ...(subscriber.file ? {file: relative(workdir, subscriber.file)} : {}),
+    }));
+    return {
+        contracts,
+        subscribers,
+        transports: manager.getTransports().map(transport => ({
+            name: transport.name,
+            type: transport.type,
+            capabilities: transport.capabilities,
+            connected: transport.connected,
+        })),
+    };
+}
+
 function buildMcp(workdir: string): ProjectManifest["mcp"] {
     const registry = getMcpServerRegistry();
     const exposeDestructive = RaitonConfig.get("mcp")?.exposeDestructive ?? false;
@@ -396,6 +423,7 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
         config: buildConfig(),
         env: buildEnv(workdir),
         mcp: buildMcp(workdir),
+        events: buildEvents(workdir),
         ...(bridge ? {bridge} : {}),
     };
 

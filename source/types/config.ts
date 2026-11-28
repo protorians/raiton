@@ -1,5 +1,6 @@
 import type {ArtifactsConfigInterface} from "./artifact.ts";
 import type {HttpsConfigInput} from "../framework/utilities/https.util.ts";
+import type {EventsConfigInterface} from "./events.ts";
 
 export type ObservabilityMode = "off" | "metrics" | "traces" | "all";
 
@@ -115,6 +116,8 @@ export interface ConfigurableInterface {
     shutdown?: ShutdownConfigInterface;
     devPage?: DevPageConfigInterface;
     mcp?: McpConfigInterface;
+    /** Event-driven runtime. Inactive without contract or subscriber. */
+    events?: EventsConfigInterface;
     /** AI-assisted runtime debug surfaces. Opt-in outside development. */
     debug?: DebugConfigInterface;
     /** Documentation generation options. */

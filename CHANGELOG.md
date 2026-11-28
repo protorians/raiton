@@ -41,6 +41,7 @@
 ### Features
 
 * **debug**: AI-assisted runtime debug (spec 003) — `raiton call`, `requests`, `explain`, `replay` and `verify`; bounded in-memory request journal with redaction, timeline, source locations and HMR staleness; HTTP and stdio debug MCP server (`raiton-debug`) with scopes, audit and conformance; enriched, actionable errors; route examples and error documentation in the manifest and OpenAPI; opt-in configuration, local-only defaults and constant-time token protection.
+* **events** (spec 005) — typed TypeBox event contracts (`defineEvent`), `@EventSubscriber`/`@OnEvent`, injectable `EventBus`, in-memory and queue transports, Redis Streams and RabbitMQ topic adapters, consumer groups, retries with backoff, DLQ, idempotency stores, ordering by key, transactional outbox relay, scan/bridge/HMR integration, worker mode, manifest and AsyncAPI export, `raiton events` CLI, generators, test harness, metrics/traces and benchmarks.
 * **artifact-bridge** (spec 004) — auto-discovered `artifacts.bridge.ts`, metadata-based classification for package/local/non-conventional artifacts, middleware and hooks descriptors, plugin delegation, direct-dependency `package.json#raiton.artifacts` discovery, stable bridge diagnostics, manifest/CLI origin reporting, hot reload with bridge-owned route tracking, and Node.js compiled bridge output (`artifacts.bridge.mjs`).
 
 ## [6.10.0-beta.28](https://github.com/protorians/raiton/compare/v6.8.9-beta.25...v6.10.0-beta.28) (2026-11-27)

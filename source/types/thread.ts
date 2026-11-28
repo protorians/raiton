@@ -33,4 +33,6 @@ export interface ThreadInterface {
 
 export interface ThreadOptionsInterface {
     serve?: boolean;
+    /** Start the event runtime without an HTTP server (worker mode). */
+    events?: boolean;
 }

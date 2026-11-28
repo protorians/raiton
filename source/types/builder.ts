@@ -3,11 +3,19 @@ import type {HmrChannel} from "../framework/artifacts.ts";
 
 export interface StartCommandOptionsInterface {
     develop?: boolean;
+    json?: boolean;
+    /** Start without an HTTP server, consuming events only. */
+    worker?: boolean;
+}
+
+export interface DevelopCommandOptionsInterface {
+    json?: boolean;
 }
 
 export interface BuildCommandOptionsInterface {
     develop?: boolean;
     bootstrap?: boolean;
+    json?: boolean;
 }
 
 export interface BuilderConfigInterface {
@@ -18,6 +26,13 @@ export interface BuilderConfigInterface {
      * this to `false` so `inspect` and `doctor` never run a build.
      */
     compile?: boolean;
+    /** Start the event runtime in worker mode (no HTTP server). */
+    events?: boolean;
+    /**
+     * Keep stdout reserved for machine-readable lifecycle events: child
+     * processes write to stderr instead of the inherited stdout.
+     */
+    json?: boolean;
 }
 
 export type BuilderBootCallableType = (builder: BuilderInterface) => Promise<void>

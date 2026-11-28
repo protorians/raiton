@@ -56,6 +56,14 @@ export class HealthCheckManager {
         this._customHandler = handler;
     }
 
+    static registerCheck(check: HealthCheckCheck): void {
+        const checks = this._config.checks ?? [];
+        const existing = checks.findIndex(item => item.name === check.name);
+        if (existing >= 0) checks[existing] = check;
+        else checks.push(check);
+        this._config.checks = checks;
+    }
+
     static async runChecks(): Promise<HealthCheckResult[]> {
         const results: HealthCheckResult[] = [];
 
@@ -117,6 +125,17 @@ export class HealthCheckManager {
             ? HttpStatus.SERVICE_UNAVAILABLE
             : (this._config.response?.statusCode || HttpStatus.OK);
 
+        let events: any;
+        try {
+            const {EventBusManager} = await import("../core/events/manager.ts");
+            const manager = EventBusManager.current;
+            if (manager.hasSubscribers() || manager.enabled && manager.running) {
+                events = await manager.health();
+            }
+        } catch {
+            // Event health is additive; it must never break /health.
+        }
+
         return RaitonResponses(
             this._config.response?.message || `Service is ${overallStatus}`,
             {
@@ -124,6 +143,7 @@ export class HealthCheckManager {
                 ready: Readiness.isReady,
                 timestamp,
                 checks: checks.length > 0 ? checks : undefined,
+                ...(events ? {events} : {}),
                 uptime: process.uptime(),
                 version: process.env.npm_package_version || '0.0.0',
             },

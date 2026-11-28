@@ -92,6 +92,59 @@ export const BridgeManifestSchema = t.object({
     unresolved: t.array(BridgeUnresolvedManifestSchema),
 });
 
+
+export const EventContractManifestSchema = t.object({
+    name: t.string(),
+    version: t.number(),
+    description: t.optional(t.string()),
+    payloadSchema: t.optional(SchemaRecord),
+    metadataSchema: t.optional(SchemaRecord),
+    examples: t.optional(t.array(t.any())),
+    file: t.optional(t.string()),
+    line: t.optional(t.number()),
+    origin: t.optional(t.union([t.literal("scan"), t.literal("bridge")])),
+    package: t.optional(t.string()),
+}, {additionalProperties: true});
+
+export const EventSubscriberManifestSchema = t.object({
+    name: t.string(),
+    events: t.array(t.string()),
+    transport: t.string(),
+    queue: t.string(),
+    group: t.optional(t.string()),
+    concurrency: t.number(),
+    retries: t.number(),
+    dlq: t.boolean(),
+    idempotency: t.boolean(),
+    enabled: t.optional(t.boolean()),
+    status: t.optional(t.string()),
+    file: t.optional(t.string()),
+    line: t.optional(t.number()),
+    origin: t.optional(t.union([t.literal("scan"), t.literal("bridge")])),
+    package: t.optional(t.string()),
+}, {additionalProperties: true});
+
+export const EventTransportManifestSchema = t.object({
+    name: t.string(),
+    type: t.string(),
+    capabilities: t.object({
+        fanout: t.boolean(),
+        consumerGroups: t.boolean(),
+        ordering: t.string(),
+        delay: t.boolean(),
+        replay: t.boolean(),
+        deadLetter: t.boolean(),
+        maxBatch: t.optional(t.number()),
+    }, {additionalProperties: true}),
+    connected: t.optional(t.boolean()),
+}, {additionalProperties: true});
+
+export const EventsManifestSchema = t.object({
+    contracts: t.array(EventContractManifestSchema),
+    subscribers: t.array(EventSubscriberManifestSchema),
+    transports: t.array(EventTransportManifestSchema),
+}, {additionalProperties: true});
+
 export const ProjectManifestSchema = t.object({
     schemaVersion: t.string(),
     generatedAt: t.string(),
@@ -112,6 +165,7 @@ export const ProjectManifestSchema = t.object({
     env: t.array(t.string()),
     mcp: t.array(McpServerManifestSchema),
     bridge: t.optional(BridgeManifestSchema),
+    events: t.optional(EventsManifestSchema),
 }, {additionalProperties: true});
 
 export interface McpToolAnnotationsManifest {
@@ -179,6 +233,59 @@ export interface ProjectRouteManifest {
     errors?: ManifestRouteError[];
 }
 
+
+export interface EventContractManifest {
+    name: string;
+    version: number;
+    description?: string;
+    payloadSchema?: Record<string, any>;
+    metadataSchema?: Record<string, any>;
+    examples?: Array<{name: string; payload: any}>;
+    file?: string;
+    line?: number;
+    origin?: "scan" | "bridge";
+    package?: string;
+}
+
+export interface EventSubscriberManifest {
+    name: string;
+    events: string[];
+    transport: string;
+    queue: string;
+    group?: string;
+    concurrency: number;
+    retries: number;
+    dlq: boolean;
+    idempotency: boolean;
+    enabled?: boolean;
+    status?: string;
+    file?: string;
+    line?: number;
+    origin?: "scan" | "bridge";
+    package?: string;
+}
+
+export interface EventTransportManifest {
+    name: string;
+    type: string;
+    connected?: boolean;
+    capabilities: {
+        fanout: boolean;
+        consumerGroups: boolean;
+        ordering: string;
+        delay: boolean;
+        replay: boolean;
+        deadLetter: boolean;
+        maxBatch?: number;
+    };
+}
+
+export interface EventsManifest {
+    contracts: EventContractManifest[];
+    subscribers: EventSubscriberManifest[];
+    transports: EventTransportManifest[];
+}
+
 export interface ProjectManifest {
     schemaVersion: string;
     generatedAt: string;
@@ -210,6 +317,7 @@ export interface ProjectManifest {
             file?: string;
         }>;
     };
+    events?: EventsManifest;
 }
 
 export interface ManifestValidationResult {

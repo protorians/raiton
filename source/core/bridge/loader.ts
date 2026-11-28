@@ -39,6 +39,7 @@ import {getSocketMetadata, unregisterSocket} from "../socket/metadata.ts";
 import {unregisterMcpServer} from "../mcp/metadata.ts";
 import {unregisterScheduler, getSchedulerMetadata} from "../scheduler/metadata.ts";
 import {SchedulerManager} from "../scheduler/manager.ts";
+import {EventBusManager} from "../events/manager.ts";
 import {MiddlewarePipeline} from "../middleware/pipeline.ts";
 import {HookStore} from "../hooks.ts";
 
@@ -841,6 +842,9 @@ export class BridgeLoader {
         } else if (record.kind === "socket") {
             const metadata = record.construct ? getSocketMetadata((record.construct as any).prototype ?? record.construct) : undefined;
             if (metadata?.namespace) unregisterSocket(metadata.namespace);
+            Injection.invalidateCascade(record.name);
+        } else if (record.kind === "event") {
+            EventBusManager.current.unregisterSubscriber(record.name);
             Injection.invalidateCascade(record.name);
         } else if (record.kind === "scheduler") {
             unregisterScheduler(record.name);

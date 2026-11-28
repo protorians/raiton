@@ -1,5 +1,10 @@
-let ready = true;
-let reason: string | undefined;
+/**
+ * Startup is not ready until the server is actually listening. Keeping the
+ * initial state at `false` prevents `/health` from reporting ready during
+ * boot, bridge loading, scanning, or a failed listen.
+ */
+let ready = false;
+let reason: string | undefined = "starting";
 
 export class Readiness {
     static markReady(): void {

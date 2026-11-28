@@ -10,6 +10,7 @@ import {ControllerRouteTracker} from "./tracker.ts";
 import {ArtifactRegistry} from "../bridge/registry.ts";
 import {isMountableClassification, kindForClassification, mountArtifact} from "../artifact-mount.ts";
 import {compileController} from "./compiler.ts";
+import {discoverEventContracts} from "../events/builder.ts";
 
 export class ControllerBuilder {
 
@@ -34,6 +35,14 @@ export class ControllerBuilder {
         for (const {filename, classification} of entries) {
             if (classification?.channel !== 'hmr:di') continue;
             await this.loadDiArtifact(filename, 1, timestamp);
+        }
+
+        // Event contracts must be imported before subscribers are compiled so
+        // every `@OnEvent(contract)` can be resolved by name and version.
+        for (const {filename, classification} of entries) {
+            if (classification?.channel !== 'hmr:event-contract') continue;
+            const imported = await import(`${filename}?v=1&t=${timestamp}`)
+            discoverEventContracts(imported, filename, 'scan')
         }
 
         for (const {filename, classification} of entries) {
@@ -78,6 +87,7 @@ export class ControllerBuilder {
             isSocket: resolvedClassification.channel === 'hmr:socket',
             isMcp: resolvedClassification.channel === 'hmr:mcp',
             isScheduler: resolvedClassification.channel === 'hmr:scheduler',
+            isEvent: resolvedClassification.channel === 'hmr:event',
         });
 
         if (!artifact) return undefined;
@@ -154,6 +164,7 @@ interface ArtifactKinds {
     isSocket: boolean;
     isMcp: boolean;
     isScheduler: boolean;
+    isEvent: boolean;
 }
 /**
  * Sélectionne la classe réellement décorée parmi les exports d'un fichier
@@ -173,6 +184,7 @@ export function resolveArtifact(imported: any, kinds: ArtifactKinds): any {
     if (kinds.isSocket) keys.push(METADATA_KEYS.SOCKETS);
     if (kinds.isMcp) keys.push(METADATA_KEYS.MCP);
     if (kinds.isScheduler) keys.push(METADATA_KEYS.SCHEDULER);
+    if (kinds.isEvent) keys.push(METADATA_KEYS.EVENT_SUBSCRIBER);
 
     const decorated = Object.values(imported)
         .find((candidate) => isDecoratedArtifact(candidate, keys));

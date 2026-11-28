@@ -4,6 +4,7 @@ import type {ConstructorType} from "../types/index.ts";
 import {Raiton} from "../core/raiton.ts";
 import {compileScheduler} from "../core/scheduler/builder.ts";
 import {compileMcp} from "../core/mcp/builder.ts";
+import {METADATA_KEYS} from "./constants/decorators.constant.ts";
 
 /**
  * Un artefact middleware/hook peut être exporté sous deux formes : une classe
@@ -55,6 +56,8 @@ export type HmrChannel =
     | 'hmr:mcp'
     | 'hmr:health-check'
     | 'hmr:scheduler'
+    | 'hmr:event'
+    | 'hmr:event-contract'
 
 export interface ArtifactClassification {
     channel: HmrChannel
@@ -87,10 +90,12 @@ export const HMR_CHANNELS: Record<HmrChannel, readonly string[]> = {
     'hmr:controller': ['controller'],
     'hmr:socket': ['socket'],
     'hmr:middleware': ['middleware'],
-    'hmr:hook': ['hook', 'event', 'listener'],
+    'hmr:hook': ['hook', 'listener'],
     'hmr:mcp': ['mcp'],
     'hmr:health-check': ['health-check'],
     'hmr:scheduler': ['scheduler', 'task', 'cron', 'job'],
+    'hmr:event': ['subscriber', 'consumer', 'event-handler', 'projector'],
+    'hmr:event-contract': ['event', 'event-contract'],
 }
 
 const ARTIFACT_EXTENSIONS = ['.ts', '.js', '.mjs', '.cjs'] as const
@@ -168,6 +173,11 @@ export class Artifacts {
         'task',
         'cron',
         'job',
+        'subscriber',
+        'consumer',
+        'event-handler',
+        'projector',
+        'event-contract',
     ]
 
     static register(type: string) {
@@ -346,5 +356,28 @@ export class Artifacts {
                 compileScheduler(mod)
             }
         }
+    }
+
+    static async reloadEvent(modulo: any, filename?: string) {
+        if (Raiton.thread?.builder.options.serve === false)
+            return Logger.warn('Artifact reload is only available in development mode')
+        const {compileEventSubscriber} = await import("../core/events/builder.ts")
+
+        for (const mod of Object.values(modulo)) {
+            if (typeof mod !== 'function') continue
+            const metadata = mod.prototype ? Reflect.getMetadata(METADATA_KEYS.EVENT_SUBSCRIBER, mod.prototype) : undefined
+            if (!metadata) continue
+            const name = metadata.name || mod.name
+            if (!name) continue
+            Injection.registerArtifactPath(name, filename ?? '')
+            await compileEventSubscriber(mod, {file: filename, origin: 'scan'})
+        }
+    }
+
+    static async reloadEventContract(modulo: any, filename?: string) {
+        if (Raiton.thread?.builder.options.serve === false)
+            return Logger.warn('Artifact reload is only available in development mode')
+        const {discoverEventContracts} = await import("../core/events/builder.ts")
+        return discoverEventContracts(modulo, filename, 'scan')
     }
 }

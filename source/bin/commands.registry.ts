@@ -6,6 +6,7 @@ import ContractCommand from "../commands/contract.command.ts";
 import DevelopCommand from "../commands/develop.command.ts";
 import DocsCommand from "../commands/docs.command.ts";
 import DoctorCommand from "../commands/doctor.command.ts";
+import EventsCommand from "../commands/events.command.ts";
 import ExplainCommand from "../commands/explain.command.ts";
 import GenerateCommand from "../commands/generate.command.ts";
 import InspectCommand from "../commands/inspect.command.ts";
@@ -31,6 +32,7 @@ export const RaitonCommandsRegistry: RaitonCommandConstructor[] = [
     WhyCommand,
     CallCommand,
     RequestsCommand,
+    EventsCommand,
     ExplainCommand,
     VerifyCommand,
     DoctorCommand,

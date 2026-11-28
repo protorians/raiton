@@ -1,7 +1,16 @@
 import {camel, kebab, pascal, plural} from "../bin/name-utils.ts";
 import {Raiton} from "../core/raiton.ts";
 
-export type ArtifactType = "controller" | "service" | "repository" | "dto" | "mcp-tool" | "test" | "resource";
+export type ArtifactType =
+    | "controller"
+    | "service"
+    | "repository"
+    | "dto"
+    | "mcp-tool"
+    | "event"
+    | "subscriber"
+    | "test"
+    | "resource";
 
 export interface ArtifactFile {
     path: string;
@@ -196,6 +205,106 @@ describe("${pascal(name)}Service", () => {
     };
 }
 
+
+function eventName(name: string): string {
+    return name.includes(".") ? name : kebab(name).replace(/-/g, ".");
+}
+
+function eventFile(name: string): ArtifactFile {
+    const pascalName = pascal(name);
+    const identifier = `${pascalName}Event`;
+    return {
+        path: `source/events/${kebab(eventName(name))}.event.ts`,
+        content: `import {defineEvent, t} from "${Raiton.identifier}/contracts"
+import type {EventPayload} from "${Raiton.identifier}/types"
+
+export const ${identifier} = defineEvent({
+  name: "${eventName(name)}",
+  version: 1,
+  description: "${pascalName} event",
+  payload: t.object({
+    id: t.string().min(1),
+  }),
+})
+
+export type ${identifier}Payload = EventPayload<typeof ${identifier}>
+`,
+    };
+}
+
+function subscriberFile(name: string): ArtifactFile {
+    const event = eventFile(name);
+    const pascalName = pascal(name);
+    const subscriber = `${pascalName}Subscriber`;
+    const identifier = `${pascalName}Event`;
+    const eventImport = event.path.replace(/\.ts$/, "").split("source/")[1];
+    return {
+        path: `source/subscribers/${kebab(name)}.subscriber.ts`,
+        content: `import {EventSubscriber, OnEvent} from "${Raiton.identifier}/framework"
+import type {EventContextInterface} from "${Raiton.identifier}/types"
+import {${identifier}} from "../${eventImport}"
+import type {${identifier}Payload} from "../${eventImport}"
+
+@EventSubscriber({name: "${kebab(name)}-events"})
+export class ${subscriber} {
+  @OnEvent(${identifier})
+  async handle(ctx: EventContextInterface<${identifier}Payload>) {
+    ctx.logger.debug("handled ${eventName(name)} " + ctx.id)
+  }
+}
+`,
+    };
+}
+
+function eventTestFile(name: string): ArtifactFile {
+    const pascalName = pascal(name);
+    const identifier = `${pascalName}Event`;
+    const eventImport = `../source/events/${kebab(eventName(name))}.event.ts`;
+    return {
+        path: `tests/${kebab(name)}.event.test.ts`,
+        content: `import {describe, it} from "node:test"
+import assert from "node:assert/strict"
+import {${identifier}} from "${eventImport}"
+
+describe("${identifier}", () => {
+  it("validates its payload", async () => {
+    const result = await ${identifier}.validate({id: "1"})
+    assert.equal(result.success, true)
+    const invalid = await ${identifier}.validate({})
+    assert.equal(invalid.success, false)
+  })
+})
+`,
+    };
+}
+
+function subscriberTestFile(name: string): ArtifactFile {
+    const pascalName = pascal(name);
+    const identifier = `${pascalName}Event`;
+    const subscriber = `${pascalName}Subscriber`;
+    const eventImport = `../source/events/${kebab(eventName(name))}.event.ts`;
+    const subscriberImport = `../source/subscribers/${kebab(name)}.subscriber.ts`;
+    return {
+        path: `tests/${kebab(name)}.subscriber.test.ts`,
+        content: `import {describe, it} from "node:test"
+import assert from "node:assert/strict"
+import {createEventHarness} from "${Raiton.identifier}/events/testing"
+import {${identifier}} from "${eventImport}"
+import {${subscriber}} from "${subscriberImport}"
+
+describe("${subscriber}", () => {
+  it("handles the event without a broker", async () => {
+    const harness = createEventHarness({subscribers: [${subscriber}]})
+    await harness.publish(${identifier}, {id: "1"})
+    await harness.drain()
+    assert.equal(harness.handled("${eventName(name)}").length, 1)
+    await harness.stop()
+  })
+})
+`,
+    };
+}
+
 export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] {
     switch (type) {
         case "controller":
@@ -208,6 +317,10 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
             return [dtoFile(name)];
         case "mcp-tool":
             return [mcpToolFile(name)];
+        case "event":
+            return [eventFile(name), eventTestFile(name)];
+        case "subscriber":
+            return [eventFile(name), subscriberFile(name), subscriberTestFile(name)];
         case "test":
             return [testFile(name)];
         case "resource":
@@ -222,7 +335,7 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
 }
 
 export function assertArtifactType(value: string): ArtifactType {
-    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "test", "resource"];
+    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "event", "subscriber", "test", "resource"];
     if (!allowed.includes(value as ArtifactType)) {
         throw new Error(`Unknown generator "${value}". Expected ${allowed.join(", ")}.`);
     }

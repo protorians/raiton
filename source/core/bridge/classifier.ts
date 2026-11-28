@@ -41,6 +41,9 @@ export function classifyConstruct(construct: unknown): ClassifiedConstruct | nul
     const name = (construct as any).name || (construct as any).constructor?.name;
     if (!name) return null;
 
+    if (metadataOf(METADATA_KEYS.EVENT_SUBSCRIBER, construct)) {
+        return {construct: construct as ConstructorType, name, kind: "event"};
+    }
     if (hasControllerMetadata(construct)) {
         return {construct: construct as ConstructorType, name, kind: "controller"};
     }

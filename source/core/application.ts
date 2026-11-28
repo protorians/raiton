@@ -24,6 +24,7 @@ import {resolveDebugConfig} from "../debug/config.ts";
 import {configureDebug, recordDebugLog, type DebugRuntimeState} from "../debug/runtime.ts";
 import {debugPlugin} from "../debug/surface.ts";
 import {firstUserFrame, stackLines} from "../debug/source.ts";
+import {enterRequestCorrelation} from "./events/correlation.ts";
 
 export class Application implements ApplicationInterface {
     private root: PluginScope
@@ -216,6 +217,9 @@ export class Application implements ApplicationInterface {
         try {
             ctx = new RequestContext(req, reply)
             ctx.state.requestId = requestId
+            // Controllers publishing through EventBus inherit the request id
+            // as the default correlation id (spec 005 FR-034).
+            enterRequestCorrelation({requestId, correlationId: requestId})
             // Parse the URL once per request: the body parser, middleware and
             // router all reuse this instance instead of parsing it again.
             const requestUrl = this.parseRequestUrl(req.url)

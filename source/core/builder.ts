@@ -6,7 +6,7 @@ import type {BuilderConfigInterface, BuilderInterface, ThreadInterface,} from ".
 import {RaitonThread} from "./thread.ts";
 import {Raiton} from "./raiton.ts";
 import {ControllerBuilder} from "./controller/index.ts";
-import {watch} from "fs";
+import {watch} from "node:fs";
 import {LBadge, Logger} from "@protorians/logger";
 import {Throwable} from "../framework/exceptions/index.ts";
 import {Artifacts, HMR_CHANNELS, HmrChannel} from "../framework/artifacts.ts";
@@ -19,6 +19,18 @@ import {invalidateSourceCache} from "../debug/source.ts";
 import {BridgeLoader} from "./bridge/loader.ts";
 import {isSameFile, isWithin, resolveBridgeSource} from "./bridge/paths.ts";
 import {BridgeError} from "./bridge/diagnostics.ts";
+
+const SKIPPED_SOURCE_DIRECTORIES = new Set([
+    'node_modules',
+    'build',
+    'dist',
+    'coverage',
+    'tests',
+    'test',
+    'benchmarks',
+    'docs',
+    'specs',
+])
 
 export class RaitonBuilder implements BuilderInterface {
     protected _source: string | null = null;
@@ -187,6 +199,8 @@ export class RaitonBuilder implements BuilderInterface {
             this.listenHmrHook()
             this.listenHmrMcp()
             this.listenHmrScheduler()
+            this.listenHmrEvent()
+            this.listenHmrEventContract()
             this.watching();
         }
 
@@ -270,6 +284,28 @@ export class RaitonBuilder implements BuilderInterface {
         )
     }
 
+    protected listenHmrEvent(): void {
+        Raiton.signals.listen(
+            'hmr:event',
+            async ({filename, version, timestamp}) => {
+                const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+                await Artifacts.reloadEvent(imported, filename)
+                Logger.log(LBadge.debug('HMR'), `[event] ${path.relative(this.workdir, filename)}`)
+            }
+        )
+    }
+
+    protected listenHmrEventContract(): void {
+        Raiton.signals.listen(
+            'hmr:event-contract',
+            async ({filename, version, timestamp}) => {
+                const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+                await Artifacts.reloadEventContract(imported, filename)
+                Logger.log(LBadge.debug('HMR'), `[event-contract] ${path.relative(this.workdir, filename)}`)
+            }
+        )
+    }
+
     protected async build(thread: ThreadInterface): Promise<this> {
         if (!this._source) throw new Error('Application source not found');
         if (!this._out) throw new Error('Application output not found');
@@ -337,12 +373,172 @@ export class RaitonBuilder implements BuilderInterface {
         return this;
     }
 
+    /**
+     * Recursively list source files while ignoring generated and dependency
+     * directories. The default `rootDir` is the project root, so walking
+     * blindly would include `node_modules` and `.raiton`.
+     */
+    protected *sourceFiles(directory = this._source): Generator<string> {
+        if (!directory) return;
+        let entries: fs.Dirent[];
+        try {
+            entries = fs.readdirSync(directory, {withFileTypes: true});
+        } catch {
+            return;
+        }
+        for (const entry of entries) {
+            const filename = path.join(directory, entry.name);
+            if (entry.isDirectory()) {
+                if (entry.name.startsWith('.') || SKIPPED_SOURCE_DIRECTORIES.has(entry.name)) continue;
+                yield* this.sourceFiles(filename);
+            } else if (entry.isFile()) {
+                yield filename;
+            }
+        }
+    }
+
+    /**
+     * Convention-based artifacts must be compiled as their own entry points on
+     * Node: the runtime scan only sees `.raiton/server`, so they cannot remain
+     * hidden inside `main.mjs`.
+     */
+    protected artifactEntries(): Array<{in: string; out: string}> {
+        if (!this._source || !this._out) return [];
+
+        Artifacts.registerMany(
+            ...Artifacts.defaultTypes,
+            ...(RaitonConfig.get('artifacts')?.types ?? []),
+        );
+
+        const entries: Array<{in: string; out: string}> = [];
+        const outputs = new Map<string, string>();
+
+        for (const filename of this.sourceFiles()) {
+            const classification = Artifacts.classify(filename);
+            if (!classification) continue;
+
+            const relative = path.relative(this._source, filename);
+            const out = relative.slice(0, relative.length - path.extname(relative).length);
+            const key = out.toLowerCase();
+
+            const existing = outputs.get(key);
+            if (existing) {
+                throw new Error(
+                    `Duplicate compiled artifact output "${out}" for "${relative}" and ` +
+                    `"${path.relative(this._source, existing)}"`
+                );
+            }
+
+            outputs.set(key, filename);
+            entries.push({in: filename, out});
+        }
+
+        return entries;
+    }
+
+    /** True when a convention artifact has no compiled counterpart yet. */
+    protected missingArtifactOutputs(): boolean {
+        if (!this._out) return false;
+        return this.artifactEntries().some(
+            entry => !fs.existsSync(path.join(this._out!, `${entry.out}.mjs`))
+        );
+    }
+
+    /** True when `.raiton/server` still contains a removed artifact entry. */
+    protected hasStaleArtifacts(): boolean {
+        if (!this._out || !fs.existsSync(this._out)) return false;
+
+        const expected = new Set(
+            this.artifactEntries().map(entry => path.resolve(this._out!, `${entry.out}.mjs`))
+        );
+
+        for (const filename of this.sourceFiles(this._out)) {
+            if (!Artifacts.classify(filename)) continue;
+            if (!expected.has(path.resolve(filename))) return true;
+        }
+
+        return false;
+    }
+
+    /** Most recent modification time across source files and the bridge file. */
+    protected latestSourceTimestamp(): number {
+        let latest = 0;
+        for (const filename of this.sourceFiles()) {
+            try {
+                latest = Math.max(latest, fs.statSync(filename).mtimeMs);
+            } catch {
+                // Ignore files removed while walking.
+            }
+        }
+
+        const bridge = resolveBridgeSource(this.workdir);
+        if (bridge.file) {
+            try {
+                latest = Math.max(latest, fs.statSync(bridge.file).mtimeMs);
+            } catch {
+                // Ignore unreadable bridge files.
+            }
+        }
+
+        return latest;
+    }
+
+    /** Oldest generated entry point, or 0 when the build is incomplete. */
+    protected buildOutputTimestamp(): number {
+        if (!this._out || !this._bootstrapperFile) return 0;
+
+        const outputs = [
+            this._bootstrapperFile,
+            ...this.artifactEntries().map(entry => path.join(this._out!, `${entry.out}.mjs`)),
+        ];
+        const bridge = resolveBridgeSource(this.workdir);
+        if (bridge.file) outputs.push(path.join(this._out, 'artifacts.bridge.mjs'));
+
+        let oldest = Number.POSITIVE_INFINITY;
+        for (const output of outputs) {
+            try {
+                oldest = Math.min(oldest, fs.statSync(output).mtimeMs);
+            } catch {
+                return 0;
+            }
+        }
+        return Number.isFinite(oldest) ? oldest : 0;
+    }
+
+    /**
+     * Remove compiled artifacts that no longer exist in the sources. Without
+     * this, deleting a controller would leave a stale `.mjs` entry that the
+     * runtime scan would still mount.
+     */
+    protected cleanStaleArtifacts(entries: Array<{in: string; out: string}>): void {
+        if (!this._out || !fs.existsSync(this._out)) return;
+
+        const expected = new Set(
+            entries.map(entry => path.resolve(this._out!, `${entry.out}.mjs`))
+        );
+
+        for (const filename of this.sourceFiles(this._out)) {
+            if (!Artifacts.classify(filename)) continue;
+            const absolute = path.resolve(filename);
+            if (expected.has(absolute)) continue;
+
+            try {
+                fs.rmSync(absolute, {force: true});
+                if (fs.existsSync(`${absolute}.map`)) fs.rmSync(`${absolute}.map`, {force: true});
+            } catch {
+                // A failed cleanup must not hide the compilation result.
+            }
+        }
+    }
+
     protected async typecheck(): Promise<this> {
         const tsconfigPath = path.join(this.workdir, 'tsconfig.json')
         if (!fs.existsSync(tsconfigPath)) return this
 
         try {
-            execSync(`cd ${this.workdir} && npx tsc -p tsconfig.json --noEmit`, {stdio: 'inherit'})
+            execSync(`cd ${this.workdir} && npx tsc -p tsconfig.json --noEmit`, {
+                stdio: this.options.json ? ['ignore', 'ignore', 'inherit'] : 'inherit',
+            })
         } catch (e: any) {
             Logger.warn('TypeScript check reported errors', e?.message ?? e)
         }
@@ -355,8 +551,7 @@ export class RaitonBuilder implements BuilderInterface {
         if (!this._out) throw new Error('Application output not found');
         if (!this.bootstrapper) throw new Error('Bootstrapper not found')
 
-        const outfile = this.bootstrapperFile
-        if (!outfile) throw new Error('Bootstrapper file not found')
+        if (!this._bootstrapperFile) throw new Error('Bootstrapper file not found')
 
         const bridge = resolveBridgeSource(this.workdir)
         if (bridge.explicit && !bridge.file) {
@@ -373,32 +568,47 @@ export class RaitonBuilder implements BuilderInterface {
             format: 'esm' as const,
             target: 'node20',
             sourcemap: true,
-            packages: 'external' as const,
-            external: ['@protorians/*', 'argon2', 'bcrypt'],
+            // `raiton` must be bundled: its package exports point to TypeScript
+            // sources, which Node cannot execute. Runtime dependencies that
+            // already ship JavaScript stay external.
+            external: [
+                '@protorians/*',
+                '@sinclair/typebox',
+                'amqplib',
+                'argon2',
+                'bcrypt',
+                'class-validator',
+                'commander',
+                'dotenv',
+                'esbuild',
+                'redis',
+                'reflect-metadata',
+            ],
         }
 
-        if (bridge.file) {
-            // Two explicit entry points: the application bootstrapper and the
-            // bridge manifest. `outExtension` keeps the documented `.mjs`
-            // names (`main.mjs`, `artifacts.bridge.mjs`).
-            await build({
-                ...shared,
-                entryPoints: [
-                    {in: this.bootstrapper, out: 'main'},
-                    {in: bridge.file, out: 'artifacts.bridge'},
-                ],
-                outdir: this._out,
-                outExtension: {'.js': '.mjs'},
-            })
-            Logger.log(LBadge.info('Bridge'), path.relative(this.workdir, bridge.file));
-            return this;
-        }
+        // Every convention artifact is its own entry point so the runtime scan
+        // of `.raiton/server` can discover it. Code splitting keeps shared
+        // modules (services, DTOs, framework state) in a single chunk instead
+        // of duplicating classes across bundles.
+        const artifacts = this.artifactEntries()
+        const entryPoints = [
+            {in: this.bootstrapper, out: 'main'},
+            ...artifacts,
+        ]
+
+        if (bridge.file) entryPoints.push({in: bridge.file, out: 'artifacts.bridge'})
 
         await build({
             ...shared,
-            entryPoints: [this.bootstrapper],
-            outfile,
+            splitting: true,
+            entryPoints,
+            outdir: this._out,
+            outExtension: {'.js': '.mjs'},
         })
+
+        this.cleanStaleArtifacts(artifacts)
+
+        if (bridge.file) Logger.log(LBadge.info('Bridge'), path.relative(this.workdir, bridge.file));
 
         return this;
     }
@@ -417,11 +627,24 @@ export class RaitonBuilder implements BuilderInterface {
                 : null
             // Development on Node uses the controlled restart, so the source
             // must be recompiled on every boot. Production reuses an existing
-            // build; a missing file (or bridge output) triggers a compile.
+            // build; a missing file (or bridge/artifact output) triggers a
+            // compile.
             const needsCompile = this.options.hmr
                 || !fs.existsSync(compiled)
                 || Boolean(bridgeCompiled && !fs.existsSync(bridgeCompiled))
+                || this.missingArtifactOutputs()
+                || this.hasStaleArtifacts()
             if (needsCompile) await this.compile()
+            else if (this.options.serve && !this.options.hmr) {
+                const sourceTimestamp = this.latestSourceTimestamp()
+                const outputTimestamp = this.buildOutputTimestamp()
+                if (outputTimestamp && sourceTimestamp > outputTimestamp) {
+                    Logger.warn(
+                        `[build] Compiled output is older than the source tree. ` +
+                        `Run \`raiton build\` before \`raiton start\` to avoid serving a stale application.`
+                    )
+                }
+            }
             entry = compiled
         }
 
@@ -432,7 +655,7 @@ export class RaitonBuilder implements BuilderInterface {
         if (!('default' in bootstrapper))
             throw new Error('Bootstrapper not supported! Please export to "default"')
 
-        const thread = new RaitonThread(this, {serve: this.options.serve})
+        const thread = new RaitonThread(this, {serve: this.options.serve, events: this.options.events})
         Raiton.thread = thread;
         const app = await bootstrapper.default(thread);
 

@@ -144,6 +144,18 @@ export class RaitonConfig {
             if (loaded.observability) merged.observability = {...this.defaultConfig.observability, ...loaded.observability};
             if (loaded.validation) merged.validation = {...this.defaultConfig.validation, ...loaded.validation};
             if (loaded.shutdown) merged.shutdown = {...this.defaultConfig.shutdown, ...loaded.shutdown};
+            if (loaded.events) {
+                merged.events = {
+                    ...(this.defaultConfig.events ?? {}),
+                    ...loaded.events,
+                    retry: {...(this.defaultConfig.events?.retry ?? {}), ...(loaded.events.retry ?? {})},
+                    dlq: {...(this.defaultConfig.events?.dlq ?? {}), ...(loaded.events.dlq ?? {})},
+                    idempotency: {...(this.defaultConfig.events?.idempotency ?? {}), ...(loaded.events.idempotency ?? {})},
+                    outbox: {...(this.defaultConfig.events?.outbox ?? {}), ...(loaded.events.outbox ?? {})},
+                    shutdown: {...(this.defaultConfig.events?.shutdown ?? {}), ...(loaded.events.shutdown ?? {})},
+                    transports: {...(this.defaultConfig.events?.transports ?? {}), ...(loaded.events.transports ?? {})},
+                };
+            }
             if (loaded.mcp) merged.mcp = {...this.defaultConfig.mcp, ...loaded.mcp};
             if (loaded.debug) {
                 merged.debug = {

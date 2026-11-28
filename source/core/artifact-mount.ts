@@ -8,6 +8,7 @@ import {ControllerRouteTracker} from "./controller/tracker.ts";
 import {compileSocket} from "./socket/builder.ts";
 import {compileMcp} from "./mcp/builder.ts";
 import {compileScheduler} from "./scheduler/builder.ts";
+import {compileEventSubscriber} from "./events/builder.ts";
 import {ArtifactRegistry, artifactKey, type MountedArtifactRecord} from "./bridge/registry.ts";
 import {BridgeError} from "./bridge/diagnostics.ts";
 
@@ -21,6 +22,8 @@ export function kindForClassification(classification: ArtifactClassification): A
             return "mcp";
         case "hmr:scheduler":
             return "scheduler";
+        case "hmr:event":
+            return "event";
         default:
             return "di";
     }
@@ -32,6 +35,7 @@ export function isMountableClassification(classification: ArtifactClassification
         "hmr:socket",
         "hmr:mcp",
         "hmr:scheduler",
+        "hmr:event",
     ].includes(classification!.channel);
 }
 
@@ -110,6 +114,12 @@ export async function mountArtifact(
         compileMcp(construct);
     } else if (kind === "scheduler") {
         compileScheduler(construct);
+    } else if (kind === "event") {
+        await compileEventSubscriber(construct, {
+            origin: options.origin,
+            ...(options.file ? {file: options.file} : {}),
+            ...(options.package ? {package: options.package} : {}),
+        });
     }
 
     const record: MountedArtifactRecord = {

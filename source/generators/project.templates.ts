@@ -296,6 +296,17 @@ function readme(options: ProjectTemplateOptions): string {
         : options.runtime === "deno"
             ? "deno task dev"
             : "npx raiton dev";
+    const testCommand = options.runtime === "bun"
+        ? "bun test"
+        : options.runtime === "deno"
+            ? "deno test -A"
+            : "npm test";
+    const cli = options.runtime === "bun"
+        ? "bun raiton"
+        : options.runtime === "deno"
+            ? "deno run -A npm:raiton/cli"
+            : "npx raiton";
+    const mcpCommand = `${cli} mcp serve ${kebab(options.name)} --stdio`;
 
     return `# ${pascal(options.name)}
 
@@ -312,18 +323,18 @@ ${options.template === "api" ? `The example endpoint is available at:\n\n\`\`\`b
 ## Test
 
 \`\`\`bash
-bun test
+${testCommand}
 \`\`\`
 
 ## Inspect
 
 \`\`\`bash
-bun raiton inspect --json
-bun raiton routes
-bun raiton doctor
+${cli} inspect --json
+${cli} routes
+${cli} doctor
 \`\`\`
 
-${options.template === "mcp-agent" ? `## MCP\n\nStart the server over stdio:\n\n\`\`\`bash\nbun raiton mcp serve ${kebab(options.name)} --stdio\n\`\`\`\n` : ""}
+${options.template === "mcp-agent" ? `## MCP\n\nStart the server over stdio:\n\n\`\`\`bash\n${mcpCommand}\n\`\`\`\n` : ""}
 `;
 }
 

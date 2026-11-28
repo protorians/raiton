@@ -57,9 +57,10 @@ function publicPath(path: string): string {
 }
 
 async function renderPage(path: string): Promise<string> {
-    const [{generateManifest}, {SchedulerManager}] = await Promise.all([
+    const [{generateManifest}, {SchedulerManager}, {EventBusManager}] = await Promise.all([
         import("../../manifest/manifest.ts"),
         import("../../core/scheduler/manager.ts"),
+        import("../../core/events/manager.ts"),
     ])
     const manifest = generateManifest({refresh: true});
     const health = HealthCheckManager.getConfig();
@@ -67,6 +68,9 @@ async function renderPage(path: string): Promise<string> {
     const routes = manifest.routes;
     const manifestPath = publicPath(`${path}/manifest`);
     const schedulerJobs = SchedulerManager.current.getJobs();
+    const eventManager = EventBusManager.current;
+    const eventCatalog = eventManager.getCatalog();
+    const eventDlq = eventManager.deadLetters.list().slice(0, 5);
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -114,6 +118,11 @@ async function renderPage(path: string): Promise<string> {
       <p class="muted">${schedulerJobs.length} job(s) registered</p>
     </div>
     <div class="card">
+      <h2 style="margin-top:0">Events</h2>
+      <p class="muted">${eventCatalog.contracts.length} contract(s) · ${eventCatalog.subscribers.length} subscriber(s) · ${eventCatalog.transports.length} transport(s)</p>
+      <p>${eventCatalog.contracts.slice(0, 8).map(contract => `<code>${escape(contract.name)}@${contract.version}</code>`).join(" ") || "no contract"}</p>
+    </div>
+    <div class="card">
       <h2 style="margin-top:0">Manifest</h2>
       <p><a href="${escape(manifestPath)}">${escape(manifestPath)}</a></p>
       <p><button id="copy">Copy manifest</button> <span id="copied" class="muted"></span></p>
@@ -132,6 +141,13 @@ async function renderPage(path: string): Promise<string> {
 
   <h2>Recent HMR events</h2>
   <ul>${hmrEvents.map(event => `<li>${escape(event.time)} · <code>${escape(event.artifact)}</code> · ${escape(event.file)}</li>`).join("") || `<li class="muted">No reload since start</li>`}</ul>
+
+  <h2>Event subscribers</h2>
+  <table><thead><tr><th>Subscriber</th><th>Events</th><th>Transport</th><th>Status</th></tr></thead>
+  <tbody>${eventCatalog.subscribers.map(subscriber => `<tr><td><code>${escape(subscriber.name)}</code></td><td>${subscriber.events.map(event => `<code>${escape(event)}</code>`).join(" ")}</td><td>${escape(subscriber.transport)}</td><td>${escape(subscriber.status)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No subscriber</td></tr>`}</tbody></table>
+
+  <h2>Dead-letter queue</h2>
+  <ul>${eventDlq.map(record => `<li><code>${escape(record.id)}</code> · ${escape(record.original.name)} · ${escape(record.subscriber)} · ${escape(record.error.message)}</li>`).join("") || `<li class="muted">Empty</li>`}</ul>
 
   <h2>Environment variables (names only)</h2>
   <p>${manifest.env.map(name => `<code>${escape(name)}</code>`).join(" ") || `<span class="muted">none detected</span>`}</p>

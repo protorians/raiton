@@ -313,6 +313,110 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
+    if (config.events !== undefined) {
+        const events = config.events;
+        if (typeof events !== "object" || events === null) {
+            errors.push({field: "events", message: "events must be an object"});
+        } else {
+            checkBoolean(errors, events, "enabled");
+            checkBoolean(errors, events, "failFast");
+            checkString(errors, events, "defaultTransport");
+            checkString(errors, events, "serviceName");
+            const positive = (field: string, value: any, minimum = 1) => {
+                if (value !== undefined && (!Number.isInteger(value) || value < minimum)) {
+                    errors.push({
+                        field: `events.${field}`,
+                        message: `events.${field} must be an integer >= ${minimum}`,
+                        expected: `integer >= ${minimum}`,
+                        received: String(value),
+                    });
+                }
+            };
+            positive("defaultConcurrency", events.defaultConcurrency);
+            positive("prefetch", events.prefetch, 0);
+            positive("maxInFlight", events.maxInFlight);
+            positive("payloadLimitBytes", events.payloadLimitBytes);
+            if (events.retry !== undefined) {
+                if (typeof events.retry !== "object" || events.retry === null) {
+                    errors.push({field: "events.retry", message: "events.retry must be an object"});
+                } else {
+                    positive("retry.attempts", events.retry.attempts, 0);
+                    positive("retry.baseDelayMs", events.retry.baseDelayMs, 0);
+                    positive("retry.maxDelayMs", events.retry.maxDelayMs, 0);
+                    if (events.retry.backoff !== undefined
+                        && !["fixed", "linear", "exponential"].includes(events.retry.backoff)) {
+                        errors.push({
+                            field: "events.retry.backoff",
+                            message: "events.retry.backoff must be fixed, linear or exponential",
+                            expected: "fixed|linear|exponential",
+                            received: String(events.retry.backoff),
+                        });
+                    }
+                    checkBoolean(errors, events.retry, "jitter");
+                }
+            }
+            if (events.dlq !== undefined) {
+                if (typeof events.dlq !== "object" || events.dlq === null) {
+                    errors.push({field: "events.dlq", message: "events.dlq must be an object"});
+                } else {
+                    checkBoolean(errors, events.dlq, "enabled");
+                    checkString(errors, events.dlq, "suffix");
+                }
+            }
+            if (events.idempotency !== undefined) {
+                if (typeof events.idempotency !== "object" || events.idempotency === null) {
+                    errors.push({field: "events.idempotency", message: "events.idempotency must be an object"});
+                } else {
+                    checkBoolean(errors, events.idempotency, "enabled");
+                    positive("idempotency.ttlMs", events.idempotency.ttlMs);
+                }
+            }
+            if (events.outbox !== undefined) {
+                if (typeof events.outbox !== "object" || events.outbox === null) {
+                    errors.push({field: "events.outbox", message: "events.outbox must be an object"});
+                } else {
+                    checkBoolean(errors, events.outbox, "enabled");
+                    positive("outbox.intervalMs", events.outbox.intervalMs);
+                    positive("outbox.batchSize", events.outbox.batchSize);
+                }
+            }
+            if (events.shutdown !== undefined) {
+                if (typeof events.shutdown !== "object" || events.shutdown === null) {
+                    errors.push({field: "events.shutdown", message: "events.shutdown must be an object"});
+                } else {
+                    positive("shutdown.drainTimeoutMs", events.shutdown.drainTimeoutMs, 0);
+                }
+            }
+            if (events.transports !== undefined) {
+                if (typeof events.transports !== "object" || events.transports === null) {
+                    errors.push({field: "events.transports", message: "events.transports must be an object"});
+                } else {
+                    for (const [name, transport] of Object.entries(events.transports as Record<string, any>)) {
+                        if (!transport || typeof transport !== "object") {
+                            errors.push({
+                                field: `events.transports.${name}`,
+                                message: `events.transports.${name} must be an object`,
+                            });
+                            continue;
+                        }
+                        if (typeof transport.type !== "string" || !transport.type.trim()) {
+                            errors.push({
+                                field: `events.transports.${name}.type`,
+                                message: `events.transports.${name}.type must be a non-empty string`,
+                            });
+                        }
+                        if (transport.urlEnv !== undefined && typeof transport.urlEnv !== "string") {
+                            errors.push({
+                                field: `events.transports.${name}.urlEnv`,
+                                message: `events.transports.${name}.urlEnv must be an environment variable name`,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     return {valid: errors.length === 0, errors};
 }
 
@@ -434,6 +538,71 @@ export function getConfigJsonSchema(): Record<string, any> {
                         type: "object",
                         properties: {
                             allowUnsafeMethods: {type: "boolean", default: false},
+                        },
+                    },
+                },
+            },
+            events: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean"},
+                    defaultTransport: {type: "string", minLength: 1},
+                    serviceName: {type: "string"},
+                    defaultConcurrency: {type: "integer", minimum: 1},
+                    prefetch: {type: "integer", minimum: 0},
+                    maxInFlight: {type: "integer", minimum: 1},
+                    payloadLimitBytes: {type: "integer", minimum: 1},
+                    failFast: {type: "boolean"},
+                    retry: {
+                        type: "object",
+                        properties: {
+                            attempts: {type: "integer", minimum: 0},
+                            backoff: {enum: ["fixed", "linear", "exponential"]},
+                            baseDelayMs: {type: "integer", minimum: 0},
+                            maxDelayMs: {type: "integer", minimum: 0},
+                            jitter: {type: "boolean"},
+                        },
+                    },
+                    dlq: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean"},
+                            suffix: {type: "string"},
+                        },
+                    },
+                    idempotency: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean"},
+                            ttlMs: {type: "integer", minimum: 1},
+                        },
+                    },
+                    outbox: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean"},
+                            intervalMs: {type: "integer", minimum: 1},
+                            batchSize: {type: "integer", minimum: 1},
+                        },
+                    },
+                    shutdown: {
+                        type: "object",
+                        properties: {
+                            drainTimeoutMs: {type: "integer", minimum: 0},
+                        },
+                    },
+                    transports: {
+                        type: "object",
+                        additionalProperties: {
+                            type: "object",
+                            required: ["type"],
+                            properties: {
+                                type: {type: "string", minLength: 1},
+                                urlEnv: {type: "string"},
+                                prefix: {type: "string"},
+                                exchange: {type: "string"},
+                                streamMaxLength: {type: "integer", minimum: 1},
+                            },
                         },
                     },
                 },

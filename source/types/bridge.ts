@@ -15,6 +15,7 @@ export type ArtifactKind =
     | "socket"
     | "mcp"
     | "scheduler"
+    | "event"
     | "di"
     | "middleware"
     | "hook"

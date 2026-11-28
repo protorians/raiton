@@ -36,6 +36,10 @@ export const METADATA_KEYS = {
     MCP_ARGUMENTS: Symbol.for('raiton:mcp:arguments'),
     // Scheduler metadata keys
     SCHEDULER: Symbol.for('raiton:scheduler:meta'),
+    // Event-driven runtime metadata keys
+    EVENT_CONTRACT: Symbol.for('raiton:event:contract'),
+    EVENT_SUBSCRIBER: Symbol.for('raiton:event:subscriber'),
+    EVENT_HANDLERS: Symbol.for('raiton:event:handlers'),
     // Schema-first contract metadata keys
     CONTRACT_INPUT: Symbol.for('raiton:contract:input'),
     CONTRACT_OUTPUT: Symbol.for('raiton:contract:output'),

@@ -16,6 +16,8 @@ import {Runtime} from "../framework/runtime/index.ts";
 import {LBadge, Logger} from "@protorians/logger";
 import {ControllerBuilder} from "./controller/index.ts";
 import {registerDefaultHealthCheck} from "../framework/health-check.ts";
+import {registerEventsHealthCheck} from "./events/health.ts";
+import {EventBusManager} from "./events/manager.ts";
 import {SchedulerManager} from "./scheduler/index.ts";
 import {bodyParserPlugin} from "../framework/plugins/body-parser.plugin.ts";
 import {Injection} from "./injection/injection.ts";
@@ -135,8 +137,6 @@ export class RaitonThread implements ThreadInterface {
         // Load only the adapter of the selected runtime.
         await (this.runtime as any).prepare?.()
 
-        Readiness.markReady()
-
         const scanRoot = isNodeUsed
             ? (this.builder.out || this.builder.source)
             : this.builder.source;
@@ -161,13 +161,21 @@ export class RaitonThread implements ThreadInterface {
             await BridgeLoader.mount(this.application)
         }
 
+        EventBusManager.current.configureFromProject();
         if (scanRoot) {
             registerDefaultHealthCheck(this.application)
         }
+        if (EventBusManager.current.enabled) {
+            registerEventsHealthCheck()
+        }
 
-        if (this._options.serve) {
-            await SchedulerManager.current.start();
+        // The event runtime starts after scan and bridge mounting. Introspection
+        // (`serve: false`, `events` unset) never connects a transport.
+        if (this._options.serve || this._options.events) {
+            await EventBusManager.current.start()
+        }
 
+        if (this._options.serve || this._options.events) {
             if (isDenoUsed) {
                 const addSignalListener = (globalThis as any).Deno.addSignalListener;
                 if (typeof addSignalListener === 'function') {
@@ -183,7 +191,9 @@ export class RaitonThread implements ThreadInterface {
                     await this.stop();
                 });
             }
+        }
 
+        if (this._options.serve) {
             const port = this.application.config.port || 5712;
             const hostname = this.application.config.hostname || '0.0.0.0';
             const displayHostname = (hostname === '0.0.0.0') ? (this.getNetworkIp() || 'localhost') : hostname;
@@ -205,7 +215,22 @@ export class RaitonThread implements ThreadInterface {
 
             const protocol = httpsConfig?.enabled ? 'https' : 'http'
 
-            await this.runtimeServer.listen(port, hostname)
+            try {
+                await this.runtimeServer.listen(port, hostname)
+            } catch (error) {
+                Readiness.markNotReady('failed to listen')
+                try {
+                    await this.runtimeServer?.close()
+                } catch {
+                    // Keep the original listen error.
+                }
+                throw error
+            }
+
+            // Jobs must not start before the HTTP server accepts traffic: a
+            // failed listen would otherwise leave the scheduler running.
+            await SchedulerManager.current.start()
+            Readiness.markReady()
 
             Logger.log(LBadge.info('Local access:'), `${protocol}://localhost:${port}${prefix ?? ''}`,)
             Logger.log(LBadge.info('LAN access:'), `${protocol}://${displayHostname}:${port}${prefix ?? ''}`,)
@@ -213,6 +238,9 @@ export class RaitonThread implements ThreadInterface {
             if (httpsConfig?.enabled) {
                 Logger.log(LBadge.info('HTTPS:'), `enabled (${httpsConfig.environment ?? 'custom'})`,)
             }
+        } else {
+            // Non-serving runs (build/bootstrap) are usable immediately.
+            Readiness.markReady()
         }
 
         return this;

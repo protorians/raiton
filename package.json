@@ -65,7 +65,13 @@
     },
     "./manifest/*": "./source/manifest/*.ts",
     "./types": "./source/types/index.ts",
-    "./types/*": "./source/types/*.ts"
+    "./types/*": "./source/types/*.ts",
+    "./events": {
+      "types": "./build/types/framework/events/index.d.ts",
+      "import": "./source/framework/events/index.ts",
+      "default": "./source/framework/events/index.ts"
+    },
+    "./events/*": "./source/framework/events/*.ts"
   },
   "scripts": {
     "dev": "bun run --hot source/bin/index.ts dev",
@@ -82,7 +88,8 @@
     "compile:deno": "deno task compile",
     "version": "bun run scripts/update-version.ts",
     "postinstall": "node scripts/postinstall.mjs",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "bench:events": "bun run scripts/bench-events.ts"
   },
   "dependencies": {
     "@protorians/core": "^0.6.13",
