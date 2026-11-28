@@ -29,6 +29,11 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -40,6 +45,15 @@ jobs:
 
       - name: Build declarations
         run: bun run build:types
+
+      - name: Benchmark event budgets (spec 005)
+        run: bun run bench:events --check
+        env:
+          EVENT_BENCH_DISABLED_US: 20
+          EVENT_BENCH_VALIDATION_US: 200
+          EVENT_BENCH_ENVELOPE_US: 200
+          EVENT_BENCH_PUBLICATION_US: 500
+          EVENT_BENCH_DISPATCH_US: 2000
 
       - name: Check generated documentation freshness
         run: bun source/bin/index.ts docs agents --check --json
