@@ -9,11 +9,12 @@
 - [Contracts](user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
 - [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
 - [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+- [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
 
 ## Commands
 
 - `raiton new <name>`: Create a project from a template
-- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, test or resource
+- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test or resource
 - `raiton routes`: List mounted routes
 - `raiton inspect`: Emit the versioned project manifest
 - `raiton why <method> <path>`: Explain which file registered a route
@@ -26,25 +27,35 @@
 - `raiton client`: Generate a typed client
 - `raiton contract check`: Detect breaking contract changes
 - `raiton contract snapshot`: Write a contract baseline
+- `raiton events list`: List event contracts, subscribers and transports
+- `raiton events inspect <event>`: Describe one event contract and its subscribers
+- `raiton events graph`: Emit the event producer/subscriber/transport graph
+- `raiton events publish <event>`: Validate and publish an event (development tool)
+- `raiton events tail`: Show recent events observed by the process
+- `raiton events dlq list|retry|purge`: Operate the dead-letter queue
+- `raiton events check`: Detect breaking event schema changes
+- `raiton events asyncapi`: Generate an AsyncAPI 3 document
 - `raiton mcp list`: List MCP servers
 - `raiton mcp inspect <server>`: Inspect MCP schemas and safety annotations
 - `raiton mcp test <server>.<tool>`: Call an MCP tool
-- `raiton mcp serve [server]`: Serve an MCP server over stdio
+- `raiton mcp serve [server]`: Serve an MCP server over stdio or HTTP
 - `raiton mcp conformance [server]`: Run the HTTP + stdio conformance suite
 - `raiton mcp debug`: Serve the AI-assisted debug MCP server (stdio or HTTP)
 - `raiton docs agents`: Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md
 - `raiton artifact --dump`: Inspect detected artifacts
-- `raiton dev`: Run the application with HMR
-- `raiton build`: Build the application
-- `raiton start`: Run the application in production
+- `raiton dev`: Run the application with HMR (NDJSON with --json)
+- `raiton build`: Build the application (NDJSON with --json)
+- `raiton start`: Run the application in production (NDJSON with --json)
 
 ## Project inventory
 
-- Framework: raiton 6.11.1-beta.30
+- Framework: raiton 6.12.0-beta.31
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
 - MCP servers: 0
+- Event contracts: 0
+- Event subscribers: 0
 
 ## Routes
 
@@ -263,7 +274,8 @@ deno task compile   # génère un binaire autonome (build/bin/raiton)
 
 - `dev` lance le projet avec hot reloading (HMR)
 - `build` génère un artefact exécutable
-- `start` démarre l’application compilée (sans HMR)
+- `start` exécute l’application sans HMR : TypeScript natif sur Bun/Deno, bundle `.raiton/server/main.mjs` sur Node
+- `start --develop` active les comportements de développement ; sur Node, le hot reload n’est pas disponible (utiliser `raiton dev`)
 
 ## Onboarding, contrats et diagnostic
 
@@ -279,17 +291,25 @@ bun raiton client --out ./sdk
 bun raiton contract check --baseline openapi.baseline.json
 bun raiton mcp list --json
 bun raiton mcp conformance --json
+bun raiton mcp serve math --http --port 5711
 bun raiton call GET /api/items/:id --param id=42 --json
 bun raiton requests --since 5m
 bun raiton explain --last --json
 bun raiton verify --json
 bun raiton mcp debug --stdio
 bun raiton docs agents
+bun raiton build --json
+bun raiton start --json
+bun raiton dev --json
 ```
 
-Toutes les commandes machine écrivent un document JSON unique sur `stdout`
-(logs sur `stderr`) et utilisent des codes de sortie stables : `0` succès,
-`1` usage, `2` prérequis manquant, `3` conflit de fichiers, `4` diagnostic.
+`dev`, `build` et `start` émettent des événements NDJSON (`starting`,
+`ready`, `built`, `spawned`) sur `stdout` lorsque `--json` est utilisé.
+
+Les commandes d'inventaire, de diagnostic et de génération écrivent un
+document JSON unique sur `stdout` (logs sur `stderr`) et utilisent des codes de
+sortie stables : `0` succès, `1` usage, `2` prérequis manquant, `3` conflit de
+fichiers, `4` diagnostic.
 
 ## Commandes utiles
 
@@ -313,7 +333,15 @@ middlewares, sockets, hooks, MCP) sans redémarrer le processus.
 Le mode `start` démarre l’application sans HMR :
 - sur **Bun** et **Deno**, le bootstrapper TypeScript est importé directement
 - sur **Node.js**, l’application est compilée (esbuild) vers `.raiton/server/main.mjs`
-  puis exécutée
+  puis exécutée. Chaque artefact conventionnel est aussi compilé dans
+  `.raiton/server` (par exemple `controllers/users.controller.mjs`) afin que le
+  scan de production puisse le découvrir.
+- si le build existe déjà, `start` le réutilise ; s’il manque (ou si un artefact
+  n’a pas encore été compilé), il compile à la volée
+- si les sources sont plus récentes que le build, `start` avertit : exécuter
+  `raiton build` avant `raiton start` pour éviter de servir une version obsolète
+- `start` ne reconstruit pas automatiquement un build existant obsolète : il
+  avertit puis exécute le build tel quel
 
 ## Runtimes
 
@@ -796,8 +824,10 @@ raiton doctor                   # diagnostics du bridge
 ```
 
 `build`, `dev` et `start` chargent le bridge automatiquement. Sur Node.js, le
-bridge est compilé dans `.raiton/server/artifacts.bridge.mjs` ; `raiton build`
-doit être exécuté avant `raiton start`.
+bridge est compilé dans `.raiton/server/artifacts.bridge.mjs`. `raiton build` est
+recommandé avant `raiton start` (typecheck + validation du bridge) ; si le
+fichier compilé manque, `start` compile à la volée. Un bridge compilé obsolète
+est exécuté tel quel après un avertissement sur la fraîcheur du build.
 
 ## Rechargement à chaud
 
@@ -1024,6 +1054,8 @@ Le même registre d'outils est servi par :
 
 ```bash
 raiton mcp serve math --stdio
+raiton mcp serve math --http --port 5711          # serveur autonome
+raiton mcp serve math --http --token secret       # HTTP protégé
 ```
 
 Les deux transports passent la même suite de conformité :
@@ -1292,6 +1324,482 @@ reçue et l'emplacement du contrat. En production, seuls le code, le statut, le
 message, la documentation, le `hint` et la corrélation sont exposés.
 
 
+<!-- user-guide/events/README.md -->
+
+# Runtime événementiel
+
+Raiton fournit un runtime événementiel opt-in pour découpler les modules, distribuer des événements entre processus et fiabiliser les traitements. Il est distinct du [scheduler](../scheduler.md) : le scheduler gère le temps (cron, délais, jobs), le runtime événementiel gère les événements métier.
+
+- **Sans broker** : le transport mémoire suffit en développement, en test et dans un monolithe modulaire.
+- **Sans abonné, sans contrat** : aucun transport n'est connecté, aucune allocation n'est faite sur le chemin chaud.
+- **At-least-once** : les handlers doivent être idempotents ou utiliser le store d'idempotence. `exactly-once` n'est pas promis.
+- **Multi-runtime** : le même scénario (publication, dérivation, idempotence, DLQ) est testé sur Bun, Node.js et Deno.
+- **Schema-first** : un contrat TypeBox alimente la validation runtime, les types TypeScript, le manifeste et AsyncAPI.
+
+## Démarrage rapide
+
+```ts
+// source/events/user-created.event.ts
+import {defineEvent, t} from "raiton/contracts"
+import type {EventPayload} from "raiton/types"
+
+export const UserCreated = defineEvent({
+  name: "user.created",
+  version: 1,
+  description: "Un utilisateur vient d'être créé",
+  payload: t.object({
+    userId: t.string().min(1),
+    email: t.string().email(),
+  }),
+})
+
+export type UserCreatedPayload = EventPayload<typeof UserCreated>
+```
+
+```ts
+// source/subscribers/user-events.subscriber.ts
+import {EventSubscriber, OnEvent} from "raiton/framework"
+import type {EventContextInterface, EventPayload} from "raiton/types"
+import {UserCreated} from "../events/user-created.event"
+
+@EventSubscriber({name: "user-events"})
+export class UserEventsSubscriber {
+  @OnEvent(UserCreated)
+  async created(ctx: EventContextInterface<EventPayload<typeof UserCreated>>) {
+    await sendWelcomeEmail(ctx.payload.email)
+  }
+}
+```
+
+```ts
+// dans un contrôleur ou un service
+import {EventBus} from "raiton/core"
+import {UserCreated} from "../events/user-created.event"
+
+constructor(private readonly events: EventBus) {}
+
+async create(input: CreateUser) {
+  const user = await this.users.create(input)
+  await this.events.publish(UserCreated, {userId: user.id, email: user.email})
+  return user
+}
+```
+
+Un abonné est un singleton DI. Les fichiers `*.event.ts` sont des contrats, `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts` et `*.projector.ts` sont des abonnés. Ils sont découverts par le scan, montés par `artifacts.bridge.ts` et rechargés à chaud en développement.
+
+## Configuration
+
+Toutes les options sont optionnelles. Le runtime ne s'active réellement que si un abonné existe.
+
+```ts
+// raiton.config.ts
+export default {
+  rootDir: "./source",
+  events: {
+    enabled: true,
+    defaultTransport: "memory",
+    serviceName: "user-service",
+    payloadLimitBytes: 1_048_576,
+    retry: {attempts: 3, backoff: "exponential", baseDelayMs: 200, maxDelayMs: 30_000, jitter: true},
+    dlq: {enabled: true},
+    idempotency: {enabled: false, ttlMs: 86_400_000},
+    outbox: {enabled: false, intervalMs: 1_000, batchSize: 100},
+    shutdown: {drainTimeoutMs: 15_000},
+    transports: {
+      redis: {type: "redis-streams", urlEnv: "RAITON_REDIS_URL", prefix: "raiton:events:"},
+      rabbitmq: {type: "rabbitmq", urlEnv: "RAITON_AMQP_URL", exchange: "raiton.events"},
+    },
+  },
+}
+```
+
+Variables d'environnement : `RAITON_EVENTS_ENABLED`, `RAITON_EVENTS_TRANSPORT`, `RAITON_EVENTS_CONCURRENCY`, `RAITON_EVENTS_PAYLOAD_LIMIT`, `RAITON_EVENTS_DLQ`, `RAITON_REDIS_URL`, `RAITON_AMQP_URL`. Les URLs ne sont jamais publiées dans le manifeste.
+
+## Publication
+
+```ts
+const bus = EventBus.current // façade injectable
+
+await bus.publish(UserCreated, payload)
+await bus.publishByName("user.created", payload)
+await bus.publishEnvelope(envelope)
+await bus.publishMany([{event: UserCreated, payload: one}, {event: UserCreated, payload: two}])
+await bus.publishLater(UserCreated, payload, 5_000) // transport mémoire ou RabbitMQ
+await bus.publishLocal(UserCreated, payload)       // strictement in-process
+```
+
+- Le payload est validé **avant** le transport.
+- Une publication sans abonné est acceptée et comptée.
+- Depuis HTTP, `requestId` devient le `correlationId` par défaut.
+- Depuis un handler, `correlationId` est conservé et `causationId` référence l'événement parent.
+- `publish({outbox: true})` écrit dans l'outbox configuré au lieu de publier immédiatement.
+
+## Worker sans HTTP
+
+```bash
+raiton start --worker
+```
+
+Le runtime démarre après le scan et le montage, se déclare ready, écoute `SIGINT`/`SIGTERM` et s'arrête proprement sans serveur HTTP. L'introspection (`raiton inspect`, `raiton events list`) ne démarre aucun consommateur et ne contacte aucun broker.
+
+## CLI
+
+```bash
+raiton events list --json
+raiton events inspect user.created
+raiton events graph
+raiton events publish user.created --payload '{"userId":"u1","email":"a@b.com"}' --dry-run
+raiton events tail --filter 'user.*' --limit 20
+raiton events dlq list
+raiton events dlq retry <id>
+raiton events dlq purge --yes
+raiton events check --baseline raiton.manifest.json
+raiton events asyncapi --out asyncapi.json
+```
+
+Toutes les commandes acceptent `--json` : un seul document JSON sur stdout, les logs restent sur stderr, les codes de sortie sont stables.
+
+## Pages liées
+
+- [contracts.md](contracts.md) — contrats, enveloppe, versioning.
+- [transports.md](transports.md) — mémoire, queue, Redis Streams, RabbitMQ, transports custom.
+- [reliability.md](reliability.md) — retries, DLQ, idempotence, ordre, outbox, shutdown.
+- [../decorators/event.md](../decorators/event.md) — `@EventSubscriber` et `@OnEvent`.
+
+
+<!-- user-guide/events/contracts.md -->
+
+# Contrats d'événements
+
+Un contrat est déclaré une seule fois avec `defineEvent()`. Il porte un nom stable, une version et un schéma TypeBox.
+
+```ts
+import {defineEvent, t} from "raiton/contracts"
+import type {EventPayload} from "raiton/types"
+
+export const InvoicePaid = defineEvent({
+  name: "invoice.paid",
+  version: 1,
+  description: "Une facture a été payée",
+  payload: t.object({
+    invoiceId: t.string().uuid(),
+    amount: t.number().min(0),
+    currency: t.literal("EUR"),
+  }),
+  metadata: t.object({tenantId: t.optional(t.string())}),
+  examples: [{name: "default", payload: {invoiceId: "…", amount: 120, currency: "EUR"}}],
+})
+
+export type InvoicePaidPayload = EventPayload<typeof InvoicePaid>
+```
+
+## Règles
+
+- `name` suit un identifiant stable `domaine.action` (`user.created`, `invoice.paid`). Un nom ne doit pas être renommé sans migration.
+- `version` est un entier `>= 1`. Plusieurs versions du même nom peuvent coexister (`user.created@1`, `user.created@2`).
+- Le payload est validé avant publication et avant exécution du handler.
+- Un payload invalide produit `EVENT_PAYLOAD_INVALID` avec les chemins de champs fautifs, sans contacter le transport.
+- Le routage se base sur `name` et `version`, jamais sur l'identité de l'objet contrat.
+
+## API du contrat
+
+| Membre | Description |
+|---|---|
+| `name`, `version`, `description` | Identité et documentation |
+| `schema`, `metadataSchema` | Schémas TypeBox |
+| `examples` | Exemples publiés dans le manifeste |
+| `validate(payload)` | Résultat `{success, value, issues}` |
+| `create(payload, metadata?)` | Construit une enveloppe sans I/O |
+| `parse(envelope)` | Valide une enveloppe et son payload |
+| `jsonSchema()` | Schéma JSON pour OpenAPI/AsyncAPI/manifeste |
+
+## Enveloppe
+
+```ts
+interface EventEnvelope<T> {
+  id: string
+  name: string
+  version: number
+  occurredAt: string
+  producer: string
+  correlationId?: string
+  causationId?: string
+  traceparent?: string
+  headers: Record<string, string | undefined>
+  payload: T
+}
+```
+
+En-têtes réservés, posés par le framework (ils ne peuvent pas être usurpés par un payload applicatif) :
+
+| En-tête | Rôle |
+|---|---|
+| `correlation-id` | Corrélation de bout en bout |
+| `causation-id` | Identifiant de l'événement parent |
+| `traceparent` | Contexte W3C pour les traces |
+| `tenant-id` | Isolation multi-tenant optionnelle |
+| `content-type` | `application/json` |
+| `x-raiton-producer` | Service producteur |
+| `x-raiton-schema` | `name@version` |
+
+Les en-têtes applicatifs doivent utiliser un préfixe (`x-<domaine>-…`).
+
+## Manifeste et compatibilité
+
+`raiton inspect --json` publie `events.contracts`, `events.subscribers` et `events.transports`. `raiton events check --baseline <file>` compare les schémas et signale avec le code `4` :
+
+- suppression de champ ;
+- changement de type ;
+- ajout d'un champ requis ;
+- réduction d'énumération ;
+- resserrement de contrainte (`minLength`, `maxLength`, `minimum`, `maximum`, `pattern`).
+
+Un champ optionnel ajouté est compatible. Une nouvelle version de contrat doit être déclarée avec `version` plutôt que de modifier silencieusement la précédente.
+
+
+<!-- user-guide/events/transports.md -->
+
+# Transports d'événements
+
+L'interface `EventTransportInterface` rend les transports interchangeables. Une capacité déclarée doit être réellement supportée.
+
+```ts
+interface EventTransportCapabilities {
+  fanout: boolean
+  consumerGroups: boolean
+  ordering: "none" | "key" | "global"
+  delay: boolean
+  replay: boolean
+  deadLetter: boolean
+  maxBatch?: number
+}
+```
+
+| Transport | Fan-out | Groupes | Ordre | Délai | Replay | DLQ |
+|---|---|---|---|---|---|---|
+| `memory` | oui | non | clé | oui | oui (borné) | oui |
+| `queue` | copies par abonné | backend | none | selon backend | non | selon backend |
+| `redis-streams` | oui | oui | clé | non | oui | oui |
+| `rabbitmq` | oui | oui | clé | oui (republish) | non | oui |
+
+## Mémoire
+
+```ts
+import {EventBusManager, MemoryEventTransport} from "raiton/core"
+
+EventBusManager.current.registerTransport(
+  "memory",
+  new MemoryEventTransport("memory", {maxQueueSize: 1_000}),
+)
+```
+
+Le transport mémoire est destiné au développement, aux tests et au monolithe modulaire. Il n'est pas durable et un avertissement est émis en production.
+
+## Adapter les files du scheduler
+
+`QueueEventTransport` réutilise `QueueBackendInterface` et les backends existants du scheduler.
+
+```ts
+import {EventBusManager, QueueEventTransport} from "raiton/core"
+import {MemoryQueueBackend} from "raiton/core/scheduler"
+
+EventBusManager.current.registerTransport(
+  "queue",
+  new QueueEventTransport("queue", new MemoryQueueBackend()),
+)
+```
+
+Une file par abonné, une copie de l'enveloppe par abonné, `ack`/`nack` délégués au backend. C'est le chemin de migration progressif depuis `@Task`.
+
+## Redis Streams
+
+```ts
+export default {
+  events: {
+    defaultTransport: "redis",
+    transports: {
+      redis: {
+        type: "redis-streams",
+        urlEnv: "RAITON_REDIS_URL",
+        prefix: "raiton:events:",
+        streamMaxLength: 100_000,
+      },
+    },
+  },
+}
+```
+
+Topologie :
+
+- un stream par événement (`raiton:events:<name>`) ;
+- un consumer group par abonné (`group`) ;
+- `XADD` à la publication, `XREADGROUP` avec `COUNT`/`BLOCK` ;
+- `XACK` après succès, `XAUTOCLAIM` pour reprendre les pending après un crash ;
+- `XPENDING`/`XLEN` pour le lag ;
+- DLQ applicative par abonné (`events.dlq`).
+
+Le paquet `redis` est importé paresseusement : il reste optionnel. Installez-le avec `bun add redis`.
+
+## RabbitMQ
+
+```ts
+export default {
+  events: {
+    defaultTransport: "rabbitmq",
+    transports: {
+      rabbitmq: {
+        type: "rabbitmq",
+        urlEnv: "RAITON_AMQP_URL",
+        exchange: "raiton.events",
+      },
+    },
+  },
+}
+```
+
+Topologie : exchange topic durable `raiton.events`, routing key = nom d'événement, une queue durable par abonné, bindings par motif, DLX `raiton.events.dlx`, `prefetch` par consommateur, `ack`/`nack` manuels. Le paquet `amqplib` est importé paresseusement. Installez-le avec `bun add amqplib`.
+
+## Transport custom
+
+```ts
+import type {EventTransportInterface} from "raiton/types"
+
+export class KafkaEventTransport implements EventTransportInterface {
+  readonly name = "kafka"
+  readonly capabilities = {
+    fanout: true,
+    consumerGroups: true,
+    ordering: "key" as const,
+    delay: false,
+    replay: true,
+    deadLetter: true,
+  }
+  // connect, disconnect, publish, subscribe, ack, nack, stats…
+}
+
+EventBusManager.current.registerTransport("kafka", new KafkaEventTransport(/* … */))
+```
+
+Un abonné choisit son transport avec `@EventSubscriber({transport: "kafka"})`, sinon `events.defaultTransport` s'applique. Un transport inconnu produit `EVENT_TRANSPORT_UNKNOWN`; une capacité manquante produit `EVENT_TRANSPORT_CAPABILITY` ou `EVENT_ORDERING_UNSUPPORTED`.
+
+## Conformité
+
+Tout transport doit : accepter une enveloppe valide, respecter `ack`/`nack`, redélivrer un message non acquitté selon sa politique, exposer `connected` dans `stats()`, ne pas perdre un message acquitté, ne pas exécuter deux fois un message acquitté, respecter ses capacités, fermer ses ressources et ne jamais journaliser de payload sensible.
+
+
+<!-- user-guide/events/reliability.md -->
+
+# Fiabilité des événements
+
+La sémantique par défaut est **at-least-once**. Un handler est considéré réussi uniquement après son retour sans exception ; l'`ack` est alors envoyé. `exactly-once` n'est pas promis : les effets de bord doivent être idempotents ou protégés par le store d'idempotence.
+
+## Retries et backoff
+
+```ts
+@EventSubscriber({
+  name: "user-events",
+  retry: {
+    attempts: 5,
+    backoff: "exponential",
+    baseDelayMs: 200,
+    maxDelayMs: 30_000,
+    jitter: true,
+  },
+  timeout: 5_000,
+})
+```
+
+- `fixed` : `baseDelayMs`
+- `linear` : `baseDelayMs * attempt`
+- `exponential` : `baseDelayMs * 2^(attempt - 1)`
+- `jitter` : délai aléatoire borné par le délai calculé
+- plafond : `maxDelayMs`
+
+Un timeout produit un échec traçable et suit le chemin de retry. Le handler reçoit un `AbortSignal` (`ctx.signal`).
+
+## DLQ
+
+```ts
+@EventSubscriber({name: "user-events", dlq: true})
+// ou une cible nommée
+@EventSubscriber({name: "user-events", dlq: "user-events.dlq"})
+```
+
+Après épuisement des tentatives, l'enveloppe originale, l'erreur, l'abonné, les tentatives et l'horodatage sont conservés. `dlq: false` abandonne explicitement le message avec une métrique.
+
+```bash
+raiton events dlq list
+raiton events dlq retry <id> --dry-run
+raiton events dlq retry <id>
+raiton events dlq purge --subscriber user-events --yes
+```
+
+Un rejeu republie avec un **nouvel identifiant d'événement** : le consommateur doit donc être idempotent si l'effet de bord a déjà eu lieu.
+
+## Idempotence
+
+```ts
+@EventSubscriber({name: "payments", idempotency: true})
+```
+
+La clé par défaut est `event.name:event.id:subscriber`. L'interface est ouverte aux stores SQL :
+
+```ts
+interface IdempotencyStoreInterface {
+  begin(key: string, ttlMs: number): Promise<"acquired" | "duplicate" | "in-progress">
+  complete(key: string, ttlMs?: number): Promise<void>
+  release(key: string): Promise<void>
+}
+```
+
+`MemoryIdempotencyStore` sert aux tests et au mono-processus. `RedisIdempotencyStore` utilise `SET NX PX` et le paquet `redis` optionnel.
+
+## Ordre par clé
+
+```ts
+@EventSubscriber({name: "account-events", orderingKey: "tenant-id", concurrency: 4})
+```
+
+`orderingKey` accepte `"event-id"`, `"correlation-id"`, `"tenant-id"`, un nom d'en-tête personnalisé ou une fonction `(envelope) => string`. Le dispatcher sérialise les messages d'une même clé ; la concurrence reste disponible pour les autres clés. Si le transport ne peut pas garantir l'ordre et que l'option est demandée, la configuration est rejetée avec `EVENT_ORDERING_UNSUPPORTED`.
+
+## Backpressure, concurrence et bail
+
+`concurrency`, `prefetch` et `maxInFlight` sont configurables par abonné et globalement. Le transport ne dépasse pas la capacité configurée. Pour un handler long, `ctx.extendLease(ttlMs)` prolonge le bail lorsque le transport le supporte ; sinon, configurez un timeout inférieur au bail.
+
+## Outbox
+
+```ts
+EventBusManager.current.registerOutboxStore(new MemoryOutboxStore())
+await bus.publish(InvoicePaid, payload, {outbox: true})
+```
+
+Le relais (`events.outbox.enabled`) revendique les entrées, publie, puis marque `sent` ou `failed`. Un crash entre publication et marquage peut produire un doublon, neutralisé par l'idempotence côté consommateur. Le framework fournit l'interface et un store mémoire ; un adaptateur SQL/ORM reste à écrire côté application, dans la même transaction que la donnée métier.
+
+```ts
+interface OutboxStoreInterface {
+  enqueue(record: OutboxRecord): Promise<void>
+  claim(limit: number): Promise<OutboxRecord[]>
+  markSent(id: string): Promise<void>
+  markFailed(id: string, error: string): Promise<void>
+}
+```
+
+## Arrêt gracieux
+
+`EventBusManager.stop()` arrête les nouvelles livraisons, ferme les abonnements, draine les handlers en vol jusqu'à `events.shutdown.drainTimeoutMs`, puis déconnecte les transports. `RaitonThread.stop()` appelle ce drain avant le drain HTTP. En mode worker, `SIGINT` et `SIGTERM` déclenchent le même chemin.
+
+## Migration depuis `@Task`
+
+1. Extraire le payload dans un contrat `defineEvent()`.
+2. Remplacer `@Task("name", {consume: true})` par `@EventSubscriber()` + `@OnEvent(contract)`.
+3. Remplacer `SchedulerManager.current.enqueue("name", payload)` par `EventBus.publish(contract, payload)`.
+4. Conserver `@Scheduler` pour les cron et les tâches différées.
+5. Activer l'idempotence pour tout effet de bord.
+6. Activer la DLQ avant la production.
+
+Aucune migration automatique n'est effectuée : les deux mécanismes coexistent.
+
+
 <!-- user-guide/decorators/README.md -->
 
 # Décorateurs
@@ -1321,6 +1829,7 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 - [health-check.md](health-check.md)
 - [mcp.md](mcp.md)
 - [scheduler.md](scheduler.md)
+- [event.md](event.md)
 
 ## Comment lire cette section
 
@@ -1328,12 +1837,129 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 - utilisez ensuite `parameters.md`, `injection.md` et `middleware.md`
 - documentez vos endpoints temps réel et IA avec `socket.md` et `mcp.md`
 - planifiez des tâches avec `scheduler.md`
+- découplez vos modules avec `event.md`
 - qualifiez un endpoint de santé avec `health-check.md`
 - terminez par les décorateurs OpenAPI si vous documentez votre API
 
 ---
 
 [← api](../api/README.md) | [runtime →](../runtime.md)
+
+
+<!-- user-guide/decorators/event.md -->
+
+# `@EventSubscriber` et `@OnEvent`
+
+`@EventSubscriber()` déclare un singleton DI qui regroupe des handlers. `@OnEvent()` lie une méthode à un contrat (typage complet) ou à un nom/`name@version`.
+
+```ts
+import {EventSubscriber, OnEvent} from "raiton/framework"
+import type {EventContextInterface} from "raiton/types"
+import {UserCreated, type UserCreatedPayload} from "../events/user-created.event"
+
+@EventSubscriber({
+  name: "user-events",
+  transport: "memory",
+  queue: "user-events",
+  concurrency: 4,
+  prefetch: 10,
+  maxInFlight: 20,
+  retry: {attempts: 3, backoff: "exponential", baseDelayMs: 200},
+  dlq: true,
+  idempotency: true,
+})
+export class UserEventsSubscriber {
+  @OnEvent(UserCreated)
+  async created(ctx: EventContextInterface<UserCreatedPayload>) {
+    await this.notifications.welcome(ctx.payload.userId)
+  }
+
+  @OnEvent("user.deleted")
+  async deleted(ctx: EventContextInterface<{userId: string}>) {
+    await this.notifications.cleanup(ctx.payload.userId)
+  }
+}
+```
+
+## Options d'abonné
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `name` | nom de classe | Nom unique, collision signalée |
+| `transport` | `events.defaultTransport` | Transport utilisé |
+| `queue` | `name` | File stable |
+| `group` | — | Consumer group |
+| `concurrency` | `1` | Handlers simultanés |
+| `prefetch` | `10` | Messages préchargés |
+| `maxInFlight` | `100` | Plafond de messages en vol |
+| `retry` | config globale | Politique de retry |
+| `timeout` | — | Timeout du handler |
+| `dlq` | config globale | `true`, nom de cible ou `false` |
+| `idempotency` | config globale | `true` ou `{ttlMs, store}` |
+| `orderingKey` | — | Ordre par clé |
+| `ack` | `"auto"` | `"auto"` ou `"manual"` |
+| `broadcast` | `false` | Une copie par instance |
+| `enabled` | `true` | Abonnement actif |
+
+Les options de méthode surchargent les options de classe :
+
+```ts
+@OnEvent(OrderPaid, {timeout: 1_000, priority: 10})
+async onPaid(ctx: EventContextInterface<OrderPaidPayload>) { … }
+```
+
+`priority` ordonne les handlers d'un même événement (croissant, puis ordre de déclaration). `filter` reçoit l'enveloppe et peut ignorer un message.
+
+## Contexte de handler
+
+```ts
+interface EventContextInterface<T> {
+  readonly id: string
+  readonly name: string
+  readonly version: number
+  readonly payload: T
+  readonly envelope: EventEnvelope<T>
+  readonly headers: Readonly<Record<string, string | undefined>>
+  readonly attempt: number
+  readonly subscriber: string
+  readonly transport: string
+  readonly receivedAt: Date
+  readonly signal: AbortSignal
+
+  ack(): Promise<void>
+  nack(options?: {requeue?: boolean; delayMs?: number; reason?: string; deadLetter?: boolean}): Promise<void>
+  extendLease(ttlMs: number): Promise<void>
+  publish(event, payload, options?): Promise<PublishReceipt>
+  readonly logger: Logger
+}
+```
+
+En mode `ack: "auto"` (défaut), le dispatcher acquitte après le retour du handler. En mode `manual`, le handler appelle lui-même `ctx.ack()` ou `ctx.nack()`.
+
+## Découverte
+
+- `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts`, `*.projector.ts` → abonné.
+- `*.event.ts`, `*.event-contract.ts` → contrat.
+- `*.listener.ts` reste un hook.
+- Un abonné sans handler produit `EVENT_SUBSCRIBER_EMPTY` au démarrage.
+- Deux handlers pour le même événement et la même méthode produisent `EVENT_HANDLER_DUPLICATE`.
+- Deux classes avec le même nom produisent `EVENT_SUBSCRIBER_DUPLICATE`.
+
+## Test sans broker
+
+```ts
+import {createEventHarness} from "raiton/events/testing"
+import {UserCreated} from "../source/events/user-created.event"
+import {UserEventsSubscriber} from "../source/subscribers/user-events.subscriber"
+
+const harness = createEventHarness({subscribers: [UserEventsSubscriber]})
+await harness.publish(UserCreated, {userId: "u1", email: "a@b.com"})
+await harness.drain()
+
+expect(harness.handled("user.created")).toHaveLength(1)
+expect(harness.dlq()).toHaveLength(0)
+await harness.stop()
+```
 
 
 <!-- user-guide/recipes/README.md -->
@@ -1433,8 +2059,11 @@ raiton client --out ./sdk
 raiton contract check --baseline openapi.baseline.json
 raiton mcp list --json
 raiton mcp conformance --json
+raiton mcp serve math --http --port 5711
 raiton docs agents
 ```
+
+`dev`, `build` and `start` emit newline-delimited lifecycle events (`starting`, `ready`, `built`, `spawned`) with `--json`.
 
 Exit codes: `0` success, `1` usage, `2` missing prerequisite, `3` file conflict, `4` diagnostic failure.
 
@@ -1508,7 +2137,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.11.1-beta.30"
+    "version": "6.12.0-beta.31"
   },
   "runtime": "unknown",
   "project": {
@@ -1516,7 +2145,9 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "entry": "main.ts"
   },
   "routes": [],
-  "injection": {},
+  "injection": {
+    "EventBus": []
+  },
   "artifacts": [
     "controller",
     "mcp",
@@ -1532,6 +2163,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "debug": "object"
   },
   "env": [
+    "AMQP_URL",
     "API_KEY",
     "APPDATA",
     "ARM_VERSION",
@@ -1598,14 +2230,21 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "PRETTIER_DEBUG",
     "PRETTIER_FALLBACK_RESOLVE",
     "RAITON_ACCESS_LOG",
+    "RAITON_AMQP_URL",
     "RAITON_DEBUG",
     "RAITON_DEBUG_TOKEN",
+    "RAITON_EVENTS_PRODUCER",
+    "RAITON_EVENTS_TRANSPORT",
     "RAITON_METRICS_PATH",
     "RAITON_NATURAL_MODE",
     "RAITON_OBSERVABILITY",
     "RAITON_OTEL_ENDPOINT",
+    "RAITON_REDIS_URL",
     "RAITON_REQUEST_ID_HEADER",
+    "RAITON_SERVICE_NAME",
     "RAITON_SHUTDOWN_TIMEOUT_MS",
+    "RAITON_TEST_AMQP_URL",
+    "RAITON_TEST_REDIS_URL",
     "REDIS_URL",
     "TERM",
     "TERM_PROGRAM",
@@ -1619,6 +2258,25 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "VISUAL",
     "XDG_RUNTIME_DIR"
   ],
-  "mcp": []
+  "mcp": [],
+  "events": {
+    "contracts": [],
+    "subscribers": [],
+    "transports": [
+      {
+        "name": "memory",
+        "type": "memory",
+        "capabilities": {
+          "fanout": true,
+          "consumerGroups": false,
+          "ordering": "key",
+          "delay": true,
+          "replay": true,
+          "deadLetter": true
+        },
+        "connected": false
+      }
+    ]
+  }
 }
 ```

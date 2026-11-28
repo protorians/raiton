@@ -57,8 +57,11 @@ raiton client --out ./sdk
 raiton contract check --baseline openapi.baseline.json
 raiton mcp list --json
 raiton mcp conformance --json
+raiton mcp serve math --http --port 5711
 raiton docs agents
 ```
+
+`dev`, `build` and `start` emit newline-delimited lifecycle events (`starting`, `ready`, `built`, `spawned`) with `--json`.
 
 Exit codes: `0` success, `1` usage, `2` missing prerequisite, `3` file conflict, `4` diagnostic failure.
 

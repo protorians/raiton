@@ -248,6 +248,143 @@
         }
       }
     },
+    "events": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "defaultTransport": {
+          "type": "string",
+          "minLength": 1
+        },
+        "serviceName": {
+          "type": "string"
+        },
+        "defaultConcurrency": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "prefetch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxInFlight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "payloadLimitBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "failFast": {
+          "type": "boolean"
+        },
+        "retry": {
+          "type": "object",
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "backoff": {
+              "enum": [
+                "fixed",
+                "linear",
+                "exponential"
+              ]
+            },
+            "baseDelayMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxDelayMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "jitter": {
+              "type": "boolean"
+            }
+          }
+        },
+        "dlq": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          }
+        },
+        "idempotency": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "ttlMs": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "outbox": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "intervalMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "batchSize": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "shutdown": {
+          "type": "object",
+          "properties": {
+            "drainTimeoutMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "transports": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "urlEnv": {
+                "type": "string"
+              },
+              "prefix": {
+                "type": "string"
+              },
+              "exchange": {
+                "type": "string"
+              },
+              "streamMaxLength": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    },
     "docs": {
       "type": "object",
       "properties": {

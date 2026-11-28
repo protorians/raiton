@@ -417,6 +417,210 @@
           }
         }
       }
+    },
+    "events": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "contracts",
+        "subscribers",
+        "transports"
+      ],
+      "properties": {
+        "contracts": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "number"
+              },
+              "description": {
+                "type": "string"
+              },
+              "payloadSchema": {
+                "type": "object",
+                "patternProperties": {
+                  "^(.*)$": {}
+                }
+              },
+              "metadataSchema": {
+                "type": "object",
+                "patternProperties": {
+                  "^(.*)$": {}
+                }
+              },
+              "examples": {
+                "type": "array",
+                "items": {}
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "number"
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "const": "scan",
+                    "type": "string"
+                  },
+                  {
+                    "const": "bridge",
+                    "type": "string"
+                  }
+                ]
+              },
+              "package": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "subscribers": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name",
+              "events",
+              "transport",
+              "queue",
+              "concurrency",
+              "retries",
+              "dlq",
+              "idempotency"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "transport": {
+                "type": "string"
+              },
+              "queue": {
+                "type": "string"
+              },
+              "group": {
+                "type": "string"
+              },
+              "concurrency": {
+                "type": "number"
+              },
+              "retries": {
+                "type": "number"
+              },
+              "dlq": {
+                "type": "boolean"
+              },
+              "idempotency": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "status": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "number"
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "const": "scan",
+                    "type": "string"
+                  },
+                  {
+                    "const": "bridge",
+                    "type": "string"
+                  }
+                ]
+              },
+              "package": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "transports": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name",
+              "type",
+              "capabilities"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "capabilities": {
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "fanout",
+                  "consumerGroups",
+                  "ordering",
+                  "delay",
+                  "replay",
+                  "deadLetter"
+                ],
+                "properties": {
+                  "fanout": {
+                    "type": "boolean"
+                  },
+                  "consumerGroups": {
+                    "type": "boolean"
+                  },
+                  "ordering": {
+                    "type": "string"
+                  },
+                  "delay": {
+                    "type": "boolean"
+                  },
+                  "replay": {
+                    "type": "boolean"
+                  },
+                  "deadLetter": {
+                    "type": "boolean"
+                  },
+                  "maxBatch": {
+                    "type": "number"
+                  }
+                }
+              },
+              "connected": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

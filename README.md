@@ -17,6 +17,7 @@ il offre également un support complet pour **Node.js** et **Deno**.
 - **Schema-first** : une seule définition TypeBox alimente validation runtime, types, OpenAPI et client.
 - **AI-friendly** : manifeste versionné, `llms.txt`, `AGENTS.md`, MCP HTTP **et** stdio.
 - **Observabilité opt-in** : corrélation, métriques Prometheus, traces OTLP, arrêt gracieux.
+- **Event-driven opt-in** : contrats typés, `@EventSubscriber`/`@OnEvent`, transports mémoire, Redis Streams et RabbitMQ, retry/DLQ/idempotence/outbox.
 
 ## Installation
 
@@ -113,6 +114,34 @@ create(@Body() input: CreateUser) {
 
 Les charges invalides sont rejetées avant le handler avec un code stable
 `VALIDATION_ERROR`, et le client généré compile sans `any`.
+
+## Événements métier
+
+```typescript
+import {defineEvent, t} from "raiton/contracts"
+
+export const UserCreated = defineEvent({
+  name: "user.created",
+  version: 1,
+  payload: t.object({userId: t.string(), email: t.string().email()}),
+})
+```
+
+```typescript
+@EventSubscriber({name: "user-events", dlq: true})
+export class UserEventsSubscriber {
+  @OnEvent(UserCreated)
+  async created(ctx: EventContextInterface<UserCreatedPayload>) {
+    await this.notifications.welcome(ctx.payload.userId)
+  }
+}
+```
+
+```typescript
+await this.events.publish(UserCreated, {userId, email})
+```
+
+Le transport mémoire suffit sans broker. Les transports durables, la DLQ, l'idempotence, l'outbox et les consumer groups sont documentés dans [docs/user-guide/events/README.md](docs/user-guide/events/README.md).
 
 ## Utilisation du CLI
 

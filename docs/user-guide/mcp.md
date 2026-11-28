@@ -107,6 +107,8 @@ Le même registre d'outils est servi par :
 
 ```bash
 raiton mcp serve math --stdio
+raiton mcp serve math --http --port 5711          # serveur autonome
+raiton mcp serve math --http --token secret       # HTTP protégé
 ```
 
 Les deux transports passent la même suite de conformité :

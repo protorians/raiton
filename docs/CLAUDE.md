@@ -1,6 +1,6 @@
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.11.1-beta.30).
+This repository uses **Raiton** (raiton 6.12.0-beta.31).
 
 ## Deterministic commands
 
@@ -12,9 +12,11 @@ raiton inspect --json     # versioned manifest (routes, DI, config, env, MCP)
 raiton why GET /path      # source file + decorator for a route
 raiton doctor --json      # actionable diagnostics
 raiton mcp list --json    # MCP servers and tool exposure
+raiton events list --json # event contracts, subscribers and transports
 ```
 
 Machine-readable commands write a single JSON document on stdout and logs on stderr.
+`dev`, `build` and `start` emit newline-delimited lifecycle events with `--json`.
 Exit codes: 0 success, 1 usage, 2 prerequisite missing, 3 file conflict, 4 diagnostic failure.
 
 ## Project layout

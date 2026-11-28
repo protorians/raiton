@@ -124,8 +124,10 @@ raiton doctor                   # diagnostics du bridge
 ```
 
 `build`, `dev` et `start` chargent le bridge automatiquement. Sur Node.js, le
-bridge est compilé dans `.raiton/server/artifacts.bridge.mjs` ; `raiton build`
-doit être exécuté avant `raiton start`.
+bridge est compilé dans `.raiton/server/artifacts.bridge.mjs`. `raiton build` est
+recommandé avant `raiton start` (typecheck + validation du bridge) ; si le
+fichier compilé manque, `start` compile à la volée. Un bridge compilé obsolète
+est exécuté tel quel après un avertissement sur la fraîcheur du build.
 
 ## Rechargement à chaud
 

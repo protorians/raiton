@@ -16,7 +16,7 @@ interface DocsOptions {
 
 const COMMANDS = [
     ["new <name>", "Create a project from a template"],
-    ["generate <type> <name>", "Generate controller, service, repository, dto, mcp-tool, test or resource"],
+    ["generate <type> <name>", "Generate controller, service, repository, dto, mcp-tool, event, subscriber, test or resource"],
     ["routes", "List mounted routes"],
     ["inspect", "Emit the versioned project manifest"],
     ["why <method> <path>", "Explain which file registered a route"],
@@ -29,17 +29,25 @@ const COMMANDS = [
     ["client", "Generate a typed client"],
     ["contract check", "Detect breaking contract changes"],
     ["contract snapshot", "Write a contract baseline"],
+    ["events list", "List event contracts, subscribers and transports"],
+    ["events inspect <event>", "Describe one event contract and its subscribers"],
+    ["events graph", "Emit the event producer/subscriber/transport graph"],
+    ["events publish <event>", "Validate and publish an event (development tool)"],
+    ["events tail", "Show recent events observed by the process"],
+    ["events dlq list|retry|purge", "Operate the dead-letter queue"],
+    ["events check", "Detect breaking event schema changes"],
+    ["events asyncapi", "Generate an AsyncAPI 3 document"],
     ["mcp list", "List MCP servers"],
     ["mcp inspect <server>", "Inspect MCP schemas and safety annotations"],
     ["mcp test <server>.<tool>", "Call an MCP tool"],
-    ["mcp serve [server]", "Serve an MCP server over stdio"],
+    ["mcp serve [server]", "Serve an MCP server over stdio or HTTP"],
     ["mcp conformance [server]", "Run the HTTP + stdio conformance suite"],
     ["mcp debug", "Serve the AI-assisted debug MCP server (stdio or HTTP)"],
     ["docs agents", "Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md"],
     ["artifact --dump", "Inspect detected artifacts"],
-    ["dev", "Run the application with HMR"],
-    ["build", "Build the application"],
-    ["start", "Run the application in production"],
+    ["dev", "Run the application with HMR (NDJSON with --json)"],
+    ["build", "Build the application (NDJSON with --json)"],
+    ["start", "Run the application in production (NDJSON with --json)"],
 ] as const;
 
 const GUIDE_FILES = [
@@ -55,7 +63,12 @@ const GUIDE_FILES = [
     "user-guide/mcp.md",
     "user-guide/observability.md",
     "user-guide/debug.md",
+    "user-guide/events/README.md",
+    "user-guide/events/contracts.md",
+    "user-guide/events/transports.md",
+    "user-guide/events/reliability.md",
     "user-guide/decorators/README.md",
+    "user-guide/decorators/event.md",
     "user-guide/recipes/README.md",
     "user-guide/en/README.md",
     "user-guide/best-practices.md",
@@ -80,6 +93,7 @@ function compactIndex(manifest: ProjectManifest): string {
 - [Contracts](user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
 - [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
 - [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+- [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
 
 ## Commands
 
@@ -92,6 +106,8 @@ ${COMMANDS.map(([command, description]) => `- \`raiton ${command}\`: ${descripti
 - Manifest schema: ${manifest.schemaVersion}
 - Routes: ${manifest.routes.length}
 - MCP servers: ${manifest.mcp.length}
+- Event contracts: ${manifest.events?.contracts.length ?? 0}
+- Event subscribers: ${manifest.events?.subscribers.length ?? 0}
 
 ## Routes
 
@@ -125,9 +141,11 @@ raiton inspect --json     # versioned manifest (routes, DI, config, env, MCP)
 raiton why GET /path      # source file + decorator for a route
 raiton doctor --json      # actionable diagnostics
 raiton mcp list --json    # MCP servers and tool exposure
+raiton events list --json # event contracts, subscribers and transports
 \`\`\`
 
 Machine-readable commands write a single JSON document on stdout and logs on stderr.
+\`dev\`, \`build\` and \`start\` emit newline-delimited lifecycle events with \`--json\`.
 Exit codes: 0 success, 1 usage, 2 prerequisite missing, 3 file conflict, 4 diagnostic failure.
 
 ## Project layout

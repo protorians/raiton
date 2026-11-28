@@ -9,11 +9,12 @@
 - [Contracts](user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
 - [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
 - [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+- [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
 
 ## Commands
 
 - `raiton new <name>`: Create a project from a template
-- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, test or resource
+- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test or resource
 - `raiton routes`: List mounted routes
 - `raiton inspect`: Emit the versioned project manifest
 - `raiton why <method> <path>`: Explain which file registered a route
@@ -26,25 +27,35 @@
 - `raiton client`: Generate a typed client
 - `raiton contract check`: Detect breaking contract changes
 - `raiton contract snapshot`: Write a contract baseline
+- `raiton events list`: List event contracts, subscribers and transports
+- `raiton events inspect <event>`: Describe one event contract and its subscribers
+- `raiton events graph`: Emit the event producer/subscriber/transport graph
+- `raiton events publish <event>`: Validate and publish an event (development tool)
+- `raiton events tail`: Show recent events observed by the process
+- `raiton events dlq list|retry|purge`: Operate the dead-letter queue
+- `raiton events check`: Detect breaking event schema changes
+- `raiton events asyncapi`: Generate an AsyncAPI 3 document
 - `raiton mcp list`: List MCP servers
 - `raiton mcp inspect <server>`: Inspect MCP schemas and safety annotations
 - `raiton mcp test <server>.<tool>`: Call an MCP tool
-- `raiton mcp serve [server]`: Serve an MCP server over stdio
+- `raiton mcp serve [server]`: Serve an MCP server over stdio or HTTP
 - `raiton mcp conformance [server]`: Run the HTTP + stdio conformance suite
 - `raiton mcp debug`: Serve the AI-assisted debug MCP server (stdio or HTTP)
 - `raiton docs agents`: Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md
 - `raiton artifact --dump`: Inspect detected artifacts
-- `raiton dev`: Run the application with HMR
-- `raiton build`: Build the application
-- `raiton start`: Run the application in production
+- `raiton dev`: Run the application with HMR (NDJSON with --json)
+- `raiton build`: Build the application (NDJSON with --json)
+- `raiton start`: Run the application in production (NDJSON with --json)
 
 ## Project inventory
 
-- Framework: raiton 6.11.1-beta.30
+- Framework: raiton 6.12.0-beta.31
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
 - MCP servers: 0
+- Event contracts: 0
+- Event subscribers: 0
 
 ## Routes
 

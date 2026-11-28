@@ -32,6 +32,7 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 | [sockets.md](sockets.md) | Déclarer et gérer les sockets |
 | [mcp.md](mcp.md) | Exposer outils, prompts et ressources via le protocole MCP |
 | [scheduler.md](scheduler.md) | Planifier des tâches (cron, intervalle) et gérer des files d’attente |
+| [events/README.md](events/README.md) | Événements métier, abonnés, transports, fiabilité et outbox |
 | [tutorial.md](tutorial.md) | Construire une mini API complète de bout en bout |
 | [plugins.md](plugins.md) | Vue d'ensemble des plugins intégrés |
 | [types.md](types.md) | Comprendre les types utiles au développeur |
@@ -60,7 +61,8 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 18. lire [sockets.md](sockets.md)
 19. lire [mcp.md](mcp.md)
 20. lire [scheduler.md](scheduler.md)
-21. lire [health-check.md](health-check.md)
+21. lire [events/README.md](events/README.md)
+22. lire [health-check.md](health-check.md)
 22. lire [types.md](types.md)
 23. lire [tutorial.md](tutorial.md)
 24. lire [plugins.md](plugins.md)
@@ -77,6 +79,7 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 - le protocole HTTPS et la gestion des certificats
 - les endpoints et vérifications de santé (health-check)
 - la planification de tâches et les files d’attente (scheduler)
+- le runtime événementiel (contrats, abonnés, transports, outbox)
 - le cycle local `dev` / `build` / `start`
 
 > **Navigation :** [← docs/](../README.md) | [← contributeurs](../contributors/README.md)

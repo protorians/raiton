@@ -33,7 +33,8 @@ deno task compile   # génère un binaire autonome (build/bin/raiton)
 
 - `dev` lance le projet avec hot reloading (HMR)
 - `build` génère un artefact exécutable
-- `start` démarre l’application compilée (sans HMR)
+- `start` exécute l’application sans HMR : TypeScript natif sur Bun/Deno, bundle `.raiton/server/main.mjs` sur Node
+- `start --develop` active les comportements de développement ; sur Node, le hot reload n’est pas disponible (utiliser `raiton dev`)
 
 ## Onboarding, contrats et diagnostic
 
@@ -49,17 +50,25 @@ bun raiton client --out ./sdk
 bun raiton contract check --baseline openapi.baseline.json
 bun raiton mcp list --json
 bun raiton mcp conformance --json
+bun raiton mcp serve math --http --port 5711
 bun raiton call GET /api/items/:id --param id=42 --json
 bun raiton requests --since 5m
 bun raiton explain --last --json
 bun raiton verify --json
 bun raiton mcp debug --stdio
 bun raiton docs agents
+bun raiton build --json
+bun raiton start --json
+bun raiton dev --json
 ```
 
-Toutes les commandes machine écrivent un document JSON unique sur `stdout`
-(logs sur `stderr`) et utilisent des codes de sortie stables : `0` succès,
-`1` usage, `2` prérequis manquant, `3` conflit de fichiers, `4` diagnostic.
+`dev`, `build` et `start` émettent des événements NDJSON (`starting`,
+`ready`, `built`, `spawned`) sur `stdout` lorsque `--json` est utilisé.
+
+Les commandes d'inventaire, de diagnostic et de génération écrivent un
+document JSON unique sur `stdout` (logs sur `stderr`) et utilisent des codes de
+sortie stables : `0` succès, `1` usage, `2` prérequis manquant, `3` conflit de
+fichiers, `4` diagnostic.
 
 ## Commandes utiles
 
@@ -83,7 +92,15 @@ middlewares, sockets, hooks, MCP) sans redémarrer le processus.
 Le mode `start` démarre l’application sans HMR :
 - sur **Bun** et **Deno**, le bootstrapper TypeScript est importé directement
 - sur **Node.js**, l’application est compilée (esbuild) vers `.raiton/server/main.mjs`
-  puis exécutée
+  puis exécutée. Chaque artefact conventionnel est aussi compilé dans
+  `.raiton/server` (par exemple `controllers/users.controller.mjs`) afin que le
+  scan de production puisse le découvrir.
+- si le build existe déjà, `start` le réutilise ; s’il manque (ou si un artefact
+  n’a pas encore été compilé), il compile à la volée
+- si les sources sont plus récentes que le build, `start` avertit : exécuter
+  `raiton build` avant `raiton start` pour éviter de servir une version obsolète
+- `start` ne reconstruit pas automatiquement un build existant obsolète : il
+  avertit puis exécute le build tel quel
 
 ## Runtimes
 

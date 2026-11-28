@@ -14,6 +14,7 @@ Le noyau de Raiton gère le cycle de vie de l'application, le routage, le middle
 | [controller.md](controller.md) | Contrôleurs — `ControllerBuilder`, compilation |
 | [injection.md](injection.md) | Injection de dépendances — `Injection`, scopes |
 | [scheduler.md](scheduler.md) | Task scheduler — `SchedulerManager`, cron, files d'attente |
+| [events.md](events.md) | Runtime événementiel — bus, dispatcher, transports, DLQ, outbox |
 | [plugin-scope.md](plugin-scope.md) | Système de plugins — `PluginScope` |
 | [config.md](config.md) | Configuration — `RaitonConfig` |
 | [builder-thread.md](builder-thread.md) | Build et thread — `RaitonBuilder`, `RaitonThread` |
@@ -56,6 +57,11 @@ core/
 │   └── injection.ts   → Injection (conteneur DI)
 ├── socket/
 │   └── metadata.ts    → getSocketMetadata
+├── events/
+│   ├── manager.ts     → EventBusManager — transports, abonnements
+│   ├── dispatcher.ts  → validation, retry, idempotence, DLQ
+│   ├── bus.ts         → EventBus injectable
+│   └── transports/    → mémoire, queue, Redis, RabbitMQ
 ├── scheduler/
 │   ├── cron.ts        → parseur cron + prochain run
 │   ├── duration.ts    → parseur de durées

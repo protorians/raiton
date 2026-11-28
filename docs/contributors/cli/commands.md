@@ -1,13 +1,17 @@
 # Commandes CLI
 
 **Fichiers :** `source/commands/`
-**Commandes intégrées :** 15 commandes
+**Commandes intégrées :** 19 commandes
 
 Toutes les commandes de diagnostic, d'inventaire et de génération supportent
 `--json`, un mode non interactif et des codes de sortie stables
 (`0` succès, `1` usage, `2` prérequis manquant, `3` conflit de fichiers,
 `4` échec de diagnostic). Les erreurs exposent
 `{ code, message, hint, docsUrl, location? }`.
+
+`--dry-run` ne crée ni ne modifie aucun fichier : il affiche le plan et
+signale les fichiers qui seraient écrasés ; `--force` reste requis pour une
+écriture réelle.
 
 > **Navigation :** [← cli/](README.md) | [↑ cli/](README.md) | [hmr.md →](hmr.md)
 
@@ -18,6 +22,7 @@ Mode développement avec Hot Module Replacement.
 ```bash
 bun raiton develop
 bun raiton dev  # alias
+bun raiton dev --json  # événements NDJSON : spawned, starting, ready
 ```
 
 **Flux d'exécution :**
@@ -64,8 +69,11 @@ Compile l'application TypeScript.
 bun raiton build
 bun raiton b      # alias
 bun raiton build --develop   # Mode dev avec debug
-bun raiton build --bootstrap # Inclut le fichier bootstrap
+bun raiton build --bootstrap # Boot sans compilation (diagnostic du bootstrapper)
+bun raiton build --json      # Événements NDJSON : starting, built
 ```
+
+`--develop` sert l'application (comme `dev`) et émet `ready` au lieu de `built`.
 
 **Flux d'exécution :**
 
@@ -89,25 +97,42 @@ await builder.boot()
 
 ## `start` / `run`
 
-Démarre l'application en production.
+Démarre l'application en production, sans HMR.
 
 ```bash
 bun raiton start
 bun raiton run   # alias
-bun raiton start --develop  # Mode debug
+bun raiton start --develop  # Mode développement (sans hot reload sur Node)
+bun raiton start --json     # Événements NDJSON : starting, ready
 ```
+
+En mode `--json`, `stdout` ne contient que les événements NDJSON ; les logs du
+framework et des processus enfants passent sur `stderr`.
 
 **Flux d'exécution :**
 
-```bash
-# Équivalent à :
-bun run build/bin/index.mjs
+```ts
+const builder = new RaitonBuilder(workdir, {serve: true, hmr: options.develop})
+await builder.prepare()
+await builder.boot()
 ```
 
 **Caractéristiques :**
-- Pas de HMR
-- Performance optimale
-- Utilise le build précédemment généré
+- Pas de HMR (sauf `--develop`)
+- `prepare()` n'installe aucun watcher quand `hmr` est faux
+- Sur **Bun/Deno** : import direct du bootstrapper TypeScript `source/main.ts`
+- Sur **Node.js** :
+  - réutilise `.raiton/server/main.mjs` s'il existe
+  - compile à la volée si le bundle, le bridge ou un artefact conventionnel manque
+  - chaque artefact conventionnel est compilé dans `.raiton/server` pour être
+    découvert par le scan de production
+  - avertit si les sources sont plus récentes que le build ; exécuter
+    `raiton build` avant `raiton start`
+- Charge l'artifact bridge automatiquement
+- Démarre le scheduler après l'écoute du serveur et marque l'application prête
+- `node .raiton/server/main.mjs` **ne démarre pas** l'application : ce fichier
+  exporte une fonction `default(thread)`. Utiliser `node build/bin/index.mjs start`
+  ou `raiton start`.
 
 ## `artifact` / `art`
 
@@ -122,8 +147,8 @@ bun raiton artifact --dump --json
 
 | Commande | Rôle |
 |---|---|
-| `new <name>` | Crée un projet (`api`, `minimal`, `mcp-agent`) sans prompt ; `--dry-run`, `--force`, `--offline`, `--no-install`. |
-| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `test` ou `resource`. |
+| `new <name>` | Crée un projet (`api`, `minimal`, `mcp-agent`). En terminal, demande le template et le runtime ; `--yes` force les valeurs par défaut ; `--dry-run`, `--force`, `--offline`, `--no-install`. |
+| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `test` ou `resource` dans le `rootDir` configuré. |
 | `routes [--json]` | Liste les routes montées. |
 | `inspect [--json]` | Émet le manifeste versionné (routes, DI, config, env, MCP, sources). |
 | `why <method> <path>` | Indique le fichier, la ligne, le décorateur et l'artifact d'une route. |
@@ -132,7 +157,9 @@ bun raiton artifact --dump --json
 | `client --out` | Génère un client TypeScript typé sans `any`. |
 | `contract check --baseline` | Détecte les ruptures de contrat (route + champ). |
 | `contract snapshot --out` | Écrit une baseline de contrat. |
-| `mcp list\|inspect\|test\|serve\|conformance` | Outils MCP, transport HTTP et stdio. |
+| `mcp list\|inspect\|test` | Outils MCP en lecture ou invocation ponctuelle. |
+| `mcp serve [--stdio\|--http]` | Sert un serveur MCP en stdio (défaut) ou en streamable HTTP. |
+| `mcp conformance` | Suite de conformité HTTP + stdio. |
 | `docs agents [--check]` | Génère `llms.txt`, `llms-full.txt`, `AGENTS.md`, `CLAUDE.md`, schémas et références. |
 
 > `grafts` a été retiré tant qu'aucune implémentation stable n'est disponible.
