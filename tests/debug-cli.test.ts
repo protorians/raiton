@@ -98,4 +98,27 @@ describe("CLI de debug — call, explain, verify", () => {
         const report = JSON.parse(result.stdout);
         expect(report.summary.failed).toBeGreaterThan(0);
     });
+
+    it("refuse une source de vérification inconnue", () => {
+        const result = run(["verify", "--from", "unknown", "--json"]);
+        expect(result.status).toBe(1);
+        const payload = JSON.parse(result.stdout);
+        expect(payload.code).toBe("INVALID_OPTION");
+    });
+
+    it("refuse un filtre de statut mal formé", () => {
+        const result = run(["call", "GET", "/items/:id", "--param", "id=1", "--fail-on", "nope", "--json"]);
+        expect(result.status).toBe(1);
+        const payload = JSON.parse(result.stdout);
+        expect(payload.code).toBe("INVALID_OPTION");
+    });
+
+    it("garde stdout lisible par une machine pour mcp test --json", () => {
+        const result = run(["mcp", "test", "math.add", "--args", '{"a":2,"b":3}', "--json"]);
+        expect(result.status).toBe(0);
+        expect(result.stdout.trimStart().startsWith("{")).toBe(true);
+        const payload = JSON.parse(result.stdout);
+        expect(payload.ok).toBe(true);
+        expect(payload.result.structuredContent).toEqual({result: 5});
+    });
 });

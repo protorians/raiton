@@ -105,6 +105,41 @@ describe("manifeste de projet", () => {
         expect(result.breaking.some(change => change.field === "removed")).toBe(true);
     });
 
+    it("normalise les paramètres de chemin OpenAPI et résout les $ref", async () => {
+        const {manifest} = await introspectProject(FIXTURE);
+        const baseline = {
+            openapi: "3.0.0",
+            paths: {
+                "/items/{id}": {
+                    get: {
+                        responses: {
+                            "200": {
+                                content: {
+                                    "application/json": {
+                                        schema: {$ref: "#/components/schemas/Item"},
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+            components: {
+                schemas: {
+                    Item: {
+                        type: "object",
+                        properties: {id: {type: "integer"}, name: {type: "string"}},
+                        required: ["id", "name"],
+                    },
+                },
+            },
+        };
+
+        const result = checkContracts(manifest, baseline);
+        expect(result.breaking.some(change => change.kind === "route-removed")).toBe(false);
+        expect(result.checked).toBeGreaterThan(0);
+    });
+
     it("génère un client typé sans any", async () => {
         const {manifest} = await introspectProject(FIXTURE);
         const client = generateClient(manifest, {name: "FixtureClient"});

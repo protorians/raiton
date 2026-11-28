@@ -100,8 +100,43 @@ describe("générateurs", () => {
             expect(error.exitCode).toBe(3);
         }
 
+        // A dry run reports conflicts instead of failing: it is a plan.
+        const plan = writeFiles(root, files, {dryRun: true});
+        expect(plan.conflicts).toEqual(["source/main.ts"]);
+        expect(plan.written).toHaveLength(0);
+        expect(fs.readFileSync(path.join(root, "source/main.ts"), "utf-8")).toContain("1");
+
         writeFiles(root, [{path: "source/main.ts", content: "export default 2\n"}], {force: true});
         expect(fs.readFileSync(path.join(root, "source/main.ts"), "utf-8")).toContain("2");
+    });
+
+    it("produit un contrat d'événement et son test", () => {
+        const files = artifactFiles("event", "user-created");
+        const paths = files.map(file => file.path);
+        expect(paths).toEqual([
+            "source/events/user-created.event.ts",
+            "tests/user-created.event.test.ts",
+        ]);
+        const contract = files[0];
+        expect(contract.content).toContain('name: "user.created"');
+        expect(contract.content).toContain("defineEvent");
+        expect(contract.content).toContain("EventPayload");
+        assertTranspiles(files);
+    });
+
+    it("produit un abonné et son test mémoire", () => {
+        const files = artifactFiles("subscriber", "user-created");
+        const paths = files.map(file => file.path);
+        expect(paths).toEqual([
+            "source/events/user-created.event.ts",
+            "source/subscribers/user-created.subscriber.ts",
+            "tests/user-created.subscriber.test.ts",
+        ]);
+        const subscriber = files[1];
+        expect(subscriber.content).toContain("@EventSubscriber");
+        expect(subscriber.content).toContain("@OnEvent(UserCreatedEvent)");
+        expect(files[2].content).toContain("createEventHarness");
+        assertTranspiles(files);
     });
 
     it("normalise les noms", () => {

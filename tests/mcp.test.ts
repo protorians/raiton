@@ -5,6 +5,8 @@ import {t} from "../source/contracts/index.ts";
 import {getMcpServer} from "../source/core/mcp/metadata.ts";
 import {handleMcpRequest} from "../source/framework/mcp/handler.ts";
 import {runAllConformance} from "../source/framework/mcp/conformance.ts";
+import {serveMcpHttp} from "../source/framework/mcp/http-server.ts";
+import {LatestProtocolVersion} from "../source/framework/mcp/protocol.ts";
 import {McpAudit} from "../source/framework/mcp/audit.ts";
 import {mcpRateLimiter} from "../source/framework/mcp/rate-limit.ts";
 import {RaitonConfig} from "../source/core/config/config.ts";
@@ -165,6 +167,41 @@ describe("MCP — schémas, sûreté et transports", () => {
         expect(results.map(result => result.transport).sort()).toEqual(["stdio", "streamable-http"]);
         for (const result of results) {
             expect(result.passed).toBe(true);
+        }
+    });
+
+    it("sert un serveur MCP en HTTP avec token optionnel", async () => {
+        const entry = getMcpServer("test-server")!;
+        const server = await serveMcpHttp(entry, {port: 0, token: "secret"});
+        try {
+            const initialize = {
+                jsonrpc: "2.0",
+                id: 1,
+                method: "initialize",
+                params: {
+                    protocolVersion: LatestProtocolVersion,
+                    capabilities: {},
+                    clientInfo: {name: "test", version: "1.0.0"},
+                },
+            };
+
+            const unauthorized = await fetch(server.url, {
+                method: "POST",
+                headers: {"content-type": "application/json"},
+                body: JSON.stringify(initialize),
+            });
+            expect(unauthorized.status).toBe(401);
+
+            const authorized = await fetch(server.url, {
+                method: "POST",
+                headers: {"content-type": "application/json", authorization: "Bearer secret"},
+                body: JSON.stringify(initialize),
+            });
+            expect(authorized.status).toBe(200);
+            const payload: any = await authorized.json();
+            expect(payload.result.serverInfo.name).toBe("test-server");
+        } finally {
+            await server.close();
         }
     });
 });
