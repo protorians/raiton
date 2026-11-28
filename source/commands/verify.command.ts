@@ -8,7 +8,7 @@ import {verifyManifest, verifyHuman} from "../debug/verify.ts";
 import {defaultExample} from "../debug/examples.ts";
 import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
 import type {DebugVerificationReport} from "../debug/types.ts";
-import {asCliError, parseMethods} from "./debug.shared.ts";
+import {asCliError, parseStatusFilters, parseTimeout} from "./debug.shared.ts";
 
 interface VerifyOptions {
     from?: string;
@@ -17,7 +17,6 @@ interface VerifyOptions {
     failOn?: string;
     url?: string;
     token?: string;
-    unsafe?: boolean;
     allowUnsafe?: boolean;
     timeout?: string;
 }
@@ -56,11 +55,23 @@ export default class VerifyCommand extends RaitonCommand {
     }
 
     private async run(options: VerifyOptions, json: boolean): Promise<{report: DebugVerificationReport; text: string}> {
+        const source = (options.from ?? "manifest").toLowerCase();
+        if (source !== "manifest" && source !== "openapi") {
+            throw new CliError(`Unknown verification source: ${options.from}`, {
+                code: "INVALID_OPTION",
+                hint: "Use --from manifest (default) or --from openapi.",
+                exitCode: ExitCode.USAGE,
+            });
+        }
+
+        const timeoutMs = parseTimeout(options.timeout);
+        const failOn = parseStatusFilters(options.failOn);
+
         const {application, manifest} = await loadProject(this.workdir, json);
         const runtime = enableCliDebug(application, this.workdir);
 
         let routes = manifest.routes;
-        if ((options.from ?? "manifest").toLowerCase() === "openapi") {
+        if (source === "openapi") {
             routes = loadOpenApiRoutes(this.workdir);
         }
 
@@ -76,9 +87,9 @@ export default class VerifyCommand extends RaitonCommand {
             baseUrl,
             workdir: this.workdir,
             route: options.route,
-            allowUnsafe: options.allowUnsafe === true || options.unsafe === true,
-            failOn: parseMethods(options.failOn),
-            timeoutMs: Number(options.timeout ?? 10_000),
+            allowUnsafe: options.allowUnsafe === true,
+            failOn,
+            timeoutMs,
             headers,
         });
 
@@ -90,6 +101,9 @@ export default class VerifyCommand extends RaitonCommand {
  * Minimal OpenAPI baseline reader used by `raiton verify --from openapi`.
  * Schemas are taken from the request/response media types; examples are
  * regenerated from those schemas.
+ *
+ * OpenAPI path templates use `{id}` while the Raiton manifest uses `:id`; the
+ * path is normalized so the same route can be resolved against the live app.
  */
 function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
     const candidates = [
@@ -119,19 +133,23 @@ function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
     }
 
     const routes: ProjectRouteManifest[] = [];
-    for (const [routePath, item] of Object.entries(document.paths ?? {})) {
+    for (const [openApiPath, item] of Object.entries(document.paths ?? {})) {
+        const routePath = openApiPath.replace(/\{([A-Za-z0-9_]+)\}/g, ":$1");
+        const itemParameters = Array.isArray((item as any)?.parameters) ? (item as any).parameters : [];
         for (const [method, operation] of Object.entries(item as any)) {
+            if (!OPENAPI_METHODS.has(method.toLowerCase())) continue;
             const op: any = operation;
-            const inputSchema = dereference(op?.requestBody?.content?.["application/json"]?.schema, document);
-            const outputSchema = dereference(op?.responses?.["200"]?.content?.["application/json"]?.schema, document);
-            const querySchema = {
-                type: "object",
-                properties: Object.fromEntries(
-                    (op?.parameters ?? [])
-                        .filter((parameter: any) => parameter?.in === "query")
-                        .map((parameter: any) => [parameter.name, dereference(parameter.schema ?? {}, document)]),
-                ),
-            };
+            const parameters = [...itemParameters, ...(Array.isArray(op?.parameters) ? op.parameters : [])]
+                .map((parameter: any) => dereference(parameter, document));
+
+            const inputSchema = dereference(
+                mediaSchema(op?.requestBody?.content),
+                document,
+            );
+            const [expectedStatus, outputSchema] = resolveResponse(op?.responses, document);
+            const pathSchema = parametersSchema(parameters, "path", document);
+            const querySchema = parametersSchema(parameters, "query", document);
+
             routes.push({
                 method: method.toUpperCase(),
                 path: routePath,
@@ -141,11 +159,13 @@ function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
                 line: 0,
                 ...(inputSchema ? {inputSchema} : {}),
                 ...(outputSchema ? {outputSchema} : {}),
-                ...(Object.keys(querySchema.properties).length ? {querySchema} : {}),
+                ...(pathSchema ? {paramsSchema: pathSchema} : {}),
+                ...(querySchema ? {querySchema} : {}),
                 examples: [defaultExample({
                     bodySchema: inputSchema,
-                    querySchema: Object.keys(querySchema.properties).length ? querySchema : undefined,
-                    expectedStatus: 200,
+                    paramsSchema: pathSchema,
+                    querySchema,
+                    expectedStatus,
                 })],
             });
         }
@@ -153,16 +173,53 @@ function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
     return routes;
 }
 
+const OPENAPI_METHODS = new Set(["get", "post", "put", "patch", "delete", "options", "head", "trace"]);
+
+function mediaSchema(content: any): any {
+    if (!content || typeof content !== "object") return undefined;
+    const key = Object.keys(content).find(type => type === "application/json")
+        ?? Object.keys(content).find(type => type.endsWith("+json") || type === "*/*");
+    return key ? (content as any)[key]?.schema : undefined;
+}
+
+function resolveResponse(responses: any, document: any): [number, any] {
+    if (!responses || typeof responses !== "object") return [200, undefined];
+    const keys = Object.keys(responses);
+    const status = keys.find(key => key === "200")
+        ?? keys.find(key => key === "201")
+        ?? keys.find(key => key === "204")
+        ?? keys.filter(key => /^2\d\d$/.test(key)).sort()[0];
+    if (!status) return [200, undefined];
+    return [Number(status), dereference(mediaSchema(responses[status]?.content), document)];
+}
+
+function parametersSchema(parameters: any[], location: "path" | "query", document: any): any | undefined {
+    const properties = Object.fromEntries(
+        parameters
+            .filter(parameter => parameter?.in === location && parameter?.name)
+            .map(parameter => [parameter.name, dereference(parameter.schema ?? {}, document)]),
+    );
+    if (!Object.keys(properties).length) return undefined;
+    const required = parameters
+        .filter(parameter => parameter?.in === location && parameter?.required === true && parameter?.name)
+        .map(parameter => parameter.name);
+    return {
+        type: "object",
+        properties,
+        ...(required.length ? {required} : {}),
+    };
+}
+
 function dereference(schema: any, document: any, seen = new Set<string>()): any {
     if (!schema || typeof schema !== "object") return schema;
     if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/")) {
         if (seen.has(schema.$ref)) return {type: "object"};
-        seen.add(schema.$ref);
         const target = schema.$ref
             .slice(2)
             .split("/")
             .reduce((value: any, key: string) => value?.[key.replace(/~1/g, "/").replace(/~0/g, "~")], document);
-        return dereference(target ?? {type: "object"}, document, seen);
+        // Copy the chain so sibling `$ref`s to the same schema still resolve.
+        return dereference(target ?? {type: "object"}, document, new Set(seen).add(schema.$ref));
     }
     if (Array.isArray(schema)) return schema.map(item => dereference(item, document, seen));
     const output: Record<string, any> = {};

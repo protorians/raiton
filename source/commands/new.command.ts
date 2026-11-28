@@ -2,7 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import {spawnSync} from "node:child_process";
 import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
+import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, isInteractive, print} from "../bin/cli-output.ts";
 import {writeFiles} from "../bin/file-utils.ts";
 import {
     assertRuntime,
@@ -32,6 +32,24 @@ function detectRuntime(): ProjectRuntime {
     return "node";
 }
 
+/**
+ * Ask for one value among a fixed list. Empty input accepts the default and
+ * invalid input is rejected without losing the answer already typed.
+ */
+async function promptChoice(
+    readline: { question(query: string): Promise<string> },
+    label: string,
+    choices: readonly string[],
+    fallback: string,
+): Promise<string> {
+    while (true) {
+        const answer = (await readline.question(`${label} (${choices.join("/")}) [${fallback}]: `)).trim();
+        if (!answer) return fallback;
+        if (choices.includes(answer)) return answer;
+        process.stderr.write(`Invalid ${label.toLowerCase()} "${answer}". Expected ${choices.join(", ")}.\n`);
+    }
+}
+
 function install(target: string, runtime: ProjectRuntime, json: boolean): {ran: boolean; command: string; status: number} {
     if (runtime === "deno") return {ran: false, command: "deno (imports resolved at runtime)", status: 0};
 
@@ -53,7 +71,7 @@ export default class NewCommand extends RaitonCommand {
         this.cli
             .command("new <name>")
             .description(this.description)
-            .option("--template <template>", "Project template: api, minimal, mcp-agent", "api")
+            .option("--template <template>", "Project template: api, minimal, mcp-agent")
             .option("--runtime <runtime>", "Target runtime: bun, node, deno")
             .option("--dir <directory>", "Target directory (defaults to ./<name>)")
             .option("--yes", "Non-interactive mode; never prompt")
@@ -66,8 +84,33 @@ export default class NewCommand extends RaitonCommand {
     }
 
     private async run(name: string, options: NewOptions): Promise<void> {
-        const template: ProjectTemplate = assertTemplate(options.template ?? "api");
-        const runtime: ProjectRuntime = assertRuntime(options.runtime ?? detectRuntime());
+        const interactive = isInteractive() && options.yes !== true && options.json !== true;
+        let templateInput = options.template;
+        let runtimeInput = options.runtime;
+
+        if (interactive && (!templateInput || !runtimeInput)) {
+            const {createInterface} = await import("node:readline/promises");
+            const readline = createInterface({input: process.stdin, output: process.stdout});
+            try {
+                templateInput ??= await promptChoice(readline, "Template", ["api", "minimal", "mcp-agent"], "api");
+                runtimeInput ??= await promptChoice(readline, "Runtime", ["bun", "node", "deno"], detectRuntime());
+            } finally {
+                readline.close();
+            }
+        }
+
+        let template: ProjectTemplate;
+        let runtime: ProjectRuntime;
+        try {
+            template = assertTemplate(templateInput ?? "api");
+            runtime = assertRuntime(runtimeInput ?? detectRuntime());
+        } catch (error: any) {
+            throw new CliError(error?.message ?? String(error), {
+                code: "INVALID_OPTION",
+                hint: "Use --template api|minimal|mcp-agent and --runtime bun|node|deno.",
+                exitCode: ExitCode.USAGE,
+            });
+        }
         const target = options.dir
             ? path.resolve(this.workdir, options.dir)
             : path.resolve(this.workdir, name);
@@ -113,6 +156,7 @@ export default class NewCommand extends RaitonCommand {
             runtime,
             target,
             files: result.files,
+            conflicts: result.conflicts,
             installed: installation.ran && installation.status === 0,
             installCommand: installation.command || undefined,
             offline: Boolean(options.offline),
@@ -126,10 +170,19 @@ export default class NewCommand extends RaitonCommand {
         if (options.dryRun) {
             print(`Would create ${payload.files.length} file(s) in ${target}:`);
             for (const file of payload.files) print(`  - ${file}`);
+            if (payload.conflicts.length) {
+                print(`Would overwrite ${payload.conflicts.length} existing file(s): ${payload.conflicts.join(", ")}`);
+                print("Pass --force to overwrite them explicitly.");
+            }
             return;
         }
 
         print(`Created ${payload.project} (${template}, ${runtime}) in ${target}`);
+        if (runtime === "deno") {
+            print("Deno resolves imports at runtime; no install step is required.");
+        } else if (!installation.ran) {
+            print("Dependencies were not installed (--offline or --no-install).");
+        }
         print(`Next: cd ${path.relative(process.cwd(), target) || "."} && ${runtime === "node" ? "npx raiton dev" : runtime === "deno" ? "deno task dev" : "bun raiton dev"}`);
     }
 }

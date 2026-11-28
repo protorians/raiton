@@ -5,7 +5,7 @@ import {resolveDebugConfig} from "../debug/config.ts";
 import {remoteDebug} from "../debug/cli.ts";
 import {listRequests} from "../debug/requests.ts";
 import type {DebugRequestsList} from "../debug/types.ts";
-import {asCliError} from "./debug.shared.ts";
+import {asCliError, parsePositiveInteger} from "./debug.shared.ts";
 
 interface RequestsOptions {
     since?: string;
@@ -49,6 +49,7 @@ export default class RequestsCommand extends RaitonCommand {
     }
 
     private async run(options: RequestsOptions, json: boolean): Promise<{list: DebugRequestsList; text: string}> {
+        const limit = parsePositiveInteger(options.limit, 20, "limit");
         await RaitonConfig.sync(this.workdir, {force: true});
         const debugConfig = resolveDebugConfig({development: true, workdir: this.workdir});
 
@@ -60,7 +61,7 @@ export default class RequestsCommand extends RaitonCommand {
         if (options.since) query.set("since", options.since);
         if (options.status) query.set("status", options.status);
         if (options.route) query.set("route", options.route);
-        if (options.limit) query.set("limit", options.limit);
+        if (options.limit) query.set("limit", String(limit));
 
         let remote: any;
         try {
@@ -86,7 +87,7 @@ export default class RequestsCommand extends RaitonCommand {
             since: options.since,
             status: options.status,
             route: options.route,
-            limit: Number(options.limit ?? 20),
+            limit,
             workdir: this.workdir,
         });
 

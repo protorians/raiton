@@ -16,18 +16,20 @@ export interface CliErrorOptions {
     hint?: string;
     docsUrl?: string;
     location?: string;
+    details?: unknown;
     exitCode?: ExitCode;
 }
 
 /**
  * Stable CLI error shape shared by every command:
- * `{ code, message, hint, docsUrl, location? }`.
+ * `{ code, message, hint, docsUrl, location?, details? }`.
  */
 export class CliError extends Error {
     public readonly code: string;
     public readonly hint: string;
     public readonly docsUrl: string;
     public readonly location?: string;
+    public readonly details?: unknown;
     public readonly exitCode: ExitCode;
 
     constructor(message: string, options: CliErrorOptions = {}) {
@@ -37,6 +39,7 @@ export class CliError extends Error {
         this.hint = options.hint ?? "Run `raiton --help` to inspect available commands.";
         this.docsUrl = options.docsUrl ?? "https://github.com/protorians/raiton/blob/main/docs/user-guide/cli.md";
         this.location = options.location;
+        this.details = options.details;
         this.exitCode = options.exitCode ?? ExitCode.USAGE;
     }
 
@@ -47,6 +50,7 @@ export class CliError extends Error {
             hint: this.hint,
             docsUrl: this.docsUrl,
             ...(this.location ? {location: this.location} : {}),
+            ...(this.details !== undefined ? {details: this.details} : {}),
         };
     }
 }
@@ -116,6 +120,49 @@ export async function silenceStdout<T>(callable: () => Promise<T> | T): Promise<
         (process.stdout as any).write = originalWrite;
         console.log = originalLog;
     }
+}
+
+/**
+ * Newline-delimited JSON stream used by long-running commands. Framework logs
+ * keep going to stderr while lifecycle events are written to the real stdout.
+ */
+export interface JsonEventStream {
+    emit(event: Record<string, unknown>): void;
+    write(line: string): void;
+    restore(): void;
+}
+
+export function jsonEventStream(): JsonEventStream {
+    const originalWrite = process.stdout.write.bind(process.stdout);
+    const originalLog = console.log;
+    let restored = false;
+
+    const redirect = (...args: any[]) => {
+        process.stderr.write(args.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" ") + "\n");
+    };
+
+    (process.stdout as any).write = (chunk: any, encoding?: any, callback?: any) => {
+        if (typeof encoding === "function") {
+            return process.stderr.write(chunk, encoding);
+        }
+        return process.stderr.write(chunk, encoding, callback);
+    };
+    console.log = redirect;
+
+    return {
+        emit(event) {
+            originalWrite(JSON.stringify({schemaVersion: CLI_JSON_SCHEMA_VERSION, ...event}) + "\n");
+        },
+        write(line) {
+            originalWrite(line.endsWith("\n") ? line : `${line}\n`);
+        },
+        restore() {
+            if (restored) return;
+            restored = true;
+            (process.stdout as any).write = originalWrite;
+            console.log = originalLog;
+        },
+    };
 }
 
 export function isInteractive(): boolean {

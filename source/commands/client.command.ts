@@ -1,6 +1,6 @@
 import path from "node:path";
 import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, fail, print} from "../bin/cli-output.ts";
+import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {generateClient} from "../manifest/client.ts";
 import {writeFiles} from "../bin/file-utils.ts";
@@ -32,9 +32,18 @@ export default class ClientCommand extends RaitonCommand {
     }
 
     private async run(options: ClientOptions): Promise<void> {
+        const name = options.name ?? "RaitonClient";
+        if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) {
+            throw new CliError(`Invalid client name: ${name}`, {
+                code: "INVALID_OPTION",
+                hint: "Pass a valid TypeScript identifier for --name, for example MyApiClient.",
+                exitCode: ExitCode.USAGE,
+            });
+        }
+
         const {manifest} = await loadProject(this.workdir, options.json);
         const content = generateClient(manifest, {
-            name: options.name,
+            name,
             baseUrl: options.baseUrl || undefined,
         });
 
@@ -52,6 +61,7 @@ export default class ClientCommand extends RaitonCommand {
             output: path.resolve(this.workdir, outDir),
             routes: manifest.routes.length,
             files: result.files,
+            conflicts: result.conflicts,
         };
 
         if (options.json) {
@@ -60,5 +70,9 @@ export default class ClientCommand extends RaitonCommand {
         }
 
         print(`${options.dryRun ? "Would generate" : "Generated"} typed client (${manifest.routes.length} route(s)) in ${payload.output}`);
+        if (options.dryRun && payload.conflicts.length) {
+            print(`Would overwrite ${payload.conflicts.length} existing file(s): ${payload.conflicts.join(", ")}`);
+            print("Pass --force to overwrite them explicitly.");
+        }
     }
 }

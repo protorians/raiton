@@ -3,6 +3,7 @@ import fs from "node:fs";
 import {CliError, ExitCode, silenceStdout} from "./cli-output.ts";
 import {introspectProject, type Introspection} from "../manifest/introspect.ts";
 import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
+import {getLanIp} from "../framework/utilities/ip.util.ts";
 
 export async function loadProject(workdir: string, json = false): Promise<Introspection> {
     const {RaitonConfig} = await import("../core/config/config.ts");
@@ -84,4 +85,35 @@ export function findRoute(manifest: ProjectManifest, method: string, routePath: 
         route.method.toUpperCase() === method.toUpperCase()
         && (route.path.replace(/\/+$/, "") || "/") === normalized
     );
+}
+
+/**
+ * Public URLs of a running application, shared by `build --develop`,
+ * `start --json` and diagnostics.
+ */
+export function applicationUrls(config: any = {}): {
+    url: string;
+    lanUrl: string;
+    port?: number;
+    hostname?: string;
+    prefix: string;
+} {
+    const protocol = config?.protocole || "http";
+    const port = Number.isFinite(Number(config?.port)) ? Number(config.port) : undefined;
+    const prefixValue = String(config?.prefix ?? "").replace(/^\/+|\/+$/g, "");
+    const prefix = prefixValue ? `/${prefixValue}` : "";
+    const pathname = config?.pathname && config.pathname !== "/"
+        ? String(config.pathname).replace(/\/+$/, "")
+        : "";
+    const suffix = `${pathname}${prefix}`;
+    const portSuffix = port !== undefined ? `:${port}` : "";
+    const hostname = String(config?.hostname ?? "localhost");
+    const lanHostname = hostname === "0.0.0.0" ? (getLanIp() ?? "localhost") : hostname;
+    return {
+        url: `${protocol}://localhost${portSuffix}${suffix}`,
+        lanUrl: `${protocol}://${lanHostname}${portSuffix}${suffix}`,
+        port,
+        hostname,
+        prefix,
+    };
 }

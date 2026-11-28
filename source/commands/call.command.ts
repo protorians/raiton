@@ -15,8 +15,9 @@ import {
     collect,
     isFailure,
     parseData,
-    parseMethods,
+    parseStatusFilters,
     parsePairs,
+    parseTimeout,
 } from "./debug.shared.ts";
 
 interface CallOptions {
@@ -87,6 +88,7 @@ export default class CallCommand extends RaitonCommand {
         options: CallOptions,
         json: boolean,
     ): Promise<{result: DebugInvocationResult; text: string; failed: boolean}> {
+        const failOn = parseStatusFilters(options.failOn);
         const {application, manifest} = await loadProject(this.workdir, json);
         const runtime = enableCliDebug(application, this.workdir);
         const baseUrl = options.url?.replace(/\/+$/, "");
@@ -155,7 +157,7 @@ export default class CallCommand extends RaitonCommand {
             example: options.example,
             dryRun: options.dryRun === true,
             validate: options.validate !== false,
-            timeoutMs: Number(options.timeout ?? 10_000),
+            timeoutMs: parseTimeout(options.timeout),
             baseUrl,
             ...(options.replay ? {replayedFrom: options.replay} : {}),
         };
@@ -182,7 +184,6 @@ export default class CallCommand extends RaitonCommand {
             // The journal bridge is best effort.
         }
 
-        const failOn = parseMethods(options.failOn);
         const failed = isFailure(result, failOn);
         const text = this.render(result);
         return {result, text, failed};

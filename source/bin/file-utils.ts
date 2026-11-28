@@ -33,7 +33,7 @@ export function writeFiles(baseDir: string, files: GeneratedFile[], options: Wri
         .filter(file => fs.existsSync(file.absolute))
         .map(file => path.relative(baseDir, file.absolute));
 
-    if (conflicts.length && !options.force) {
+    if (conflicts.length && !options.force && !options.dryRun) {
         throw new CliError(
             `Refusing to overwrite existing file(s): ${conflicts.join(", ")}`,
             {

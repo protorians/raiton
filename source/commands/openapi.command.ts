@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
+import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {generateOpenApiSpec} from "../framework/utilities/openapi.utils.ts";
 
@@ -48,15 +48,17 @@ export default class OpenApiCommand extends RaitonCommand {
             });
         }
 
-        const spec = await generateOpenApiSpec(rootScope, {
+        const generate = () => generateOpenApiSpec(rootScope, {
             title: options.title ?? "API",
             version: options.version ?? "1.0.0",
             description: options.description ?? "",
         });
+        const spec = options.json ? await silenceStdout(generate) : await generate();
 
         if (options.out) {
             const filename = path.resolve(this.workdir, options.out);
-            if (fs.existsSync(filename) && !options.force) {
+            const conflicts = fs.existsSync(filename) ? [path.relative(this.workdir, filename)] : [];
+            if (conflicts.length && !options.force && !options.dryRun) {
                 throw new CliError(`Refusing to overwrite existing file: ${path.relative(this.workdir, filename)}`, {
                     code: "FILE_CONFLICT",
                     hint: "Pass --force to overwrite the OpenAPI document explicitly.",
@@ -66,16 +68,20 @@ export default class OpenApiCommand extends RaitonCommand {
             }
             if (options.dryRun) {
                 if (options.json) {
-                    print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "planned", file: path.relative(this.workdir, filename)}, true);
+                    print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "planned", file: path.relative(this.workdir, filename), conflicts}, true);
                 } else {
                     print(`Would write OpenAPI document to ${path.relative(process.cwd(), filename)}`);
+                    if (conflicts.length) {
+                        print(`Would overwrite existing file: ${conflicts.join(", ")}`);
+                        print("Pass --force to overwrite it explicitly.");
+                    }
                 }
                 return;
             }
             fs.mkdirSync(path.dirname(filename), {recursive: true});
             fs.writeFileSync(filename, JSON.stringify(spec, null, 2) + "\n", "utf-8");
             if (options.json) {
-                print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "exported", file: path.relative(this.workdir, filename), paths: Object.keys(spec.paths ?? {}).length}, true);
+                print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "exported", file: path.relative(this.workdir, filename), paths: Object.keys(spec.paths ?? {}).length, conflicts}, true);
             } else {
                 print(`OpenAPI document written to ${path.relative(process.cwd(), filename)}`);
             }

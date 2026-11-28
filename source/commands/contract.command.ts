@@ -48,7 +48,18 @@ export default class ContractCommand extends RaitonCommand {
         const {manifest} = await loadProject(this.workdir, options.json);
         const baselineFile = path.resolve(this.workdir, options.baseline);
         const baseline = readJsonFile(baselineFile);
-        const result = checkContracts(manifest, baseline);
+
+        let result;
+        try {
+            result = checkContracts(manifest, baseline);
+        } catch (error: any) {
+            throw new CliError(error?.message ?? String(error), {
+                code: "INVALID_BASELINE",
+                hint: "Use a Raiton manifest or an OpenAPI document as the baseline.",
+                location: baselineFile,
+                exitCode: ExitCode.PREREQUISITE_MISSING,
+            });
+        }
 
         if (options.json) {
             print({
@@ -76,7 +87,8 @@ export default class ContractCommand extends RaitonCommand {
     private async snapshot(options: SnapshotOptions): Promise<void> {
         const {manifest} = await loadProject(this.workdir, options.json);
         const filename = path.resolve(this.workdir, options.out);
-        if (fs.existsSync(filename) && !options.force) {
+        const conflicts = fs.existsSync(filename) ? [path.relative(this.workdir, filename)] : [];
+        if (conflicts.length && !options.force && !options.dryRun) {
             throw new CliError(`Refusing to overwrite existing baseline: ${path.relative(this.workdir, filename)}`, {
                 code: "FILE_CONFLICT",
                 hint: "Pass --force to overwrite the contract baseline explicitly.",
@@ -86,9 +98,13 @@ export default class ContractCommand extends RaitonCommand {
         }
         if (options.dryRun) {
             if (options.json) {
-                print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "planned", file: path.relative(this.workdir, filename)}, true);
+                print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "planned", file: path.relative(this.workdir, filename), conflicts}, true);
             } else {
                 print(`Would write contract baseline to ${path.relative(process.cwd(), filename)}`);
+                if (conflicts.length) {
+                    print(`Would overwrite existing file: ${conflicts.join(", ")}`);
+                    print("Pass --force to overwrite it explicitly.");
+                }
             }
             return;
         }
@@ -96,7 +112,7 @@ export default class ContractCommand extends RaitonCommand {
         fs.writeFileSync(filename, JSON.stringify(manifest, null, 2) + "\n", "utf-8");
 
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "snapshot", file: filename, routes: manifest.routes.length}, true);
+            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "snapshot", file: path.relative(this.workdir, filename), routes: manifest.routes.length, conflicts}, true);
         } else {
             print(`Contract baseline written to ${path.relative(process.cwd(), filename)}`);
         }

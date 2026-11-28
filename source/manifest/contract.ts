@@ -39,17 +39,57 @@ function fromManifest(manifest: ProjectManifest): Map<string, RouteContractSnaps
 function fromOpenApi(document: any): Map<string, RouteContractSnapshot> {
     const output = new Map<string, RouteContractSnapshot>();
     for (const [path, item] of Object.entries(document?.paths ?? {})) {
+        // OpenAPI templates use `{id}`; the manifest uses `:id`.
+        const routePath = path.replace(/\{([A-Za-z0-9_]+)\}/g, ":$1");
         for (const [method, operation] of Object.entries((item ?? {}) as Record<string, any>)) {
             if (!["get", "post", "put", "patch", "delete", "options", "head", "trace"].includes(method)) continue;
-            const requestSchema = operation?.requestBody?.content?.["application/json"]?.schema;
-            const responseSchema = operation?.responses?.["200"]?.content?.["application/json"]?.schema
-                ?? operation?.responses?.["201"]?.content?.["application/json"]?.schema;
-            output.set(routeKey(method, path), {
-                route: routeKey(method, path),
+            const op: any = operation;
+            const requestSchema = dereference(mediaSchema(op?.requestBody?.content), document);
+            const responseSchema = dereference(responseSchemaOf(op?.responses), document);
+            output.set(routeKey(method, routePath), {
+                route: routeKey(method, routePath),
                 input: requestSchema ? flattenContractFields(requestSchema as any) : [],
                 output: responseSchema ? flattenContractFields(responseSchema as any) : [],
             });
         }
+    }
+    return output;
+}
+
+function mediaSchema(content: any): any {
+    if (!content || typeof content !== "object") return undefined;
+    const key = Object.keys(content).find(type => type === "application/json")
+        ?? Object.keys(content).find(type => type.endsWith("+json") || type === "*/*");
+    return key ? content[key]?.schema : undefined;
+}
+
+function responseSchemaOf(responses: any): any {
+    if (!responses || typeof responses !== "object") return undefined;
+    const keys = Object.keys(responses);
+    const status = ["200", "201"].find(key => keys.includes(key))
+        ?? keys.filter(key => /^2\d\d$/.test(key)).sort()[0];
+    return status ? mediaSchema(responses[status]?.content) : undefined;
+}
+
+/**
+ * Resolve local `$ref`s so an OpenAPI baseline using `components.schemas` is
+ * compared like an inline Raiton manifest. The chain is copied per branch so
+ * sibling references to the same schema still resolve.
+ */
+function dereference(schema: any, document: any, seen = new Set<string>()): any {
+    if (!schema || typeof schema !== "object") return schema;
+    if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/")) {
+        if (seen.has(schema.$ref)) return {type: "object"};
+        const target = schema.$ref
+            .slice(2)
+            .split("/")
+            .reduce((value: any, key: string) => value?.[key.replace(/~1/g, "/").replace(/~0/g, "~")], document);
+        return dereference(target ?? {type: "object"}, document, new Set(seen).add(schema.$ref));
+    }
+    if (Array.isArray(schema)) return schema.map(item => dereference(item, document, seen));
+    const output: Record<string, any> = {};
+    for (const [key, value] of Object.entries(schema)) {
+        output[key] = dereference(value, document, seen);
     }
     return output;
 }

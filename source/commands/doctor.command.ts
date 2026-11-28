@@ -146,7 +146,8 @@ export default class DoctorCommand extends RaitonCommand {
         }
         const entry = path.join(root, "main.ts");
         if (!fs.existsSync(entry)) {
-            add("ENTRY_MISSING", "error", "Entry point source/main.ts not found", "Create source/main.ts exporting a default bootstrapper.", "user-guide/getting-started.md", entry);
+            const entryLabel = path.relative(this.workdir, entry) || "main.ts";
+            add("ENTRY_MISSING", "error", `Entry point ${entryLabel} not found`, `Create ${entryLabel} exporting a default bootstrapper, or fix rootDir.`, "user-guide/getting-started.md", entry);
         }
 
         const tsconfig = path.join(this.workdir, "tsconfig.json");

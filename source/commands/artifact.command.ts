@@ -1,6 +1,5 @@
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, fail, print} from "../bin/cli-output.ts";
-import {RaitonConfig} from "../core/config/config.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {ArtifactRegistry} from "../core/bridge/registry.ts";
 
@@ -24,7 +23,6 @@ export default class ArtifactCommand extends RaitonCommand {
     }
 
     private async run(options: ArtifactOptions): Promise<void> {
-        await RaitonConfig.sync(this.workdir, {force: true});
         const {manifest} = await loadProject(this.workdir, options.json);
         const artifacts = ArtifactRegistry.describeArtifacts(this.workdir);
 
@@ -40,6 +38,18 @@ export default class ArtifactCommand extends RaitonCommand {
 
         if (!artifacts.length) {
             print("No artifact detected. Use documented suffixes such as `.controller.ts` or declare entries in `artifacts.bridge.ts`.");
+            return;
+        }
+
+        if (!options.dump) {
+            const counts = new Map<string, number>();
+            for (const artifact of artifacts) counts.set(artifact.kind, (counts.get(artifact.kind) ?? 0) + 1);
+            const summary = [...counts.entries()]
+                .sort(([left], [right]) => left.localeCompare(right))
+                .map(([kind, count]) => `${count} ${kind}`)
+                .join(" · ");
+            print(`Detected ${artifacts.length} artifact(s): ${summary}`);
+            print("Use `raiton artifact --dump` to list each artifact and its origin.");
             return;
         }
 

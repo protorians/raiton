@@ -68,9 +68,51 @@ export function asCliError(error: unknown, fallbackHint?: string): CliError {
     });
 }
 
-export function parseMethods(value?: string): string[] {
+export function parseStatusFilters(value?: string): string[] {
     if (!value) return [];
-    return value.split(",").map(item => item.trim()).filter(Boolean);
+    const filters = value.split(",").map(item => item.trim()).filter(Boolean);
+    for (const filter of filters) {
+        const normalized = filter.toLowerCase();
+        const valid = /^\d{3}$/.test(normalized)
+            || /^[1-5]xx$/.test(normalized)
+            || /^\d{3}-\d{3}$/.test(normalized);
+        if (!valid) {
+            throw new CliError(`Invalid status filter: ${filter}`, {
+                code: "INVALID_OPTION",
+                hint: "Use a status (404), a class (4xx) or a range (400-499).",
+                exitCode: ExitCode.USAGE,
+            });
+        }
+    }
+    return filters;
+}
+
+/** Parse a millisecond timeout and reject unusable values early. */
+export function parseTimeout(value: string | undefined, fallback = 10_000): number {
+    if (value === undefined || value === "") return fallback;
+    const timeout = Number(value);
+    if (!Number.isFinite(timeout) || timeout <= 0) {
+        throw new CliError(`Invalid timeout: ${value}`, {
+            code: "INVALID_OPTION",
+            hint: "Pass a positive number of milliseconds, for example --timeout 10000.",
+            exitCode: ExitCode.USAGE,
+        });
+    }
+    return timeout;
+}
+
+/** Parse a positive integer option such as --limit. */
+export function parsePositiveInteger(value: string | undefined, fallback: number, label: string): number {
+    if (value === undefined || value === "") return fallback;
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+        throw new CliError(`Invalid ${label}: ${value}`, {
+            code: "INVALID_OPTION",
+            hint: `Pass a positive integer for ${label}.`,
+            exitCode: ExitCode.USAGE,
+        });
+    }
+    return parsed;
 }
 
 export function isFailure(result: {contract: {input: string; output: string}; response: {status: number}}, failOn: string[]): boolean {

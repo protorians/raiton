@@ -57,16 +57,9 @@ export default class InspectCommand extends RaitonCommand {
                 hint: "This is a framework bug; include the errors in a GitHub issue.",
                 details: validation.errors,
                 exitCode: ExitCode.DIAGNOSTIC_FAILED,
-            } as any);
+            });
             if (options.json) {
-                print({
-                    error: true,
-                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
-                    code: "INVALID_MANIFEST",
-                    details: validation.errors,
-                    docsUrl: error.docsUrl,
-                }, true);
-                process.exitCode = ExitCode.DIAGNOSTIC_FAILED;
+                fail(error, true);
                 return;
             }
             throw error;
