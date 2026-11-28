@@ -1,3 +1,22 @@
+## [6.13.0-beta.32](https://github.com/protorians/raiton/compare/v6.12.0-beta.31...v6.13.0-beta.32) (2026-11-28)
+
+### Features
+
+* feat(mcp): servir les serveurs MCP en streamable HTTP ([8dc8b45](https://github.com/protorians/raiton/commit/8dc8b45714faec06d0a4580639151412d6cb278e))
+* feat(cli): durcir les commandes et publier des événements de cycle de vie ([2439a01](https://github.com/protorians/raiton/commit/2439a018f7d725ea693d12248f0955b6a2669293))
+* feat(events): livrer le runtime événementiel (spec 005) ([e0c5151](https://github.com/protorians/raiton/commit/e0c51518049402f9126d5c410e1790ccde316279))
+
+### Bug Fixes
+
+* docs(specs): déclarer implémentée la spec 005 de runtime événementiel ([555d131](https://github.com/protorians/raiton/commit/555d1314eccdf25b9304f3f0074e3206b1771263))
+* docs: documenter les événements, la CLI et le MCP HTTP ([2ff5d81](https://github.com/protorians/raiton/commit/2ff5d81b0d6188d1bdf5347d7cc4fb8169cbde27))
+* perf(events): mesurer les budgets de publication et de dispatch ([bf7bd4a](https://github.com/protorians/raiton/commit/bf7bd4a29967472135b046140fc2072e8d3e7745))
+* fix(runtime): charger l'adaptateur de runtime à la demande ([90e946a](https://github.com/protorians/raiton/commit/90e946a6de10dc3415fbdaa75d376f84cada9b0a))
+
+### Other Changes
+
+* test: couvrir les événements, la CLI et le transport MCP HTTP ([4465f11](https://github.com/protorians/raiton/commit/4465f112ea04402c563898f1c0b5a4eb8f605811))
+
 ## [6.12.0-beta.31](https://github.com/protorians/raiton/compare/v6.11.1-beta.30...v6.12.0-beta.31) (2026-11-27)
 
 ### Features
