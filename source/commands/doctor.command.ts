@@ -172,6 +172,9 @@ export default class DoctorCommand extends RaitonCommand {
             }
         }
 
+        const gitignoreIssue = this.fixCliTracking(options.fix, fixed);
+        if (gitignoreIssue) add(...gitignoreIssue);
+
         // Project-level introspection: decorators, routes, MCP and env coverage.
         try {
             const {manifest} = await loadProject(this.workdir, true);
@@ -250,6 +253,45 @@ export default class DoctorCommand extends RaitonCommand {
         };
 
         return {schemaVersion: CLI_JSON_SCHEMA_VERSION, issues, summary, fixed, runtime};
+    }
+
+    /**
+     * The project CLI lives in `.raiton/cli`, while the rest of `.raiton` is
+     * build output. Projects created before custom commands used a blanket
+     * `.raiton` ignore; warn and optionally repair it so commands are tracked.
+     */
+    private fixCliTracking(
+        fix: boolean | undefined,
+        fixed: string[],
+    ): [string, Severity, string, string, string, string?] | null {
+        const file = path.join(this.workdir, ".gitignore");
+        if (!fs.existsSync(file)) return null;
+
+        const lines = fs.readFileSync(file, "utf-8").split(/\r?\n/);
+        const entries = lines.map(line => line.trim());
+        const ignoresDirectory = entries.some(entry => /^\/?\.raiton\/?$/.test(entry));
+        const ignoresChildren = entries.some(entry => /^\/?\.raiton\/\*+$/.test(entry));
+        const includesCli = entries.some(entry => /^!\/?\.raiton\/cli\/?(?:\/\*+)?$/.test(entry));
+
+        if (!ignoresDirectory && !(ignoresChildren && !includesCli)) return null;
+
+        if (fix) {
+            const rewritten = lines.filter(line => !/^\/?\.raiton(?:\/|\/\*+)?$/.test(line.trim()));
+            while (rewritten.length && rewritten[rewritten.length - 1] === "") rewritten.pop();
+            rewritten.push(".raiton/*", "!.raiton/cli/");
+            fs.writeFileSync(file, rewritten.join("\n") + "\n", "utf-8");
+            fixed.push(".gitignore");
+            return null;
+        }
+
+        return [
+            "CLI_NOT_VERSIONED",
+            "warning",
+            ".raiton is ignored as a whole; project CLI commands would not be committed",
+            "Run `raiton doctor --fix` to ignore `.raiton/*` but keep `.raiton/cli/` tracked.",
+            "user-guide/cli.md",
+            file,
+        ];
     }
 
     private async fixEnv(

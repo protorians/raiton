@@ -10,7 +10,8 @@ export type ArtifactType =
     | "event"
     | "subscriber"
     | "test"
-    | "resource";
+    | "resource"
+    | "command";
 
 export interface ArtifactFile {
     path: string;
@@ -161,6 +162,33 @@ export class ${className} {
   })
   ${toolName}(@McpArg("value", "Input value", String) value: string) {
     return {value, ok: true}
+  }
+}
+`,
+    };
+}
+
+function commandFile(name: string): ArtifactFile {
+    const command = kebab(name);
+    const className = `${pascal(name)}Command`;
+    return {
+        path: `.raiton/cli/commands/${command}.command.ts`,
+        content: `import {RaitonCommand} from "${Raiton.identifier}/core"
+
+export default class ${className} extends RaitonCommand {
+  public readonly name = "${command}"
+  public readonly description = "${pascal(name)} command"
+
+  public register(): void {
+    this.cli
+      .command(this.name)
+      .description(this.description)
+      .action(() => this.run())
+  }
+
+  private async run(): Promise<void> {
+    // Add the command logic here.
+    console.log("${command} command executed")
   }
 }
 `,
@@ -331,11 +359,13 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
                 controllerFile(name, true),
                 testFile(name, true),
             ];
+        case "command":
+            return [commandFile(name)];
     }
 }
 
 export function assertArtifactType(value: string): ArtifactType {
-    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "event", "subscriber", "test", "resource"];
+    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "event", "subscriber", "test", "resource", "command"];
     if (!allowed.includes(value as ArtifactType)) {
         throw new Error(`Unknown generator "${value}". Expected ${allowed.join(", ")}.`);
     }

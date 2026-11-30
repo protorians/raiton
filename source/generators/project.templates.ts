@@ -78,8 +78,8 @@ export function projectTsconfig(runtime: ProjectRuntime): string {
             types: runtime === "bun" ? ["bun"] : runtime === "deno" ? ["deno"] : ["node"],
             baseUrl: "./",
         },
-        include: ["source", "tests"],
-        exclude: ["node_modules", ".raiton", "build"],
+        include: ["source", "tests", ".raiton/cli/commands", "main.cli.ts"],
+        exclude: ["node_modules", ".raiton/server", "build"],
     }, null, 2) + "\n";
 }
 
@@ -112,6 +112,23 @@ export default defineConfigSync(${JSON.stringify(config, null, 2)})
         path: "raiton.config.js",
         content: `/** @type {import("${Raiton.identifier}/types").ConfigurableInterface} */
 export default ${JSON.stringify(config, null, 2)}
+`,
+    };
+}
+
+/**
+ * Root CLI manifest: lists `node_modules` packages allowed to extend the CLI.
+ * It is committed with the project and scanned by `RaitonCommands.harvest()`.
+ */
+export function projectCliManifest(): ProjectFile {
+    return {
+        path: "main.cli.ts",
+        content: `import {defineCli} from "${Raiton.identifier}/core"
+
+export default defineCli({
+  // Packages installed in node_modules that expose CLI commands or setup hooks.
+  packages: [],
+})
 `,
     };
 }
@@ -343,9 +360,16 @@ export function projectFiles(options: ProjectTemplateOptions): ProjectFile[] {
         {path: "package.json", content: projectPackageJson(options)},
         {path: "tsconfig.json", content: projectTsconfig(options.runtime)},
         projectConfig(options),
+        projectCliManifest(),
         {path: "source/main.ts", content: projectMain(options)},
         {path: ".env.example", content: "PORT=5711\n"},
-        {path: ".gitignore", content: "node_modules\n.raiton\nbuild\n.env\n"},
+        {
+            path: ".gitignore",
+            // `.raiton` stores build output, but the project CLI commands live
+            // in `.raiton/cli` and must be committed with the application.
+            content: "node_modules\n.raiton/*\n!.raiton/cli/\nbuild\n.env\n",
+        },
+        {path: ".raiton/cli/commands/.gitkeep", content: ""},
         {path: "README.md", content: readme(options)},
     ];
 

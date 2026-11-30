@@ -16,7 +16,7 @@ interface DocsOptions {
 
 const COMMANDS = [
     ["new <name>", "Create a project from a template"],
-    ["generate <type> <name>", "Generate controller, service, repository, dto, mcp-tool, event, subscriber, test or resource"],
+    ["generate <type> <name>", "Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command"],
     ["generate orm:<orm> <directory>", "Generate a Prisma, Drizzle, TypeORM, Kysely or Sequelize integration kit"],
     ["routes", "List mounted routes"],
     ["inspect", "Emit the versioned project manifest"],
