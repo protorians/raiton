@@ -9,8 +9,8 @@ bun run bench --check --check-observability  # inclut les budgets spec 002
 ```
 
 Les fichiers `latest.md` et `latest.json` sont remplacés à chaque exécution. Le
-protocole, les scénarios et les budgets de référence sont décrits dans
-[`specs/001-performance-optimization/metrics.md`](../specs/001-performance-optimization/metrics.md).
+protocole, les scénarios et les budgets de référence sont décrits dans le
+harnais `scripts/bench.ts`.
 
 Scénarios couverts : routage indexé, pile HTTP complète, validation de réponse,
 body parser, démarrage à froid, reload HMR et classification d'artefacts.
