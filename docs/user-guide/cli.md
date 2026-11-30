@@ -41,6 +41,8 @@ deno task compile   # génère un binaire autonome (build/bin/raiton)
 ```bash
 bun raiton new my-api --template api --runtime bun --yes
 bun raiton generate resource users
+bun raiton generate orm:prisma source/database
+bun raiton generate orm:drizzle source/database --dry-run
 bun raiton routes --json
 bun raiton inspect --json
 bun raiton why GET /api/users/:id
@@ -69,6 +71,25 @@ Les commandes d'inventaire, de diagnostic et de génération écrivent un
 document JSON unique sur `stdout` (logs sur `stderr`) et utilisent des codes de
 sortie stables : `0` succès, `1` usage, `2` prérequis manquant, `3` conflit de
 fichiers, `4` diagnostic.
+
+## Générateurs ORM
+
+Le CLI génère un kit de persistance pour les ORM courants :
+
+```bash
+bun raiton generate orm:prisma source/database
+bun raiton generate orm:drizzle source/database
+bun raiton generate orm:typeorm source/database
+bun raiton generate orm:kysely source/database
+bun raiton generate orm:sequelize source/database
+```
+
+La cible est un répertoire relatif au projet. Le générateur produit un
+provider, un dépôt générique, un service avec `ping()` et transaction, puis un
+`index.ts`. Il n'installe pas les dépendances de l'ORM et n'écrase rien sans
+`--force`.
+
+Détails et exemples : [orm.md](orm.md).
 
 ## Commandes utiles
 

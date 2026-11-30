@@ -141,6 +141,10 @@ class UserRepository extends DelegateRepository {
 }
 ```
 
+Pour un ORM, `raiton generate orm:<orm> <répertoire>` génère un provider, un
+dépôt générique et un service qui étendent ce socle sans modifier le framework.
+Voir [../user-guide/orm.md](../../user-guide/orm.md).
+
 ## `ParameterBag`
 
 **Fichier :** `source/framework/parameter-bag.ts`

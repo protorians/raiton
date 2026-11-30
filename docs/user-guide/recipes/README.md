@@ -7,6 +7,7 @@ Une recette qui ne s'exécute pas en CI est considérée comme cassée.
 |---|---|---|
 | Création de projet | [new-project.md](new-project.md) | `raiton new demo --template api --yes` |
 | Génération d'artifacts | [generate.md](generate.md) | `raiton generate resource users` |
+| Intégration ORM | [generate.md](generate.md), [../orm.md](../orm.md) | `raiton generate orm:prisma source/database` |
 | Contrats schema-first | [contracts.md](contracts.md) | `raiton contract check --baseline baseline.json` |
 | MCP HTTP + stdio | [mcp-stdio.md](mcp-stdio.md) | `raiton mcp conformance --json` |
 | Manifeste et découverte | [manifest.md](manifest.md) | `raiton inspect --json` |

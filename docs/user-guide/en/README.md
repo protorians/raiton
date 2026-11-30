@@ -48,6 +48,7 @@ Use `@Input(CreateUser)` / `@Output(User)`. Invalid input is rejected before the
 All diagnostic and generation commands support `--json`, stable exit codes and non-interactive operation.
 
 ```bash
+raiton generate orm:prisma source/database
 raiton routes --json
 raiton inspect --json
 raiton why GET /api/users/:id
@@ -64,6 +65,22 @@ raiton docs agents
 `dev`, `build` and `start` emit newline-delimited lifecycle events (`starting`, `ready`, `built`, `spawned`) with `--json`.
 
 Exit codes: `0` success, `1` usage, `2` missing prerequisite, `3` file conflict, `4` diagnostic failure.
+
+## ORM integration
+
+Raiton stays persistence-agnostic and generates the wiring for the ORM you choose:
+
+```bash
+raiton generate orm:prisma source/database
+raiton generate orm:drizzle source/database
+raiton generate orm:typeorm source/database
+raiton generate orm:kysely source/database
+raiton generate orm:sequelize source/database
+```
+
+The target is a relative directory. Each command writes a provider, a generic
+repository, a service with `ping()` and transactions, and an `index.ts`. It does
+not install dependencies or create migrations. See [../orm.md](../orm.md).
 
 ## MCP
 

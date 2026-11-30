@@ -15,6 +15,7 @@ il offre également un support complet pour **Node.js** et **Deno**.
 - **Modulaire** : Système de plugins et de middlewares flexible.
 - **CLI Puissant** : Création de projet, générateurs, inventaire, diagnostic, OpenAPI, client typé et contrats.
 - **Schema-first** : une seule définition TypeBox alimente validation runtime, types, OpenAPI et client.
+- **ORM-ready** : générateurs de kits Prisma, Drizzle, TypeORM, Kysely et Sequelize, sans coupler le framework à un ORM.
 - **AI-friendly** : manifeste versionné, `llms.txt`, `AGENTS.md`, MCP HTTP **et** stdio.
 - **Observabilité opt-in** : corrélation, métriques Prometheus, traces OTLP, arrêt gracieux.
 - **Event-driven opt-in** : contrats typés, `@EventSubscriber`/`@OnEvent`, transports mémoire, Redis Streams et RabbitMQ, retry/DLQ/idempotence/outbox.
@@ -84,6 +85,7 @@ bun test
 
 ```bash
 bun raiton generate resource users       # contrôleur + service + dépôt + DTO + test
+bun raiton generate orm:prisma source/database  # kit Prisma (provider, dépôt, service)
 bun raiton inspect --json                # inventaire machine-readable
 bun raiton doctor                        # diagnostic actionnable
 bun raiton openapi export --out openapi.json

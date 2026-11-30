@@ -15,6 +15,7 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 | [env.md](env.md) | Lire les variables d'environnement |
 | [encryption.md](encryption.md) | Hasher et vérifier des secrets |
 | [injection.md](injection.md) | Injecter des services et séparer la logique métier |
+| [orm.md](orm.md) | Générer un kit d'intégration Prisma, Drizzle, TypeORM, Kysely ou Sequelize |
 | [artifact-bridge.md](artifact-bridge.md) | Monter des artefacts de packages, fichiers hors convention, middleware et hooks |
 | [middleware.md](middleware.md) | Exécuter des règles transverses sur les requêtes |
 | [responses.md](responses.md) | Structurer les réponses et les erreurs |
@@ -50,23 +51,24 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 7. lire [env.md](env.md)
 8. lire [encryption.md](encryption.md)
 9. lire [injection.md](injection.md)
-10. lire [middleware.md](middleware.md)
-11. lire [responses.md](responses.md)
-12. lire [contracts.md](contracts.md)
-13. lire [observability.md](observability.md)
-14. lire [body-parser.md](body-parser.md)
-15. lire [security.md](security.md)
-16. lire [https.md](https.md)
-17. lire [openapi/README.md](openapi/README.md)
-18. lire [sockets.md](sockets.md)
-19. lire [mcp.md](mcp.md)
-20. lire [scheduler.md](scheduler.md)
-21. lire [events/README.md](events/README.md)
-22. lire [health-check.md](health-check.md)
-22. lire [types.md](types.md)
-23. lire [tutorial.md](tutorial.md)
-24. lire [plugins.md](plugins.md)
-25. lire [cli.md](cli.md)
+10. lire [orm.md](orm.md)
+11. lire [middleware.md](middleware.md)
+12. lire [responses.md](responses.md)
+13. lire [contracts.md](contracts.md)
+14. lire [observability.md](observability.md)
+15. lire [body-parser.md](body-parser.md)
+16. lire [security.md](security.md)
+17. lire [https.md](https.md)
+18. lire [openapi/README.md](openapi/README.md)
+19. lire [sockets.md](sockets.md)
+20. lire [mcp.md](mcp.md)
+21. lire [scheduler.md](scheduler.md)
+22. lire [events/README.md](events/README.md)
+23. lire [health-check.md](health-check.md)
+24. lire [types.md](types.md)
+25. lire [tutorial.md](tutorial.md)
+26. lire [plugins.md](plugins.md)
+27. lire [cli.md](cli.md)
 
 ## Ce que couvre ce guide
 
@@ -75,6 +77,7 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 - une organisation modulaire par domaine
 - les routes, contrôleurs et réponses
 - l'injection de services
+- les kits d'intégration ORM (Prisma, Drizzle, TypeORM, Kysely, Sequelize)
 - les plugins de sécurité et de documentation
 - le protocole HTTPS et la gestion des certificats
 - les endpoints et vérifications de santé (health-check)

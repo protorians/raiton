@@ -57,6 +57,10 @@ Règle simple :
 - `service` applique la règle métier
 - `repository` parle à la base de données
 - `dto` définit la forme attendue des données
+
+Un dépôt peut rester en mémoire ou s'appuyer sur un ORM. Pour Prisma, Drizzle,
+TypeORM, Kysely ou Sequelize, générez la couche de base avec
+`raiton generate orm:<orm> <répertoire>` ; voir [orm.md](orm.md).
 - `modules/` regroupe un domaine complet quand l’application grossit
 
 ## Modèle de module

@@ -20,7 +20,7 @@
 | `build` | `b` | Compilation TypeScript vers JavaScript |
 | `start` | `run` | Démarrage en production |
 | `artifact` | `art` | Gestion des artifacts |
-| `generate` | `g` | Génération d'artifacts |
+| `generate` | `g` | Génération d'artifacts et de kits ORM |
 | `inspect` | - | Inventaire machine-readable |
 | `doctor` | - | Diagnostic actionnable |
 | `mcp` | - | Outils MCP HTTP/stdio |

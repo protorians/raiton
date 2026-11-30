@@ -148,7 +148,8 @@ bun raiton artifact --dump --json
 | Commande | Rôle |
 |---|---|
 | `new <name>` | Crée un projet (`api`, `minimal`, `mcp-agent`). En terminal, demande le template et le runtime ; `--yes` force les valeurs par défaut ; `--dry-run`, `--force`, `--offline`, `--no-install`. |
-| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `test` ou `resource` dans le `rootDir` configuré. |
+| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `event`, `subscriber`, `test` ou `resource` dans le `rootDir` configuré. |
+| `generate orm:<orm> <directory>` | Génère un kit d'intégration (`provider`, dépôt générique, service, `index.ts`) pour `prisma`, `drizzle`, `typeorm`, `kysely` ou `sequelize` dans un répertoire relatif. |
 | `routes [--json]` | Liste les routes montées. |
 | `inspect [--json]` | Émet le manifeste versionné (routes, DI, config, env, MCP, sources). |
 | `why <method> <path>` | Indique le fichier, la ligne, le décorateur et l'artifact d'une route. |
