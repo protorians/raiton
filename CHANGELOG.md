@@ -1,3 +1,17 @@
+## [6.15.0-beta.34](https://github.com/protorians/raiton/compare/v6.14.0-beta.33...v6.15.0-beta.34) (2026-11-30)
+
+### Features
+
+* feat(cli): charger les commandes personnalisées du projet ([7015c6d](https://github.com/protorians/raiton/commit/7015c6d3c3e8224bfff48226739340147fe1f6eb))
+
+### Bug Fixes
+
+* docs(cli): documenter les commandes personnalisées ([51ea066](https://github.com/protorians/raiton/commit/51ea066d41c06474d5d405cc859d1a150de1f21a))
+
+### Other Changes
+
+* test(cli): couvrir les commandes personnalisées ([a3a9a30](https://github.com/protorians/raiton/commit/a3a9a30fbfe90ce4ebe9ec62135e177438d6e002))
+
 ## [6.14.0-beta.33](https://github.com/protorians/raiton/compare/v6.13.0-beta.32...v6.14.0-beta.33) (2026-11-30)
 
 ### Features
