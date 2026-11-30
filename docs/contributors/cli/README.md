@@ -77,8 +77,8 @@ bootstrapper(CLI)
 // source/bin/bootstrapper.ts
 bootstrapper(CLI) {
   1. Récupère le répertoire de travail (workdir + appdir)
-  2. RaitonCommands.harvest() → scanne les commandes du projet
-  3. RaitonConfig.sync(workdir) → charge la configuration
+  2. RaitonConfig.sync(workdir) → charge la configuration
+  3. RaitonCommands.harvest() → commandes du framework, .raiton/cli/commands, puis packages de main.cli.ts
   4. CLI.parse(process.argv) → exécute la commande
 }
 ```

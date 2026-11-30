@@ -98,6 +98,110 @@ bun raiton --help
 bun raiton --version
 ```
 
+## Commandes personnalisées
+
+Vous pouvez étendre le CLI avec vos propres commandes, sans quitter votre
+projet. Créez un fichier `.raiton/cli/commands/<nom>.command.ts` exportant par
+défaut une classe qui étend `RaitonCommand` :
+
+```ts
+import {RaitonCommand} from "raiton/core"
+
+export default class SeedCommand extends RaitonCommand {
+  public readonly name = "seed"
+  public readonly description = "Peuple la base de données"
+
+  public register(): void {
+    this.cli
+      .command(this.name)
+      .description(this.description)
+      .action(() => this.run())
+  }
+
+  private async run(): Promise<void> {
+    console.log("Seeding...")
+  }
+}
+```
+
+La commande est ensuite disponible comme les commandes intégrées :
+
+```bash
+bun raiton seed
+```
+
+Un squelette peut être généré avec `bun raiton generate command seed`.
+
+Le dossier `.raiton/cli` et son contenu **doivent être versionnés**. Le
+`.gitignore` généré pour les nouveaux projets ignore uniquement le reste de
+`.raiton` :
+
+```gitignore
+node_modules
+.raiton/*
+!.raiton/cli/
+build
+.env
+```
+
+Si votre `.gitignore` contient encore la ligne `.raiton`, remplacez-la par ces
+deux lignes pour que vos commandes soient committées. `raiton doctor` signale
+ce cas et `raiton doctor --fix` corrige le fichier automatiquement.
+
+### Extensions fournies par des packages
+
+Un projet peut aussi charger les commandes et personnalisations exposées par
+des packages installés dans `node_modules`. La liste est explicite : seuls les
+packages déclarés dans `main.cli.ts` sont chargés.
+
+```ts
+// main.cli.ts
+import {defineCli} from "raiton/core"
+
+export default defineCli({
+  packages: ["@acme/admin-cli", "@acme/billing-cli"],
+})
+```
+
+Formes acceptées pour `packages` :
+
+```ts
+export default defineCli({
+  packages: {
+    "@acme/admin-cli": {entry: "./cli/admin.ts"},
+    "@acme/billing-cli": true,
+  },
+})
+```
+
+Chaque package doit exposer une entrée CLI. Raiton résout, dans cet ordre :
+
+1. l’entrée explicite fournie dans `main.cli.ts` ;
+2. `package.json#raiton.cli` ;
+3. l’export `"./cli"` du `package.json` ;
+4. `main.cli.ts` à la racine du package.
+
+L’entrée du package exporte ses commandes et peut personnaliser le CLI :
+
+```ts
+// node_modules/@acme/admin-cli/main.cli.ts
+import {defineCli, RaitonCommand} from "raiton/core"
+
+export default defineCli({
+  commands: [AdminCommand],
+  setup({cli, workdir}) {
+    cli.command("admin:doctor").action(() => {
+      console.log(`Admin CLI ready in ${workdir}`)
+    })
+  },
+})
+```
+
+`commands` accepte des classes `RaitonCommand` ou des définitions
+`{name, description, run}`. `setup(context)` et `register(cli, context)`
+permettent d’ajouter des options, commandes ou hooks globaux. Le contexte
+contient `cli`, `workdir`, `appdir` et le nom du package.
+
 Quand vous faites évoluer l’application, gardez l’ordre suivant :
 - modifier le code
 - lancer `bun raiton dev`

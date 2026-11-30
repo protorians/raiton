@@ -167,10 +167,55 @@ bun raiton artifact --dump --json
 
 ## Commandes personnalisées du projet
 
-Vous pouvez ajouter vos propres commandes en créant des fichiers `*.command.*` dans le dossier `commands/` de votre projet :
+Vous pouvez ajouter vos propres commandes en créant des fichiers
+`*.command.ts` dans le dossier `.raiton/cli/commands/` de votre projet. Ce
+dossier et son contenu **doivent être versionnés** : contrairement au reste de
+`.raiton` (sortie de build), ils font partie du code de l'application.
 
-```bash
-# Exemple : commands/seed.command.ts
+```ts
+// .raiton/cli/commands/seed.command.ts
+import {RaitonCommand} from "raiton/core"
+
+export default class SeedCommand extends RaitonCommand {
+  public readonly name = "seed"
+  public readonly description = "Peuple la base de données"
+
+  public register(): void {
+    this.cli
+      .command(this.name)
+      .description(this.description)
+      .action(() => this.run())
+  }
+
+  private async run(): Promise<void> {
+    console.log("Seeding...")
+  }
+}
+```
+
+`RaitonCommands.harvest()` enregistre les commandes du framework puis celles du
+projet. Vous pouvez aussi générer un squelette avec
+`raiton generate command seed` (ou `raiton g command seed`).
+
+Le `.gitignore` généré ignore `.raiton/*` mais réintègre explicitement
+`.raiton/cli/` :
+
+```gitignore
+node_modules
+.raiton/*
+!.raiton/cli/
+build
+.env
+```
+
+> Si votre projet a été créé avec une ancienne version, remplacez la ligne
+> `.raiton` par les deux lignes ci-dessus, sinon vos commandes ne seront pas
+> committées. `raiton doctor` signale ce cas et `raiton doctor --fix` le corrige.
+
+Le format historique sous forme d'objet reste accepté pour les commandes sans
+logique de classe :
+
+```ts
 export default {
   name: "seed",
   description: "Peuple la base de données",
@@ -180,7 +225,53 @@ export default {
 }
 ```
 
-Ces commandes sont automatiquement détectées par `RaitonCommands.harvest()`.
+## Extensions CLI fournies par des packages
+
+Le fichier `main.cli.ts` à la racine du projet liste les packages installés dans
+`node_modules` autorisés à étendre le CLI :
+
+```ts
+// main.cli.ts
+import {defineCli} from "raiton/core"
+
+export default defineCli({
+  packages: ["@acme/admin-cli"],
+})
+```
+
+Formes supportées : tableau de noms, tableau de `{name, entry}`, ou objet
+`{[nom]: true | "./entrée.ts" | {entry: "./entrée.ts"}}`. La découverte est
+volontairement limitée aux packages listés.
+
+Résolution de l’entrée d’un package, dans l’ordre :
+
+1. `entry` explicite du manifeste ;
+2. `package.json#raiton.cli` ;
+3. `package.json#exports["./cli"]` ;
+4. `main.cli.ts`, `main.cli.mts`, `main.cli.js`, etc. à la racine du package.
+
+L’entrée peut exporter :
+
+- un tableau de commandes ;
+- un objet `defineCli({commands, setup, register})` ;
+- une classe `RaitonCommand` ;
+- une fonction `(cli, context) => void` pour personnaliser globalement le CLI.
+
+```ts
+// node_modules/@acme/admin-cli/main.cli.ts
+import {defineCli, RaitonCommand} from "raiton/core"
+
+export default defineCli({
+  commands: [AdminCommand],
+  setup({cli}) {
+    cli.command("admin:info").action(() => console.log("admin ready"))
+  },
+})
+```
+
+Le contexte passé à `setup`/`register` contient `{cli, workdir, appdir,
+package}`. Sous Node.js, les entrées TypeScript sont compilées à la volée avec
+esbuild, comme les commandes de `.raiton/cli/commands`.
 
 ## Scripts npm
 

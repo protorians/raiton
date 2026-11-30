@@ -13,7 +13,7 @@ il offre également un support complet pour **Node.js** et **Deno**.
 - **Multi-Runtime** : Compatible avec Bun (recommandé), Node.js et les environnements Web.
 - **Architecture Décorative** : Utilise les décorateurs TypeScript pour définir contrôleurs, routes et injections.
 - **Modulaire** : Système de plugins et de middlewares flexible.
-- **CLI Puissant** : Création de projet, générateurs, inventaire, diagnostic, OpenAPI, client typé et contrats.
+- **CLI Puissant** : Création de projet, générateurs, inventaire, diagnostic, OpenAPI, client typé, contrats et commandes personnalisées versionnées dans `.raiton/cli/commands`.
 - **Schema-first** : une seule définition TypeBox alimente validation runtime, types, OpenAPI et client.
 - **ORM-ready** : générateurs de kits Prisma, Drizzle, TypeORM, Kysely et Sequelize, sans coupler le framework à un ORM.
 - **AI-friendly** : manifeste versionné, `llms.txt`, `AGENTS.md`, MCP HTTP **et** stdio.
@@ -166,6 +166,42 @@ deno task build
 deno task start     # démarrage en production
 deno task compile   # binaire autonome stable et rapide
 ```
+
+### Commandes personnalisées
+
+Ajoutez vos propres commandes dans `.raiton/cli/commands/*.command.ts` :
+
+```typescript
+import {RaitonCommand} from "raiton/core"
+
+export default class SeedCommand extends RaitonCommand {
+  public readonly name = "seed"
+  public readonly description = "Peuple la base de données"
+
+  public register(): void {
+    this.cli.command(this.name).action(() => console.log("Seeding..."))
+  }
+}
+```
+
+`bun raiton seed` exécute la commande. Le dossier `.raiton/cli` doit être
+versionné ; le `.gitignore` généré ignore `.raiton/*` mais réintègre
+`!.raiton/cli/`. Un squelette est disponible via
+`bun raiton generate command seed`.
+
+Les packages installés dans `node_modules` peuvent aussi fournir des commandes
+et personnaliser le CLI. Ils doivent être listés dans `main.cli.ts` :
+
+```typescript
+import {defineCli} from "raiton/core"
+
+export default defineCli({
+  packages: ["@acme/admin-cli"],
+})
+```
+
+Chaque package expose son entrée via `main.cli.ts`, `package.json#raiton.cli`
+ou `exports["./cli"]`.
 
 ## Déboguer avec un agent IA
 
