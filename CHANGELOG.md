@@ -1,3 +1,14 @@
+## [6.14.0-beta.33](https://github.com/protorians/raiton/compare/v6.13.0-beta.32...v6.14.0-beta.33) (2026-11-30)
+
+### Features
+
+* feat(generate): générer des kits d'intégration ORM ([cc1c66b](https://github.com/protorians/raiton/commit/cc1c66b8c0287d5d97af8ed883360b4ea86d4aa0))
+
+### Bug Fixes
+
+* docs(specs): retirer les specs 001 et 002 du dépôt ([ea5f7c7](https://github.com/protorians/raiton/commit/ea5f7c7fc52e8c058e2382241186dcb2e6a3f013))
+* docs(orm): documenter les kits d'intégration ORM ([cacd8bc](https://github.com/protorians/raiton/commit/cacd8bc89794d9a0a9f286568318d49459fa4f60))
+
 ## [6.13.0-beta.32](https://github.com/protorians/raiton/compare/v6.12.0-beta.31...v6.13.0-beta.32) (2026-11-28)
 
 ### Features
