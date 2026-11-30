@@ -17,6 +17,7 @@ interface DocsOptions {
 const COMMANDS = [
     ["new <name>", "Create a project from a template"],
     ["generate <type> <name>", "Generate controller, service, repository, dto, mcp-tool, event, subscriber, test or resource"],
+    ["generate orm:<orm> <directory>", "Generate a Prisma, Drizzle, TypeORM, Kysely or Sequelize integration kit"],
     ["routes", "List mounted routes"],
     ["inspect", "Emit the versioned project manifest"],
     ["why <method> <path>", "Explain which file registered a route"],
@@ -58,6 +59,7 @@ const GUIDE_FILES = [
     "user-guide/api/routes.md",
     "user-guide/responses.md",
     "user-guide/injection.md",
+    "user-guide/orm.md",
     "user-guide/artifact-bridge.md",
     "user-guide/contracts.md",
     "user-guide/mcp.md",

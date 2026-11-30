@@ -1,8 +1,15 @@
 import path from "node:path";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {writeFiles} from "../bin/file-utils.ts";
+import {assertRelativeDirectory, writeFiles} from "../bin/file-utils.ts";
 import {artifactFiles, assertArtifactType, type ArtifactFile, type ArtifactType} from "../generators/artifact.templates.ts";
+import {
+    ORM_GENERATOR_PREFIX,
+    ORM_TYPES,
+    assertOrmType,
+    isOrmGenerator,
+    ormArtifactFiles,
+} from "../generators/orm.templates.ts";
 import {RaitonConfig} from "../core/config/config.ts";
 
 interface GenerateOptions {
@@ -19,7 +26,7 @@ export default class GenerateCommand extends RaitonCommand {
         this.cli
             .command("generate <type> <name>")
             .alias("g")
-            .description("Generate an artifact: controller, service, repository, dto, mcp-tool, event, subscriber, test, resource")
+            .description("Generate an artifact or an ORM integration: controller, service, repository, dto, mcp-tool, event, subscriber, test, resource, orm:prisma, orm:drizzle, orm:typeorm, orm:kysely, orm:sequelize")
             .option("--dry-run", "Print the file plan without writing anything")
             .option("--force", "Overwrite existing files explicitly")
             .option("--json", "Emit a machine-readable result on stdout")
@@ -29,18 +36,9 @@ export default class GenerateCommand extends RaitonCommand {
 
     private async run(type: string, name: string, options: GenerateOptions): Promise<void> {
         await RaitonConfig.sync(this.workdir);
-        let artifactType: ArtifactType;
-        try {
-            artifactType = assertArtifactType(type);
-        } catch (error: any) {
-            throw new CliError(error?.message ?? String(error), {
-                code: "INVALID_OPTION",
-                hint: "Use controller, service, repository, dto, mcp-tool, event, subscriber, test or resource.",
-                exitCode: ExitCode.USAGE,
-            });
-        }
 
-        const files = this.relocate(artifactFiles(artifactType, name));
+        const generator = this.resolveGenerator(type, name);
+        const files = this.relocate(generator.files);
         const result = writeFiles(this.workdir, files, {
             force: options.force,
             dryRun: options.dryRun,
@@ -49,8 +47,9 @@ export default class GenerateCommand extends RaitonCommand {
         const payload = {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,
             status: options.dryRun ? "planned" : "generated",
-            type: artifactType,
-            name,
+            type: generator.type,
+            name: generator.target,
+            ...(generator.orm ? {orm: generator.orm} : {}),
             files: result.files,
             conflicts: result.conflicts,
         };
@@ -70,8 +69,54 @@ export default class GenerateCommand extends RaitonCommand {
             return;
         }
 
-        print(`Generated ${artifactType} "${name}":`);
+        print(generator.orm
+            ? `Generated ${payload.type} integration in "${payload.name}":`
+            : `Generated ${payload.type} "${payload.name}":`);
         for (const file of payload.files) print(`  - ${file}`);
+    }
+
+    private resolveGenerator(type: string, name: string): {
+        type: string;
+        target: string;
+        orm?: string;
+        files: ArtifactFile[];
+    } {
+        if (isOrmGenerator(type)) {
+            try {
+                const orm = assertOrmType(type.slice(ORM_GENERATOR_PREFIX.length));
+                const directory = assertRelativeDirectory(name);
+                return {
+                    type: `${ORM_GENERATOR_PREFIX}${orm}`,
+                    target: directory,
+                    orm,
+                    files: ormArtifactFiles(orm, directory),
+                };
+            } catch (error: any) {
+                if (error instanceof CliError) throw error;
+                throw new CliError(error?.message ?? String(error), {
+                    code: "INVALID_OPTION",
+                    hint: `Use ${ORM_TYPES.map(value => `${ORM_GENERATOR_PREFIX}${value}`).join(", ")} followed by a relative directory.`,
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+        }
+
+        let artifactType: ArtifactType;
+        try {
+            artifactType = assertArtifactType(type);
+        } catch (error: any) {
+            throw new CliError(error?.message ?? String(error), {
+                code: "INVALID_OPTION",
+                hint: "Use controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or orm:prisma|drizzle|typeorm|kysely|sequelize.",
+                exitCode: ExitCode.USAGE,
+            });
+        }
+
+        return {
+            type: artifactType,
+            target: name,
+            files: artifactFiles(artifactType, name),
+        };
     }
 
     /**

@@ -3,7 +3,8 @@ import path from "node:path";
 import {afterAll, describe, expect, it} from "bun:test";
 import {projectFiles} from "../source/generators/project.templates.ts";
 import {artifactFiles} from "../source/generators/artifact.templates.ts";
-import {writeFiles} from "../source/bin/file-utils.ts";
+import {assertRelativeDirectory, writeFiles} from "../source/bin/file-utils.ts";
+import {ORM_TYPES, ormArtifactFiles} from "../source/generators/orm.templates.ts";
 import {CliError} from "../source/bin/cli-output.ts";
 import {kebab, pascal, plural} from "../source/bin/name-utils.ts";
 
@@ -137,6 +138,31 @@ describe("générateurs", () => {
         expect(subscriber.content).toContain("@OnEvent(UserCreatedEvent)");
         expect(files[2].content).toContain("createEventHarness");
         assertTranspiles(files);
+    });
+
+    it("produit un kit d'intégration pour chaque ORM supporté", () => {
+        for (const orm of ORM_TYPES) {
+            const files = ormArtifactFiles(orm, "source/database");
+            expect(files.map(file => file.path)).toEqual([
+                `source/database/${orm}.provider.ts`,
+                `source/database/${orm}.repository.ts`,
+                `source/database/${orm}.service.ts`,
+                "source/database/index.ts",
+            ]);
+
+            expect(files[0].content).toContain(`@Injectable(LifetimeEnum.SINGLETON, "${orm}")`);
+            expect(files[1].content).toContain("DelegateRepository");
+            expect(files[2].content).toContain(`"${orm}Service"`);
+            expect(files[3].content).toContain(`export * from "./${orm}.provider"`);
+            assertTranspiles(files);
+        }
+    });
+
+    it("refuse une cible ORM hors du projet", () => {
+        for (const value of ["../outside", "/tmp/outside", "~/outside", ".", "", "source//database"]) {
+            expect(() => assertRelativeDirectory(value)).toThrow(CliError);
+        }
+        expect(assertRelativeDirectory("./source/database/")).toBe("source/database");
     });
 
     it("normalise les noms", () => {

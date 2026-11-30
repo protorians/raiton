@@ -69,6 +69,37 @@ export function writeFiles(baseDir: string, files: GeneratedFile[], options: Wri
     };
 }
 
+/**
+ * Validate a project-relative output directory used by generators.
+ * Rejects absolute paths, home paths and `..` traversal before any file is
+ * resolved, so a generator can never write outside the project root.
+ */
+export function assertRelativeDirectory(value: string): string {
+    const normalized = value
+        .trim()
+        .replace(/\\/g, "/")
+        .replace(/^\.\//, "")
+        .replace(/\/+$/g, "");
+
+    const invalid = !normalized
+        || normalized === "."
+        || normalized.includes("\0")
+        || path.isAbsolute(normalized)
+        || /^[a-zA-Z]:/.test(normalized)
+        || normalized.startsWith("~")
+        || normalized.split("/").some(segment => segment === ".." || segment === "");
+
+    if (invalid) {
+        throw new CliError(`Invalid target directory: ${value}`, {
+            code: "INVALID_OPTION",
+            hint: "Pass a relative directory inside the project, for example source/database.",
+            exitCode: ExitCode.USAGE,
+        });
+    }
+
+    return normalized;
+}
+
 export function isDirectoryEmpty(directory: string): boolean {
     if (!fs.existsSync(directory)) return true;
     return fs.readdirSync(directory).filter(name => name !== ".DS_Store").length === 0;
