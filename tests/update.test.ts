@@ -327,12 +327,22 @@ describe("updater — projet et audit de compatibilité", () => {
 
 describe("updater — commande CLI", () => {
     it("vérifie les releases GitHub et émet un document JSON unique", async () => {
+        // `update` compares the releases to the version of the installed CLI,
+        // which is the repository version. Deriving both values keeps the test
+        // valid after every release bump.
+        const currentVersion = String(
+            JSON.parse(fs.readFileSync(path.join(REPO, "package.json"), "utf-8")).version,
+        );
+        const parsed = parseVersion(currentVersion)!;
+        const targetVersion = `${parsed.major}.${parsed.minor + 1}.0-beta.1`;
+        const tag = `v${targetVersion}`;
+
         const root = tempDir();
         write(root, "package.json", JSON.stringify({
             name: "update-fixture",
             private: true,
             type: "module",
-            dependencies: {raiton: "^6.16.0-beta.35"},
+            dependencies: {raiton: `^${currentVersion}`},
         }));
         write(root, "bun.lock", "");
 
@@ -341,13 +351,13 @@ describe("updater — commande CLI", () => {
             fetch() {
                 return Response.json([
                     {
-                        tag_name: "v6.17.0-beta.36",
-                        name: "v6.17.0-beta.36",
+                        tag_name: tag,
+                        name: tag,
                         prerelease: true,
                         draft: false,
                         body: "### Features\n\n* add updater",
                         published_at: "2026-01-01T00:00:00Z",
-                        html_url: "https://github.com/protorians/raiton/releases/tag/v6.17.0-beta.36",
+                        html_url: `https://github.com/protorians/raiton/releases/tag/${tag}`,
                     },
                 ]);
             },
@@ -364,8 +374,8 @@ describe("updater — commande CLI", () => {
         expect(payload.schemaVersion).toBe("1.0.0");
         expect(payload.status).toBe("update-available");
         expect(payload.channel).toBe("beta");
-        expect(payload.currentVersion).toBe("6.16.0-beta.35");
-        expect(payload.targetVersion).toBe("6.17.0-beta.36");
+        expect(payload.currentVersion).toBe(currentVersion);
+        expect(payload.targetVersion).toBe(targetVersion);
     });
 
     it("retourne une erreur JSON pour un canal inconnu", async () => {
