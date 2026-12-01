@@ -47,6 +47,9 @@ bun raiton routes --json
 bun raiton inspect --json
 bun raiton why GET /api/users/:id
 bun raiton doctor --json
+bun raiton update check --json
+bun raiton update
+bun raiton update audit --json
 bun raiton openapi export --out openapi.json
 bun raiton client --out ./sdk
 bun raiton contract check --baseline openapi.baseline.json
@@ -147,6 +150,70 @@ Les commandes destructives (`remove`, `drain`) exigent `--yes`. Voir les recette
 bun raiton --help
 bun raiton --version
 ```
+
+## Canaux de release et mises à jour
+
+Chaque branche publie un canal distinct sur GitHub Releases :
+
+| Branche | Canal | Version publiée | GitHub Release |
+| --- | --- | --- | --- |
+| `main` | stable | `X.Y.Z` | Release stable |
+| `beta` | beta | `X.Y.Z-beta.N` | Pré-release |
+| `alpha` | alpha | `X.Y.Z-alpha.N` | Pré-release |
+
+Le workflow de publication crée automatiquement la release GitHub après le
+push de la branche. Les notes de release reprennent la section courante de
+`CHANGELOG.md`.
+
+Le CLI vérifie passivement le canal de la version installée. Quand une release
+plus récente existe, un rappel est affiché sur `stderr` (jamais sur `stdout`,
+donc `--json` reste exploitable) et la vérification complète se fait en
+arrière-plan avec un cache local de 6 heures.
+
+```bash
+# Vérifier le canal courant (alpha, beta ou stable)
+bun raiton update check
+
+# Vérifier un canal précis sans installer
+bun raiton update check --channel beta --json
+
+# Installer la dernière release du canal courant puis auditer le projet
+bun raiton update
+
+# Installer une version précise (les pré-releases sont acceptées)
+bun raiton update --release 6.17.0-beta.36
+
+# Voir le plan sans modifier le projet
+bun raiton update --dry-run
+
+# Auditer la compatibilité sans mise à jour
+bun raiton update audit --json
+```
+
+Options principales :
+
+- `--channel alpha|beta|main` force le canal (par défaut, il est déduit du
+  suffixe de la version installée).
+- `--release <version>` cible une release précise.
+- `--manager bun|npm|pnpm|yarn|deno` force le gestionnaire de paquets.
+- `--dry-run` affiche la release et la commande d'installation sans les exécuter.
+- `--yes` accepte un changement potentiellement cassant sans confirmation.
+- `--no-audit` saute l'audit de compatibilité après l'installation.
+- `--json` émet un document unique sur `stdout`.
+
+Après l'installation, l'audit vérifie la version réellement installée, les
+`peerDependencies`, les `engines` du runtime, puis exécute le `doctor` du CLI
+fraîchement installé. Les erreurs de compatibilité utilisent le code de sortie
+`4`. Pour désactiver le rappel passif ou la vérification réseau :
+
+```bash
+RAITON_NO_UPDATE_CHECK=1 bun raiton dev
+```
+
+Le cache se trouve dans `~/.cache/raiton/update-check.json` (ou
+`$XDG_CACHE_HOME/raiton/update-check.json`). `RAITON_UPDATE_CACHE_FILE` et
+`RAITON_UPDATE_API_URL` permettent de le relocaliser ou de pointer vers un
+miroir de l'API GitHub.
 
 ## Commandes personnalisées
 

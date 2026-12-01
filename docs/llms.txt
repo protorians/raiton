@@ -64,6 +64,9 @@
 - `raiton cqrs list`: List commands, queries and handlers
 - `raiton cqrs graph`: Emit the command/query handler graph
 - `raiton cqrs check`: Validate handler coverage and duplicates
+- `raiton update`: Check GitHub releases, install an update and audit compatibility
+- `raiton update check`: Check GitHub releases for the current channel without installing
+- `raiton update audit`: Run the compatibility audit against the installed version
 - `raiton docs agents`: Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md
 - `raiton artifact --dump`: Inspect detected artifacts
 - `raiton dev`: Run the application with HMR (NDJSON with --json)

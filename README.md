@@ -88,6 +88,8 @@ bun raiton generate resource users       # contrôleur + service + dépôt + DTO
 bun raiton generate orm:prisma source/database  # kit Prisma (provider, dépôt, service)
 bun raiton inspect --json                # inventaire machine-readable
 bun raiton doctor                        # diagnostic actionnable
+bun raiton update check --json           # release disponible sur le canal courant
+bun raiton update                        # mise à jour + audit de compatibilité
 bun raiton openapi export --out openapi.json
 bun raiton client --out ./sdk
 bun raiton mcp conformance --json
@@ -166,6 +168,26 @@ deno task build
 deno task start     # démarrage en production
 deno task compile   # binaire autonome stable et rapide
 ```
+
+### Mises à jour et canaux de release
+
+Les branches publient automatiquement leur release GitHub : `main` produit les
+versions stables (`X.Y.Z`), `beta` et `alpha` produisent des pré-releases
+(`X.Y.Z-beta.N`, `X.Y.Z-alpha.N`). Le CLI déduit le canal de la version
+installée et rappelle discrètement les mises à jour disponibles.
+
+```bash
+bun raiton update check              # vérifier le canal courant
+bun raiton update check --channel beta --json
+bun raiton update --dry-run          # voir la release et la commande
+bun raiton update                    # installer puis auditer la compatibilité
+bun raiton update audit --json       # audit seul
+```
+
+Une mise à jour potentiellement cassante demande `--yes` (ou une confirmation
+interactive). L'audit post-installation contrôle la version installée, les
+`peerDependencies`, les `engines` et exécute le `doctor` du CLI mis à jour.
+`RAITON_NO_UPDATE_CHECK=1` désactive le rappel passif pour un processus.
 
 ### Commandes personnalisées
 

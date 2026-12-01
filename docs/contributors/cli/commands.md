@@ -154,6 +154,9 @@ bun raiton artifact --dump --json
 | `inspect [--json]` | Émet le manifeste versionné (routes, DI, config, env, MCP, sources). |
 | `why <method> <path>` | Indique le fichier, la ligne, le décorateur et l'artifact d'une route. |
 | `doctor [--json] [--fix]` | Diagnostic actionnable (runtime, config, décorateurs, versions, ports, env). |
+| `update [--channel] [--release] [--dry-run]` | Vérifie GitHub Releases, installe la version du canal (`alpha`, `beta`, stable) puis audite la compatibilité. |
+| `update check [--channel] [--json]` | Vérifie les releases du canal courant sans installer. |
+| `update audit [--json]` | Exécute l'audit de compatibilité (version installée, peers, engines, `doctor`). |
 | `openapi export --out` | Exporte le document OpenAPI depuis les routes et contrats. |
 | `client --out` | Génère un client TypeScript typé sans `any`. |
 | `contract check --baseline` | Détecte les ruptures de contrat (route + champ). |
@@ -164,6 +167,27 @@ bun raiton artifact --dump --json
 | `docs agents [--check]` | Génère `llms.txt`, `llms-full.txt`, `AGENTS.md`, `CLAUDE.md`, schémas et références. |
 
 > `grafts` a été retiré tant qu'aucune implémentation stable n'est disponible.
+
+## Mises à jour et releases
+
+Le workflow `.github/workflows/publish.yml` crée une release GitHub après chaque
+push sur `main`, `beta` ou `alpha` : release stable sur `main`, pré-release sur
+`beta` et `alpha`. Le CLI déduit le canal depuis le suffixe de la version
+installée (`-alpha.N`, `-beta.N`, sinon stable) et compare cette version aux
+releases GitHub.
+
+```bash
+bun raiton update check                 # dernier release du canal courant
+bun raiton update check --channel main  # forcer le canal stable
+bun raiton update --dry-run             # plan d'installation
+bun raiton update                       # install + audit
+bun raiton update audit --json          # audit seul
+```
+
+Un cache local (`~/.cache/raiton/update-check.json`) alimente le rappel passif
+affiché sur `stderr`. `RAITON_NO_UPDATE_CHECK=1` le désactive. Après
+l'installation, l'audit exécute le `doctor` du CLI fraîchement installé et
+retourne le code de sortie `4` en cas d'erreur de compatibilité.
 
 ## Commandes personnalisées du projet
 
