@@ -1,6 +1,6 @@
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.16.0-beta.35).
+This repository uses **Raiton** (raiton 6.18.1-beta.38).
 
 ## Deterministic commands
 

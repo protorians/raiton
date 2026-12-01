@@ -151,6 +151,36 @@ bun raiton --help
 bun raiton --version
 ```
 
+## Mode interactif
+
+Dans un terminal (stdin et stdout attachés à un TTY), le CLI complète les
+commandes et demande les informations manquantes au lieu d'échouer :
+
+- `raiton new` sans nom propose le nom, le modèle (`api`, `minimal`,
+  `mcp-agent`) et le runtime, puis demande si les dépendances doivent être
+  installées.
+- `raiton generate` sans type propose la liste des artefacts et des
+  intégrations ORM, puis demande le nom ou le répertoire cible.
+- `raiton call`, `raiton why` et `raiton explain` proposent les routes et les
+  requêtes capturées, et demandent les paramètres de chemin manquants.
+- `raiton queue <action>` propose la file lorsque son nom est omis.
+- `raiton mcp inspect|test|serve|conformance` proposent le serveur, l'outil, le
+  transport et les arguments JSON requis.
+- Les actions destructives (`queue remove`, `queue drain`, `events dlq purge`,
+  `mcp test` d'un outil destructif) demandent une confirmation explicite.
+- Les exports (`inspect --out`, `openapi export --out`, `contract snapshot`,
+  `graphql schema --out`, générateurs, client, AsyncAPI) demandent confirmation
+  avant d'écraser un fichier existant.
+
+Les traitements longs affichent un spinner sur `stderr` (inspection du projet,
+appels réseau, génération, diagnostic, vérification MCP, etc.). `raiton verify`
+affiche une barre de progression route par route.
+
+L'automatisation reste déterministe : `--json`, `--yes`, `RAITON_NO_INTERACTIVE=1`
+ou `CI=true` désactivent toutes les questions. `RAITON_NO_SPINNER=1` désactive
+les animations. `--force` continue d'autoriser un écrasement sans confirmation ;
+utilisez `--dry-run` pour inspecter le plan avant d'écrire.
+
 ## Canaux de release et mises à jour
 
 Chaque branche publie un canal distinct sur GitHub Releases :

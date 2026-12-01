@@ -17,12 +17,12 @@
 
 ## Commands
 
-- `raiton new <name>`: Create a project from a template
-- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command
+- `raiton new [name]`: Create a project from a template
+- `raiton generate [type] [name]`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command
 - `raiton generate orm:<orm> <directory>`: Generate a Prisma, Drizzle, TypeORM, Kysely or Sequelize integration kit
 - `raiton routes`: List mounted routes
 - `raiton inspect`: Emit the versioned project manifest
-- `raiton why <method> <path>`: Explain which file registered a route
+- `raiton why [method] [path]`: Explain which file registered a route
 - `raiton call [method] [path]`: Invoke a route with local validation and a structured result
 - `raiton requests`: List recently captured requests
 - `raiton explain [requestId]`: Explain a request: timeline, root cause and next actions
@@ -41,8 +41,8 @@
 - `raiton events check`: Detect breaking event schema changes
 - `raiton events asyncapi`: Generate an AsyncAPI 3 document
 - `raiton mcp list`: List MCP servers
-- `raiton mcp inspect <server>`: Inspect MCP schemas and safety annotations
-- `raiton mcp test <server>.<tool>`: Call an MCP tool
+- `raiton mcp inspect [server]`: Inspect MCP schemas and safety annotations
+- `raiton mcp test [target]`: Call an MCP tool
 - `raiton mcp serve [server]`: Serve an MCP server over stdio or HTTP
 - `raiton mcp conformance [server]`: Run the HTTP + stdio conformance suite
 - `raiton mcp debug`: Serve the AI-assisted debug MCP server (stdio or HTTP)
@@ -53,13 +53,13 @@
 - `raiton graphql operations`: List registered GraphQL operations
 - `raiton graphql check`: Detect breaking GraphQL schema changes
 - `raiton queue list`: List queues and processors
-- `raiton queue inspect <queue>`: Inspect jobs in a queue
-- `raiton queue counts <queue>`: Show job counts for a queue
-- `raiton queue retry <queue> <id>`: Retry a failed job
-- `raiton queue remove <queue> <id>`: Remove a job (requires --yes)
-- `raiton queue pause <queue>`: Pause a queue
-- `raiton queue resume <queue>`: Resume a queue
-- `raiton queue drain <queue>`: Remove waiting jobs (requires --yes)
+- `raiton queue inspect [queue]`: Inspect jobs in a queue
+- `raiton queue counts [queue]`: Show job counts for a queue
+- `raiton queue retry [queue] [id]`: Retry a failed job
+- `raiton queue remove [queue] [id]`: Remove a job (confirmation required)
+- `raiton queue pause [queue]`: Pause a queue
+- `raiton queue resume [queue]`: Resume a queue
+- `raiton queue drain [queue]`: Remove waiting jobs (confirmation required)
 - `raiton queue work [queue]`: Start queue workers
 - `raiton cqrs list`: List commands, queries and handlers
 - `raiton cqrs graph`: Emit the command/query handler graph
@@ -75,7 +75,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.16.0-beta.35
+- Framework: raiton 6.18.1-beta.38
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
@@ -426,6 +426,36 @@ Les commandes destructives (`remove`, `drain`) exigent `--yes`. Voir les recette
 bun raiton --help
 bun raiton --version
 ```
+
+## Mode interactif
+
+Dans un terminal (stdin et stdout attachés à un TTY), le CLI complète les
+commandes et demande les informations manquantes au lieu d'échouer :
+
+- `raiton new` sans nom propose le nom, le modèle (`api`, `minimal`,
+  `mcp-agent`) et le runtime, puis demande si les dépendances doivent être
+  installées.
+- `raiton generate` sans type propose la liste des artefacts et des
+  intégrations ORM, puis demande le nom ou le répertoire cible.
+- `raiton call`, `raiton why` et `raiton explain` proposent les routes et les
+  requêtes capturées, et demandent les paramètres de chemin manquants.
+- `raiton queue <action>` propose la file lorsque son nom est omis.
+- `raiton mcp inspect|test|serve|conformance` proposent le serveur, l'outil, le
+  transport et les arguments JSON requis.
+- Les actions destructives (`queue remove`, `queue drain`, `events dlq purge`,
+  `mcp test` d'un outil destructif) demandent une confirmation explicite.
+- Les exports (`inspect --out`, `openapi export --out`, `contract snapshot`,
+  `graphql schema --out`, générateurs, client, AsyncAPI) demandent confirmation
+  avant d'écraser un fichier existant.
+
+Les traitements longs affichent un spinner sur `stderr` (inspection du projet,
+appels réseau, génération, diagnostic, vérification MCP, etc.). `raiton verify`
+affiche une barre de progression route par route.
+
+L'automatisation reste déterministe : `--json`, `--yes`, `RAITON_NO_INTERACTIVE=1`
+ou `CI=true` désactivent toutes les questions. `RAITON_NO_SPINNER=1` désactive
+les animations. `--force` continue d'autoriser un écrasement sans confirmation ;
+utilisez `--dry-run` pour inspecter le plan avant d'écrire.
 
 ## Canaux de release et mises à jour
 
@@ -3465,7 +3495,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.16.0-beta.35"
+    "version": "6.18.1-beta.38"
   },
   "runtime": "unknown",
   "project": {
@@ -3519,6 +3549,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "CI",
     "CI_BRANCH",
     "CLICOLOR_FORCE",
+    "CLI_WIDTH",
     "COLUMNS",
     "DATABASE_PASSWORD",
     "DATABASE_URL",
@@ -3549,6 +3580,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "HOMEPATH",
     "HOST",
     "IGNORE_TEST_WIN32",
+    "INQUIRER_KEYBINDINGS",
     "LIBC",
     "LNAME",
     "LOGNAME",
@@ -3576,6 +3608,9 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "RAITON_EVENTS_TRANSPORT",
     "RAITON_METRICS_PATH",
     "RAITON_NATURAL_MODE",
+    "RAITON_NO_INTERACTIVE",
+    "RAITON_NO_SPINNER",
+    "RAITON_NO_TTY",
     "RAITON_NO_UPDATE_CHECK",
     "RAITON_OBSERVABILITY",
     "RAITON_OTEL_ENDPOINT",
@@ -3595,6 +3630,8 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "RAITON_UPDATE_REFRESH",
     "REDIS_URL",
     "TERM",
+    "TERMINAL_EMULATOR",
+    "TERMINUS_SUBLIME",
     "TERM_PROGRAM",
     "TEST_GRACEFUL_FS_GLOBAL_PATCH",
     "TEST_PSEUDOMAP",
@@ -3604,6 +3641,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "USERPROFILE",
     "VALKEY_URL",
     "VISUAL",
+    "WT_SESSION",
     "XDG_CACHE_HOME",
     "XDG_RUNTIME_DIR"
   ],

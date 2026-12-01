@@ -17,12 +17,12 @@
 
 ## Commands
 
-- `raiton new <name>`: Create a project from a template
-- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command
+- `raiton new [name]`: Create a project from a template
+- `raiton generate [type] [name]`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command
 - `raiton generate orm:<orm> <directory>`: Generate a Prisma, Drizzle, TypeORM, Kysely or Sequelize integration kit
 - `raiton routes`: List mounted routes
 - `raiton inspect`: Emit the versioned project manifest
-- `raiton why <method> <path>`: Explain which file registered a route
+- `raiton why [method] [path]`: Explain which file registered a route
 - `raiton call [method] [path]`: Invoke a route with local validation and a structured result
 - `raiton requests`: List recently captured requests
 - `raiton explain [requestId]`: Explain a request: timeline, root cause and next actions
@@ -41,8 +41,8 @@
 - `raiton events check`: Detect breaking event schema changes
 - `raiton events asyncapi`: Generate an AsyncAPI 3 document
 - `raiton mcp list`: List MCP servers
-- `raiton mcp inspect <server>`: Inspect MCP schemas and safety annotations
-- `raiton mcp test <server>.<tool>`: Call an MCP tool
+- `raiton mcp inspect [server]`: Inspect MCP schemas and safety annotations
+- `raiton mcp test [target]`: Call an MCP tool
 - `raiton mcp serve [server]`: Serve an MCP server over stdio or HTTP
 - `raiton mcp conformance [server]`: Run the HTTP + stdio conformance suite
 - `raiton mcp debug`: Serve the AI-assisted debug MCP server (stdio or HTTP)
@@ -53,13 +53,13 @@
 - `raiton graphql operations`: List registered GraphQL operations
 - `raiton graphql check`: Detect breaking GraphQL schema changes
 - `raiton queue list`: List queues and processors
-- `raiton queue inspect <queue>`: Inspect jobs in a queue
-- `raiton queue counts <queue>`: Show job counts for a queue
-- `raiton queue retry <queue> <id>`: Retry a failed job
-- `raiton queue remove <queue> <id>`: Remove a job (requires --yes)
-- `raiton queue pause <queue>`: Pause a queue
-- `raiton queue resume <queue>`: Resume a queue
-- `raiton queue drain <queue>`: Remove waiting jobs (requires --yes)
+- `raiton queue inspect [queue]`: Inspect jobs in a queue
+- `raiton queue counts [queue]`: Show job counts for a queue
+- `raiton queue retry [queue] [id]`: Retry a failed job
+- `raiton queue remove [queue] [id]`: Remove a job (confirmation required)
+- `raiton queue pause [queue]`: Pause a queue
+- `raiton queue resume [queue]`: Resume a queue
+- `raiton queue drain [queue]`: Remove waiting jobs (confirmation required)
 - `raiton queue work [queue]`: Start queue workers
 - `raiton cqrs list`: List commands, queries and handlers
 - `raiton cqrs graph`: Emit the command/query handler graph
@@ -75,7 +75,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.16.0-beta.35
+- Framework: raiton 6.18.1-beta.38
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0

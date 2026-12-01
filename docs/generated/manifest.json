@@ -3,7 +3,7 @@
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.16.0-beta.35"
+    "version": "6.18.1-beta.38"
   },
   "runtime": "unknown",
   "project": {
@@ -57,6 +57,7 @@
     "CI",
     "CI_BRANCH",
     "CLICOLOR_FORCE",
+    "CLI_WIDTH",
     "COLUMNS",
     "DATABASE_PASSWORD",
     "DATABASE_URL",
@@ -87,6 +88,7 @@
     "HOMEPATH",
     "HOST",
     "IGNORE_TEST_WIN32",
+    "INQUIRER_KEYBINDINGS",
     "LIBC",
     "LNAME",
     "LOGNAME",
@@ -114,6 +116,9 @@
     "RAITON_EVENTS_TRANSPORT",
     "RAITON_METRICS_PATH",
     "RAITON_NATURAL_MODE",
+    "RAITON_NO_INTERACTIVE",
+    "RAITON_NO_SPINNER",
+    "RAITON_NO_TTY",
     "RAITON_NO_UPDATE_CHECK",
     "RAITON_OBSERVABILITY",
     "RAITON_OTEL_ENDPOINT",
@@ -133,6 +138,8 @@
     "RAITON_UPDATE_REFRESH",
     "REDIS_URL",
     "TERM",
+    "TERMINAL_EMULATOR",
+    "TERMINUS_SUBLIME",
     "TERM_PROGRAM",
     "TEST_GRACEFUL_FS_GLOBAL_PATCH",
     "TEST_PSEUDOMAP",
@@ -142,6 +149,7 @@
     "USERPROFILE",
     "VALKEY_URL",
     "VISUAL",
+    "WT_SESSION",
     "XDG_CACHE_HOME",
     "XDG_RUNTIME_DIR"
   ],
