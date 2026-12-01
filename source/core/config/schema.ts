@@ -1,4 +1,5 @@
 import type {ConfigurableInterface} from "../../types/config.ts";
+import {ORM_TYPES} from "../../types/orm.ts";
 
 export interface ConfigFieldError {
     field: string;
@@ -40,6 +41,80 @@ function checkString(errors: ConfigFieldError[], config: any, field: string) {
     }
 }
 
+function checkNonEmptyString(errors: ConfigFieldError[], container: any, field: string, path: string) {
+    if (container[field] !== undefined && (typeof container[field] !== "string" || !container[field].trim())) {
+        errors.push({
+            field: path,
+            message: `${path} must be a non-empty string`,
+            expected: "string",
+            received: describe(container[field]),
+        });
+    }
+}
+
+function checkOrm(errors: ConfigFieldError[], config: any) {
+    const orm = config.orm;
+    if (orm === undefined) return;
+
+    if (typeof orm === "string") {
+        if (!(ORM_TYPES as readonly string[]).includes(orm)) {
+            errors.push({
+                field: "orm",
+                message: `orm must be one of ${ORM_TYPES.join(", ")}`,
+                expected: ORM_TYPES.join("|"),
+                received: orm,
+            });
+        }
+        return;
+    }
+
+    if (typeof orm !== "object" || orm === null || Array.isArray(orm)) {
+        errors.push({
+            field: "orm",
+            message: "orm must be an ORM name or an object",
+            expected: `${ORM_TYPES.join("|")}|object`,
+            received: describe(orm),
+        });
+        return;
+    }
+
+    if (orm.type === undefined) {
+        errors.push({
+            field: "orm.type",
+            message: "orm.type is required when orm is an object",
+            expected: ORM_TYPES.join("|"),
+        });
+    } else if (!(ORM_TYPES as readonly string[]).includes(orm.type)) {
+        errors.push({
+            field: "orm.type",
+            message: `orm.type must be one of ${ORM_TYPES.join(", ")}`,
+            expected: ORM_TYPES.join("|"),
+            received: String(orm.type),
+        });
+    }
+
+    checkNonEmptyString(errors, orm, "token", "orm.token");
+    checkNonEmptyString(errors, orm, "connectionStringEnv", "orm.connectionStringEnv");
+
+    if (orm.directory !== undefined) {
+        const directory = typeof orm.directory === "string" ? orm.directory.replace(/\\/g, "/") : "";
+        const invalid = typeof orm.directory !== "string"
+            || !directory.trim()
+            || directory.startsWith("/")
+            || directory.startsWith("~")
+            || /^[a-zA-Z]:/.test(directory)
+            || directory.split("/").some((segment: string) => segment === ".." || segment === "");
+        if (invalid) {
+            errors.push({
+                field: "orm.directory",
+                message: "orm.directory must be a relative directory inside the project",
+                expected: "relative path",
+                received: describe(orm.directory),
+            });
+        }
+    }
+}
+
 /**
  * Validate a project configuration loaded from `raiton.config.*`.
  * Errors are field-scoped so startup can fail with actionable messages.
@@ -65,6 +140,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
     checkString(errors, config, "prefix");
     checkBoolean(errors, config, "develop");
     checkBoolean(errors, config, "verbose");
+    checkOrm(errors, config);
 
     if (config.port !== undefined) {
         if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {
@@ -447,6 +523,27 @@ export function getConfigJsonSchema(): Record<string, any> {
             prefix: {type: "string"},
             develop: {type: "boolean"},
             verbose: {type: "boolean"},
+            orm: {
+                description: "Persistence layer used by the project: an ORM name or detailed options.",
+                oneOf: [
+                    {enum: [...ORM_TYPES]},
+                    {
+                        type: "object",
+                        required: ["type"],
+                        properties: {
+                            type: {enum: [...ORM_TYPES]},
+                            directory: {
+                                type: "string",
+                                minLength: 1,
+                                description: "Relative directory containing the generated integration kit.",
+                                default: "source/database",
+                            },
+                            token: {type: "string", minLength: 1},
+                            connectionStringEnv: {type: "string", minLength: 1, default: "DATABASE_URL"},
+                        },
+                    },
+                ],
+            },
             artifacts: {
                 type: "object",
                 properties: {

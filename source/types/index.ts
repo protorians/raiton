@@ -1,4 +1,5 @@
 export type * from "./config.ts"
+export type * from "./orm.ts"
 export type * from "./builder.ts"
 export type * from "./thread.ts"
 export type * from "./guard.ts"

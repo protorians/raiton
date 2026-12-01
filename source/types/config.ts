@@ -1,6 +1,7 @@
 import type {ArtifactsConfigInterface} from "./artifact.ts";
 import type {HttpsConfigInput} from "../framework/utilities/https.util.ts";
 import type {EventsConfigInterface} from "./events.ts";
+import type {OrmType} from "./orm.ts";
 
 export type ObservabilityMode = "off" | "metrics" | "traces" | "all";
 
@@ -99,6 +100,20 @@ export interface DebugConfigInterface {
     replay?: DebugReplayConfigInterface;
 }
 
+export interface OrmConfigInterface {
+    /** ORM selected for the project. */
+    type?: OrmType;
+    /**
+     * Relative directory containing the generated integration kit.
+     * @default 'source/database'
+     */
+    directory?: string;
+    /** Container token resolving the provider. Defaults to the ORM name. */
+    token?: string;
+    /** Environment variable holding the connection string. @default 'DATABASE_URL' */
+    connectionStringEnv?: string;
+}
+
 export interface ConfigurableInterface {
     rootDir: string;
     version: string;
@@ -116,6 +131,11 @@ export interface ConfigurableInterface {
     shutdown?: ShutdownConfigInterface;
     devPage?: DevPageConfigInterface;
     mcp?: McpConfigInterface;
+    /**
+     * Persistence layer used by the project. Accepts the ORM name directly
+     * (`orm: "prisma"`) or an object with integration options.
+     */
+    orm?: OrmType | OrmConfigInterface;
     /** Event-driven runtime. Inactive without contract or subscriber. */
     events?: EventsConfigInterface;
     /** AI-assisted runtime debug surfaces. Opt-in outside development. */

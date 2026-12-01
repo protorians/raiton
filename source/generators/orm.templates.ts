@@ -1,9 +1,8 @@
 import {Raiton} from "../core/raiton.ts";
+import {ORM_TYPES, type OrmType} from "../types/orm.ts";
 import type {ArtifactFile} from "./artifact.templates.ts";
 
-export const ORM_TYPES = ["prisma", "drizzle", "typeorm", "kysely", "sequelize"] as const;
-
-export type OrmType = typeof ORM_TYPES[number];
+export {ORM_TYPES, type OrmType};
 
 export const ORM_GENERATOR_PREFIX = "orm:";
 

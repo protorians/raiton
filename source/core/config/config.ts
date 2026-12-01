@@ -1,7 +1,12 @@
 import path from "node:path";
 import fs from "node:fs";
 import {pathToFileURL} from "node:url";
-import {ConfigurableInterface, ObservabilityConfigInterface} from "../../types/index.ts";
+import {
+    ConfigurableInterface,
+    ObservabilityConfigInterface,
+    OrmConfigInterface,
+    OrmType,
+} from "../../types/index.ts";
 import {Logger} from "@protorians/logger";
 import {Raiton} from "../raiton.ts";
 import {ConfigFieldError, ConfigValidationError, validateConfig} from "./schema.ts";
@@ -14,6 +19,17 @@ function isConfigValidationError(error: any): error is ConfigValidationError {
 export interface ConfigLoadOptions {
     /** Reload even when a configuration is already cached. */
     force?: boolean;
+}
+
+export interface ResolvedOrmConfig {
+    /** Configured ORM, or undefined when the project did not choose one. */
+    type?: OrmType;
+    /** Directory holding the generated integration kit. */
+    directory: string;
+    /** Container token resolving the provider. */
+    token?: string;
+    /** Environment variable holding the connection string. */
+    connectionStringEnv: string;
 }
 
 export class RaitonConfig {
@@ -69,6 +85,21 @@ export class RaitonConfig {
             otelEndpoint: process.env.RAITON_OTEL_ENDPOINT || config.otelEndpoint || '',
             requestIdHeader: process.env.RAITON_REQUEST_ID_HEADER || config.requestIdHeader || 'x-request-id',
             serviceName: config.serviceName || 'raiton',
+        };
+    }
+
+    static getOrm(): ResolvedOrmConfig {
+        const configured = this.get('orm');
+        const config: OrmConfigInterface = typeof configured === 'string'
+            ? {type: configured}
+            : configured ?? {};
+        const type = config.type;
+
+        return {
+            type,
+            directory: config.directory || 'source/database',
+            token: config.token || type,
+            connectionStringEnv: config.connectionStringEnv || 'DATABASE_URL',
         };
     }
 
