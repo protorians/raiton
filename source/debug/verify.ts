@@ -29,6 +29,8 @@ export interface VerifyOptions {
     timeoutMs?: number;
     workdir?: string;
     headers?: Record<string, string>;
+    /** Called after each route so a CLI progress bar can render. */
+    onProgress?: (completed: number, total: number, route: ProjectRouteManifest) => void;
 }
 
 function exampleOf(route: ProjectRouteManifest): RouteExample {
@@ -118,6 +120,7 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
                 source: sourceOf(route),
                 ...ownershipOf(route),
             });
+            options.onProgress?.(results.length, selected.length, route);
             continue;
         }
 
@@ -170,6 +173,7 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
         } catch (error) {
             results.push(failureFromError(route, error));
         }
+        options.onProgress?.(results.length, selected.length, route);
     }
 
     const passed = results.filter(result => result.passed).length;

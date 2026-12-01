@@ -14,6 +14,20 @@ export type ArtifactType =
     | "resource"
     | "command";
 
+export const ARTIFACT_TYPES: ArtifactType[] = [
+    "controller",
+    "service",
+    "repository",
+    "dto",
+    "mcp-tool",
+    "event",
+    "subscriber",
+    "plugin",
+    "test",
+    "resource",
+    "command",
+];
+
 export interface ArtifactFile {
     path: string;
     content: string;
@@ -388,9 +402,8 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
 }
 
 export function assertArtifactType(value: string): ArtifactType {
-    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "event", "subscriber", "plugin", "test", "resource", "command"];
-    if (!allowed.includes(value as ArtifactType)) {
-        throw new Error(`Unknown generator "${value}". Expected ${allowed.join(", ")}.`);
+    if (!ARTIFACT_TYPES.includes(value as ArtifactType)) {
+        throw new Error(`Unknown generator "${value}". Expected ${ARTIFACT_TYPES.join(", ")}.`);
     }
     return value as ArtifactType;
 }

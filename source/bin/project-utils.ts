@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import {CliError, ExitCode, silenceStdout} from "./cli-output.ts";
+import {withSpinner} from "./cli-ui.ts";
 import {introspectProject, type Introspection} from "../manifest/introspect.ts";
 import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
 import {getLanIp} from "../framework/utilities/ip.util.ts";
@@ -22,9 +23,14 @@ export async function loadProject(workdir: string, json = false): Promise<Intros
     }
 
     try {
-        return json
-            ? await silenceStdout(() => introspectProject(workdir))
-            : await introspectProject(workdir);
+        const inspect = () => json
+            ? silenceStdout(() => introspectProject(workdir))
+            : introspectProject(workdir);
+        return await withSpinner("Inspecting the project...", inspect, {
+            json,
+            successText: "Project inspected.",
+            failText: "Project inspection failed.",
+        });
     } catch (error: any) {
         if (error instanceof CliError) throw error;
         if (error?.code && String(error.code).startsWith("BRIDGE_")) {

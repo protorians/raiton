@@ -2,7 +2,13 @@ import path from "node:path";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
 import {assertRelativeDirectory, writeFiles} from "../bin/file-utils.ts";
-import {artifactFiles, assertArtifactType, type ArtifactFile, type ArtifactType} from "../generators/artifact.templates.ts";
+import {
+    ARTIFACT_TYPES,
+    artifactFiles,
+    assertArtifactType,
+    type ArtifactFile,
+    type ArtifactType,
+} from "../generators/artifact.templates.ts";
 import {
     ORM_GENERATOR_PREFIX,
     ORM_TYPES,
@@ -11,6 +17,13 @@ import {
     ormArtifactFiles,
 } from "../generators/orm.templates.ts";
 import {RaitonConfig} from "../core/config/config.ts";
+import {
+    canPrompt,
+    promptConfirm,
+    promptInput,
+    promptSelect,
+    withSpinner,
+} from "../bin/cli-ui.ts";
 
 interface GenerateOptions {
     dryRun?: boolean;
@@ -18,31 +31,115 @@ interface GenerateOptions {
     json?: boolean;
 }
 
+const ARTIFACT_DESCRIPTIONS: Record<ArtifactType, string> = {
+    controller: "HTTP controller with decorated routes",
+    service: "Dependency-injected service",
+    repository: "Data-access repository",
+    dto: "Validation schema and inferred type",
+    "mcp-tool": "MCP server exposing tools",
+    event: "Versioned event contract",
+    subscriber: "Event subscriber with a memory test",
+    plugin: "Framework plugin",
+    test: "Test file for an existing artifact",
+    resource: "Complete CRUD stack (dto, repository, service, controller, test)",
+    command: "Custom CLI command under .raiton/cli",
+};
+
 export default class GenerateCommand extends RaitonCommand {
     public readonly name = "generate";
     public readonly description = "Generate a framework artifact";
 
     public register(): void {
         this.cli
-            .command("generate <type> <name>")
+            .command("generate [type] [name]")
             .alias("g")
             .description("Generate an artifact or an ORM integration: controller, service, repository, dto, mcp-tool, event, subscriber, plugin, test, resource, command, orm:prisma, orm:drizzle, orm:typeorm, orm:kysely, orm:sequelize")
             .option("--dry-run", "Print the file plan without writing anything")
             .option("--force", "Overwrite existing files explicitly")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((type: string, name: string, options: GenerateOptions) =>
+            .action((type: string | undefined, name: string | undefined, options: GenerateOptions) =>
                 this.run(type, name, options).catch(error => fail(error, options.json)));
     }
 
-    private async run(type: string, name: string, options: GenerateOptions): Promise<void> {
+    private async run(typeInput: string | undefined, nameInput: string | undefined, options: GenerateOptions): Promise<void> {
         await RaitonConfig.sync(this.workdir);
+
+        const interactive = canPrompt(options);
+        let type = typeInput;
+        let name = nameInput;
+
+        if (!type) {
+            if (!interactive) {
+                throw new CliError("Missing generator type", {
+                    code: "MISSING_ARGUMENT",
+                    hint: "Pass a type, for example `raiton generate controller users`.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            type = await promptSelect({
+                message: "What do you want to generate?",
+                choices: [
+                    ...ARTIFACT_TYPES.map(value => ({
+                        name: value,
+                        value,
+                        description: ARTIFACT_DESCRIPTIONS[value],
+                    })),
+                    ...ORM_TYPES.map(orm => ({
+                        name: `${ORM_GENERATOR_PREFIX}${orm}`,
+                        value: `${ORM_GENERATOR_PREFIX}${orm}`,
+                        description: `Persistence kit for ${orm}`,
+                    })),
+                ],
+                json: options.json,
+            });
+        }
+
+        if (!name) {
+            if (!interactive) {
+                throw new CliError("Missing generator target", {
+                    code: "MISSING_ARGUMENT",
+                    hint: "Pass a name, for example `raiton generate controller users`.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            name = await promptInput({
+                message: isOrmGenerator(type) ? "Target directory" : `Name of the ${type}`,
+                default: isOrmGenerator(type) ? "source/database" : undefined,
+                placeholder: isOrmGenerator(type) ? "source/database" : "users",
+                validate: value => value.trim().length > 0 || "A value is required.",
+                json: options.json,
+            });
+        }
 
         const generator = this.resolveGenerator(type, name);
         const files = this.relocate(generator.files);
-        const result = writeFiles(this.workdir, files, {
-            force: options.force,
-            dryRun: options.dryRun,
-        });
+        const plan = writeFiles(this.workdir, files, {dryRun: true, force: true});
+
+        let force = options.force === true;
+        if (plan.conflicts.length && !force && !options.dryRun) {
+            if (!interactive) {
+                // Preserve the historical FILE_CONFLICT error and exit code.
+                writeFiles(this.workdir, files, {});
+            }
+            const overwrite = await promptConfirm({
+                message: `Overwrite ${plan.conflicts.length} existing file(s)? (${plan.conflicts.join(", ")})`,
+                default: false,
+                json: options.json,
+            });
+            if (!overwrite) {
+                print("Generation cancelled; no file was written.");
+                return;
+            }
+            force = true;
+        }
+
+        const result = options.dryRun
+            ? writeFiles(this.workdir, files, {force, dryRun: true})
+            : await withSpinner(
+                `Writing ${files.length} file(s)...`,
+                () => writeFiles(this.workdir, files, {force}),
+                {json: options.json, successText: `Generated ${files.length} file(s).`},
+            );
 
         const payload = {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,

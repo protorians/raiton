@@ -2,6 +2,15 @@ import path from "node:path";
 import fs from "node:fs";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {
+    CancelledError,
+    canPrompt,
+    confirmAction,
+    promptConfirm,
+    promptInput,
+    promptSelect,
+    withSpinner,
+} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {EventBus} from "../core/events/bus.ts";
 import {EventBusManager} from "../core/events/manager.ts";
@@ -22,7 +31,7 @@ interface ListOptions extends CommonOptions {
 }
 
 interface PublishOptions extends CommonOptions {
-    payload: string;
+    payload?: string;
     transport?: string;
     delay?: string;
     dryRun?: boolean;
@@ -122,10 +131,10 @@ export default class EventsCommand extends RaitonCommand {
             .action((options: ListOptions) => this.list(options).catch(error => fail(error, options.json)));
 
         command
-            .command("inspect <event>")
+            .command("inspect [event]")
             .description("Describe one event contract and its subscribers")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((event: string, options: CommonOptions) => this.inspect(event, options).catch(error => fail(error, options.json)));
+            .action((event: string | undefined, options: CommonOptions) => this.inspect(event, options).catch(error => fail(error, options.json)));
 
         command
             .command("graph")
@@ -136,7 +145,7 @@ export default class EventsCommand extends RaitonCommand {
         command
             .command("publish <event>")
             .description("Validate and publish an event (development tool)")
-            .requiredOption("--payload <json>", "JSON payload validated against the contract")
+            .option("--payload <json>", "JSON payload validated against the contract")
             .option("--transport <name>", "Publish on a specific transport")
             .option("--delay <ms>", "Publish after a delay when the transport supports it")
             .option("--dry-run", "Validate and print the envelope without publishing")
@@ -214,8 +223,34 @@ export default class EventsCommand extends RaitonCommand {
         }
     }
 
-    private async inspect(reference: string, options: CommonOptions): Promise<void> {
+    private async inspect(reference: string | undefined, options: CommonOptions): Promise<void> {
         await loadProject(this.workdir, options.json);
+        if (!reference) {
+            if (!canPrompt(options)) {
+                throw new CliError("Missing event contract", {
+                    code: "MISSING_ARGUMENT",
+                    hint: "Pass an event reference, for example `raiton events inspect user.created@1`.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            const contracts = EventBusManager.current.getContractCatalog();
+            if (!contracts.length) {
+                throw new CliError("No event contract is registered", {
+                    code: "EVENT_UNKNOWN",
+                    hint: "Declare an event with defineEvent() and restart the CLI.",
+                    exitCode: ExitCode.PREREQUISITE_MISSING,
+                });
+            }
+            reference = await promptSelect({
+                message: "Which event contract do you want to inspect?",
+                choices: contracts.map(contract => ({
+                    name: `${contract.name}@${contract.version}`,
+                    value: `${contract.name}@${contract.version}`,
+                    description: contract.description,
+                })),
+                json: options.json,
+            });
+        }
         const event = requireContract(reference);
         const manager = EventBusManager.current;
         const entry = manager.getContractCatalog().find(item =>
@@ -276,7 +311,32 @@ export default class EventsCommand extends RaitonCommand {
     private async publish(reference: string, options: PublishOptions): Promise<void> {
         const {manifest} = await loadProject(this.workdir, options.json);
         const event = requireContract(reference);
-        const payload = parsePayload(options.payload);
+
+        let payloadInput = options.payload;
+        if (payloadInput === undefined) {
+            if (!canPrompt(options)) {
+                throw new CliError("Missing --payload", {
+                    code: "MISSING_OPTION",
+                    hint: "Pass a JSON payload with --payload.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            payloadInput = await promptInput({
+                message: `JSON payload for ${event.name}@${event.version}`,
+                default: "{}",
+                validate: value => {
+                    try {
+                        JSON.parse(value);
+                        return true;
+                    } catch (error: any) {
+                        return `Invalid JSON: ${error.message}`;
+                    }
+                },
+                json: options.json,
+            });
+        }
+
+        const payload = parsePayload(payloadInput);
         const validation = await event.validate(payload);
         if (!validation.success) {
             throw new CliError(`Payload does not match ${event.name}@${event.version}`, {
@@ -332,7 +392,11 @@ export default class EventsCommand extends RaitonCommand {
             return receipt;
         };
         try {
-            const receipt = options.json ? await silenceStdout(publishNow) : await publishNow();
+            const receipt = await withSpinner(
+                `Publishing ${event.name}@${event.version}...`,
+                () => options.json ? silenceStdout(publishNow) : publishNow(),
+                {json: options.json, successText: `Published ${event.name}@${event.version}.`},
+            );
             const result = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "published", receipt};
             if (options.json) print(result, true);
             else print(`Published ${event.name}@${event.version} via ${receipt.transport} (${receipt.id}).`);
@@ -420,7 +484,11 @@ export default class EventsCommand extends RaitonCommand {
             return receipt;
         };
         try {
-            const receipt = options.json ? await silenceStdout(replay) : await replay();
+            const receipt = await withSpinner(
+                `Replaying ${record.original.name}@${record.original.version}...`,
+                () => options.json ? silenceStdout(replay) : replay(),
+                {json: options.json, successText: "Dead-letter message replayed."},
+            );
             const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "replayed", receipt, replayOf: id};
             if (options.json) print(payload, true);
             else print(`Replayed ${envelope.name}@${envelope.version} as ${receipt.id}.`);
@@ -430,13 +498,15 @@ export default class EventsCommand extends RaitonCommand {
     }
 
     private async dlqPurge(options: DlqPurgeOptions): Promise<void> {
-        if (!options.yes) {
-            throw new CliError("Refusing to purge the dead-letter queue without --yes", {
-                code: "CONFIRMATION_REQUIRED",
-                hint: "Pass --yes to confirm the purge.",
-                exitCode: ExitCode.USAGE,
-            });
-        }
+        const confirmed = await confirmAction({
+            action: "purge the dead-letter queue",
+            message: options.subscriber
+                ? `Remove every dead-letter message for subscriber ${options.subscriber}?`
+                : "Remove every dead-letter message?",
+            yes: options.yes,
+            json: options.json,
+        });
+        if (!confirmed) throw new CancelledError();
         await loadProject(this.workdir, options.json);
         const removed = EventBusManager.current.deadLetters.purge(options.subscriber);
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "purged", removed};
@@ -446,14 +516,23 @@ export default class EventsCommand extends RaitonCommand {
 
     private async check(options: CheckOptions): Promise<void> {
         const {manifest} = await loadProject(this.workdir, options.json);
-        if (!options.baseline) {
-            throw new CliError("Missing --baseline", {
-                code: "MISSING_OPTION",
-                hint: "Provide a previous manifest as the baseline.",
-                exitCode: ExitCode.USAGE,
+        let baselineValue = options.baseline;
+        if (!baselineValue) {
+            if (!canPrompt(options)) {
+                throw new CliError("Missing --baseline", {
+                    code: "MISSING_OPTION",
+                    hint: "Provide a previous manifest as the baseline.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            baselineValue = await promptInput({
+                message: "Baseline manifest file",
+                default: ".raiton/manifest.json",
+                validate: value => value.trim().length > 0 || "A baseline file is required.",
+                json: options.json,
             });
         }
-        const baselineFile = path.resolve(this.workdir, options.baseline);
+        const baselineFile = path.resolve(this.workdir, baselineValue);
         let baseline: any;
         try {
             baseline = readJsonFile(baselineFile);
@@ -488,7 +567,20 @@ export default class EventsCommand extends RaitonCommand {
         if (options.out) {
             const filename = path.resolve(this.workdir, options.out);
             const conflicts = fs.existsSync(filename) ? [relative(this.workdir, filename)!] : [];
-            if (conflicts.length && !options.force && !options.dryRun) {
+            let force = options.force === true;
+            if (conflicts.length && !force && !options.dryRun && canPrompt(options)) {
+                const overwrite = await promptConfirm({
+                    message: `Overwrite existing AsyncAPI document ${conflicts[0]}?`,
+                    default: false,
+                    json: options.json,
+                });
+                if (!overwrite) {
+                    print("AsyncAPI export cancelled; no file was written.");
+                    return;
+                }
+                force = true;
+            }
+            if (conflicts.length && !force && !options.dryRun) {
                 throw new CliError(`Refusing to overwrite existing file: ${conflicts[0]}`, {
                     code: "FILE_CONFLICT",
                     hint: "Pass --force to overwrite the AsyncAPI document.",

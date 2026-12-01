@@ -1,5 +1,12 @@
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {
+    canPrompt,
+    promptConfirm,
+    promptInput,
+    promptSelect,
+    withSpinner,
+} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {getMcpServer, getMcpServerRegistry} from "../core/mcp/metadata.ts";
 import {RaitonConfig} from "../core/config/config.ts";
@@ -102,19 +109,19 @@ export default class McpCommand extends RaitonCommand {
                 this.list(options).catch(error => fail(error, options.json)));
 
         command
-            .command("inspect <server>")
+            .command("inspect [server]")
             .description("Show the schemas and safety annotations of an MCP server")
             .option("--json", "Emit JSON on stdout")
-            .action((server: string, options: InspectOptions) =>
+            .action((server: string | undefined, options: InspectOptions) =>
                 this.inspect(server, options).catch(error => fail(error, options.json)));
 
         command
-            .command("test <target>")
+            .command("test [target]")
             .description("Call a tool; target is <server>.<tool> or <tool>")
             .option("--args <json>", "JSON object of tool arguments", "{}")
             .option("--scopes <scopes>", "Comma-separated scopes for the call", "")
             .option("--json", "Emit JSON on stdout")
-            .action((target: string, options: TestOptions) =>
+            .action((target: string | undefined, options: TestOptions) =>
                 this.test(target, options).catch(error => fail(error, options.json)));
 
         command
@@ -155,6 +162,44 @@ export default class McpCommand extends RaitonCommand {
         return json ? silenceStdout(callable) : callable();
     }
 
+    private serverNames(): string[] {
+        return [...getMcpServerRegistry().keys()];
+    }
+
+    /** Prompt for an MCP server when the command omitted it. */
+    private async resolveServer(
+        name: string | undefined,
+        options: { json?: boolean },
+        action: string,
+    ): Promise<string> {
+        if (name) return name;
+        if (!canPrompt(options)) {
+            throw new CliError("Missing MCP server", {
+                code: "MISSING_ARGUMENT",
+                hint: `Pass a server name, for example \`raiton mcp ${action} math\`.`,
+                exitCode: ExitCode.USAGE,
+            });
+        }
+        const names = this.serverNames();
+        if (!names.length) {
+            throw new CliError("No MCP server registered", {
+                code: "MCP_SERVER_NOT_FOUND",
+                hint: "Add a `@McpServer` class in a `*.mcp.ts` file.",
+                exitCode: ExitCode.PREREQUISITE_MISSING,
+            });
+        }
+        if (names.length === 1) return names[0];
+        return promptSelect({
+            message: `Which MCP server do you want to ${action}?`,
+            choices: names.map(value => ({
+                name: value,
+                value,
+                description: getMcpServer(value)?.metadata?.description ?? getMcpServer(value)?.path,
+            })),
+            json: options.json,
+        });
+    }
+
     private async list(options: ListOptions): Promise<void> {
         const {manifest} = await loadProject(this.workdir, options.json);
         if (options.json) {
@@ -173,11 +218,12 @@ export default class McpCommand extends RaitonCommand {
         }
     }
 
-    private async inspect(name: string, options: InspectOptions): Promise<void> {
+    private async inspect(name: string | undefined, options: InspectOptions): Promise<void> {
         await loadProject(this.workdir, options.json);
-        const entry = getMcpServer(name);
+        const resolved = await this.resolveServer(name, options, "inspect");
+        const entry = getMcpServer(resolved);
         if (!entry) {
-            throw new CliError(`MCP server not found: ${name}`, {
+            throw new CliError(`MCP server not found: ${resolved}`, {
                 code: "MCP_SERVER_NOT_FOUND",
                 hint: `Available servers: ${[...getMcpServerRegistry().keys()].join(", ") || "none"}.`,
                 exitCode: ExitCode.USAGE,
@@ -220,13 +266,20 @@ export default class McpCommand extends RaitonCommand {
         }
     }
 
-    private async test(target: string, options: TestOptions): Promise<void> {
+    private async test(target: string | undefined, options: TestOptions): Promise<void> {
         const payload = await this.withJson(options.json, async () => {
             await loadProject(this.workdir, options.json);
-            const [serverName, toolName] = target.includes(".")
-                ? target.split(".", 2)
-                : [[...getMcpServerRegistry().keys()][0], target];
 
+            let serverName: string | undefined;
+            let toolName: string | undefined;
+            if (target?.includes(".")) {
+                [serverName, toolName] = target.split(".", 2);
+            } else if (target) {
+                serverName = [...getMcpServerRegistry().keys()][0];
+                toolName = target;
+            }
+
+            serverName = await this.resolveServer(serverName, options, "test");
             const entry = getMcpServer(serverName);
             if (!entry) {
                 throw new CliError(`MCP server not found: ${serverName}`, {
@@ -236,18 +289,81 @@ export default class McpCommand extends RaitonCommand {
                 });
             }
 
+            if (!toolName) {
+                if (!canPrompt(options)) {
+                    throw new CliError("Missing MCP tool", {
+                        code: "MISSING_ARGUMENT",
+                        hint: `Pass a tool name, for example \`raiton mcp test ${entry.name}.<tool>\`.`,
+                        exitCode: ExitCode.USAGE,
+                    });
+                }
+                toolName = await promptSelect({
+                    message: `Which tool do you want to call on ${entry.name}?`,
+                    choices: entry.metadata.tools.map(tool => ({
+                        name: tool.name,
+                        value: tool.name,
+                        description: tool.description ?? (tool.annotations?.destructiveHint ? "destructive" : undefined),
+                    })),
+                    json: options.json,
+                });
+            }
+
+            const tool = entry.metadata.tools.find(item => item.name === toolName);
+            let argsValue = options.args ?? "{}";
+            const requiredArguments = Array.isArray((tool?.inputSchema as any)?.required)
+                ? ((tool?.inputSchema as any).required as string[])
+                : [];
+
+            if (canPrompt(options)
+                && Object.keys(parseArgs(argsValue)).length === 0
+                && requiredArguments.length > 0) {
+                argsValue = await promptInput({
+                    message: `JSON arguments for ${toolName} (required: ${requiredArguments.join(", ")})`,
+                    default: "{}",
+                    validate: value => {
+                        try {
+                            parseArgs(value);
+                            return true;
+                        } catch (error: any) {
+                            return error?.message ?? "Invalid JSON object.";
+                        }
+                    },
+                    json: options.json,
+                });
+            }
+
+            const destructive = tool?.annotations?.destructiveHint === true || (tool as any)?.destructive === true;
+            if (destructive && canPrompt(options)) {
+                const proceed = await promptConfirm({
+                    message: `${entry.name}.${toolName} is marked destructive. Call it anyway?`,
+                    default: false,
+                    json: options.json,
+                });
+                if (!proceed) {
+                    throw new CliError("MCP tool call cancelled", {
+                        code: "CANCELLED",
+                        hint: "No tool was called.",
+                        exitCode: ExitCode.SUCCESS,
+                    });
+                }
+            }
+
             const context: McpInvocationContext = {
                 actor: "raiton-cli",
                 transport: "streamable-http",
                 scopes: (options.scopes ?? "").split(",").map(scope => scope.trim()).filter(Boolean),
             };
 
-            const handled = await handleMcpRequest(entry, {
-                jsonrpc: "2.0",
-                id: 1,
-                method: "tools/call",
-                params: {name: toolName, arguments: parseArgs(options.args)},
-            }, context);
+            const handled = await withSpinner(
+                `Calling ${entry.name}.${toolName}...`,
+                () => handleMcpRequest(entry, {
+                    jsonrpc: "2.0",
+                    id: 1,
+                    method: "tools/call",
+                    params: {name: toolName!, arguments: parseArgs(argsValue)},
+                }, context),
+                {json: options.json, successText: `${entry.name}.${toolName} completed.`},
+            );
 
             const message: any = Array.isArray(handled.message) ? handled.message[0] : handled.message;
             if (message?.error) {
@@ -258,7 +374,7 @@ export default class McpCommand extends RaitonCommand {
                 });
             }
 
-            return {entry, toolName, result: message?.result};
+            return {entry, toolName: toolName!, result: message?.result};
         });
 
         if (options.json) {
@@ -291,13 +407,27 @@ export default class McpCommand extends RaitonCommand {
                 exitCode: ExitCode.USAGE,
             });
         }
+        if (!options.stdio && !options.http && canPrompt(options)) {
+            const transport = await promptSelect({
+                message: "Which MCP transport do you want to serve?",
+                choices: [
+                    {name: "stdio", value: "stdio", description: "Newline-delimited JSON-RPC on stdin/stdout"},
+                    {name: "http", value: "http", description: "Streamable HTTP on a local port"},
+                ],
+                default: "stdio",
+                json: options.json,
+            });
+            if (transport === "http") options.http = true;
+            else options.stdio = true;
+        }
 
         // stdout is the stdio protocol channel: silence every incidental log
         // while booting the project.
         await loadProject(this.workdir, true);
-        const entry = name ? getMcpServer(name) : [...getMcpServerRegistry().values()][0];
+        const resolvedName = await this.resolveServer(name, options, "serve");
+        const entry = getMcpServer(resolvedName);
         if (!entry) {
-            throw new CliError(name ? `MCP server not found: ${name}` : "No MCP server registered", {
+            throw new CliError(`MCP server not found: ${resolvedName}`, {
                 code: "MCP_SERVER_NOT_FOUND",
                 hint: "Add a `@McpServer` class in a `*.mcp.ts` file.",
                 exitCode: ExitCode.PREREQUISITE_MISSING,
@@ -329,16 +459,21 @@ export default class McpCommand extends RaitonCommand {
     private async conformance(name: string | undefined, options: ConformanceOptions): Promise<void> {
         const payload = await this.withJson(options.json, async () => {
             await loadProject(this.workdir, options.json);
-            const entry = name ? getMcpServer(name) : [...getMcpServerRegistry().values()][0];
+            const resolvedName = await this.resolveServer(name, options, "run the conformance suite against");
+            const entry = getMcpServer(resolvedName);
             if (!entry) {
-                throw new CliError("No MCP server registered", {
+                throw new CliError(`MCP server not found: ${resolvedName}`, {
                     code: "MCP_SERVER_NOT_FOUND",
                     hint: "Add a `@McpServer` class in a `*.mcp.ts` file.",
                     exitCode: ExitCode.PREREQUISITE_MISSING,
                 });
             }
 
-            const results = await runAllConformance(entry);
+            const results = await withSpinner(
+                "Running the MCP conformance suite...",
+                () => runAllConformance(entry),
+                {json: options.json, successText: "MCP conformance suite complete."},
+            );
             return {results, passed: results.every(result => result.passed)};
         });
 

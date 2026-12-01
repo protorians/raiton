@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {canPrompt, promptConfirm, withSpinner} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {generateOpenApiSpec} from "../framework/utilities/openapi.utils.ts";
 
@@ -53,12 +54,29 @@ export default class OpenApiCommand extends RaitonCommand {
             version: options.version ?? "1.0.0",
             description: options.description ?? "",
         });
-        const spec = options.json ? await silenceStdout(generate) : await generate();
+        const spec = await withSpinner(
+            "Generating the OpenAPI document...",
+            () => options.json ? silenceStdout(generate) : generate(),
+            {json: options.json, successText: "OpenAPI document generated."},
+        );
 
         if (options.out) {
             const filename = path.resolve(this.workdir, options.out);
             const conflicts = fs.existsSync(filename) ? [path.relative(this.workdir, filename)] : [];
-            if (conflicts.length && !options.force && !options.dryRun) {
+            let force = options.force === true;
+            if (conflicts.length && !force && !options.dryRun && canPrompt(options)) {
+                const overwrite = await promptConfirm({
+                    message: `Overwrite existing OpenAPI document ${conflicts[0]}?`,
+                    default: false,
+                    json: options.json,
+                });
+                if (!overwrite) {
+                    print("OpenAPI export cancelled; no file was written.");
+                    return;
+                }
+                force = true;
+            }
+            if (conflicts.length && !force && !options.dryRun) {
                 throw new CliError(`Refusing to overwrite existing file: ${path.relative(this.workdir, filename)}`, {
                     code: "FILE_CONFLICT",
                     hint: "Pass --force to overwrite the OpenAPI document explicitly.",

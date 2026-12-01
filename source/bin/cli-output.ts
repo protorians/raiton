@@ -73,6 +73,10 @@ export function fail(error: unknown, json = false): void {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,
             ...cliError.toJSON(),
         }, null, 2) + "\n");
+    } else if (cliError.code === "CANCELLED") {
+        // A user declining a prompt is not a failure: keep the output quiet and
+        // exit successfully so scripts can tell cancellation from an error.
+        process.stderr.write(`${cliError.message}\n`);
     } else {
         Logger.error(`${cliError.code}: ${cliError.message}`);
         Logger.info(`Hint: ${cliError.hint}`);

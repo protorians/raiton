@@ -1,5 +1,6 @@
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {CancelledError, canPrompt, confirmAction, promptInput, promptSelect, withSpinner} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {QueueManager} from "../core/queues/manager.ts";
 
@@ -26,36 +27,113 @@ export default class QueueCommand extends RaitonCommand {
         command.command("list").description("List queues and processors").option("--json", "JSON output")
             .action((options: CommonOptions) => this.list(options).catch(error => fail(error, options.json)));
 
-        command.command("inspect <queue>").description("Inspect a queue").option("--status <status>", "Filter by status").option("--json", "JSON output")
-            .action((queue: string, options: CommonOptions & {status?: string}) => this.inspect(queue, options).catch(error => fail(error, options.json)));
+        command.command("inspect [queue]").description("Inspect a queue").option("--status <status>", "Filter by status").option("--json", "JSON output")
+            .action((queue: string | undefined, options: CommonOptions & {status?: string}) => this.inspect(queue, options).catch(error => fail(error, options.json)));
 
-        command.command("counts <queue>").description("Show job counts for a queue").option("--json", "JSON output")
-            .action((queue: string, options: CommonOptions) => this.counts(queue, options).catch(error => fail(error, options.json)));
+        command.command("counts [queue]").description("Show job counts for a queue").option("--json", "JSON output")
+            .action((queue: string | undefined, options: CommonOptions) => this.counts(queue, options).catch(error => fail(error, options.json)));
 
-        command.command("retry <queue> <id>").description("Retry a failed job").option("--json", "JSON output")
-            .action((queue: string, id: string, options: CommonOptions) => this.retry(queue, id, options).catch(error => fail(error, options.json)));
+        command.command("retry [queue] [id]").description("Retry a failed job").option("--json", "JSON output")
+            .action((queue: string | undefined, id: string | undefined, options: CommonOptions) => this.retry(queue, id, options).catch(error => fail(error, options.json)));
 
-        command.command("remove <queue> <id>").description("Remove a job").option("--yes", "Confirm removal").option("--json", "JSON output")
-            .action((queue: string, id: string, options: ConfirmOptions) => this.remove(queue, id, options).catch(error => fail(error, options.json)));
+        command.command("remove [queue] [id]").description("Remove a job").option("--yes", "Confirm removal").option("--json", "JSON output")
+            .action((queue: string | undefined, id: string | undefined, options: ConfirmOptions) => this.remove(queue, id, options).catch(error => fail(error, options.json)));
 
-        command.command("pause <queue>").description("Pause a queue").option("--json", "JSON output")
-            .action((queue: string, options: CommonOptions) => this.pause(queue, options).catch(error => fail(error, options.json)));
+        command.command("pause [queue]").description("Pause a queue").option("--json", "JSON output")
+            .action((queue: string | undefined, options: CommonOptions) => this.pause(queue, options).catch(error => fail(error, options.json)));
 
-        command.command("resume <queue>").description("Resume a queue").option("--json", "JSON output")
-            .action((queue: string, options: CommonOptions) => this.resume(queue, options).catch(error => fail(error, options.json)));
+        command.command("resume [queue]").description("Resume a queue").option("--json", "JSON output")
+            .action((queue: string | undefined, options: CommonOptions) => this.resume(queue, options).catch(error => fail(error, options.json)));
 
-        command.command("drain <queue>").description("Remove waiting jobs").option("--yes", "Confirm drain").option("--json", "JSON output")
-            .action((queue: string, options: ConfirmOptions) => this.drain(queue, options).catch(error => fail(error, options.json)));
+        command.command("drain [queue]").description("Remove waiting jobs").option("--yes", "Confirm drain").option("--json", "JSON output")
+            .action((queue: string | undefined, options: ConfirmOptions) => this.drain(queue, options).catch(error => fail(error, options.json)));
 
         command.command("work [queue]").description("Start queue workers").option("--once", "Process once then exit").option("--timeout <ms>", "Stop after a delay").option("--json", "JSON output")
             .action((queue: string | undefined, options: WorkOptions) => this.work(queue, options).catch(error => fail(error, options.json)));
     }
 
     private async manager(json?: boolean) {
-        await loadProject(this.workdir, json);
-        const manager = QueueManager.current;
-        await manager.configureFromProject(true);
-        return manager;
+        return withSpinner("Connecting to the queue backend...", async () => {
+            await loadProject(this.workdir, json);
+            const manager = QueueManager.current;
+            await manager.configureFromProject(true);
+            return manager;
+        }, {json, successText: "Queue backend ready."});
+    }
+
+    /** Ask for the queue when it was omitted from the command line. */
+    private async resolveQueue(
+        queue: string | undefined,
+        options: CommonOptions,
+        action: string,
+        command = action,
+    ): Promise<string> {
+        if (queue) return queue;
+        if (!canPrompt(options)) {
+            throw new CliError(`Missing queue name`, {
+                code: "MISSING_ARGUMENT",
+                hint: `Pass a queue name, for example \`raiton queue ${command} emails\`.`,
+                exitCode: ExitCode.USAGE,
+            });
+        }
+
+        const {manifest} = await loadProject(this.workdir, false);
+        const queues = manifest.queues?.queues ?? {};
+        const names = Object.keys(queues);
+        if (!names.length) {
+            throw new CliError("No queue declared in the project", {
+                code: "QUEUE_NOT_FOUND",
+                hint: "Declare a queue in raiton.config.ts, then retry.",
+                exitCode: ExitCode.PREREQUISITE_MISSING,
+            });
+        }
+
+        return promptSelect({
+            message: `Which queue do you want to ${action}?`,
+            choices: names.map(name => ({
+                name,
+                value: name,
+                description: `${(queues as any)[name]?.concurrency ?? 1} worker(s)`,
+            })),
+            json: options.json,
+        });
+    }
+
+    private async resolveJob(
+        queue: string | undefined,
+        id: string | undefined,
+        options: CommonOptions,
+        action: string,
+    ): Promise<{ queue: string; id: string }> {
+        let queueInput = queue;
+        let jobId = id;
+
+        // With `[queue] [id]`, a single value could be either. Prefer a declared
+        // queue name; otherwise treat it as the job id and prompt for the queue.
+        if (!jobId && queueInput && canPrompt(options)) {
+            const {manifest} = await loadProject(this.workdir, false);
+            const knownQueues = Object.keys(manifest.queues?.queues ?? {});
+            if (!knownQueues.includes(queueInput)) {
+                jobId = queueInput;
+                queueInput = undefined;
+            }
+        }
+
+        if (!jobId && !canPrompt(options)) {
+            throw new CliError("Missing job id", {
+                code: "MISSING_ARGUMENT",
+                hint: `Pass the queue and job id, for example \`raiton queue ${action} emails 42\`.`,
+                exitCode: ExitCode.USAGE,
+            });
+        }
+
+        const resolvedQueue = await this.resolveQueue(queueInput, options, action);
+        const resolvedId = jobId ?? await promptInput({
+            message: `Job id to ${action}`,
+            validate: value => value.trim().length > 0 || "A job id is required.",
+            json: options.json,
+        });
+        return {queue: resolvedQueue, id: resolvedId};
     }
 
     private async list(options: CommonOptions): Promise<void> {
@@ -74,7 +152,8 @@ export default class QueueCommand extends RaitonCommand {
         if (!Object.keys(queues.queues).length) print("No queue declared.");
     }
 
-    private async inspect(queue: string, options: CommonOptions & {status?: string}): Promise<void> {
+    private async inspect(queueInput: string | undefined, options: CommonOptions & {status?: string}): Promise<void> {
+        const queue = await this.resolveQueue(queueInput, options, "inspect");
         const manager = await this.manager(options.json);
         const jobs = await manager.service(queue).list(options.status as any);
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, jobs: jobs.map(job => ({
@@ -89,7 +168,8 @@ export default class QueueCommand extends RaitonCommand {
         else for (const job of payload.jobs) print(`  ${job.id} ${job.name} · ${job.status} · attempts=${job.attempts}`);
     }
 
-    private async counts(queue: string, options: CommonOptions): Promise<void> {
+    private async counts(queueInput: string | undefined, options: CommonOptions): Promise<void> {
+        const queue = await this.resolveQueue(queueInput, options, "count", "counts");
         const manager = await this.manager(options.json);
         const counts = await manager.service(queue).counts();
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, counts};
@@ -97,7 +177,8 @@ export default class QueueCommand extends RaitonCommand {
         else print(JSON.stringify(counts, null, 2));
     }
 
-    private async retry(queue: string, id: string, options: CommonOptions): Promise<void> {
+    private async retry(queueInput: string | undefined, idInput: string | undefined, options: CommonOptions): Promise<void> {
+        const {queue, id} = await this.resolveJob(queueInput, idInput, options, "retry");
         const manager = await this.manager(options.json);
         const retried = await manager.service(queue).retry(id);
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, id, retried};
@@ -106,44 +187,52 @@ export default class QueueCommand extends RaitonCommand {
         if (!retried) process.exitCode = ExitCode.DIAGNOSTIC_FAILED;
     }
 
-    private confirm(options: ConfirmOptions, action: string): void {
-        if (!options.yes) {
-            throw new CliError(`Refusing to ${action} without --yes`, {
-                code: "CONFIRMATION_REQUIRED",
-                hint: `Pass --yes to confirm the ${action}.`,
-                exitCode: ExitCode.USAGE,
-            });
-        }
+    private async confirm(options: ConfirmOptions, action: string, message: string): Promise<void> {
+        const confirmed = await confirmAction({
+            action,
+            message,
+            yes: options.yes,
+            json: options.json,
+        });
+        if (!confirmed) throw new CancelledError();
     }
 
-    private async remove(queue: string, id: string, options: ConfirmOptions): Promise<void> {
-        this.confirm(options, "remove this job");
+    private async remove(queueInput: string | undefined, idInput: string | undefined, options: ConfirmOptions): Promise<void> {
+        const {queue, id} = await this.resolveJob(queueInput, idInput, options, "remove");
+        await this.confirm(options, "remove this job", `Remove job ${id} from queue ${queue}?`);
         const manager = await this.manager(options.json);
         const removed = await manager.service(queue).remove(id);
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, id, removed};
-        print(payload, options.json ?? false);
+        if (options.json) print(payload, true);
+        else print(removed ? `Job ${id} removed from ${queue}.` : `Job ${id} could not be removed.`);
     }
 
-    private async pause(queue: string, options: CommonOptions): Promise<void> {
+    private async pause(queueInput: string | undefined, options: CommonOptions): Promise<void> {
+        const queue = await this.resolveQueue(queueInput, options, "pause");
         const manager = await this.manager(options.json);
         await manager.service(queue).pause();
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, status: "paused"};
-        print(payload, options.json ?? false);
+        if (options.json) print(payload, true);
+        else print(`Queue ${queue} paused.`);
     }
 
-    private async resume(queue: string, options: CommonOptions): Promise<void> {
+    private async resume(queueInput: string | undefined, options: CommonOptions): Promise<void> {
+        const queue = await this.resolveQueue(queueInput, options, "resume");
         const manager = await this.manager(options.json);
         await manager.service(queue).resume();
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, status: "resumed"};
-        print(payload, options.json ?? false);
+        if (options.json) print(payload, true);
+        else print(`Queue ${queue} resumed.`);
     }
 
-    private async drain(queue: string, options: ConfirmOptions): Promise<void> {
-        this.confirm(options, "drain this queue");
+    private async drain(queueInput: string | undefined, options: ConfirmOptions): Promise<void> {
+        const queue = await this.resolveQueue(queueInput, options, "drain");
+        await this.confirm(options, "drain this queue", `Remove every waiting job from queue ${queue}?`);
         const manager = await this.manager(options.json);
         await manager.service(queue).drain();
         const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, queue, status: "drained"};
-        print(payload, options.json ?? false);
+        if (options.json) print(payload, true);
+        else print(`Queue ${queue} drained.`);
     }
 
     private async work(queue: string | undefined, options: WorkOptions): Promise<void> {
@@ -156,7 +245,10 @@ export default class QueueCommand extends RaitonCommand {
                     exitCode: ExitCode.PREREQUISITE_MISSING,
                 });
             }
-            await manager.start();
+            await withSpinner("Starting queue workers...", () => manager.start(), {
+                json: options.json,
+                successText: "Queue workers started.",
+            });
             const timeout = options.timeout ? Math.max(0, Number(options.timeout)) : 0;
             if (options.once) {
                 await new Promise(resolve => setTimeout(resolve, timeout || 1000));

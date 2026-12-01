@@ -1,6 +1,7 @@
 import path from "node:path";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
+import {canPrompt, promptConfirm, withSpinner} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {generateClient} from "../manifest/client.ts";
 import {writeFiles} from "../bin/file-utils.ts";
@@ -48,12 +49,28 @@ export default class ClientCommand extends RaitonCommand {
         });
 
         const outDir = options.out ?? "./sdk";
-        const result = writeFiles(path.resolve(this.workdir, outDir), [
-            {path: "index.ts", content},
-        ], {
-            force: options.force,
-            dryRun: options.dryRun,
-        });
+        const outputDirectory = path.resolve(this.workdir, outDir);
+        const plan = writeFiles(outputDirectory, [{path: "index.ts", content}], {dryRun: true, force: true});
+        let force = options.force === true;
+        if (plan.conflicts.length && !force && !options.dryRun && canPrompt(options)) {
+            const overwrite = await promptConfirm({
+                message: `Overwrite the existing client at ${plan.conflicts.join(", ")}?`,
+                default: false,
+                json: options.json,
+            });
+            if (!overwrite) {
+                print("Client generation cancelled; no file was written.");
+                return;
+            }
+            force = true;
+        }
+        const result = options.dryRun
+            ? writeFiles(outputDirectory, [{path: "index.ts", content}], {force, dryRun: true})
+            : await withSpinner(
+                "Writing the typed client...",
+                () => writeFiles(outputDirectory, [{path: "index.ts", content}], {force}),
+                {json: options.json, successText: "Typed client generated."},
+            );
 
         const payload = {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {withSpinner} from "../bin/cli-ui.ts";
 import {RaitonConfig} from "../core/config/config.ts";
 import {getConfigJsonSchema} from "../core/config/schema.ts";
 import {generateManifest} from "../manifest/manifest.ts";
@@ -15,12 +16,12 @@ interface DocsOptions {
 }
 
 const COMMANDS = [
-    ["new <name>", "Create a project from a template"],
-    ["generate <type> <name>", "Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command"],
+    ["new [name]", "Create a project from a template"],
+    ["generate [type] [name]", "Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command"],
     ["generate orm:<orm> <directory>", "Generate a Prisma, Drizzle, TypeORM, Kysely or Sequelize integration kit"],
     ["routes", "List mounted routes"],
     ["inspect", "Emit the versioned project manifest"],
-    ["why <method> <path>", "Explain which file registered a route"],
+    ["why [method] [path]", "Explain which file registered a route"],
     ["call [method] [path]", "Invoke a route with local validation and a structured result"],
     ["requests", "List recently captured requests"],
     ["explain [requestId]", "Explain a request: timeline, root cause and next actions"],
@@ -39,8 +40,8 @@ const COMMANDS = [
     ["events check", "Detect breaking event schema changes"],
     ["events asyncapi", "Generate an AsyncAPI 3 document"],
     ["mcp list", "List MCP servers"],
-    ["mcp inspect <server>", "Inspect MCP schemas and safety annotations"],
-    ["mcp test <server>.<tool>", "Call an MCP tool"],
+    ["mcp inspect [server]", "Inspect MCP schemas and safety annotations"],
+    ["mcp test [target]", "Call an MCP tool"],
     ["mcp serve [server]", "Serve an MCP server over stdio or HTTP"],
     ["mcp conformance [server]", "Run the HTTP + stdio conformance suite"],
     ["mcp debug", "Serve the AI-assisted debug MCP server (stdio or HTTP)"],
@@ -51,13 +52,13 @@ const COMMANDS = [
     ["graphql operations", "List registered GraphQL operations"],
     ["graphql check", "Detect breaking GraphQL schema changes"],
     ["queue list", "List queues and processors"],
-    ["queue inspect <queue>", "Inspect jobs in a queue"],
-    ["queue counts <queue>", "Show job counts for a queue"],
-    ["queue retry <queue> <id>", "Retry a failed job"],
-    ["queue remove <queue> <id>", "Remove a job (requires --yes)"],
-    ["queue pause <queue>", "Pause a queue"],
-    ["queue resume <queue>", "Resume a queue"],
-    ["queue drain <queue>", "Remove waiting jobs (requires --yes)"],
+    ["queue inspect [queue]", "Inspect jobs in a queue"],
+    ["queue counts [queue]", "Show job counts for a queue"],
+    ["queue retry [queue] [id]", "Retry a failed job"],
+    ["queue remove [queue] [id]", "Remove a job (confirmation required)"],
+    ["queue pause [queue]", "Pause a queue"],
+    ["queue resume [queue]", "Resume a queue"],
+    ["queue drain [queue]", "Remove waiting jobs (confirmation required)"],
     ["queue work [queue]", "Start queue workers"],
     ["cqrs list", "List commands, queries and handlers"],
     ["cqrs graph", "Emit the command/query handler graph"],
@@ -263,8 +264,14 @@ export default class DocsCommand extends RaitonCommand {
     }
 
     private async run(options: DocsOptions): Promise<void> {
-        const execute = async () => this.generate(options);
-        const result = options.json ? await silenceStdout(execute) : await execute();
+        const execute = async () => options.json
+            ? silenceStdout(() => this.generate(options))
+            : this.generate(options);
+        const result = await withSpinner(
+            "Generating documentation...",
+            execute,
+            {json: options.json, successText: "Documentation generated."},
+        );
 
         if (options.json) {
             print(result, true);

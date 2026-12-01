@@ -1,6 +1,7 @@
 import pkg from "../../package.json" with {type: "json"};
 import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, isInteractive, print} from "../bin/cli-output.ts";
+import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
+import {canPrompt, promptConfirm, withSpinner} from "../bin/cli-ui.ts";
 import {
     auditCompatibility,
     cachedReleaseFromGithub,
@@ -181,20 +182,6 @@ function renderCheck(result: CommandResult): void {
     }
 }
 
-async function confirmBreakingUpdate(): Promise<boolean> {
-    if (!isInteractive()) return true;
-    const {createInterface} = await import("node:readline/promises");
-    const readline = createInterface({input: process.stdin, output: process.stderr});
-    try {
-        const answer = await readline.question(
-            "This update may contain breaking changes. Continue? [y/N] ",
-        );
-        return /^y(es)?$/i.test(answer.trim());
-    } finally {
-        readline.close();
-    }
-}
-
 export default class UpdateCommand extends RaitonCommand {
     public readonly name = "update";
     public readonly description = "Check for and install Raiton updates, then audit compatibility";
@@ -299,13 +286,17 @@ export default class UpdateCommand extends RaitonCommand {
         try {
             const currentVersion = frameworkVersion();
             const channel = resolveChannel(options.channel);
-            const result = await checkForUpdates({
-                currentVersion,
-                channel,
-                repo: frameworkRepository(),
-                force: options.cached !== true,
-                timeoutMs: parseTimeout(options.timeout, 8_000),
-            });
+            const result = await withSpinner(
+                "Checking GitHub releases...",
+                () => checkForUpdates({
+                    currentVersion,
+                    channel,
+                    repo: frameworkRepository(),
+                    force: options.cached !== true,
+                    timeoutMs: parseTimeout(options.timeout, 8_000),
+                }),
+                {json, successText: "Release checked."},
+            );
 
             const breaking = result.breaking;
             const output: CommandResult = {
@@ -343,7 +334,11 @@ export default class UpdateCommand extends RaitonCommand {
     private async apply(options: UpdateOptions): Promise<void> {
         const json = options.json === true;
         try {
-            const selected = await this.selectRelease(options);
+            const selected = await withSpinner(
+                "Checking GitHub releases...",
+                () => this.selectRelease(options),
+                {json, successText: "Release checked."},
+            );
             if (!selected.selected) {
                 const output: CommandResult = {
                     schemaVersion: CLI_JSON_SCHEMA_VERSION,
@@ -388,33 +383,44 @@ export default class UpdateCommand extends RaitonCommand {
                 return;
             }
 
-            if (target.breaking && options.yes !== true) {
-                if (json || !isInteractive()) {
-                    throw new CliError("The selected update may contain breaking changes", {
-                        code: "BREAKING_UPDATE_CONFIRMATION_REQUIRED",
-                        hint: "Review the release notes and re-run with --yes.",
-                        exitCode: ExitCode.USAGE,
-                        details: {release: target.cached},
-                    });
-                }
+            if (target.breaking && options.yes !== true && (json || !canPrompt(options))) {
+                throw new CliError("The selected update may contain breaking changes", {
+                    code: "BREAKING_UPDATE_CONFIRMATION_REQUIRED",
+                    hint: "Review the release notes and re-run with --yes.",
+                    exitCode: ExitCode.USAGE,
+                    details: {release: target.cached},
+                });
+            }
 
-                print(`⚠ The selected update ${target.version} may contain breaking changes.`);
-                if (!(await confirmBreakingUpdate())) {
-                    const output: CommandResult = {
-                        schemaVersion: CLI_JSON_SCHEMA_VERSION,
-                        status: "cancelled",
-                        channel: target.channel,
-                        currentVersion: selected.currentVersion,
-                        targetVersion: target.version,
-                        installedVersion: readInstalledVersion(this.workdir),
-                        updateAvailable: true,
-                        breaking: true,
-                        fromCache: selected.fromCache,
-                        release: target.cached,
-                        install: null,
-                        message: "Update cancelled.",
-                    };
-                    print(output.message);
+            const cancelledOutput = (): CommandResult => ({
+                schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                status: "cancelled",
+                channel: target.channel,
+                currentVersion: selected.currentVersion,
+                targetVersion: target.version,
+                installedVersion: readInstalledVersion(this.workdir),
+                updateAvailable: true,
+                breaking: target.breaking,
+                fromCache: selected.fromCache,
+                release: target.cached,
+                install: null,
+                message: "Update cancelled.",
+            });
+
+            if (canPrompt(options)) {
+                if (target.breaking) {
+                    print(`⚠ The selected update ${target.version} may contain breaking changes.`);
+                    print(formatRelease(target.cached));
+                }
+                const proceed = await promptConfirm({
+                    message: target.breaking
+                        ? `Continue with the breaking update to ${target.version}?`
+                        : `Update Raiton ${selected.currentVersion} -> ${target.version} (${target.channel})?`,
+                    default: !target.breaking,
+                    json,
+                });
+                if (!proceed) {
+                    print(cancelledOutput().message);
                     return;
                 }
             }

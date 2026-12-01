@@ -2,17 +2,18 @@ import path from "node:path";
 import fs from "node:fs";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
+import {canPrompt, promptConfirm, promptInput} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {checkContracts} from "../manifest/contract.ts";
 import {readJsonFile} from "../bin/file-utils.ts";
 
 interface CheckOptions {
-    baseline: string;
+    baseline?: string;
     json?: boolean;
 }
 
 interface SnapshotOptions {
-    out: string;
+    out?: string;
     json?: boolean;
     force?: boolean;
     dryRun?: boolean;
@@ -30,14 +31,14 @@ export default class ContractCommand extends RaitonCommand {
         command
             .command("check")
             .description("Compare current contracts to a baseline")
-            .requiredOption("--baseline <file>", "Baseline manifest or OpenAPI document")
+            .option("--baseline <file>", "Baseline manifest or OpenAPI document")
             .option("--json", "Emit a machine-readable result on stdout")
             .action((options: CheckOptions) => this.check(options).catch(error => fail(error, options.json)));
 
         command
             .command("snapshot")
             .description("Write the current contracts as a baseline manifest")
-            .requiredOption("--out <file>", "Output manifest file")
+            .option("--out <file>", "Output manifest file")
             .option("--force", "Overwrite an existing baseline")
             .option("--dry-run", "Print the output plan without writing")
             .option("--json", "Emit a machine-readable result on stdout")
@@ -46,7 +47,22 @@ export default class ContractCommand extends RaitonCommand {
 
     private async check(options: CheckOptions): Promise<void> {
         const {manifest} = await loadProject(this.workdir, options.json);
-        const baselineFile = path.resolve(this.workdir, options.baseline);
+        let baselineValue = options.baseline;
+        if (!baselineValue) {
+            if (!canPrompt(options)) {
+                throw new CliError("Missing --baseline", {
+                    code: "MISSING_OPTION",
+                    hint: "Provide a baseline manifest or OpenAPI document with --baseline.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            baselineValue = await promptInput({
+                message: "Baseline manifest or OpenAPI document",
+                default: ".raiton/manifest.json",
+                json: options.json,
+            });
+        }
+        const baselineFile = path.resolve(this.workdir, baselineValue);
         const baseline = readJsonFile(baselineFile);
 
         let result;
@@ -86,9 +102,37 @@ export default class ContractCommand extends RaitonCommand {
 
     private async snapshot(options: SnapshotOptions): Promise<void> {
         const {manifest} = await loadProject(this.workdir, options.json);
-        const filename = path.resolve(this.workdir, options.out);
+        let out = options.out;
+        if (!out) {
+            if (!canPrompt(options)) {
+                throw new CliError("Missing --out", {
+                    code: "MISSING_OPTION",
+                    hint: "Provide an output manifest file with --out.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            out = await promptInput({
+                message: "Output manifest file",
+                default: ".raiton/manifest.json",
+                json: options.json,
+            });
+        }
+        const filename = path.resolve(this.workdir, out);
         const conflicts = fs.existsSync(filename) ? [path.relative(this.workdir, filename)] : [];
-        if (conflicts.length && !options.force && !options.dryRun) {
+        let force = options.force === true;
+        if (conflicts.length && !force && !options.dryRun && canPrompt(options)) {
+            const overwrite = await promptConfirm({
+                message: `Overwrite existing contract baseline ${conflicts[0]}?`,
+                default: false,
+                json: options.json,
+            });
+            if (!overwrite) {
+                print("Contract snapshot cancelled; no file was written.");
+                return;
+            }
+            force = true;
+        }
+        if (conflicts.length && !force && !options.dryRun) {
             throw new CliError(`Refusing to overwrite existing baseline: ${path.relative(this.workdir, filename)}`, {
                 code: "FILE_CONFLICT",
                 hint: "Pass --force to overwrite the contract baseline explicitly.",

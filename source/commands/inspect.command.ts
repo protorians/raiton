@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {canPrompt, promptConfirm} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {writeManifest} from "../manifest/manifest.ts";
 import {manifestJsonSchema, validateManifest} from "../manifest/schema.ts";
@@ -67,7 +68,20 @@ export default class InspectCommand extends RaitonCommand {
 
         if (options.out) {
             const filename = path.resolve(this.workdir, options.out);
-            if (fs.existsSync(filename) && !options.force) {
+            let force = options.force === true;
+            if (fs.existsSync(filename) && !force && canPrompt(options)) {
+                const overwrite = await promptConfirm({
+                    message: `Overwrite existing manifest ${path.relative(this.workdir, filename)}?`,
+                    default: false,
+                    json: options.json,
+                });
+                if (!overwrite) {
+                    print("Manifest export cancelled; no file was written.");
+                    return;
+                }
+                force = true;
+            }
+            if (fs.existsSync(filename) && !force) {
                 throw new CliError(`Refusing to overwrite existing manifest: ${path.relative(this.workdir, filename)}`, {
                     code: "FILE_CONFLICT",
                     hint: "Pass --force to overwrite the manifest explicitly.",

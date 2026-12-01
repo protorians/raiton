@@ -124,6 +124,7 @@
     "commander": "^14.0.2",
     "dotenv": "^17.2.3",
     "esbuild": "^0.28.0",
+    "inquirer": "^14.3.1",
     "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {

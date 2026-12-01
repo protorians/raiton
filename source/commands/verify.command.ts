@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import {RaitonCommand} from "../core/command.ts";
 import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {createProgressBar, withSpinner} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {enableCliDebug} from "../debug/cli.ts";
 import {verifyManifest, verifyHuman} from "../debug/verify.ts";
@@ -94,7 +95,7 @@ export default class VerifyCommand extends RaitonCommand {
         const headers: Record<string, string> = {};
         if (options.token) headers.authorization = `Bearer ${options.token}`;
 
-        const report = await verifyManifest({
+        const verificationOptions = {
             manifest: selectedManifest,
             application: baseUrl ? undefined : application,
             config: runtime.config,
@@ -108,7 +109,34 @@ export default class VerifyCommand extends RaitonCommand {
             failOn,
             timeoutMs,
             headers,
-        });
+        };
+
+        const useProgress = !json && selectedManifest.routes.length > 1 && Boolean((process.stderr as any)?.isTTY);
+        let report: DebugVerificationReport;
+        if (useProgress) {
+            const progress = createProgressBar({
+                total: selectedManifest.routes.length,
+                label: "routes",
+                json,
+            });
+            try {
+                report = await verifyManifest({
+                    ...verificationOptions,
+                    onProgress: (completed, total, route) => progress.update(
+                        completed,
+                        `${route.method} ${route.path}`,
+                    ),
+                });
+            } finally {
+                progress.stop("done");
+            }
+        } else {
+            report = await withSpinner(
+                `Verifying ${selectedManifest.routes.length} route(s)...`,
+                () => verifyManifest(verificationOptions),
+                {json, successText: "Route verification complete."},
+            );
+        }
 
         return {report, text: verifyHuman(report)};
     }

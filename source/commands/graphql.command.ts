@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
+import {canPrompt, promptConfirm, promptInput} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {readJsonFile} from "../bin/file-utils.ts";
 
@@ -11,6 +12,7 @@ interface CommonOptions {
 
 interface SchemaOptions extends CommonOptions {
     out?: string;
+    force?: boolean;
 }
 
 interface CheckOptions extends CommonOptions {
@@ -28,6 +30,7 @@ export default class GraphQLCommand extends RaitonCommand {
             .command("schema")
             .description("Print the generated SDL and schema hash")
             .option("--out <file>", "Write the SDL to a file")
+            .option("--force", "Overwrite an existing SDL file")
             .option("--json", "Emit a machine-readable result on stdout")
             .action((options: SchemaOptions) => this.schema(options).catch(error => fail(error, options.json)));
 
@@ -57,6 +60,17 @@ export default class GraphQLCommand extends RaitonCommand {
         }
         if (options.out) {
             const filename = path.resolve(this.workdir, options.out);
+            if (fs.existsSync(filename) && !options.force && canPrompt(options)) {
+                const overwrite = await promptConfirm({
+                    message: `Overwrite existing GraphQL SDL ${path.relative(this.workdir, filename)}?`,
+                    default: false,
+                    json: options.json,
+                });
+                if (!overwrite) {
+                    print("GraphQL schema export cancelled; no file was written.");
+                    return;
+                }
+            }
             fs.mkdirSync(path.dirname(filename), {recursive: true});
             fs.writeFileSync(filename, graphql.sdl + "\n", "utf-8");
             print({
@@ -90,11 +104,19 @@ export default class GraphQLCommand extends RaitonCommand {
     }
 
     private async check(options: CheckOptions): Promise<void> {
-        if (!options.baseline) {
-            throw new CliError("Missing --baseline", {
-                code: "MISSING_OPTION",
-                hint: "Provide a previous manifest or SDL export.",
-                exitCode: ExitCode.USAGE,
+        let baselineInput = options.baseline;
+        if (!baselineInput) {
+            if (!canPrompt(options)) {
+                throw new CliError("Missing --baseline", {
+                    code: "MISSING_OPTION",
+                    hint: "Provide a previous manifest or SDL export.",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            baselineInput = await promptInput({
+                message: "Baseline manifest or SDL file",
+                default: ".raiton/manifest.json",
+                json: options.json,
             });
         }
         const {manifest} = await loadProject(this.workdir, options.json);
@@ -106,7 +128,7 @@ export default class GraphQLCommand extends RaitonCommand {
                 exitCode: ExitCode.PREREQUISITE_MISSING,
             });
         }
-        const file = path.resolve(this.workdir, options.baseline);
+        const file = path.resolve(this.workdir, baselineInput);
         const baseline = fs.existsSync(file) ? readJsonFile(file) : undefined;
         const baselineHash = baseline?.graphql?.hash ?? baseline?.hash;
         const compatible = baselineHash === current.hash;

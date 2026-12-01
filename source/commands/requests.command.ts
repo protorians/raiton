@@ -1,5 +1,6 @@
 import {RaitonCommand} from "../core/command.ts";
 import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {withSpinner} from "../bin/cli-ui.ts";
 import {RaitonConfig} from "../core/config/config.ts";
 import {resolveDebugConfig} from "../debug/config.ts";
 import {remoteDebug} from "../debug/cli.ts";
@@ -82,9 +83,13 @@ export default class RequestsCommand extends RaitonCommand {
 
         let remote: any;
         try {
-            const response = await remoteDebug(
-                {baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300},
-                `/__raiton/requests?${query.toString()}`,
+            const response = await withSpinner(
+                "Fetching captured requests...",
+                () => remoteDebug(
+                    {baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300},
+                    `/__raiton/requests?${query.toString()}`,
+                ),
+                {json, successText: "Captured requests fetched."},
             );
             if (response.status === 200 && response.body && Array.isArray(response.body.requests)) {
                 remote = response.body;

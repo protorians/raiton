@@ -1,5 +1,13 @@
 import {RaitonCommand} from "../core/command.ts";
 import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {
+    CancelledError,
+    canPrompt,
+    promptConfirm,
+    promptInput,
+    promptSelect,
+    withSpinner,
+} from "../bin/cli-ui.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {
     appendInvocationEntry,
@@ -102,6 +110,44 @@ export default class CallCommand extends RaitonCommand {
             if (replayEntry) {
                 method = replayEntry.request.method;
                 routePath = replayPath(replayEntry);
+            } else if (canPrompt(options)) {
+                if (!method && !routePath) {
+                    if (!manifest.routes.length) {
+                        throw new CliError("No route is mounted", {
+                            code: "ROUTE_NOT_FOUND",
+                            hint: "Add a controller route, then run `raiton routes` to list it.",
+                            exitCode: ExitCode.PREREQUISITE_MISSING,
+                        });
+                    }
+                    const selected = await promptSelect({
+                        message: "Which route do you want to call?",
+                        choices: manifest.routes.map(route => ({
+                            name: `${route.method} ${route.path}`,
+                            value: `${route.method} ${route.path}`,
+                            description: `${route.controller}.${route.handler}`,
+                        })),
+                        pageSize: 12,
+                        json,
+                    });
+                    const [selectedMethod, ...rest] = selected.split(" ");
+                    method = selectedMethod;
+                    routePath = rest.join(" ");
+                } else if (method && !routePath) {
+                    routePath = await promptInput({
+                        message: `Path for ${method.toUpperCase()}`,
+                        default: "/",
+                        placeholder: "/api/items/:id",
+                        validate: value => value.startsWith("/") || "A route path must start with /.",
+                        json,
+                    });
+                } else if (!method && routePath) {
+                    method = await promptSelect({
+                        message: `HTTP method for ${routePath}`,
+                        choices: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map(value => ({name: value, value})),
+                        default: "GET",
+                        json,
+                    });
+                }
             } else {
                 throw new CliError("Missing route: pass <method> <path> or --replay <requestId>", {
                     code: "MISSING_ROUTE",
@@ -115,11 +161,20 @@ export default class CallCommand extends RaitonCommand {
             const replayMethod = String(replayEntry.request.method).toUpperCase();
             const idempotent = replayMethod === "GET" || replayMethod === "HEAD" || replayMethod === "OPTIONS";
             if (!idempotent && !options.force && !runtime.config.replay.allowUnsafeMethods) {
-                throw new CliError(`Replaying a ${replayMethod} request requires --force`, {
-                    code: "UNSAFE_REPLAY",
-                    hint: "Replay is restricted to idempotent methods by default. Pass --force to confirm.",
-                    exitCode: ExitCode.USAGE,
-                });
+                if (canPrompt(options)) {
+                    const proceed = await promptConfirm({
+                        message: `Replay this non-idempotent ${replayMethod} request?`,
+                        default: false,
+                        json,
+                    });
+                    if (!proceed) throw new CancelledError("Replay cancelled.");
+                } else {
+                    throw new CliError(`Replaying a ${replayMethod} request requires --force`, {
+                        code: "UNSAFE_REPLAY",
+                        hint: "Replay is restricted to idempotent methods by default. Pass --force to confirm.",
+                        exitCode: ExitCode.USAGE,
+                    });
+                }
             }
         }
 
@@ -138,13 +193,29 @@ export default class CallCommand extends RaitonCommand {
         }
         if (options.token) headers.authorization = `Bearer ${options.token}`;
 
+        const params = {
+            ...(replayEntry?.request.params ?? {}),
+            ...parsePairs(options.param, "param"),
+        };
+
+        if (canPrompt(options)) {
+            const pathParameters = [...String(routePath).matchAll(/:([A-Za-z0-9_]+)/g)]
+                .map(match => match[1])
+                .filter((value, index, list) => list.indexOf(value) === index);
+            for (const name of pathParameters) {
+                if (params[name] !== undefined && params[name] !== "") continue;
+                params[name] = await promptInput({
+                    message: `Value for path parameter :${name}`,
+                    validate: value => value.trim().length > 0 || `:${name} is required by this route.`,
+                    json,
+                });
+            }
+        }
+
         const spec: DebugInvocationRequest = {
             method: method!,
             path: pathname!,
-            params: {
-                ...(replayEntry?.request.params ?? {}),
-                ...parsePairs(options.param, "param"),
-            },
+            params,
             query: {
                 ...queryFromPath,
                 ...(replayEntry?.request.query ?? {}),
@@ -171,7 +242,11 @@ export default class CallCommand extends RaitonCommand {
             development: true,
         };
 
-        const result = await invokeRoute(context, spec);
+        const result = await withSpinner(
+            `Calling ${spec.method.toUpperCase()} ${spec.path}...`,
+            () => invokeRoute(context, spec),
+            {json, successText: `${spec.method.toUpperCase()} ${spec.path} completed.`},
+        );
         if (replayEntry) result.comparison = compareReplay(replayEntry, result);
 
         // Persist the exchange in the bounded CLI session journal so a later

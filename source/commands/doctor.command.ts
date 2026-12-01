@@ -3,6 +3,7 @@ import path from "node:path";
 import net from "node:net";
 import {RaitonCommand} from "../core/command.ts";
 import {CLI_JSON_SCHEMA_VERSION, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {withSpinner} from "../bin/cli-ui.ts";
 import {RaitonConfig} from "../core/config/config.ts";
 import {errorDocsUrl} from "../framework/errors/catalog.ts";
 import {loadProject} from "../bin/project-utils.ts";
@@ -56,8 +57,14 @@ export default class DoctorCommand extends RaitonCommand {
     }
 
     private async run(options: DoctorOptions): Promise<void> {
-        const execute = async () => this.diagnose(options);
-        const result = options.json ? await silenceStdout(execute) : await execute();
+        const execute = async () => options.json
+            ? silenceStdout(() => this.diagnose(options))
+            : this.diagnose(options);
+        const result = await withSpinner(
+            "Running diagnostics...",
+            execute,
+            {json: options.json, successText: "Diagnostics complete."},
+        );
 
         if (options.json) {
             print(result, true);

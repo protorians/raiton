@@ -1,9 +1,10 @@
 import {RaitonCommand} from "../core/command.ts";
 import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import {canPrompt, promptInput, promptSelect, withSpinner} from "../bin/cli-ui.ts";
 import {RaitonConfig} from "../core/config/config.ts";
 import {resolveDebugConfig} from "../debug/config.ts";
 import {remoteDebug} from "../debug/cli.ts";
-import {findRequest, lastRequest} from "../debug/requests.ts";
+import {findRequest, lastRequest, listRequests} from "../debug/requests.ts";
 import {explainEntry, explainHuman} from "../debug/explain.ts";
 import {asCliError} from "./debug.shared.ts";
 
@@ -47,11 +48,33 @@ export default class ExplainCommand extends RaitonCommand {
 
     private async run(requestId: string | undefined, options: ExplainOptions) {
         if (!requestId && !options.last) {
-            throw new CliError("Missing request id", {
-                code: "MISSING_REQUEST_ID",
-                hint: "Pass a request id or --last (run `raiton requests` to list captured requests).",
-                exitCode: ExitCode.USAGE,
-            });
+            if (!canPrompt(options)) {
+                throw new CliError("Missing request id", {
+                    code: "MISSING_REQUEST_ID",
+                    hint: "Pass a request id or --last (run `raiton requests` to list captured requests).",
+                    exitCode: ExitCode.USAGE,
+                });
+            }
+            const recent = listRequests({limit: 20, workdir: this.workdir});
+            if (recent.requests.length) {
+                requestId = await promptSelect({
+                    message: "Which request do you want to explain?",
+                    choices: recent.requests.map(entry => ({
+                        name: `${entry.method.padEnd(6)} ${entry.route} → ${entry.status} (${entry.durationMs}ms)`,
+                        value: entry.requestId,
+                        description: entry.startedAt,
+                    })),
+                    pageSize: 12,
+                    json: options.json,
+                });
+            } else {
+                requestId = await promptInput({
+                    message: "Request id (or `last`)",
+                    default: "last",
+                    placeholder: "req_...",
+                    json: options.json,
+                });
+            }
         }
 
         await RaitonConfig.sync(this.workdir, {force: true});
@@ -63,9 +86,13 @@ export default class ExplainCommand extends RaitonCommand {
 
         let explanation;
         try {
-            const response = await remoteDebug(
-                {baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300},
-                `${remotePath}${options.verbose ? "?verbose=true" : ""}`,
+            const response = await withSpinner(
+                "Looking up the request...",
+                () => remoteDebug(
+                    {baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300},
+                    `${remotePath}${options.verbose ? "?verbose=true" : ""}`,
+                ),
+                {json: options.json, successText: "Request looked up."},
             );
             if (response.status === 200 && response.body?.diagnosis) {
                 explanation = response.body;
