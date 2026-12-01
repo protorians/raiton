@@ -26,7 +26,7 @@ export default class GenerateCommand extends RaitonCommand {
         this.cli
             .command("generate <type> <name>")
             .alias("g")
-            .description("Generate an artifact or an ORM integration: controller, service, repository, dto, mcp-tool, event, subscriber, test, resource, command, orm:prisma, orm:drizzle, orm:typeorm, orm:kysely, orm:sequelize")
+            .description("Generate an artifact or an ORM integration: controller, service, repository, dto, mcp-tool, event, subscriber, plugin, test, resource, command, orm:prisma, orm:drizzle, orm:typeorm, orm:kysely, orm:sequelize")
             .option("--dry-run", "Print the file plan without writing anything")
             .option("--force", "Overwrite existing files explicitly")
             .option("--json", "Emit a machine-readable result on stdout")
@@ -107,7 +107,7 @@ export default class GenerateCommand extends RaitonCommand {
         } catch (error: any) {
             throw new CliError(error?.message ?? String(error), {
                 code: "INVALID_OPTION",
-                hint: "Use controller, service, repository, dto, mcp-tool, event, subscriber, test, resource, command or orm:prisma|drizzle|typeorm|kysely|sequelize.",
+                hint: "Use controller, service, repository, dto, mcp-tool, event, subscriber, plugin, test, resource, command or orm:prisma|drizzle|typeorm|kysely|sequelize.",
                 exitCode: ExitCode.USAGE,
             });
         }

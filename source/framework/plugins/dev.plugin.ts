@@ -239,5 +239,6 @@ export function watchDevPageHmr(): void {
     watchingHmr = true;
     Raiton.signals.listen("hmr:controller", async ({filename}) => recordHmrEvent(filename, "controller"));
     Raiton.signals.listen("hmr:di", async ({filename}) => recordHmrEvent(filename, "di"));
+    Raiton.signals.listen("hmr:plugin", async ({filename}) => recordHmrEvent(filename, "plugin"));
     Raiton.signals.listen("hmr:mcp", async ({filename}) => recordHmrEvent(filename, "mcp"));
 }

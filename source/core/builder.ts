@@ -197,6 +197,7 @@ export class RaitonBuilder implements BuilderInterface {
             this.listenHmrSocket()
             this.listenHmrMiddleware()
             this.listenHmrHook()
+            this.listenHmrPlugin()
             this.listenHmrMcp()
             this.listenHmrScheduler()
             this.listenHmrEvent()
@@ -258,6 +259,17 @@ export class RaitonBuilder implements BuilderInterface {
                 const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
                 Artifacts.reloadHook(imported, filename)
                 Logger.log(LBadge.debug('HMR'), `[hook] ${path.relative(this.workdir, filename)}`)
+            }
+        )
+    }
+
+    protected listenHmrPlugin(): void {
+        Raiton.signals.listen(
+            'hmr:plugin',
+            async ({filename, version, timestamp}) => {
+                const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+                Artifacts.reloadPlugin(imported, filename)
+                Logger.log(LBadge.debug('HMR'), `[plugin] ${path.relative(this.workdir, filename)}`)
             }
         )
     }

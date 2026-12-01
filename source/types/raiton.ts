@@ -9,6 +9,7 @@ export interface RaitonSignalMapInterface {
     'hmr:socket': BuilderHMRDeclarationInterface;
     'hmr:middleware': BuilderHMRDeclarationInterface;
     'hmr:hook': BuilderHMRDeclarationInterface;
+    'hmr:plugin': BuilderHMRDeclarationInterface;
     'hmr:mcp': BuilderHMRDeclarationInterface;
     'hmr:scheduler': BuilderHMRDeclarationInterface;
     'hmr:event': BuilderHMRDeclarationInterface;

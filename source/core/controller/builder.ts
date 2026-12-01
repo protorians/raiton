@@ -88,6 +88,7 @@ export class ControllerBuilder {
             isMcp: resolvedClassification.channel === 'hmr:mcp',
             isScheduler: resolvedClassification.channel === 'hmr:scheduler',
             isEvent: resolvedClassification.channel === 'hmr:event',
+            isPlugin: resolvedClassification.channel === 'hmr:plugin',
         });
 
         if (!artifact) return undefined;
@@ -165,6 +166,7 @@ interface ArtifactKinds {
     isMcp: boolean;
     isScheduler: boolean;
     isEvent: boolean;
+    isPlugin: boolean;
 }
 /**
  * Sélectionne la classe réellement décorée parmi les exports d'un fichier
@@ -185,6 +187,7 @@ export function resolveArtifact(imported: any, kinds: ArtifactKinds): any {
     if (kinds.isMcp) keys.push(METADATA_KEYS.MCP);
     if (kinds.isScheduler) keys.push(METADATA_KEYS.SCHEDULER);
     if (kinds.isEvent) keys.push(METADATA_KEYS.EVENT_SUBSCRIBER);
+    if (kinds.isPlugin) keys.push(METADATA_KEYS.PLUGIN);
 
     const decorated = Object.values(imported)
         .find((candidate) => isDecoratedArtifact(candidate, keys));

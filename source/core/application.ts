@@ -1,8 +1,10 @@
 import {Security} from "../framework/plugins/security/index.ts";
 import {bodyParserPlugin} from "../framework/plugins/body-parser.plugin.ts";
 import {PluginScope} from './plugins/scope.ts'
+import {isPluginConstruct, resolvePlugin} from './plugins/metadata.ts'
 import {RequestContext} from './context.ts'
 import {ApplicationConfigInterface, ApplicationInterface} from "../types/application.ts";
+import type {RegisteredPluginInterface} from "../types/plugin.ts";
 import {HttpException} from "../framework/exceptions/http-exception.ts";
 import {HttpMethod} from "../framework/enums/http-method.enum.ts";
 import {ThrowableResponse} from "../framework/responses/http-throwable.ts";
@@ -31,6 +33,7 @@ export class Application implements ApplicationInterface {
     private _resolvedHttps: HttpsConfigInterface | undefined
     private readonly _observability = RaitonConfig.getObservability()
     private readonly _plugins = new Set<string>()
+    private readonly _pluginRecords = new Map<string, RegisteredPluginInterface>()
     private _debug?: DebugRuntimeState
 
     readonly version: string = RaitonConfig.get('version') || '0.0.1'
@@ -142,21 +145,53 @@ export class Application implements ApplicationInterface {
         return this;
     }
 
+    /** Plugins installed on this application, in registration order. */
+    public get plugins(): RegisteredPluginInterface[] {
+        return [...this._pluginRecords.values()];
+    }
+
     register(plugin: any): this {
+        const construct = isPluginConstruct(plugin) ? plugin : undefined
+        plugin = resolvePlugin(plugin) ?? plugin
+
         if (plugin && typeof plugin === 'object' && typeof plugin.name === 'string') {
             if (this._plugins.has(plugin.name)) return this
             this._plugins.add(plugin.name)
+            this._pluginRecords.set(plugin.name, {
+                name: plugin.name,
+                ...(typeof plugin.setup === 'function' ? {setup: plugin.setup} : {}),
+                ...(construct ? {construct} : {}),
+            })
         }
         this.root.register(plugin)
         return this
     }
 
+    /**
+     * Forget a registered plugin. Mounted effects (routes, middleware, hooks)
+     * are owned by the plugin and are only removed by a restart; this method
+     * keeps the application inventory aligned with bridge hot reloads.
+     */
+    unregister(name: string): this {
+        this._plugins.delete(name)
+        this._pluginRecords.delete(name)
+        return this
+    }
+
     use(mw: any): this {
+        const construct = isPluginConstruct(mw) ? mw : undefined
+        mw = resolvePlugin(mw) ?? mw
+
         // Plugin objects are installed once by name (idempotent body parser,
         // security and observability registration).
         if (mw && typeof mw === 'object' && typeof mw.name === 'string' && typeof mw.setup === 'function') {
             if (this._plugins.has(mw.name)) return this
             this._plugins.add(mw.name)
+            this._pluginRecords.set(mw.name, {
+                name: mw.name,
+                setup: mw.setup,
+                ...(construct ? {construct} : {}),
+            })
         }
         this.root.use(mw)
         return this

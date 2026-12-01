@@ -34,6 +34,8 @@ export const METADATA_KEYS = {
     MCP: Symbol.for('raiton:mcp:meta'),
     MCP_ELEMENTS: Symbol.for('raiton:mcp:elements'),
     MCP_ARGUMENTS: Symbol.for('raiton:mcp:arguments'),
+    // Plugin metadata keys
+    PLUGIN: Symbol.for('raiton:plugin:meta'),
     // Scheduler metadata keys
     SCHEDULER: Symbol.for('raiton:scheduler:meta'),
     // Event-driven runtime metadata keys

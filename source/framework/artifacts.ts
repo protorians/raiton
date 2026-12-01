@@ -5,6 +5,7 @@ import {Raiton} from "../core/raiton.ts";
 import {compileScheduler} from "../core/scheduler/builder.ts";
 import {compileMcp} from "../core/mcp/builder.ts";
 import {METADATA_KEYS} from "./constants/decorators.constant.ts";
+import {isPluginConstruct, pluginFromConstruct} from "../core/plugins/metadata.ts";
 
 /**
  * Un artefact middleware/hook peut être exporté sous deux formes : une classe
@@ -53,6 +54,7 @@ export type HmrChannel =
     | 'hmr:socket'
     | 'hmr:middleware'
     | 'hmr:hook'
+    | 'hmr:plugin'
     | 'hmr:mcp'
     | 'hmr:health-check'
     | 'hmr:scheduler'
@@ -91,6 +93,7 @@ export const HMR_CHANNELS: Record<HmrChannel, readonly string[]> = {
     'hmr:socket': ['socket'],
     'hmr:middleware': ['middleware'],
     'hmr:hook': ['hook', 'listener'],
+    'hmr:plugin': ['plugin'],
     'hmr:mcp': ['mcp'],
     'hmr:health-check': ['health-check'],
     'hmr:scheduler': ['scheduler', 'task', 'cron', 'job'],
@@ -154,6 +157,7 @@ export class Artifacts {
         'socket',
         'middleware',
         'hook',
+        'plugin',
         'event',
         'listener',
         'validator',
@@ -308,6 +312,39 @@ export class Artifacts {
                 } else if (typeof mod === 'object' && mod !== null) {
                     rootScope.hooks.replaceAll(name, mod)
                 }
+            }
+        }
+    }
+
+    static reloadPlugin(modulo: any, filename?: string) {
+
+        if (Raiton.thread?.builder.options.serve === false)
+            return Logger.warn(
+                'Artifact reload is only available in development mode'
+            )
+
+        const app = Raiton.thread?.application
+        if (!app) return
+
+        for (const mod of Object.values(modulo)) {
+            if (!isPluginConstruct(mod)) continue
+
+            const plugin = pluginFromConstruct(mod)
+            const name = plugin.name || mod.name
+            if (!name) continue
+
+            if (filename) Injection.registerArtifactPath(name, filename)
+
+            // The new module evaluation already replaced the DI definition.
+            // Invalidate cached instances before mounting the new plugin.
+            if (Injection.has(name)) Injection.updateConstruct(name, mod as ConstructorType)
+            else Injection.adopt(mod as ConstructorType)
+            Injection.invalidateCascade(name)
+
+            // Already-installed plugins keep their mounted effects until the
+            // next restart; only newly added plugin artifacts are mounted.
+            if (!app.plugins.some(entry => entry.name === name)) {
+                app.register(mod)
             }
         }
     }

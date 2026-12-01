@@ -1,5 +1,6 @@
 import {HttpMethod} from "../framework/index.ts";
 import {HttpsConfigInput, HttpsConfigInterface} from "../framework/utilities/https.util.ts";
+import type {RegisteredPluginInterface} from "./plugin.ts";
 
 export interface ApplicationConfigInterface {
     workdir?: string;
@@ -20,11 +21,16 @@ export interface ApplicationInterface {
 
     get https(): HttpsConfigInterface | undefined;
 
+    /** Plugins installed on this application, exposed to debug tooling. */
+    get plugins(): RegisteredPluginInterface[];
+
     setOption<K extends keyof ApplicationConfigInterface>(key: K, value: ApplicationConfigInterface[K]): this;
 
     setOptions(options: ApplicationConfigInterface): this;
 
     register(plugin: any): this;
+
+    unregister(plugin: string): this;
 
     use(mw: any): this;
 

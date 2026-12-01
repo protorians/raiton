@@ -2,6 +2,7 @@ import {HookStore} from '../hooks.ts'
 import {MiddlewarePipeline} from '../middleware/index.ts'
 import {Route, Router} from '../router/index.ts'
 import {HttpMethod} from "../../framework/enums/index.ts";
+import {resolvePlugin} from "./metadata.ts";
 
 export class PluginScope {
     public hooks: HookStore
@@ -24,8 +25,9 @@ export class PluginScope {
     }
 
     use(mw: any): any {
-        if (typeof mw === 'object' && mw !== null && 'setup' in mw && typeof mw.setup === 'function' && mw.setup.length === 1) {
-            mw.setup(this)
+        const plugin = resolvePlugin(mw)
+        if (plugin) {
+            plugin.setup(this)
             return this
         }
 
@@ -47,12 +49,14 @@ export class PluginScope {
     }
 
     register(plugin: any): this {
-        if (typeof plugin === 'object' && plugin !== null && 'setup' in plugin && typeof plugin.setup === 'function' && plugin.setup.length === 1) {
-            plugin.setup(this)
+        const resolved = resolvePlugin(plugin)
+        if (resolved && resolved.setup.length === 1) {
+            resolved.setup(this)
             return this
         }
         const child = new PluginScope(this)
-        plugin.setup(child)
+        if (resolved) resolved.setup(child)
+        else plugin.setup(child)
         return this
     }
 }

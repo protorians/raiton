@@ -1,7 +1,7 @@
 import type {ConstructorType} from "./contruct.ts";
 import type {HookHandlerCallable, HookNameType} from "./core.ts";
 import type {MiddlewareType} from "./middleware.ts";
-import type {PluginInterface} from "./plugin.ts";
+import type {PluginConstructType, PluginInterface} from "./plugin.ts";
 import type {Route} from "../core/router/route.ts";
 
 /**
@@ -43,7 +43,8 @@ export interface HookBridgeDescriptor {
 }
 
 export interface PluginBridgeDescriptor {
-    plugin: PluginInterface;
+    /** Plugin object, or a class decorated with `@Plugin()`. */
+    plugin: PluginInterface | PluginConstructType;
     name?: string;
 }
 

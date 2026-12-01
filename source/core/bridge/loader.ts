@@ -33,6 +33,7 @@ import {
 } from "./paths.ts";
 import {discoverPackageArtifacts} from "./packages.ts";
 import {mountArtifact} from "../artifact-mount.ts";
+import {isPluginConstruct, pluginConstructName} from "../plugins/metadata.ts";
 import {ControllerRouteTracker} from "../controller/tracker.ts";
 import {McpRouteTracker} from "../mcp/tracker.ts";
 import {getSocketMetadata, unregisterSocket} from "../socket/metadata.ts";
@@ -654,20 +655,39 @@ export class BridgeLoader {
 
         if (keys[0] === "plugin") {
             const descriptor = entry as PluginBridgeDescriptor;
-            if (!descriptor.plugin || typeof descriptor.plugin !== "object" || typeof descriptor.plugin.setup !== "function") {
+            const decorated = isPluginConstruct(descriptor.plugin);
+
+            if (!decorated && (
+                !descriptor.plugin
+                || typeof descriptor.plugin !== "object"
+                || typeof (descriptor.plugin as any).setup !== "function"
+            )) {
                 throw new BridgeError("BRIDGE_ENTRY_INVALID", {
-                    message: "A plugin descriptor requires an object with a `setup` function",
-                    action: "Pass `{ plugin: myPlugin }`.",
+                    message: "A plugin descriptor requires a plugin object or a class decorated with @Plugin()",
+                    action: "Pass `{ plugin: myPlugin }` or `{ plugin: MyPluginClass }`.",
                     location: context.location,
                     entry: "plugin",
                 });
             }
+
+            if (decorated) {
+                return {
+                    name: descriptor.name || pluginConstructName(descriptor.plugin as any),
+                    kind: "plugin",
+                    construct: descriptor.plugin,
+                    origin: context.origin,
+                    ...(context.package ? {package: context.package} : {}),
+                    ...(context.module ? {module: context.module} : {}),
+                };
+            }
+
             return {
-                name: descriptor.name || descriptor.plugin.name || "plugin",
+                name: descriptor.name || (descriptor.plugin as any).name || "plugin",
                 kind: "plugin",
-                plugin: descriptor.plugin,
+                plugin: descriptor.plugin as any,
                 origin: context.origin,
                 ...(context.package ? {package: context.package} : {}),
+                ...(context.module ? {module: context.module} : {}),
             };
         }
 
@@ -747,17 +767,37 @@ export class BridgeLoader {
         const root: any = (application as any).root;
 
         if (artifact.kind === "plugin") {
-            if (artifact.plugin) application.register(artifact.plugin);
-            ArtifactRegistry.add({
-                key: artifactKey({kind: "plugin", name: artifact.name, file: artifact.file, package: artifact.package}),
-                name: artifact.name,
-                kind: "plugin",
-                origin: artifact.origin,
-                pluginName: artifact.name,
-                ...(artifact.file ? {file: artifact.file} : {}),
-                ...(artifact.package ? {package: artifact.package} : {}),
+            if (artifact.plugin) {
+                application.register(artifact.plugin);
+                ArtifactRegistry.add({
+                    key: artifactKey({kind: "plugin", name: artifact.name, file: artifact.file, package: artifact.package}),
+                    name: artifact.name,
+                    kind: "plugin",
+                    origin: artifact.origin,
+                    pluginName: artifact.name,
+                    ...(artifact.file ? {file: artifact.file} : {}),
+                    ...(artifact.package ? {package: artifact.package} : {}),
+                    ...(artifact.module ? {module: artifact.module} : {}),
+                });
+                return;
+            }
+
+            if (typeof artifact.construct === "function") {
+                await mountArtifact(artifact.construct as any, "plugin", application, {
+                    origin: artifact.origin,
+                    file: artifact.file,
+                    package: artifact.package,
+                    module: artifact.module,
+                    strictInjectables: strict,
+                });
+                return;
+            }
+
+            throw new BridgeError("BRIDGE_ARTIFACT_NOT_FOUND", {
+                message: `Bridge plugin "${artifact.name}" has no setup function or decorated class`,
+                entry: artifact.name,
+                location: artifact.file,
             });
-            return;
         }
 
         if (artifact.kind === "middleware") {
@@ -859,6 +899,8 @@ export class BridgeLoader {
         } else if (record.kind === "event") {
             EventBusManager.current.unregisterSubscriber(record.name);
             Injection.invalidateCascade(record.name);
+        } else if (record.kind === "plugin") {
+            (application as any).unregister?.(record.pluginName ?? record.name);
         } else if (record.kind === "scheduler") {
             unregisterScheduler(record.name);
             const metadata = record.construct

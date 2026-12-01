@@ -11,6 +11,7 @@ import {compileScheduler} from "./scheduler/builder.ts";
 import {compileEventSubscriber} from "./events/builder.ts";
 import {ArtifactRegistry, artifactKey, type MountedArtifactRecord} from "./bridge/registry.ts";
 import {BridgeError} from "./bridge/diagnostics.ts";
+import {pluginFromConstruct} from "./plugins/metadata.ts";
 
 export function kindForClassification(classification: ArtifactClassification): ArtifactKind {
     switch (classification.channel) {
@@ -24,6 +25,8 @@ export function kindForClassification(classification: ArtifactClassification): A
             return "scheduler";
         case "hmr:event":
             return "event";
+        case "hmr:plugin":
+            return "plugin";
         default:
             return "di";
     }
@@ -36,6 +39,7 @@ export function isMountableClassification(classification: ArtifactClassification
         "hmr:mcp",
         "hmr:scheduler",
         "hmr:event",
+        "hmr:plugin",
     ].includes(classification!.channel);
 }
 
@@ -98,6 +102,25 @@ export async function mountArtifact(
         });
     }
     if (options.file) Injection.registerArtifactPath(name, options.file);
+
+    if (kind === "plugin") {
+        const plugin = pluginFromConstruct(construct);
+        const pluginName = plugin.name || name;
+        application.register(plugin);
+
+        const record: MountedArtifactRecord = {
+            key: artifactKey({kind, name: pluginName, file: options.file, package: options.package}),
+            name: pluginName,
+            kind,
+            origin: options.origin,
+            construct,
+            pluginName,
+            ...(options.file ? {file: options.file} : {}),
+            ...(options.package ? {package: options.package} : {}),
+            ...(options.module ? {module: options.module} : {}),
+        };
+        return ArtifactRegistry.add(record);
+    }
 
     let routes: any[] | undefined;
 

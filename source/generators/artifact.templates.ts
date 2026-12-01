@@ -9,6 +9,7 @@ export type ArtifactType =
     | "mcp-tool"
     | "event"
     | "subscriber"
+    | "plugin"
     | "test"
     | "resource"
     | "command";
@@ -234,6 +235,26 @@ describe("${pascal(name)}Service", () => {
 }
 
 
+function pluginFile(name: string): ArtifactFile {
+    const className = `${pascal(name)}Plugin`;
+    const key = camel(name);
+    return {
+        path: `source/plugins/${kebab(name)}.plugin.ts`,
+        content: `import {Plugin} from "${Raiton.identifier}/framework"
+import type {PluginScope} from "${Raiton.identifier}/core"
+
+@Plugin({name: "${kebab(name)}"})
+export class ${className} {
+  setup(scope: PluginScope) {
+    scope.addHook("onRequest", (context) => {
+      context.state.${key} = true
+    })
+  }
+}
+`,
+    };
+}
+
 function eventName(name: string): string {
     return name.includes(".") ? name : kebab(name).replace(/-/g, ".");
 }
@@ -349,6 +370,8 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
             return [eventFile(name), eventTestFile(name)];
         case "subscriber":
             return [eventFile(name), subscriberFile(name), subscriberTestFile(name)];
+        case "plugin":
+            return [pluginFile(name)];
         case "test":
             return [testFile(name)];
         case "resource":
@@ -365,7 +388,7 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
 }
 
 export function assertArtifactType(value: string): ArtifactType {
-    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "event", "subscriber", "test", "resource", "command"];
+    const allowed: ArtifactType[] = ["controller", "service", "repository", "dto", "mcp-tool", "event", "subscriber", "plugin", "test", "resource", "command"];
     if (!allowed.includes(value as ArtifactType)) {
         throw new Error(`Unknown generator "${value}". Expected ${allowed.join(", ")}.`);
     }
