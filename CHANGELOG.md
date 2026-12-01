@@ -1,3 +1,17 @@
+## [6.17.0-beta.36](https://github.com/protorians/raiton/compare/v6.16.0-beta.35...v6.17.0-beta.36) (2026-12-01)
+
+### Features
+
+* feat: livrer l'authentification, GraphQL, les files et le CQRS ([f010c11](https://github.com/protorians/raiton/commit/f010c110ec0d49b11503312af2dc140e754ca25f))
+
+### Bug Fixes
+
+* docs: documenter l'authentification, GraphQL, les files et le CQRS ([73c5102](https://github.com/protorians/raiton/commit/73c5102c3360f24abb41c67674eca515fef166b1))
+
+### Other Changes
+
+* test: couvrir l'authentification, GraphQL, les files et le CQRS ([628702c](https://github.com/protorians/raiton/commit/628702cc9a5781b980d6a0ee2271c5f9c66f5209))
+
 ## [6.16.0-beta.35](https://github.com/protorians/raiton/compare/v6.15.0-beta.34...v6.16.0-beta.35) (2026-12-01)
 
 ### Features
