@@ -71,10 +71,10 @@ describe("commandes CLI personnalisées", () => {
         expect(result.stdout).toContain("greet command executed");
     });
 
-    it("charge les packages listés dans main.cli.ts et leurs personnalisations", () => {
+    it("charge les packages listés dans main.console.ts et leurs personnalisations", () => {
         const root = projectWithCommand();
 
-        write(root, "main.cli.ts", `import {defineCli} from "raiton/core"
+        write(root, "main.console.ts", `import {defineCli} from "raiton/core"
 
 export default defineCli({
   packages: ["@acme/tools"],
@@ -85,7 +85,7 @@ export default defineCli({
             version: "1.0.0",
             type: "module",
         }, null, 2));
-        write(root, "node_modules/@acme/tools/main.cli.ts", `import {defineCli, RaitonCommand} from "raiton/core"
+        write(root, "node_modules/@acme/tools/main.console.ts", `import {defineCli, RaitonCommand} from "raiton/core"
 
 class PackageCommand extends RaitonCommand {
   public readonly name = "package:hello"
@@ -121,7 +121,7 @@ export default defineCli({
     it("accepte une entrée CLI explicite dans le manifeste", () => {
         const root = projectWithCommand();
 
-        write(root, "main.cli.ts", `import {defineCli} from "raiton/core"
+        write(root, "main.console.ts", `import {defineCli} from "raiton/core"
 
 export default defineCli({
   packages: {
@@ -174,11 +174,11 @@ export default defineCli({
         expect(gitignore.content).toContain(".raiton/*");
         expect(gitignore.content).toContain("!.raiton/cli/");
         expect(files.map(file => file.path)).toContain(".raiton/cli/commands/.gitkeep");
-        expect(files.map(file => file.path)).toContain("main.cli.ts");
+        expect(files.map(file => file.path)).toContain("main.console.ts");
 
         const tsconfig = JSON.parse(files.find(file => file.path === "tsconfig.json")!.content);
         expect(tsconfig.include).toContain(".raiton/cli/commands");
-        expect(tsconfig.include).toContain("main.cli.ts");
+        expect(tsconfig.include).toContain("main.console.ts");
         expect(tsconfig.exclude).toContain(".raiton/server");
     });
 
