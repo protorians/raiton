@@ -78,6 +78,51 @@ describe("configuration", () => {
         expect(result.errors.map(error => error.field)).toContain("mcp.rateLimitPerMinute");
     });
 
+    it("accepte l'ORM comme nom ou configuration détaillée", async () => {
+        expect(validateConfig({rootDir: "./source", orm: "prisma"}).valid).toBe(true);
+        expect(validateConfig({
+            rootDir: "./source",
+            orm: {
+                type: "drizzle",
+                directory: "source/database",
+                token: "db",
+                connectionStringEnv: "DB_URL",
+            },
+        }).valid).toBe(true);
+
+        const root = fixture({
+            "raiton.config.json": JSON.stringify({
+                rootDir: "./source",
+                version: "1.0.0",
+                orm: {type: "typeorm", directory: "source/persistence"},
+            }),
+        });
+        await RaitonConfig.sync(root, {force: true});
+
+        expect(RaitonConfig.errors).toHaveLength(0);
+        expect(RaitonConfig.getOrm()).toEqual({
+            type: "typeorm",
+            directory: "source/persistence",
+            token: "typeorm",
+            connectionStringEnv: "DATABASE_URL",
+        });
+    });
+
+    it("refuse un ORM inconnu ou un répertoire invalide", () => {
+        const unknown = validateConfig({rootDir: "./source", orm: "mongoose"});
+        expect(unknown.valid).toBe(false);
+        expect(unknown.errors.map(error => error.field)).toContain("orm");
+
+        const missingType = validateConfig({rootDir: "./source", orm: {directory: "source/database"}});
+        expect(missingType.errors.map(error => error.field)).toContain("orm.type");
+
+        const outside = validateConfig({
+            rootDir: "./source",
+            orm: {type: "prisma", directory: "../outside"},
+        });
+        expect(outside.errors.map(error => error.field)).toContain("orm.directory");
+    });
+
     it("valide la configuration à la définition", () => {
         expect(() => defineConfigSync({rootDir: "./source", port: 99999})).toThrow(ConfigValidationError);
         const config = defineConfigSync({rootDir: "./source", port: 5702});
@@ -104,5 +149,7 @@ describe("configuration", () => {
         expect(schema.$schema).toContain("json-schema");
         expect(schema.properties.port.maximum).toBe(65535);
         expect(schema.properties.observability.properties.mode.enum).toContain("all");
+        expect(schema.properties.orm.oneOf[0].enum).toContain("prisma");
+        expect(schema.properties.orm.oneOf[1].required).toContain("type");
     });
 });
