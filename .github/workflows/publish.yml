@@ -42,11 +42,19 @@ jobs:
         run: bun run build
 
       - name: Update version
+        id: version
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: bun run version -- --allow-non-conventional
+        run: |
+          bun run version -- --allow-non-conventional
+          if git diff --quiet -- package.json CHANGELOG.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Aucun incrément de version : rien à publier."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Configure Git
         run: |
@@ -54,12 +62,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Commit version changes
+        if: steps.version.outputs.changed == 'true'
         run: |
           VERSION=$(node -p "require('./package.json').version")
           git add package.json CHANGELOG.md
           git commit -m "chore(release): v${VERSION} [skip ci]"
 
       - name: Tag release
+        if: steps.version.outputs.changed == 'true'
         # update-version.ts crée déjà le tag vX.Y.Z sur HEAD. On le force ici sur
         # le commit de release (qui porte le package.json versionné) afin que le
         # tag pointe vers le bon commit.
@@ -68,6 +78,7 @@ jobs:
           git tag -f "v${VERSION}"
 
       - name: Push changes
+        if: steps.version.outputs.changed == 'true'
         run: |
           git push origin HEAD:${{ github.ref }}
           git push origin --tags
@@ -75,6 +86,7 @@ jobs:
       # GitHub releases are the source of truth used by `raiton update`.
       # `main` publishes stable releases; `alpha` and `beta` publish pre-releases.
       - name: Create GitHub release
+        if: steps.version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -111,6 +123,7 @@ jobs:
           fi
 
       - name: Publish to npm
+        if: steps.version.outputs.changed == 'true'
         run: |
           bun run build
           npm publish --access public
