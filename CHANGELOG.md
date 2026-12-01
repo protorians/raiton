@@ -1,3 +1,26 @@
+## [6.16.0-beta.35](https://github.com/protorians/raiton/compare/v6.15.0-beta.34...v6.16.0-beta.35) (2026-12-01)
+
+### Features
+
+* feat(config): déclarer l'ORM du projet dans la configuration ([9b96a14](https://github.com/protorians/raiton/commit/9b96a141ee18ee6453e0f52fc2010065edb3594a))
+* feat(plugin): livrer les plugins décorés et l'artifact .plugin.ts ([fdd0ed8](https://github.com/protorians/raiton/commit/fdd0ed87063fefdff619c949c0c6c4f00cc866b0))
+* feat(debug): exposer l'écosystème packages, modules et plugins ([69545de](https://github.com/protorians/raiton/commit/69545ded71af22c7d5ac43c0fbcfbb356a7576d0))
+
+### Bug Fixes
+
+* docs(config): documenter la déclaration ORM du projet ([c9b5dd7](https://github.com/protorians/raiton/commit/c9b5dd798e33eb8d2e6c7f4a71c80dbd00506199))
+* docs(cli): renommer main.cli.ts en main.console.ts ([7620ade](https://github.com/protorians/raiton/commit/7620ade0c0534a5e2fa0fe12480f5b1567fd9bf1))
+* docs(debug): documenter l'écosystème et les filtres de propriété ([e305216](https://github.com/protorians/raiton/commit/e3052163b5e8b21bf9e0cddcb3770f8409a903bd))
+* docs(plugin): documenter les plugins décorés et l'artifact .plugin.ts ([6962d8b](https://github.com/protorians/raiton/commit/6962d8bcee95c77b35b051dc07e4b87d8a2c4114))
+* refactor(cli): renommer le manifeste main.cli.ts en main.console.ts ([6a0d2cb](https://github.com/protorians/raiton/commit/6a0d2cba2967dd5055d2cab10d299c38e9343dc7))
+
+### Other Changes
+
+* test(config): couvrir la déclaration ORM de la configuration ([1f2c4fa](https://github.com/protorians/raiton/commit/1f2c4fa4062bc857b1531844c47bea7e30170166))
+* test(cli): suivre le renommage main.console.ts ([d141d52](https://github.com/protorians/raiton/commit/d141d5224400c69a094aa4cb57ebf6fc682f3790))
+* test(debug): couvrir l'inventaire d'écosystème et les filtres de propriété ([f399d68](https://github.com/protorians/raiton/commit/f399d68368883c4c3be109c51215fdfcc8808b33))
+* test(plugin): couvrir les plugins décorés et leur génération ([c7b05c8](https://github.com/protorians/raiton/commit/c7b05c80d83382ac9172b8da5564fe0713ec18b5))
+
 ## [6.15.0-beta.34](https://github.com/protorians/raiton/compare/v6.14.0-beta.33...v6.15.0-beta.34) (2026-11-30)
 
 ### Features
