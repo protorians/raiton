@@ -78,6 +78,16 @@ raiton generate orm:kysely source/database
 raiton generate orm:sequelize source/database
 ```
 
+Declare the selected ORM in `raiton.config.ts` so the CLI, manifest and your
+tooling share the same value:
+
+```ts
+export default {
+  rootDir: "./source",
+  orm: "prisma",
+}
+```
+
 The target is a relative directory. Each command writes a provider, a generic
 repository, a service with `ping()` and transactions, and an `index.ts`. It does
 not install dependencies or create migrations. See [../orm.md](../orm.md).

@@ -7,12 +7,13 @@
 
 ## `RaitonConfig`
 
-Charge la configuration depuis un fichier `raiton.config.json` ou `raiton.config.js`/`.mjs` situé à la racine du projet.
+Charge la configuration depuis un fichier `raiton.config.*` situé à la racine du projet.
 
 ```typescript
 class RaitonConfig {
   static current: Map<keyof ConfigurableInterface, any>
   static get<K>(key: K): ConfigurableInterface[K] | undefined
+  static getOrm(): ResolvedOrmConfig
   static sync(workdir: string): Promise<Map<...>>
 }
 ```
@@ -43,6 +44,18 @@ const rootDir = RaitonConfig.get("rootDir")  // "./" par défaut
 const version = RaitonConfig.get("version")  // "0.0.1" par défaut
 const port = RaitonConfig.get("port")        // Défini dans le fichier
 ```
+
+### `RaitonConfig.getOrm()`
+
+```typescript
+const orm = RaitonConfig.getOrm()
+// {type: "prisma", directory: "source/database", token: "prisma", connectionStringEnv: "DATABASE_URL"}
+```
+
+`orm` accepte un nom (`"prisma"`, `"drizzle"`, `"typeorm"`, `"kysely"`,
+`"sequelize"`) ou un objet `{type, directory, token, connectionStringEnv}`. La
+validation bloque un ORM inconnu, un objet sans `type` et un répertoire
+absolu ou hors projet.
 
 ### Fichier JSON (`raiton.config.json`)
 
@@ -98,6 +111,12 @@ interface ConfigurableInterface {
   pathname?: string
   artifacts?: {
     types: string[]
+  }
+  orm?: "prisma" | "drizzle" | "typeorm" | "kysely" | "sequelize" | {
+    type: "prisma" | "drizzle" | "typeorm" | "kysely" | "sequelize"
+    directory?: string
+    token?: string
+    connectionStringEnv?: string
   }
 }
 ```

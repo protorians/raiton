@@ -44,6 +44,38 @@ export default {
 Voir [debug.md](debug.md) pour les commandes, les transports MCP et les règles
 de sécurité.
 
+## ORM
+
+Raiton reste agnostique, mais le projet peut déclarer la couche de persistance
+utilisée. Le CLI, le manifeste et vos propres outils lisent alors le même choix.
+
+```typescript
+export default {
+  rootDir: "./source",
+  // Forme courte
+  orm: "prisma",
+}
+```
+
+Pour préciser le répertoire du kit généré et le pilotage du provider :
+
+```typescript
+export default {
+  rootDir: "./source",
+  orm: {
+    type: "prisma",
+    directory: "source/database",       // défaut : source/database
+    token: "prisma",                    // défaut : nom de l'ORM
+    connectionStringEnv: "DATABASE_URL", // défaut : DATABASE_URL
+  },
+}
+```
+
+Valeurs supportées : `prisma`, `drizzle`, `typeorm`, `kysely` et `sequelize`.
+Un nom inconnu, un objet sans `type` ou un répertoire absolu/hors projet bloque
+le démarrage. La configuration résolue est accessible avec
+`RaitonConfig.getOrm()`.
+
 ## Chargement et validation
 
 Ordre de chargement documenté :

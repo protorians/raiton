@@ -6,6 +6,37 @@ Raiton ne fournit pas d'ORM embarqué : le framework reste agnostique et délèg
 la persistance à l'outil choisi par l'application. Pour éviter de réécrire le
 même câblage, le CLI génère un **kit d'intégration** prêt à adapter.
 
+## Déclarer l'ORM du projet
+
+Le fichier `raiton.config.ts` peut porter le choix de persistance pour que le
+CLI, le manifeste et les outils du projet partagent la même valeur :
+
+```typescript
+export default {
+  rootDir: "./source",
+  orm: "prisma",
+}
+```
+
+La forme détaillée documente aussi le répertoire et le pilotage de la connexion :
+
+```typescript
+export default {
+  rootDir: "./source",
+  orm: {
+    type: "prisma",
+    directory: "source/database",
+    token: "prisma",
+    connectionStringEnv: "DATABASE_URL",
+  },
+}
+```
+
+`RaitonConfig.getOrm()` renvoie la configuration résolue (`type`, `directory`,
+`token`, `connectionStringEnv`) avec les valeurs par défaut. Le framework ne
+charge pas l'ORM à votre place : la génération reste explicite avec
+`raiton generate orm:<orm> <répertoire>`.
+
 ## Générer un kit ORM
 
 ```bash

@@ -39,6 +39,52 @@
     "verbose": {
       "type": "boolean"
     },
+    "orm": {
+      "description": "Persistence layer used by the project: an ORM name or detailed options.",
+      "oneOf": [
+        {
+          "enum": [
+            "prisma",
+            "drizzle",
+            "typeorm",
+            "kysely",
+            "sequelize"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "prisma",
+                "drizzle",
+                "typeorm",
+                "kysely",
+                "sequelize"
+              ]
+            },
+            "directory": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Relative directory containing the generated integration kit.",
+              "default": "source/database"
+            },
+            "token": {
+              "type": "string",
+              "minLength": 1
+            },
+            "connectionStringEnv": {
+              "type": "string",
+              "minLength": 1,
+              "default": "DATABASE_URL"
+            }
+          }
+        }
+      ]
+    },
     "artifacts": {
       "type": "object",
       "properties": {

@@ -15,7 +15,7 @@ il offre également un support complet pour **Node.js** et **Deno**.
 - **Modulaire** : système de plugins et de middlewares flexible, plugins décorés `@Plugin()` découverts via les artifacts `*.plugin.ts`.
 - **CLI Puissant** : Création de projet, générateurs, inventaire, diagnostic, OpenAPI, client typé, contrats et commandes personnalisées versionnées dans `.raiton/cli/commands`.
 - **Schema-first** : une seule définition TypeBox alimente validation runtime, types, OpenAPI et client.
-- **ORM-ready** : générateurs de kits Prisma, Drizzle, TypeORM, Kysely et Sequelize, sans coupler le framework à un ORM.
+- **ORM-ready** : ORM déclarable dans `raiton.config.ts` et générateurs de kits Prisma, Drizzle, TypeORM, Kysely et Sequelize, sans coupler le framework à un ORM.
 - **AI-friendly** : manifeste versionné, `llms.txt`, `AGENTS.md`, MCP HTTP **et** stdio.
 - **Observabilité opt-in** : corrélation, métriques Prometheus, traces OTLP, arrêt gracieux.
 - **Event-driven opt-in** : contrats typés, `@EventSubscriber`/`@OnEvent`, transports mémoire, Redis Streams et RabbitMQ, retry/DLQ/idempotence/outbox.
