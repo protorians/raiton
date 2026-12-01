@@ -17,6 +17,9 @@ import {Get} from "../source/framework/decorators/routable.decorator.ts";
 import {Injectable} from "../source/framework/decorators/injection.decorator.ts";
 import {validateConfig} from "../source/core/config/schema.ts";
 import {catalogEntry} from "../source/framework/errors/catalog.ts";
+import {buildDebugEcosystem} from "../source/debug/inventory.ts";
+import {explainEntry, explainHuman} from "../source/debug/explain.ts";
+import {verifyManifest} from "../source/debug/verify.ts";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const FRAMEWORK = path.join(ROOT, "source", "framework", "index.ts");
@@ -159,6 +162,14 @@ const audit = () => {
     scope.__bridgeAudit = (scope.__bridgeAudit ?? 0) + 1;
 };
 
+const fixturePlugin = {
+    name: "fixture-plugin",
+    setup: () => {
+        const scope = globalThis as any;
+        scope.__bridgePlugin = (scope.__bridgePlugin ?? 0) + 1;
+    },
+};
+
 export default defineArtifactBridge({
     artifacts: [
         UsersService,
@@ -167,6 +178,7 @@ export default defineArtifactBridge({
         "./legacy/handlers.ts",
         {middleware: AuthMiddleware, name: "fixture-auth"},
         {hook: "onRequest", handler: audit, name: "fixture-audit"},
+        {plugin: fixturePlugin, name: "fixture-plugin"},
     ],
 });
 `,
@@ -320,6 +332,7 @@ describe("artifact bridge — intégration", () => {
         const users = manifest.routes.find(route => route.path === "/users/")!;
         expect(users.origin).toBe("bridge");
         expect(users.package).toBe("@fixture/users");
+        expect(users.module).toBe("@fixture/users");
         expect(users.file).toContain("@fixture/users");
 
         const userResponse = await request(application, "GET", "/users/");
@@ -331,6 +344,70 @@ describe("artifact bridge — intégration", () => {
 
         expect((globalThis as any).__bridgeMiddleware).toBeGreaterThan(0);
         expect((globalThis as any).__bridgeAudit).toBeGreaterThan(0);
+    });
+
+    it("expose packages, modules et plugins aux surfaces de debug", async () => {
+        const root = bridgeProject();
+        const {application, manifest} = await introspectProject(root);
+        const ecosystem = buildDebugEcosystem({manifest, application, workdir: root});
+
+        expect(ecosystem.schemaVersion).toBe("1.0.0");
+        expect(ecosystem.summary.compatible).toBe(true);
+        expect(ecosystem.summary.packages).toBeGreaterThan(0);
+        expect(ecosystem.summary.modules).toBeGreaterThan(0);
+        expect(ecosystem.summary.plugins).toBeGreaterThan(0);
+
+        const users = ecosystem.packages.find(item => item.name === "@fixture/users")!;
+        expect(users.version).toBe("1.0.0");
+        expect(users.peer).toBe("^6");
+        expect(users.compatible).toBe(true);
+        expect(users.artifacts).toBeGreaterThan(0);
+        expect(users.modules).toBeGreaterThan(0);
+
+        const usersController = ecosystem.artifacts.find(item => item.name === "UsersController")!;
+        expect(usersController.origin).toBe("package");
+        expect(usersController.package).toBe("@fixture/users");
+        expect(usersController.module).toBe("@fixture/users");
+
+        const module = ecosystem.modules.find(item => item.id === "@fixture/users")!;
+        expect(module.kind).toBe("package");
+        expect(module.kinds).toContain("controller");
+
+        const plugin = ecosystem.plugins.find(item => item.name === "fixture-plugin")!;
+        expect(plugin.registered).toBe(true);
+        expect(plugin.origin).toBe("bridge");
+
+        const explained = explainEntry({
+            schemaVersion: "1.0.0",
+            requestId: "req-package",
+            traceId: "trace-package",
+            startedAt: new Date().toISOString(),
+            request: {method: "GET", route: "/users/", pattern: "/users/", path: "/users/"},
+            response: {status: 200, durationMs: 1},
+            source: {
+                file: usersController.file ?? "",
+                line: 1,
+                controller: "UsersController",
+                handler: "index",
+                origin: usersController.origin,
+                package: usersController.package,
+                module: usersController.module,
+            },
+            timeline: [],
+            release: {hmr: false, buildId: "test"},
+        });
+        expect(explained.source?.package).toBe("@fixture/users");
+        expect(explainHuman(explained)).toContain("owner:      @fixture/users");
+
+        const report = await verifyManifest({
+            manifest,
+            application,
+            workdir: root,
+            package: "@fixture/users",
+        });
+        expect(report.summary.routes).toBeGreaterThan(0);
+        expect(report.results.every(result => result.package === "@fixture/users")).toBe(true);
+        expect(report.results.every(result => result.origin === "package")).toBe(true);
     });
 
     it("découvre une dépendance directe auto-descriptive même sans fichier bridge", async () => {

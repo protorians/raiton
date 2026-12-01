@@ -123,6 +123,23 @@ describe("debug runtime — journal, expurgation et invocation", () => {
 
         journal.setBuildId("b2");
         expect(journal.get("req-3")?.stale).toBe(true);
+
+        const packageJournal = new DebugJournal({capacity: 3, ttlMs: 60_000});
+        packageJournal.push(entry(10, {
+            source: {
+                file: "node_modules/@acme/users/dist/users.controller.ts",
+                line: 1,
+                controller: "UsersController",
+                handler: "index",
+                origin: "package",
+                package: "@acme/users",
+                module: "@acme/users",
+            },
+        }));
+        packageJournal.push(entry(11));
+        expect(packageJournal.recent({package: "@acme/users"}).map(item => item.requestId)).toEqual(["req-10"]);
+        expect(packageJournal.recent({module: "@acme"}).map(item => item.requestId)).toEqual(["req-10"]);
+        expect(packageJournal.recent({origin: "package"}).map(item => item.requestId)).toEqual(["req-10"]);
     });
 
     it("expurge récursivement les secrets et tronque les corps", () => {
@@ -304,6 +321,7 @@ describe("debug runtime — journal, expurgation et invocation", () => {
 
         expect(report.summary.passed).toBeGreaterThanOrEqual(1);
         expect(report.summary.skipped).toBe(1);
+        expect(report.results.every(result => result.origin === "scan")).toBe(true);
         expect(report.results.find(result => result.method === "POST")?.reason).toContain("Non-idempotent");
 
         const broken = JSON.parse(JSON.stringify(selected));
@@ -344,6 +362,16 @@ describe("debug runtime — journal, expurgation et invocation", () => {
         expect(routes.result.isError).toBe(false);
         expect(Array.isArray(routes.result.structuredContent.routes)).toBe(true);
 
+        const ecosystem = await mcp(entry, "tools/call", {name: "ecosystem.get", arguments: {}});
+        expect(ecosystem.result.isError).toBe(false);
+        expect(ecosystem.result.structuredContent.summary.artifacts).toBeGreaterThan(0);
+        expect(Array.isArray(ecosystem.result.structuredContent.plugins)).toBe(true);
+        expect(Array.isArray(ecosystem.result.structuredContent.modules)).toBe(true);
+
+        const packages = await mcp(entry, "tools/call", {name: "packages.list", arguments: {}});
+        expect(packages.result.isError).toBe(false);
+        expect(Array.isArray(packages.result.structuredContent.packages)).toBe(true);
+
         const invalid = await mcp(entry, "tools/call", {name: "routes.get", arguments: {method: "GET"}});
         expect(invalid.result.structuredContent.code).toBe("MCP_INVALID_ARGUMENTS");
 
@@ -374,6 +402,17 @@ describe("debug runtime — journal, expurgation et invocation", () => {
         const explanation = await callApp("GET", `/api/__raiton/explain/${id}`);
         expect(explanation.statusCode).toBe(200);
         expect(explanation.body.diagnosis).toBeDefined();
+
+        const ecosystem = await callApp("GET", "/api/__raiton/ecosystem");
+        expect(ecosystem.statusCode).toBe(200);
+        expect(ecosystem.body.schemaVersion).toBe("1.0.0");
+        expect(ecosystem.body.summary.artifacts).toBeGreaterThan(0);
+
+        for (const resource of ["artifacts", "packages", "plugins", "modules"]) {
+            const listed = await callApp("GET", `/api/__raiton/${resource}`);
+            expect(listed.statusCode).toBe(200);
+            expect(Array.isArray(listed.body[resource])).toBe(true);
+        }
 
         const called = await callApp("POST", "/api/__raiton/call", {
             method: "GET",
