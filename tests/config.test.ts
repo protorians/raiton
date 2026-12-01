@@ -151,5 +151,34 @@ describe("configuration", () => {
         expect(schema.properties.observability.properties.mode.enum).toContain("all");
         expect(schema.properties.orm.oneOf[0].enum).toContain("prisma");
         expect(schema.properties.orm.oneOf[1].required).toContain("type");
+        expect(schema.properties.auth.properties.enabled.default).toBe(false);
+        expect(schema.properties.graphql.properties.path.default).toBe("/graphql");
+        expect(schema.properties.bull.properties.prefix.default).toBe("raiton:jobs");
+        expect(schema.properties.cqrs.properties.maxDepth.default).toBe(8);
+    });
+
+    it("valide les sections auth, graphql, bull et cqrs", () => {
+        const invalid = validateConfig({
+            rootDir: "./source",
+            auth: {enabled: true, strategies: {bad: {type: "unknown"}}},
+            graphql: {enabled: true, path: "graphql", limits: {depth: -1}},
+            bull: {enabled: true, queues: {emails: {concurrency: 0}}},
+            cqrs: {enabled: true, maxDepth: -1},
+        });
+
+        expect(invalid.valid).toBe(false);
+        expect(invalid.errors.map(error => error.field)).toContain("auth.strategies.bad.type");
+        expect(invalid.errors.map(error => error.field)).toContain("graphql.path");
+        expect(invalid.errors.map(error => error.field)).toContain("graphql.limits.depth");
+        expect(invalid.errors.map(error => error.field)).toContain("bull.queues.emails.concurrency");
+        expect(invalid.errors.map(error => error.field)).toContain("cqrs.maxDepth");
+
+        expect(validateConfig({
+            rootDir: "./source",
+            auth: {enabled: false},
+            graphql: {enabled: false},
+            bull: {enabled: false},
+            cqrs: {enabled: false},
+        }).valid).toBe(true);
     });
 });
