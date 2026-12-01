@@ -148,7 +148,7 @@ bun raiton artifact --dump --json
 | Commande | Rôle |
 |---|---|
 | `new <name>` | Crée un projet (`api`, `minimal`, `mcp-agent`). En terminal, demande le template et le runtime ; `--yes` force les valeurs par défaut ; `--dry-run`, `--force`, `--offline`, `--no-install`. |
-| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `event`, `subscriber`, `test` ou `resource` dans le `rootDir` configuré. |
+| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `event`, `subscriber`, `plugin`, `test` ou `resource` dans le `rootDir` configuré. |
 | `generate orm:<orm> <directory>` | Génère un kit d'intégration (`provider`, dépôt générique, service, `index.ts`) pour `prisma`, `drizzle`, `typeorm`, `kysely` ou `sequelize` dans un répertoire relatif. |
 | `routes [--json]` | Liste les routes montées. |
 | `inspect [--json]` | Émet le manifeste versionné (routes, DI, config, env, MCP, sources). |
@@ -227,11 +227,11 @@ export default {
 
 ## Extensions CLI fournies par des packages
 
-Le fichier `main.cli.ts` à la racine du projet liste les packages installés dans
+Le fichier `main.console.ts` à la racine du projet liste les packages installés dans
 `node_modules` autorisés à étendre le CLI :
 
 ```ts
-// main.cli.ts
+// main.console.ts
 import {defineCli} from "raiton/core"
 
 export default defineCli({
@@ -248,7 +248,7 @@ Résolution de l’entrée d’un package, dans l’ordre :
 1. `entry` explicite du manifeste ;
 2. `package.json#raiton.cli` ;
 3. `package.json#exports["./cli"]` ;
-4. `main.cli.ts`, `main.cli.mts`, `main.cli.js`, etc. à la racine du package.
+4. `main.console.ts`, `main.console.mts`, `main.console.js`, etc. à la racine du package.
 
 L’entrée peut exporter :
 
@@ -258,7 +258,7 @@ L’entrée peut exporter :
 - une fonction `(cli, context) => void` pour personnaliser globalement le CLI.
 
 ```ts
-// node_modules/@acme/admin-cli/main.cli.ts
+// node_modules/@acme/admin-cli/main.console.ts
 import {defineCli, RaitonCommand} from "raiton/core"
 
 export default defineCli({

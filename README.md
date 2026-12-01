@@ -190,7 +190,7 @@ versionné ; le `.gitignore` généré ignore `.raiton/*` mais réintègre
 `bun raiton generate command seed`.
 
 Les packages installés dans `node_modules` peuvent aussi fournir des commandes
-et personnaliser le CLI. Ils doivent être listés dans `main.cli.ts` :
+et personnaliser le CLI. Ils doivent être listés dans `main.console.ts` :
 
 ```typescript
 import {defineCli} from "raiton/core"
@@ -200,7 +200,7 @@ export default defineCli({
 })
 ```
 
-Chaque package expose son entrée via `main.cli.ts`, `package.json#raiton.cli`
+Chaque package expose son entrée via `main.console.ts`, `package.json#raiton.cli`
 ou `exports["./cli"]`.
 
 ## Déboguer avec un agent IA

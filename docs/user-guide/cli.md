@@ -152,10 +152,10 @@ ce cas et `raiton doctor --fix` corrige le fichier automatiquement.
 
 Un projet peut aussi charger les commandes et personnalisations exposées par
 des packages installés dans `node_modules`. La liste est explicite : seuls les
-packages déclarés dans `main.cli.ts` sont chargés.
+packages déclarés dans `main.console.ts` sont chargés.
 
 ```ts
-// main.cli.ts
+// main.console.ts
 import {defineCli} from "raiton/core"
 
 export default defineCli({
@@ -176,15 +176,15 @@ export default defineCli({
 
 Chaque package doit exposer une entrée CLI. Raiton résout, dans cet ordre :
 
-1. l’entrée explicite fournie dans `main.cli.ts` ;
+1. l’entrée explicite fournie dans `main.console.ts` ;
 2. `package.json#raiton.cli` ;
 3. l’export `"./cli"` du `package.json` ;
-4. `main.cli.ts` à la racine du package.
+4. `main.console.ts` à la racine du package.
 
 L’entrée du package exporte ses commandes et peut personnaliser le CLI :
 
 ```ts
-// node_modules/@acme/admin-cli/main.cli.ts
+// node_modules/@acme/admin-cli/main.console.ts
 import {defineCli, RaitonCommand} from "raiton/core"
 
 export default defineCli({
