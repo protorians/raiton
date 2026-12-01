@@ -31,6 +31,20 @@ describe("générateurs", () => {
         }
     });
 
+    it("produit un plugin décoré dans un artifact .plugin.ts", () => {
+        const files = artifactFiles("plugin", "audit-log");
+
+        expect(files.map(file => file.path)).toEqual([
+            "source/plugins/audit-log.plugin.ts",
+        ]);
+
+        const plugin = files[0];
+        expect(plugin.content).toContain("@Plugin({name: \"audit-log\"})");
+        expect(plugin.content).toContain("export class AuditLogPlugin");
+        expect(plugin.content).toContain("setup(scope: PluginScope)");
+        assertTranspiles(files);
+    });
+
     it("produit un projet API complet et syntaxiquement valide", () => {
         const files = projectFiles({name: "demo-api", template: "api", runtime: "bun"});
         const paths = files.map(file => file.path);
