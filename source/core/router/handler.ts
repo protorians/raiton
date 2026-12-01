@@ -58,12 +58,18 @@ export function createHandler(
     const responseValidator = RaitonConfig.shouldValidateResponses(development)
         ? createResponseValidator(instance, routeMeta)
         : undefined;
-    const source = resolveRouteSource(
-        instance.constructor,
-        controllerMeta,
-        routeMeta,
-        getDebugRuntime()?.workdir ?? process.cwd(),
-    );
+    // Resolve lazily: bridge/package ownership is recorded in the artifact
+    // registry after the controller compiles, but before the first request.
+    let source: ReturnType<typeof resolveRouteSource> | undefined;
+    const routeSource = () => {
+        source ??= resolveRouteSource(
+            instance.constructor,
+            controllerMeta,
+            routeMeta,
+            getDebugRuntime()?.workdir ?? process.cwd(),
+        );
+        return source;
+    };
     const debugWorkdir = getDebugRuntime()?.workdir ?? process.cwd();
     const redactKeys = getDebugRuntime()?.config.journal.redact ?? [];
 
@@ -82,7 +88,7 @@ export function createHandler(
 
     const handler = async (ctx: any) => {
         const collector = ctx.state?.debug ? getDebugCollector() : undefined;
-        if (collector) collector.setSource(ctx, source);
+        if (collector) collector.setSource(ctx, routeSource());
 
         try {
             const cacheKey = (cacheEnabled && routeCache!.matchesMethod(ctx.req?.method))

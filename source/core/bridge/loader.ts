@@ -67,6 +67,8 @@ export interface BridgeState {
 export interface EntryContext {
     origin: "bridge" | "package";
     package?: string;
+    /** Module specifier or local path that exposed the current entry. */
+    module?: string;
     directories: Array<string | undefined>;
     cacheBust: boolean;
     location?: string;
@@ -252,6 +254,7 @@ export class BridgeLoader {
             definition = this.definitionFrom(imported, runtimeFile);
             const context: EntryContext = {
                 origin: "bridge",
+                module: descriptorFile,
                 directories: baseDirectories,
                 cacheBust: Boolean(options.cacheBust && !isNodeUsed),
                 location: descriptorFile,
@@ -284,6 +287,7 @@ export class BridgeLoader {
             const packageContext: EntryContext = {
                 origin: "package",
                 package: entry.package,
+                ...(typeof entry.entry === "string" ? {module: entry.entry} : {}),
                 packageRoot: entry.packageRoot,
                 directories: [entry.packageRoot, ...baseDirectories],
                 cacheBust: Boolean(options.cacheBust && !isNodeUsed),
@@ -524,6 +528,7 @@ export class BridgeLoader {
                     construct: entry,
                     origin: context.origin,
                     ...(context.package ? {package: context.package} : {}),
+                    ...((context.module ?? context.package) ? {module: context.module ?? context.package} : {}),
                     ...(this.fileForConstruct(entry) ? {file: this.fileForConstruct(entry)!} : {}),
                 });
                 continue;
@@ -599,10 +604,12 @@ export class BridgeLoader {
             // dynamically is the exact same object.
             cacheBust: Boolean(context.cacheBust && !resolved.external),
         });
+        const moduleName = specifier;
         const candidate = imported?.default ?? imported;
         if (isBridgeDefinition(candidate)) {
             return this.resolveEntries(candidate.artifacts, {
                 ...context,
+                module: moduleName,
                 location: resolved.file,
                 ...(resolved.package ? {package: resolved.package} : {}),
             }, state, depth + 1);
@@ -615,7 +622,7 @@ export class BridgeLoader {
                 action: "Export a decorated controller/socket/MCP/scheduler/injectable, or remove the entry.",
                 location: resolved.file,
                 entry: specifier,
-                module: resolved.package ?? specifier,
+                module: moduleName,
             });
         }
 
@@ -626,6 +633,7 @@ export class BridgeLoader {
             construct: artifact.construct,
             origin: context.origin,
             ...(packageName ? {package: packageName} : {}),
+            module: moduleName,
             file: resolved.file,
         }));
     }
@@ -688,6 +696,7 @@ export class BridgeLoader {
                 handler: descriptor.handler,
                 origin: context.origin,
                 ...(context.package ? {package: context.package} : {}),
+                ...(context.module ? {module: context.module} : {}),
             };
         }
 
@@ -707,6 +716,7 @@ export class BridgeLoader {
             ...(isClass(middleware) ? {construct: middleware} : {middleware: middleware as any}),
             origin: context.origin,
             ...(context.package ? {package: context.package} : {}),
+            ...(context.module ? {module: context.module} : {}),
         };
     }
 
@@ -772,6 +782,7 @@ export class BridgeLoader {
                 handler: instance as any,
                 ...(artifact.file ? {file: artifact.file} : {}),
                 ...(artifact.package ? {package: artifact.package} : {}),
+                ...(artifact.module ? {module: artifact.module} : {}),
             });
             return;
         }
@@ -796,6 +807,7 @@ export class BridgeLoader {
                 handler: artifact.handler,
                 ...(artifact.file ? {file: artifact.file} : {}),
                 ...(artifact.package ? {package: artifact.package} : {}),
+                ...(artifact.module ? {module: artifact.module} : {}),
             });
             return;
         }
@@ -821,6 +833,7 @@ export class BridgeLoader {
             origin: artifact.origin,
             file: artifact.file,
             package: artifact.package,
+            module: artifact.module,
             strictInjectables: strict,
         });
     }

@@ -115,6 +115,9 @@ function sourceOf(route?: ProjectRouteManifest): DebugJournalEntry["source"] {
         controller: route.controller,
         handler: route.handler,
         ...(route.method ? {decorator: `@${route.method.charAt(0)}${route.method.slice(1).toLowerCase()}("${route.path}")`} : {}),
+        ...(route.origin ? {origin: route.origin} : {}),
+        ...(route.package ? {package: route.package} : {}),
+        ...(route.module ? {module: route.module} : {}),
     };
 }
 

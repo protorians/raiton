@@ -10,6 +10,7 @@ import {explainEntry} from "./explain.ts";
 import {invokeRoute, compareReplay} from "./invocation.ts";
 import {findRequest, lastRequest, listRequests, listRequestsWithBodies, replayPath} from "./requests.ts";
 import {verifyManifest} from "./verify.ts";
+import {buildDebugEcosystem} from "./inventory.ts";
 import {getDebugRuntime, loadDebugManifest, recordDebugLog, type DebugRuntimeState} from "./runtime.ts";
 import {readDebugToken, safeCompare} from "./config.ts";
 import type {McpInvocationContext, McpServerRegistrationInterface} from "../types/mcp.ts";
@@ -167,6 +168,11 @@ export function debugPlugin(runtime: DebugRuntimeState): PluginInterface {
                         call: `${base}/call`,
                         routes: `${base}/routes`,
                         manifest: `${base}/manifest`,
+                        ecosystem: `${base}/ecosystem`,
+                        artifacts: `${base}/artifacts`,
+                        packages: `${base}/packages`,
+                        plugins: `${base}/plugins`,
+                        modules: `${base}/modules`,
                         logs: `${base}/logs`,
                         doctor: `${base}/doctor`,
                         verify: `${base}/verify`,
@@ -181,6 +187,9 @@ export function debugPlugin(runtime: DebugRuntimeState): PluginInterface {
                         since: query.since as string,
                         status: query.status as string,
                         route: query.route as string,
+                        package: query.package as string,
+                        module: query.module as string,
+                        origin: query.origin as "scan" | "bridge" | "package" | undefined,
                         limit: query.limit ? Number(query.limit) : undefined,
                         workdir: runtime.workdir,
                     };
@@ -292,6 +301,64 @@ export function debugPlugin(runtime: DebugRuntimeState): PluginInterface {
                 }));
 
                 scope.get(`${base}/manifest`, withGuard(async () => loadDebugManifest()));
+
+                scope.get(`${base}/ecosystem`, withGuard(async () => buildDebugEcosystem({
+                    manifest: await loadDebugManifest(),
+                    application: runtime.application,
+                    workdir: runtime.workdir,
+                })));
+
+                scope.get(`${base}/artifacts`, withGuard(async () => {
+                    const ecosystem = buildDebugEcosystem({
+                        manifest: await loadDebugManifest(),
+                        application: runtime.application,
+                        workdir: runtime.workdir,
+                    });
+                    return {
+                        schemaVersion: DEBUG_SCHEMA_VERSION,
+                        summary: ecosystem.summary,
+                        artifacts: ecosystem.artifacts,
+                    };
+                }));
+
+                scope.get(`${base}/packages`, withGuard(async () => {
+                    const ecosystem = buildDebugEcosystem({
+                        manifest: await loadDebugManifest(),
+                        application: runtime.application,
+                        workdir: runtime.workdir,
+                    });
+                    return {
+                        schemaVersion: DEBUG_SCHEMA_VERSION,
+                        summary: ecosystem.summary,
+                        packages: ecosystem.packages,
+                    };
+                }));
+
+                scope.get(`${base}/plugins`, withGuard(async () => {
+                    const ecosystem = buildDebugEcosystem({
+                        manifest: await loadDebugManifest(),
+                        application: runtime.application,
+                        workdir: runtime.workdir,
+                    });
+                    return {
+                        schemaVersion: DEBUG_SCHEMA_VERSION,
+                        summary: ecosystem.summary,
+                        plugins: ecosystem.plugins,
+                    };
+                }));
+
+                scope.get(`${base}/modules`, withGuard(async () => {
+                    const ecosystem = buildDebugEcosystem({
+                        manifest: await loadDebugManifest(),
+                        application: runtime.application,
+                        workdir: runtime.workdir,
+                    });
+                    return {
+                        schemaVersion: DEBUG_SCHEMA_VERSION,
+                        summary: ecosystem.summary,
+                        modules: ecosystem.modules,
+                    };
+                }));
 
                 scope.get(`${base}/logs`, withGuard(async (ctx: ContextInterface) => ({
                     schemaVersion: DEBUG_SCHEMA_VERSION,

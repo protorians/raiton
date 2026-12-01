@@ -13,6 +13,9 @@ import {asCliError, parseStatusFilters, parseTimeout} from "./debug.shared.ts";
 interface VerifyOptions {
     from?: string;
     route?: string;
+    package?: string;
+    module?: string;
+    origin?: string;
     json?: boolean;
     failOn?: string;
     url?: string;
@@ -31,6 +34,9 @@ export default class VerifyCommand extends RaitonCommand {
             .description(this.description)
             .option("--from <source>", "Route source: manifest (default) or openapi", "manifest")
             .option("--route <path>", "Only verify routes containing this path")
+            .option("--package <name>", "Only verify routes owned by this package")
+            .option("--module <substring>", "Only verify routes exposed by a matching module")
+            .option("--origin <origin>", "Only verify scan, bridge or package routes")
             .option("--fail-on <codes>", "Additional status filters considered failures (e.g. 4xx,5xx)")
             .option("--url <base>", "Target an already running application")
             .option("--token <token>", "Bearer token sent to the target")
@@ -66,6 +72,14 @@ export default class VerifyCommand extends RaitonCommand {
 
         const timeoutMs = parseTimeout(options.timeout);
         const failOn = parseStatusFilters(options.failOn);
+        const origin = options.origin?.toLowerCase();
+        if (origin && !["scan", "bridge", "package"].includes(origin)) {
+            throw new CliError(`Unknown route origin: ${options.origin}`, {
+                code: "INVALID_OPTION",
+                hint: "Use --origin scan, bridge or package.",
+                exitCode: ExitCode.USAGE,
+            });
+        }
 
         const {application, manifest} = await loadProject(this.workdir, json);
         const runtime = enableCliDebug(application, this.workdir);
@@ -87,6 +101,9 @@ export default class VerifyCommand extends RaitonCommand {
             baseUrl,
             workdir: this.workdir,
             route: options.route,
+            package: options.package,
+            module: options.module,
+            origin: origin as "scan" | "bridge" | "package" | undefined,
             allowUnsafe: options.allowUnsafe === true,
             failOn,
             timeoutMs,

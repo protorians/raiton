@@ -12,6 +12,8 @@ export interface MountedArtifactRecord {
     origin: ArtifactOrigin;
     construct?: unknown;
     package?: string;
+    /** Module specifier or local path that exposed the artifact. */
+    module?: string;
     file?: string;
     routes?: Route[];
     middlewareName?: string;
@@ -142,6 +144,7 @@ export class ArtifactRegistry {
             origin: ArtifactOrigin;
             construct?: unknown;
             package?: string;
+            module?: string;
             file?: string;
         }) => {
             if (seenNames.has(`${record.kind}:${record.name}`)) return;
@@ -152,6 +155,7 @@ export class ArtifactRegistry {
                 kind: record.kind,
                 origin: record.origin === "scan" ? "scan" : "bridge",
                 ...(record.package ? {package: record.package} : {}),
+                ...(record.module ? {module: record.module} : {}),
                 ...(record.file ? {file: path.relative(workdir, record.file).split(path.sep).join("/")} : {}),
             });
         };

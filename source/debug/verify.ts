@@ -18,6 +18,12 @@ export interface VerifyOptions {
     baseUrl?: string;
     config?: ResolvedDebugConfig;
     route?: string;
+    /** Only verify routes owned by this package. */
+    package?: string;
+    /** Only verify routes exposed by a module containing this string. */
+    module?: string;
+    /** Only verify routes from this origin. */
+    origin?: "scan" | "bridge" | "package";
     allowUnsafe?: boolean;
     failOn?: string[];
     timeoutMs?: number;
@@ -40,6 +46,14 @@ function sourceOf(route: ProjectRouteManifest): string | undefined {
     return route.file ? `${route.file}${route.line ? `:${route.line}` : ""}` : undefined;
 }
 
+function ownershipOf(route: ProjectRouteManifest): Pick<DebugVerificationResult, "origin" | "package" | "module"> {
+    return {
+        origin: route.package ? "package" : (route.origin ?? "scan"),
+        ...(route.package ? {package: route.package} : {}),
+        ...(route.module ? {module: route.module} : {}),
+    };
+}
+
 function failureFromError(route: ProjectRouteManifest, error: unknown): DebugVerificationResult {
     if (error instanceof DebugInvocationError) {
         return {
@@ -50,6 +64,7 @@ function failureFromError(route: ProjectRouteManifest, error: unknown): DebugVer
             reason: error.message,
             issue: error.hint,
             source: error.location ?? sourceOf(route),
+            ...ownershipOf(route),
         };
     }
     return {
@@ -59,6 +74,7 @@ function failureFromError(route: ProjectRouteManifest, error: unknown): DebugVer
         passed: false,
         reason: error instanceof Error ? error.message : String(error),
         source: sourceOf(route),
+        ...ownershipOf(route),
     };
 }
 
@@ -78,8 +94,14 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
         workdir: options.workdir,
     };
 
+    const ownershipOrigin = (route: ProjectRouteManifest) =>
+        route.package ? "package" : (route.origin ?? "scan");
+
     const selected = options.manifest.routes.filter(route =>
-        !options.route || route.path.includes(options.route));
+        (!options.route || route.path.includes(options.route))
+        && (!options.package || route.package === options.package)
+        && (!options.module || Boolean(route.module?.includes(options.module)))
+        && (!options.origin || ownershipOrigin(route) === options.origin));
 
     const results: DebugVerificationResult[] = [];
 
@@ -94,6 +116,7 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
                 skipped: true,
                 reason: "Non-idempotent method: pass --allow-unsafe to verify it explicitly.",
                 source: sourceOf(route),
+                ...ownershipOf(route),
             });
             continue;
         }
@@ -142,6 +165,7 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
                 } : {}),
                 ...(sourceOf(route) ? {source: sourceOf(route)} : {}),
                 requestId: result.response.requestId,
+                ...ownershipOf(route),
             });
         } catch (error) {
             results.push(failureFromError(route, error));
@@ -174,12 +198,14 @@ export function verifyHuman(report: DebugVerificationReport): string {
     );
     for (const result of report.results) {
         const label = result.skipped ? "SKIP" : result.passed ? "PASS" : "FAIL";
+        const ownership = result.package ?? result.module ?? result.origin;
         lines.push(
             `${label} ${result.method.padEnd(6)} ${result.path}` +
             (result.status !== undefined ? ` → ${result.status}` : "") +
             (result.issue ? ` — ${result.issue}` : "") +
             (result.reason ? ` — ${result.reason}` : "") +
-            (result.source ? ` (${result.source})` : ""),
+            (result.source ? ` (${result.source})` : "") +
+            (ownership ? ` [${ownership}]` : ""),
         );
     }
     return lines.join("\n");

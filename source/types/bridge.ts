@@ -71,6 +71,8 @@ export interface ResolvedBridgeArtifact {
     construct?: unknown;
     origin: "bridge" | "package";
     package?: string;
+    /** Module specifier or local path that exposed the artifact. */
+    module?: string;
     file?: string;
     middleware?: MiddlewareType;
     middlewareName?: string;
@@ -85,6 +87,7 @@ export interface UnresolvedBridgeArtifact {
     reason: string;
     code?: string;
     package?: string;
+    module?: string;
     file?: string;
 }
 
@@ -105,6 +108,8 @@ export interface BridgeManifestArtifact {
     kind: ArtifactKind;
     origin: "scan" | "bridge";
     package?: string;
+    /** Module specifier or local path that exposed the artifact. */
+    module?: string;
     file?: string;
 }
 
@@ -118,8 +123,11 @@ export interface BridgeManifestSection {
         reason: string;
         code?: string;
         package?: string;
+        module?: string;
         file?: string;
     }>;
+    /** Actionable bridge diagnostics surfaced to debug surfaces and the manifest. */
+    diagnostics?: BridgeDiagnostic[];
 }
 
 export type BridgeDiagnosticSeverity = "error" | "warning" | "info";

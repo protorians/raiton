@@ -14,6 +14,7 @@ import {getDebugJournal, getDebugRuntime, loadDebugManifest} from "./runtime.ts"
 import {explainEntry} from "./explain.ts";
 import {invokeRoute, compareReplay} from "./invocation.ts";
 import {listRequests, replayPath} from "./requests.ts";
+import {buildDebugEcosystem} from "./inventory.ts";
 import type {DebugDoctorReport, DebugExplanation, DebugJournalEntry} from "./types.ts";
 import {DEBUG_SCHEMA_VERSION} from "./types.ts";
 
@@ -94,6 +95,9 @@ class RaitonDebugTools {
             since: input.since,
             status: input.status,
             route: input.route,
+            package: input.package,
+            module: input.module,
+            origin: input.origin,
             limit: input.limit,
         });
     }
@@ -165,6 +169,51 @@ class RaitonDebugTools {
 
     async manifestGet(_input: any = {}) {
         return loadDebugManifest();
+    }
+
+    async ecosystemGet(_input: any = {}) {
+        const runtime = getDebugRuntime();
+        return buildDebugEcosystem({
+            manifest: await loadDebugManifest(),
+            application: runtime?.application,
+            workdir: runtime?.workdir,
+        });
+    }
+
+    async artifactsList(_input: any = {}) {
+        const ecosystem = await this.ecosystemGet();
+        return {
+            schemaVersion: DEBUG_SCHEMA_VERSION,
+            summary: ecosystem.summary,
+            artifacts: ecosystem.artifacts,
+        };
+    }
+
+    async packagesList(_input: any = {}) {
+        const ecosystem = await this.ecosystemGet();
+        return {
+            schemaVersion: DEBUG_SCHEMA_VERSION,
+            summary: ecosystem.summary,
+            packages: ecosystem.packages,
+        };
+    }
+
+    async pluginsList(_input: any = {}) {
+        const ecosystem = await this.ecosystemGet();
+        return {
+            schemaVersion: DEBUG_SCHEMA_VERSION,
+            summary: ecosystem.summary,
+            plugins: ecosystem.plugins,
+        };
+    }
+
+    async modulesList(_input: any = {}) {
+        const ecosystem = await this.ecosystemGet();
+        return {
+            schemaVersion: DEBUG_SCHEMA_VERSION,
+            summary: ecosystem.summary,
+            modules: ecosystem.modules,
+        };
     }
 
     async logsTail(input: any = {}) {
@@ -239,6 +288,9 @@ const DEBUG_TOOLS: Array<{
                 since: {type: "string"},
                 status: {type: "string"},
                 route: {type: "string"},
+                package: {type: "string"},
+                module: {type: "string"},
+                origin: {type: "string", enum: ["scan", "bridge", "package"]},
                 limit: {type: "number"},
             },
         },
@@ -297,6 +349,46 @@ const DEBUG_TOOLS: Array<{
         name: "manifest.get",
         description: "Return the versioned project manifest.",
         propertyKey: "manifestGet",
+        inputSchema: {type: "object", properties: {}, additionalProperties: false},
+        annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false},
+        scopes: ["debug:read"],
+    },
+    {
+        name: "ecosystem.get",
+        description: "Return packages, modules, plugins, artifacts and bridge diagnostics in one report.",
+        propertyKey: "ecosystemGet",
+        inputSchema: {type: "object", properties: {}, additionalProperties: false},
+        annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false},
+        scopes: ["debug:read"],
+    },
+    {
+        name: "artifacts.list",
+        description: "List scan, bridge and package artifacts with their module ownership.",
+        propertyKey: "artifactsList",
+        inputSchema: {type: "object", properties: {}, additionalProperties: false},
+        annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false},
+        scopes: ["debug:read"],
+    },
+    {
+        name: "packages.list",
+        description: "List Raiton-compatible packages, versions and ABI compatibility.",
+        propertyKey: "packagesList",
+        inputSchema: {type: "object", properties: {}, additionalProperties: false},
+        annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false},
+        scopes: ["debug:read"],
+    },
+    {
+        name: "plugins.list",
+        description: "List installed plugins from the application, bridge and packages.",
+        propertyKey: "pluginsList",
+        inputSchema: {type: "object", properties: {}, additionalProperties: false},
+        annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false},
+        scopes: ["debug:read"],
+    },
+    {
+        name: "modules.list",
+        description: "List modules that mounted artifacts, grouped by package, file or bridge entry.",
+        propertyKey: "modulesList",
         inputSchema: {type: "object", properties: {}, additionalProperties: false},
         annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false},
         scopes: ["debug:read"],
@@ -369,6 +461,12 @@ export async function runDebugDoctor(): Promise<DebugDoctorReport> {
     const runtime = getDebugRuntime();
     const manifest: ProjectManifest = await loadDebugManifest();
     const validation = validateManifest(manifest);
+    const ecosystem = buildDebugEcosystem({
+        manifest,
+        application: runtime?.application,
+        workdir: runtime?.workdir,
+    });
+    const ecosystemErrors = ecosystem.diagnostics.filter(diagnostic => diagnostic.severity === "error");
     const checks: DebugDoctorReport["checks"] = [
         {
             name: "configuration",
@@ -385,6 +483,18 @@ export async function runDebugDoctor(): Promise<DebugDoctorReport> {
                 ? `schema ${manifest.schemaVersion}, ${manifest.routes.length} route(s)`
                 : validation.errors.map(error => `${error.path}: ${error.message}`).join("; "),
             hint: "Run `raiton inspect --check`.",
+        },
+        {
+            name: "ecosystem",
+            passed: ecosystemErrors.length === 0 && ecosystem.unresolved.length === 0,
+            detail: ecosystemErrors.length || ecosystem.unresolved.length
+                ? [
+                    ...ecosystemErrors.map(diagnostic => `${diagnostic.code}: ${diagnostic.message}`),
+                    ...ecosystem.unresolved.map(item => `${item.code ?? "UNRESOLVED"}: ${item.entry} — ${item.reason}`),
+                ].join("; ")
+                : `${ecosystem.summary.packages} package(s), ${ecosystem.summary.modules} module(s), ` +
+                  `${ecosystem.summary.plugins} plugin(s), ${ecosystem.summary.artifacts} artifact(s)`,
+            hint: "Run `raiton artifact --dump --json` or open /__raiton/ecosystem.",
         },
         {
             name: "journal",

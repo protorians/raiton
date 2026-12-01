@@ -3,6 +3,7 @@ import type {
     DebugConfigInterface,
     DebugJournalConfigInterface,
 } from "../types/config.ts";
+import type {BridgeDiagnostic} from "../types/bridge.ts";
 
 /** Version of every debug artefact (journal, invocation, explanation, report). */
 export const DEBUG_SCHEMA_VERSION = "1.0.0";
@@ -68,6 +69,11 @@ export interface DebugRouteSource {
     controller: string;
     handler: string;
     decorator?: string;
+    /** Where the artifact was discovered: local scan, bridge or package. */
+    origin?: "scan" | "bridge" | "package";
+    package?: string;
+    /** Module specifier or local path that exposed the artifact. */
+    module?: string;
 }
 
 export interface DebugTimelineStep {
@@ -143,6 +149,12 @@ export interface DebugJournalFilter {
     sinceMs?: number;
     status?: string;
     route?: string;
+    /** Only entries owned by this package. */
+    package?: string;
+    /** Only entries exposed by a module containing this string. */
+    module?: string;
+    /** Only entries from this origin. */
+    origin?: "scan" | "bridge" | "package";
     limit?: number;
     includeBodies?: boolean;
 }
@@ -160,6 +172,9 @@ export interface DebugRequestsList {
         route: string;
         status: number;
         durationMs: number;
+        origin?: "scan" | "bridge" | "package";
+        package?: string;
+        module?: string;
         stale?: boolean;
     }>;
 }
@@ -274,6 +289,9 @@ export interface DebugVerificationResult {
     actual?: string;
     source?: string;
     requestId?: string;
+    origin?: "scan" | "bridge" | "package";
+    package?: string;
+    module?: string;
 }
 
 export interface DebugVerificationReport {
@@ -299,6 +317,73 @@ export interface DebugDoctorReport {
     schemaVersion: string;
     passed: boolean;
     checks: DebugDoctorCheck[];
+}
+
+export interface DebugEcosystemPackage {
+    name: string;
+    version?: string;
+    /** Raiton range declared in `peerDependencies`. */
+    peer?: string;
+    /** False when bridge diagnostics report an ABI or packaging error. */
+    compatible: boolean;
+    artifacts: number;
+    modules: number;
+    file?: string;
+}
+
+export interface DebugEcosystemModule {
+    /** Module specifier, package name or relative local path. */
+    id: string;
+    kind: "package" | "file" | "bridge";
+    origin: "scan" | "bridge" | "package";
+    package?: string;
+    file?: string;
+    artifacts: number;
+    kinds: string[];
+}
+
+export interface DebugEcosystemPlugin {
+    name: string;
+    origin: "application" | "bridge" | "package" | "scan";
+    registered: boolean;
+    package?: string;
+    module?: string;
+    file?: string;
+}
+
+export interface DebugEcosystemArtifact {
+    name: string;
+    kind: string;
+    origin: "scan" | "bridge" | "package";
+    package?: string;
+    module?: string;
+    file?: string;
+}
+
+export interface DebugEcosystemReport {
+    schemaVersion: string;
+    summary: {
+        packages: number;
+        modules: number;
+        plugins: number;
+        artifacts: number;
+        unresolved: number;
+        diagnostics: number;
+        compatible: boolean;
+    };
+    packages: DebugEcosystemPackage[];
+    modules: DebugEcosystemModule[];
+    plugins: DebugEcosystemPlugin[];
+    artifacts: DebugEcosystemArtifact[];
+    unresolved: Array<{
+        entry: string;
+        reason: string;
+        code?: string;
+        package?: string;
+        module?: string;
+        file?: string;
+    }>;
+    diagnostics: BridgeDiagnostic[];
 }
 
 export interface DebugLogLine {

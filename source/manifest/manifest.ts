@@ -150,6 +150,7 @@ function buildRoutes(workdir: string): ProjectRouteManifest[] {
             ...(ownership ? {
                 origin: ownership.origin === "scan" ? "scan" : "bridge",
                 ...(ownership.package ? {package: ownership.package} : {}),
+                ...(ownership.module ? {module: ownership.module} : {}),
             } : {origin: "scan"}),
         });
     }
@@ -375,6 +376,7 @@ function buildBridge(workdir: string): BridgeManifestSection | undefined {
             kind: artifact.kind,
             origin: "bridge",
             ...(artifact.package ? {package: artifact.package} : {}),
+            ...(artifact.module ? {module: artifact.module} : {}),
             ...(artifact.file ? {file: relative(workdir, artifact.file)} : {}),
         })),
         unresolved: state.unresolved.map(item => ({
@@ -382,8 +384,15 @@ function buildBridge(workdir: string): BridgeManifestSection | undefined {
             reason: item.reason,
             ...(item.code ? {code: item.code} : {}),
             ...(item.package ? {package: item.package} : {}),
+            ...(item.module ? {module: item.module} : {}),
             ...(item.file ? {file: relative(workdir, item.file)} : {}),
         })),
+        ...(state.diagnostics.length ? {
+            diagnostics: state.diagnostics.map(diagnostic => ({
+                ...diagnostic,
+                ...(diagnostic.location ? {location: relative(workdir, diagnostic.location)} : {}),
+            })),
+        } : {}),
     };
 }
 

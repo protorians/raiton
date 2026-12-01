@@ -9,6 +9,7 @@ export * from "./invocation.ts";
 export * from "./explain.ts";
 export * from "./requests.ts";
 export * from "./verify.ts";
+export * from "./inventory.ts";
 export * from "./session.ts";
 export * from "./mcp.ts";
 export * from "./mcp-http.ts";

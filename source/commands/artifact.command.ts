@@ -58,7 +58,11 @@ export default class ArtifactCommand extends RaitonCommand {
             const location = artifact.package
                 ? `package ${artifact.package}`
                 : (artifact.file ?? "");
-            print(`  - ${artifact.name} [${artifact.kind}] origin=${artifact.origin}${location ? ` ${location}` : ""}`);
+            print(
+                `  - ${artifact.name} [${artifact.kind}] origin=${artifact.origin}` +
+                `${location ? ` ${location}` : ""}` +
+                `${artifact.module ? ` module=${artifact.module}` : ""}`,
+            );
         }
         if (manifest.bridge) {
             print(`Bridge: ${manifest.bridge.file ?? "none"} (${manifest.bridge.artifacts.length} artifact(s), ${manifest.bridge.unresolved.length} unresolved)`);

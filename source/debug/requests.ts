@@ -8,6 +8,9 @@ export interface ListRequestsOptions {
     since?: string | number;
     status?: string;
     route?: string;
+    package?: string;
+    module?: string;
+    origin?: "scan" | "bridge" | "package";
     limit?: number;
     includeBodies?: boolean;
     workdir?: string;
@@ -65,6 +68,9 @@ function summary(entry: DebugJournalEntry) {
         route: entry.request.route,
         status: entry.response.status,
         durationMs: entry.response.durationMs,
+        ...(entry.source?.package ? {origin: "package" as const} : entry.source?.origin ? {origin: entry.source.origin} : {}),
+        ...(entry.source?.package ? {package: entry.source.package} : {}),
+        ...(entry.source?.module ? {module: entry.source.module} : {}),
         ...(entry.stale ? {stale: true} : {}),
     };
 }
@@ -88,6 +94,9 @@ export function listRequests(options: ListRequestsOptions = {}): DebugRequestsLi
         sinceMs,
         status: options.status,
         route: options.route,
+        package: options.package,
+        module: options.module,
+        origin: options.origin,
         limit,
     }) ?? [];
 
@@ -111,6 +120,9 @@ export function listRequestsWithBodies(options: ListRequestsOptions = {}): Debug
         sinceMs: parseSince(options.since),
         status: options.status,
         route: options.route,
+        package: options.package,
+        module: options.module,
+        origin: options.origin,
         limit,
     }) ?? [];
     return {

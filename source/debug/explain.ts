@@ -153,6 +153,8 @@ export function explainHuman(explanation: DebugExplanation): string {
     lines.push(`request_id: ${explanation.requestId}`);
     if (explanation.source) {
         lines.push(`source:     ${explanation.source.file}${explanation.source.line ? `:${explanation.source.line}` : ""} (${explanation.source.controller}.${explanation.source.handler})`);
+        const ownership = explanation.source.package ?? explanation.source.module ?? explanation.source.origin;
+        if (ownership) lines.push(`owner:      ${ownership}`);
     }
     if (explanation.stale) lines.push("warning:    entry captured before a hot reload; source locations may be stale");
     lines.push("");

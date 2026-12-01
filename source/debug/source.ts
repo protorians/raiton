@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {Injection} from "../core/injection/index.ts";
+import {ArtifactRegistry} from "../core/bridge/registry.ts";
 import type {DebugRouteSource} from "./types.ts";
 
 const lineCache = new Map<string, number>();
@@ -60,12 +61,18 @@ export function resolveRouteSource(
     const handler = String(routeMeta?.propertyKey ?? "handler");
     const absolute = Injection.getArtifactPath(controller) ?? "";
     const method = String(routeMeta?.method ?? "GET").toUpperCase();
+    const ownership = ArtifactRegistry.getByConstruct(controllerClass);
     return {
         file: relativePath(workdir, absolute),
         line: methodLine(absolute, handler),
         controller,
         handler,
         decorator: `@${method.charAt(0)}${method.slice(1).toLowerCase()}("${routeMeta?.path ?? ""}")`,
+        ...(ownership ? {
+            origin: ownership.origin,
+            ...(ownership.package ? {package: ownership.package} : {}),
+            ...(ownership.module ? {module: ownership.module} : {}),
+        } : {}),
     };
 }
 

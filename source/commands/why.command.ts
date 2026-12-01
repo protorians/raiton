@@ -43,6 +43,7 @@ export default class WhyCommand extends RaitonCommand {
             artifact: route.controller === "Application" ? "application" : "controller",
             origin: route.origin ?? "scan",
             ...(route.package ? {package: route.package} : {}),
+            ...(route.module ? {module: route.module} : {}),
             input: route.input,
             output: route.output,
         };
@@ -59,6 +60,7 @@ export default class WhyCommand extends RaitonCommand {
         print(`  artifact:   ${origin.artifact}`);
         print(`  origin:     ${origin.origin}`);
         if (origin.package) print(`  package:    ${origin.package}`);
+        if (origin.module) print(`  module:     ${origin.module}`);
         if (origin.input) print(`  input:      ${origin.input}`);
         if (origin.output) print(`  output:     ${origin.output}`);
     }

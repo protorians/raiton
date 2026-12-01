@@ -43,6 +43,8 @@ export interface MountArtifactOptions {
     origin: ArtifactOrigin;
     file?: string;
     package?: string;
+    /** Module specifier or local path that exposed the artifact. */
+    module?: string;
     /** Reject a DI name collision instead of silently keeping the existing class. */
     strictInjectables?: boolean;
 }
@@ -81,6 +83,7 @@ export async function mountArtifact(
             construct,
             ...(options.file ? {file: options.file} : {}),
             ...(options.package ? {package: options.package} : {}),
+            ...(options.module ? {module: options.module} : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -130,6 +133,7 @@ export async function mountArtifact(
         construct,
         ...(options.file ? {file: options.file} : {}),
         ...(options.package ? {package: options.package} : {}),
+        ...(options.module ? {module: options.module} : {}),
         ...(routes ? {routes} : {}),
     };
     return ArtifactRegistry.add(record);

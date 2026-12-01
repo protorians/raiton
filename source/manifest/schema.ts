@@ -31,6 +31,7 @@ export const RouteManifestSchema = t.object({
     line: t.number(),
     origin: t.optional(t.union([t.literal("scan"), t.literal("bridge")])),
     package: t.optional(t.string()),
+    module: t.optional(t.string()),
     input: t.optional(t.string()),
     output: t.optional(t.string()),
     inputSchema: t.optional(SchemaRecord),
@@ -73,14 +74,28 @@ export const BridgeArtifactManifestSchema = t.object({
     kind: t.string(),
     origin: t.union([t.literal("scan"), t.literal("bridge")]),
     package: t.optional(t.string()),
+    module: t.optional(t.string()),
     file: t.optional(t.string()),
 });
+
+export const BridgeDiagnosticManifestSchema = t.object({
+    code: t.string(),
+    severity: t.union([t.literal("error"), t.literal("warning"), t.literal("info")]),
+    message: t.string(),
+    action: t.string(),
+    docsUrl: t.string(),
+    location: t.optional(t.string()),
+    entry: t.optional(t.string()),
+    module: t.optional(t.string()),
+    package: t.optional(t.string()),
+}, {additionalProperties: true});
 
 export const BridgeUnresolvedManifestSchema = t.object({
     entry: t.string(),
     reason: t.string(),
     code: t.optional(t.string()),
     package: t.optional(t.string()),
+    module: t.optional(t.string()),
     file: t.optional(t.string()),
 });
 
@@ -90,6 +105,7 @@ export const BridgeManifestSchema = t.object({
     packages: t.array(t.string()),
     artifacts: t.array(BridgeArtifactManifestSchema),
     unresolved: t.array(BridgeUnresolvedManifestSchema),
+    diagnostics: t.optional(t.array(BridgeDiagnosticManifestSchema)),
 });
 
 
@@ -222,6 +238,7 @@ export interface ProjectRouteManifest {
     line: number;
     origin?: "scan" | "bridge";
     package?: string;
+    module?: string;
     input?: string;
     output?: string;
     inputSchema?: Record<string, any>;
@@ -307,6 +324,7 @@ export interface ProjectManifest {
             kind: string;
             origin: "scan" | "bridge";
             package?: string;
+            module?: string;
             file?: string;
         }>;
         unresolved: Array<{
@@ -314,7 +332,19 @@ export interface ProjectManifest {
             reason: string;
             code?: string;
             package?: string;
+            module?: string;
             file?: string;
+        }>;
+        diagnostics?: Array<{
+            code: string;
+            severity: "error" | "warning" | "info";
+            message: string;
+            action: string;
+            docsUrl: string;
+            location?: string;
+            entry?: string;
+            module?: string;
+            package?: string;
         }>;
     };
     events?: EventsManifest;

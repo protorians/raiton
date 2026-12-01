@@ -11,6 +11,9 @@ interface RequestsOptions {
     since?: string;
     status?: string;
     route?: string;
+    package?: string;
+    module?: string;
+    origin?: string;
     limit?: string;
     url?: string;
     token?: string;
@@ -28,6 +31,9 @@ export default class RequestsCommand extends RaitonCommand {
             .option("--since <period>", "Only requests newer than this period (e.g. 5m, 30s)")
             .option("--status <filter>", "Status filter (e.g. 4xx, 500)")
             .option("--route <path>", "Route substring filter")
+            .option("--package <name>", "Only entries owned by this package")
+            .option("--module <substring>", "Only entries exposed by a matching module")
+            .option("--origin <origin>", "Only scan, bridge or package entries")
             .option("--limit <n>", "Maximum number of entries", "20")
             .option("--url <base>", "Target an already running application")
             .option("--token <token>", "Debug token for a protected surface")
@@ -50,6 +56,14 @@ export default class RequestsCommand extends RaitonCommand {
 
     private async run(options: RequestsOptions, json: boolean): Promise<{list: DebugRequestsList; text: string}> {
         const limit = parsePositiveInteger(options.limit, 20, "limit");
+        const origin = options.origin?.toLowerCase();
+        if (origin && !["scan", "bridge", "package"].includes(origin)) {
+            throw new CliError(`Unknown request origin: ${options.origin}`, {
+                code: "INVALID_OPTION",
+                hint: "Use --origin scan, bridge or package.",
+                exitCode: ExitCode.USAGE,
+            });
+        }
         await RaitonConfig.sync(this.workdir, {force: true});
         const debugConfig = resolveDebugConfig({development: true, workdir: this.workdir});
 
@@ -61,6 +75,9 @@ export default class RequestsCommand extends RaitonCommand {
         if (options.since) query.set("since", options.since);
         if (options.status) query.set("status", options.status);
         if (options.route) query.set("route", options.route);
+        if (options.package) query.set("package", options.package);
+        if (options.module) query.set("module", options.module);
+        if (origin) query.set("origin", origin);
         if (options.limit) query.set("limit", String(limit));
 
         let remote: any;
@@ -87,6 +104,9 @@ export default class RequestsCommand extends RaitonCommand {
             since: options.since,
             status: options.status,
             route: options.route,
+            package: options.package,
+            module: options.module,
+            origin: origin as "scan" | "bridge" | "package" | undefined,
             limit,
             workdir: this.workdir,
         });
@@ -115,9 +135,11 @@ export default class RequestsCommand extends RaitonCommand {
         const lines: string[] = [];
         lines.push(`Recent requests (${list.count}/${list.capacity})`);
         for (const entry of list.requests) {
+            const owner = entry.package ?? entry.module ?? entry.origin;
             lines.push(
                 `${entry.startedAt}  ${entry.method.padEnd(6)} ${entry.route.padEnd(28)} ` +
                 `${String(entry.status).padEnd(4)} ${entry.durationMs}ms  ${entry.requestId}` +
+                (owner ? ` [${owner}]` : "") +
                 (entry.stale ? " [stale]" : ""),
             );
         }

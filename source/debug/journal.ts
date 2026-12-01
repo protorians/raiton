@@ -148,6 +148,14 @@ export class DebugJournal {
                 const haystack = `${entry.request.route} ${entry.request.pattern} ${entry.request.path}`.toLowerCase();
                 if (!haystack.includes(needle)) continue;
             }
+            if (filter.package && entry.source?.package !== filter.package) continue;
+            if (filter.module && !entry.source?.module?.includes(filter.module)) continue;
+            if (filter.origin) {
+                const origin = entry.source?.package
+                    ? "package"
+                    : (entry.source?.origin ?? "scan");
+                if (origin !== filter.origin) continue;
+            }
             output.push(entry);
             if (output.length >= limit) break;
         }
