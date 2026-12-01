@@ -20,6 +20,7 @@ import QueueCommand from "../commands/queue.command.ts";
 import RequestsCommand from "../commands/requests.command.ts";
 import RoutesCommand from "../commands/routes.command.ts";
 import StartCommand from "../commands/start.command.ts";
+import UpdateCommand from "../commands/update.command.ts";
 import VerifyCommand from "../commands/verify.command.ts";
 import WhyCommand from "../commands/why.command.ts";
 import type {Command} from "commander";
@@ -44,6 +45,7 @@ export const RaitonCommandsRegistry: RaitonCommandConstructor[] = [
     ExplainCommand,
     VerifyCommand,
     DoctorCommand,
+    UpdateCommand,
     OpenApiCommand,
     ClientCommand,
     ContractCommand,
