@@ -44,6 +44,24 @@ const COMMANDS = [
     ["mcp serve [server]", "Serve an MCP server over stdio or HTTP"],
     ["mcp conformance [server]", "Run the HTTP + stdio conformance suite"],
     ["mcp debug", "Serve the AI-assisted debug MCP server (stdio or HTTP)"],
+    ["auth strategies", "List authentication strategies"],
+    ["auth routes", "List routes protected by an authentication policy"],
+    ["auth check", "Validate authentication configuration"],
+    ["graphql schema", "Print the generated SDL and schema hash"],
+    ["graphql operations", "List registered GraphQL operations"],
+    ["graphql check", "Detect breaking GraphQL schema changes"],
+    ["queue list", "List queues and processors"],
+    ["queue inspect <queue>", "Inspect jobs in a queue"],
+    ["queue counts <queue>", "Show job counts for a queue"],
+    ["queue retry <queue> <id>", "Retry a failed job"],
+    ["queue remove <queue> <id>", "Remove a job (requires --yes)"],
+    ["queue pause <queue>", "Pause a queue"],
+    ["queue resume <queue>", "Resume a queue"],
+    ["queue drain <queue>", "Remove waiting jobs (requires --yes)"],
+    ["queue work [queue]", "Start queue workers"],
+    ["cqrs list", "List commands, queries and handlers"],
+    ["cqrs graph", "Emit the command/query handler graph"],
+    ["cqrs check", "Validate handler coverage and duplicates"],
     ["docs agents", "Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md"],
     ["artifact --dump", "Inspect detected artifacts"],
     ["dev", "Run the application with HMR (NDJSON with --json)"],
@@ -69,6 +87,10 @@ const GUIDE_FILES = [
     "user-guide/events/contracts.md",
     "user-guide/events/transports.md",
     "user-guide/events/reliability.md",
+    "user-guide/recipes/authentication.md",
+    "user-guide/recipes/graphql.md",
+    "user-guide/recipes/queues.md",
+    "user-guide/recipes/cqrs.md",
     "user-guide/decorators/README.md",
     "user-guide/decorators/event.md",
     "user-guide/recipes/README.md",
@@ -96,6 +118,10 @@ function compactIndex(manifest: ProjectManifest): string {
 - [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
 - [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
 - [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
+- [Authentication](user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
+- [GraphQL](user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
+- [Queues](user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
+- [CQRS](user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
 
 ## Commands
 
@@ -110,6 +136,11 @@ ${COMMANDS.map(([command, description]) => `- \`raiton ${command}\`: ${descripti
 - MCP servers: ${manifest.mcp.length}
 - Event contracts: ${manifest.events?.contracts.length ?? 0}
 - Event subscribers: ${manifest.events?.subscribers.length ?? 0}
+- Auth strategies: ${manifest.auth?.strategies.length ?? 0}
+- Auth-protected routes: ${manifest.auth?.routes.filter(route => !route.public).length ?? 0}
+- GraphQL operations: ${manifest.graphql?.operations.length ?? 0}
+- Queues: ${Object.keys(manifest.queues?.queues ?? {}).length}
+- CQRS handlers: ${(manifest.cqrs?.commands.length ?? 0) + (manifest.cqrs?.queries.length ?? 0)}
 
 ## Routes
 
@@ -144,6 +175,10 @@ raiton why GET /path      # source file + decorator for a route
 raiton doctor --json      # actionable diagnostics
 raiton mcp list --json    # MCP servers and tool exposure
 raiton events list --json # event contracts, subscribers and transports
+raiton auth check --json  # authentication strategies and protected routes
+raiton graphql schema --json # generated GraphQL SDL and hash
+raiton queue list --json  # queues, processors and backend
+raiton cqrs list --json   # commands, queries and handlers
 \`\`\`
 
 Machine-readable commands write a single JSON document on stdout and logs on stderr.
@@ -156,6 +191,10 @@ Exit codes: 0 success, 1 usage, 2 prerequisite missing, 3 file conflict, 4 diagn
 - \`source/**/*.controller.ts\` — controllers using \`@Controllable\` and \`@Get/@Post/...\`.
 - \`source/**/*.service.ts\`, \`.repository.ts\`, \`.dto.ts\` — dependency-injected artifacts.
 - \`source/**/*.mcp.ts\` — MCP servers using \`@McpServer\` / \`@McpTool\`.
+- \`source/**/*.resolver.ts\` — GraphQL resolvers using \`@Resolver\` / \`@Query\`.
+- \`source/**/*.processor.ts\` — queue processors using \`@Processor\` / \`@Process\`.
+- \`source/**/*.command-handler.ts\`, \`.query-handler.ts\` — CQRS handlers.
+- \`source/**/*.auth-strategy.ts\` — Passport-compatible strategy artifacts.
 - \`raiton.config.ts\` — typed project configuration, validated before listening.
 
 ## Contracts
@@ -176,6 +215,11 @@ Use \`@Input(CreateUser)\` and \`@Output(User)\`. Invalid input is rejected befo
 
 - Destructive MCP tools are hidden unless \`mcp.exposeDestructive\` or the server option is explicit.
 - Output validation is enabled in development only by default; do not rely on it in production.
+- Authentication, GraphQL, queues and CQRS are opt-in; disabled, they open no connection and protect no route implicitly.
+- \`@Public()\` is the only way to expose a route inside an authenticated controller.
+- GraphQL introspection and GraphiQL default to development only; mutations are rejected over GET.
+- Queue commands that destroy data require \`--yes\`; BullMQ and Redis are optional dependencies.
+- A command has exactly one handler; a query has exactly one handler. Domain events remain broadcast through \`EventBus\`.
 - Do not edit generated files under \`docs/generated\`; run \`raiton docs agents\`.
 - Never overwrite generated files without \`--force\`; use \`--dry-run\` first.
 

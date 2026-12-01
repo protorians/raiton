@@ -11,6 +11,7 @@ export class Injection {
 
     protected static _classes: Map<string, ContainerDefinitionInterface> = new Map();
     protected static _instances: Map<string, Map<any, any>> = new Map();
+    protected static _values: Map<string, any> = new Map();
     protected static _resolutionStack: Set<string> = new Set();
     protected static _dependents: Map<string, Set<string>> = new Map();
     protected static _artifactPaths: Map<string, string> = new Map();
@@ -31,7 +32,24 @@ export class Injection {
     }
 
     static has(name: string): boolean {
-        return this._classes.has(this.normalizeName(name));
+        return this._values.has(this.normalizeName(name)) || this._classes.has(this.normalizeName(name));
+    }
+
+    /**
+     * Register a ready-made value (queue service, bus, harness store) under a
+     * stable token. `@Inject()`, `@InjectQueue()` and manual `Injection.get()`
+     * then resolve it like any other dependency.
+     */
+    static setValue(name: string, value: any): typeof this {
+        const normalized = this.normalizeName(name);
+        this._values.set(normalized, value);
+        this._classes.delete(normalized);
+        this._instances.delete(normalized);
+        return this;
+    }
+
+    static getValue<T = any>(name: string): T | undefined {
+        return this._values.get(this.normalizeName(name)) as T | undefined;
     }
 
     static definition(name: string): ContainerDefinitionInterface | undefined {
@@ -98,6 +116,7 @@ export class Injection {
         this._instances.delete(name_);
         this._dependents.delete(name_);
         this._classes.delete(name_);
+        this._values.delete(name_);
         return this;
     }
 
@@ -105,6 +124,7 @@ export class Injection {
         Logger.info('Clearing injection container');
         this._classes.clear();
         this._instances.clear();
+        this._values.clear();
         this._dependents.clear();
         this._artifactPaths.clear();
         this._normalizedNames.clear();
@@ -258,6 +278,7 @@ export class Injection {
 
     static get<T>(name: string, scope?: Symbol): T | undefined {
         const name_ = this.normalizeName(name);
+        if (this._values.has(name_)) return this._values.get(name_) as T;
         const cls = this._classes.get(name_);
         if (!cls) {
             Logger.trace(`Dependency ${name_} not registered`, name);

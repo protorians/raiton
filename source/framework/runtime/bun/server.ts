@@ -140,7 +140,7 @@ export const bunRuntime: RuntimeAdapterInterface = {
                                 send(body: any) {
                                     if (body === undefined) {
                                         responseBody = ''
-                                    } else if (typeof body === 'string' || Buffer.isBuffer(body)) {
+                                    } else if (body instanceof Response || typeof body === 'string' || Buffer.isBuffer(body)) {
                                         responseBody = body;
                                     } else {
                                         headers.set('content-type', 'application/json');

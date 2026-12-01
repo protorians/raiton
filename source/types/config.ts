@@ -2,6 +2,10 @@ import type {ArtifactsConfigInterface} from "./artifact.ts";
 import type {HttpsConfigInput} from "../framework/utilities/https.util.ts";
 import type {EventsConfigInterface} from "./events.ts";
 import type {OrmType} from "./orm.ts";
+import type {AuthConfigInterface} from "./auth.ts";
+import type {GraphQLConfigInterface} from "./graphql.ts";
+import type {QueuesConfigInterface} from "./queues.ts";
+import type {CqrsConfigInterface} from "./cqrs.ts";
 
 export type ObservabilityMode = "off" | "metrics" | "traces" | "all";
 
@@ -138,6 +142,14 @@ export interface ConfigurableInterface {
     orm?: OrmType | OrmConfigInterface;
     /** Event-driven runtime. Inactive without contract or subscriber. */
     events?: EventsConfigInterface;
+    /** Passport-compatible authentication. Disabled by default. */
+    auth?: AuthConfigInterface;
+    /** GraphQL API. Disabled by default. */
+    graphql?: GraphQLConfigInterface;
+    /** Bull/BullMQ distributed job queues. Disabled by default. */
+    bull?: QueuesConfigInterface;
+    /** CQRS command and query buses. Disabled by default. */
+    cqrs?: CqrsConfigInterface;
     /** AI-assisted runtime debug surfaces. Opt-in outside development. */
     debug?: DebugConfigInterface;
     /** Documentation generation options. */

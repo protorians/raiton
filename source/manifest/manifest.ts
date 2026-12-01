@@ -16,6 +16,15 @@ import {BridgeLoader} from "../core/bridge/loader.ts";
 import type {BridgeManifestSection} from "../types/bridge.ts";
 import {EventBusManager} from "../core/events/manager.ts";
 import type {EventsManifest} from "./schema.ts";
+import {AuthRegistry} from "../core/auth/registry.ts";
+import {buildSecuritySchemes} from "../framework/auth/openapi.ts";
+import {GraphQLRegistry} from "../core/graphql/registry.ts";
+import {GRAPHQL_CAPABILITIES} from "../core/graphql/capabilities.ts";
+import {QueueRegistry} from "../core/queues/registry.ts";
+import {CqrsRegistry} from "../core/cqrs/registry.ts";
+import {AUTH_CAPABILITIES} from "../framework/auth/capabilities.ts";
+import {QUEUE_CAPABILITIES} from "../framework/queues/capabilities.ts";
+import {CQRS_CAPABILITIES} from "../framework/cqrs/capabilities.ts";
 
 import pkg from "../../package.json" with {type: "json"};
 
@@ -343,6 +352,122 @@ function argumentsToSchema(args: any[]) {
     };
 }
 
+function buildAuth(workdir: string): ProjectManifest["auth"] {
+    const config = RaitonConfig.get("auth");
+    const router = (RaitonThread.current?.application as any)?.root?.router;
+    const routes: NonNullable<ProjectManifest["auth"]>["routes"] = [];
+
+    for (const route of (router?.getRoutes?.() ?? [])) {
+        const policy = (route.handler as any)?._raitonAuth;
+        if (!policy) continue;
+        const meta = (route.handler as any)?._raitonMeta;
+        routes.push({
+            method: String(route.method).toUpperCase(),
+            path: route.version ? `/${route.version}${route.path}` : route.path,
+            ...(meta?.controllerClass?.name ? {controller: meta.controllerClass.name} : {}),
+            ...(meta?.routeMeta?.propertyKey ? {handler: String(meta.routeMeta.propertyKey)} : {}),
+            strategies: policy.strategies ?? [],
+            ...(policy.roles ? {roles: policy.roles} : {}),
+            ...(policy.scopes ? {scopes: policy.scopes} : {}),
+            ...(policy.public ? {public: true} : {}),
+        });
+    }
+
+    const env = new Set<string>();
+    for (const definition of Object.values(config?.strategies ?? {})) {
+        if (definition.secretEnv) env.add(definition.secretEnv);
+        if (definition.jwksUrlEnv) env.add(definition.jwksUrlEnv);
+        if (definition.clientIdEnv) env.add(definition.clientIdEnv);
+        if (definition.clientSecretEnv) env.add(definition.clientSecretEnv);
+    }
+    if (config?.session?.enabled) {
+        env.add(config.session.cookie?.secretEnv ?? "AUTH_SESSION_SECRET");
+    }
+
+    return {
+        enabled: config?.enabled === true,
+        ...(config?.defaultStrategy ? {defaultStrategy: config.defaultStrategy} : {}),
+        strategies: AuthRegistry.entries().map(entry => ({
+            name: entry.strategy.name,
+            type: entry.strategy.type,
+            enabled: entry.enabled,
+            order: entry.order,
+            ...(entry.file ? {file: relative(workdir, entry.file)} : {}),
+        })),
+        routes,
+        schemes: buildSecuritySchemes(config ?? {}),
+        env: [...env].sort(),
+        capabilities: AUTH_CAPABILITIES,
+    };
+}
+
+function buildGraphql(): ProjectManifest["graphql"] {
+    const config = RaitonConfig.get("graphql");
+    const operations = GraphQLRegistry.operations().map(operation => ({
+        name: operation.name,
+        type: operation.type,
+        resolver: operation.resolverName,
+        propertyKey: operation.propertyKey,
+        args: Object.keys(operation.args ?? {}),
+        roles: operation.roles ?? [],
+        scopes: operation.scopes ?? [],
+    }));
+    return {
+        enabled: config?.enabled === true,
+        ...(config?.path ? {path: config.path} : {}),
+        sdl: GraphQLRegistry.sdl(),
+        hash: GraphQLRegistry.hash(),
+        operations,
+        resolvers: GraphQLRegistry.resolvers().map(resolver => resolver.name),
+        capabilities: GRAPHQL_CAPABILITIES,
+        ...(config?.subscriptions ? {subscriptions: config.subscriptions} : {}),
+    };
+}
+
+function buildQueues(): ProjectManifest["queues"] {
+    const config = RaitonConfig.get("bull");
+    const env: string[] = [];
+    if (config?.connection?.urlEnv) env.push(config.connection.urlEnv);
+    else if (config?.enabled) env.push("REDIS_URL");
+    return {
+        enabled: config?.enabled === true,
+        queues: QueueRegistry.queueConfigs(),
+        processors: QueueRegistry.processors().map(processor => ({
+            name: processor.name,
+            queue: processor.queue,
+            jobs: processor.metadata.processes.map(process => process.name),
+            events: processor.metadata.events.map(event => event.event),
+        })),
+        backend: config?.connection?.url || config?.connection?.urlEnv ? "bullmq" : "memory",
+        env: [...new Set(env)].sort(),
+        capabilities: QUEUE_CAPABILITIES,
+    };
+}
+
+function buildCqrs(): ProjectManifest["cqrs"] {
+    const config = RaitonConfig.get("cqrs");
+    const handlers = CqrsRegistry.handlers().map(registration => ({
+        kind: registration.kind,
+        name: registration.name,
+        version: registration.version,
+        handler: registration.construct.name,
+        method: registration.propertyKey,
+        ...(registration.options?.roles ? {roles: registration.options.roles} : {}),
+        ...(registration.options?.scopes ? {scopes: registration.options.scopes} : {}),
+    }));
+    const versions: Record<string, number[]> = {};
+    for (const contract of CqrsRegistry.contracts()) {
+        versions[contract.key] = CqrsRegistry.versions(contract.kind, contract.name);
+    }
+    return {
+        enabled: config?.enabled === true,
+        commands: handlers.filter(handler => handler.kind === "command"),
+        queries: handlers.filter(handler => handler.kind === "query"),
+        versions,
+        capabilities: CQRS_CAPABILITIES,
+    };
+}
+
 function buildConfig(): Record<string, string> {
     const output: Record<string, string> = {};
     for (const [key, value] of RaitonConfig.current.entries()) {
@@ -433,6 +558,10 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
         env: buildEnv(workdir),
         mcp: buildMcp(workdir),
         events: buildEvents(workdir),
+        auth: buildAuth(workdir),
+        graphql: buildGraphql(),
+        queues: buildQueues(),
+        cqrs: buildCqrs(),
         ...(bridge ? {bridge} : {}),
     };
 

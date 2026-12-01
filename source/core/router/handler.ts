@@ -22,6 +22,7 @@ import {
 } from "../../contracts/index.ts";
 import {enrichErrorPayload, errorPayload, hintFor} from "../../framework/errors/catalog.ts";
 import {getDebugCollector, getDebugRuntime, recordDebugLog} from "../../debug/runtime.ts";
+import {resolveAuthPolicy} from "../auth/metadata.ts";
 import {resolveRouteSource, firstUserFrame, stackLines, relativeLocation} from "../../debug/source.ts";
 import {toDebugIssues} from "../../debug/collector.ts";
 import type {ContractIssue} from "../../contracts/index.ts";
@@ -58,6 +59,9 @@ export function createHandler(
     const responseValidator = RaitonConfig.shouldValidateResponses(development)
         ? createResponseValidator(instance, routeMeta)
         : undefined;
+    // Authentication policy is resolved once at compile time. Authentication
+    // itself stays opt-in: without decorated routes no middleware runs.
+    const authPolicy = resolveAuthPolicy(instance.constructor, routeMeta.propertyKey);
     // Resolve lazily: bridge/package ownership is recorded in the artifact
     // registry after the controller compiles, but before the first request.
     let source: ReturnType<typeof resolveRouteSource> | undefined;
@@ -294,6 +298,7 @@ export function createHandler(
         controllerClass: instance.constructor
     };
     (handler as any)._raitonContract = contract;
+    (handler as any)._raitonAuth = authPolicy;
 
     return handler;
 }

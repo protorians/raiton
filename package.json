@@ -71,7 +71,27 @@
       "import": "./source/framework/events/index.ts",
       "default": "./source/framework/events/index.ts"
     },
-    "./events/*": "./source/framework/events/*.ts"
+    "./events/*": "./source/framework/events/*.ts",
+    "./auth": {
+      "types": "./build/types/framework/auth/index.d.ts",
+      "import": "./source/framework/auth/index.ts",
+      "default": "./source/framework/auth/index.ts"
+    },
+    "./graphql": {
+      "types": "./build/types/framework/graphql/index.d.ts",
+      "import": "./source/framework/graphql/index.ts",
+      "default": "./source/framework/graphql/index.ts"
+    },
+    "./queues": {
+      "types": "./build/types/framework/queues/index.d.ts",
+      "import": "./source/framework/queues/index.ts",
+      "default": "./source/framework/queues/index.ts"
+    },
+    "./cqrs": {
+      "types": "./build/types/framework/cqrs/index.d.ts",
+      "import": "./source/framework/cqrs/index.ts",
+      "default": "./source/framework/cqrs/index.ts"
+    }
   },
   "scripts": {
     "dev": "bun run --hot source/bin/index.ts dev",

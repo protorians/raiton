@@ -88,6 +88,12 @@ export const HMR_CHANNELS: Record<HmrChannel, readonly string[]> = {
         'strategy',
         'strategy-provider',
         'strategy-type',
+        'resolver',
+        'processor',
+        'command-handler',
+        'query-handler',
+        'cqrs-handler',
+        'auth-strategy',
     ],
     'hmr:controller': ['controller'],
     'hmr:socket': ['socket'],
@@ -164,6 +170,12 @@ export class Artifacts {
         'strategy',
         'strategy-provider',
         'strategy-type',
+        'resolver',
+        'processor',
+        'command-handler',
+        'query-handler',
+        'cqrs-handler',
+        'auth-strategy',
         'use-case',
         'dto',
         'vm',
@@ -254,7 +266,34 @@ export class Artifacts {
                 if (filename) Injection.registerArtifactPath(name, filename);
                 Injection.updateConstruct(name, mod as ConstructorType)
                 Injection.invalidateCascade(name)
+                void this.reloadRuntimeRegistries(name)
             }
+        }
+    }
+
+    /**
+     * Refresh registries that cache an instance (CQRS handlers, queue workers)
+     * after a DI hot reload. Failures must never interrupt the HMR cycle.
+     */
+    private static async reloadRuntimeRegistries(name: string): Promise<void> {
+        try {
+            const [{CqrsRegistry}, {QueueRegistry}, {QueueManager}] = await Promise.all([
+                import("../core/cqrs/registry.ts"),
+                import("../core/queues/registry.ts"),
+                import("../core/queues/manager.ts"),
+            ])
+            CqrsRegistry.invalidateInstance(name)
+            for (const processor of QueueRegistry.processors()) {
+                if (processor.construct.name !== name) continue
+                processor.instance = undefined
+                const manager = QueueManager.current
+                if (manager.isRunning) {
+                    await manager.stopWorker(processor.queue, processor.name)
+                    await manager.startWorker(processor)
+                }
+            }
+        } catch (error: any) {
+            Logger.debug('Runtime registry reload failed', error?.message ?? error)
         }
     }
 

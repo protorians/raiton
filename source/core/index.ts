@@ -17,3 +17,7 @@ export * from "./plugins/index.ts";
 export * from "./middleware/index.ts";
 export * from "./router/index.ts";
 export * from "./bridge/index.ts";
+export * from "./auth/index.ts";
+export * from "./graphql/index.ts";
+export * from "./queues/index.ts";
+export * from "./cqrs/index.ts";

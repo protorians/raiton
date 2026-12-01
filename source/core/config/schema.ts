@@ -493,6 +493,196 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
+    if (config.auth !== undefined) {
+        const auth = config.auth;
+        if (typeof auth !== "object" || auth === null) {
+            errors.push({field: "auth", message: "auth must be an object"});
+        } else {
+            checkBoolean(errors, auth, "enabled");
+            checkString(errors, auth, "defaultStrategy");
+            if (auth.challenge !== undefined && !["bearer", "basic", "none"].includes(auth.challenge)) {
+                errors.push({
+                    field: "auth.challenge",
+                    message: "auth.challenge must be bearer, basic or none",
+                    expected: "bearer|basic|none",
+                    received: String(auth.challenge),
+                });
+            }
+            if (auth.strategies !== undefined) {
+                if (typeof auth.strategies !== "object" || auth.strategies === null) {
+                    errors.push({field: "auth.strategies", message: "auth.strategies must be an object"});
+                } else {
+                    for (const [name, strategy] of Object.entries(auth.strategies as Record<string, any>)) {
+                        if (!strategy || typeof strategy !== "object") {
+                            errors.push({
+                                field: `auth.strategies.${name}`,
+                                message: `auth.strategies.${name} must be an object`,
+                            });
+                            continue;
+                        }
+                        if (!["jwt", "bearer", "local", "api-key", "oauth2", "oidc", "custom"].includes(strategy.type)) {
+                            errors.push({
+                                field: `auth.strategies.${name}.type`,
+                                message: `auth.strategies.${name}.type must be a supported strategy`,
+                                expected: "jwt|bearer|local|api-key|oauth2|oidc|custom",
+                                received: String(strategy.type),
+                            });
+                        }
+                        if (strategy.secretEnv !== undefined && (typeof strategy.secretEnv !== "string" || !strategy.secretEnv.trim())) {
+                            errors.push({
+                                field: `auth.strategies.${name}.secretEnv`,
+                                message: `auth.strategies.${name}.secretEnv must be an environment variable name`,
+                            });
+                        }
+                    }
+                }
+            }
+            if (auth.session !== undefined) {
+                const session = auth.session;
+                if (!session || typeof session !== "object") {
+                    errors.push({field: "auth.session", message: "auth.session must be an object"});
+                } else {
+                    checkBoolean(errors, session, "enabled");
+                    checkBoolean(errors, session, "rotate");
+                    checkBoolean(errors, session, "csrf");
+                    if (session.store !== undefined && typeof session.store !== "string" && typeof session.store !== "object") {
+                        errors.push({
+                            field: "auth.session.store",
+                            message: "auth.session.store must be a name or a store object",
+                        });
+                    }
+                    const ttl = session.ttlSec;
+                    if (ttl !== undefined && (!Number.isInteger(ttl) || ttl < 1)) {
+                        errors.push({
+                            field: "auth.session.ttlSec",
+                            message: "auth.session.ttlSec must be a positive integer",
+                            expected: "integer >= 1",
+                            received: String(ttl),
+                        });
+                    }
+                    if (session.enabled && !session.cookie?.secretEnv) {
+                        errors.push({
+                            field: "auth.session.cookie.secretEnv",
+                            message: "auth.session.cookie.secretEnv is required when sessions are enabled",
+                            expected: "environment variable name",
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    if (config.graphql !== undefined) {
+        const graphql = config.graphql;
+        if (typeof graphql !== "object" || graphql === null) {
+            errors.push({field: "graphql", message: "graphql must be an object"});
+        } else {
+            checkBoolean(errors, graphql, "enabled");
+            checkString(errors, graphql, "path");
+            if (graphql.path !== undefined && (typeof graphql.path !== "string" || !graphql.path.startsWith("/"))) {
+                errors.push({field: "graphql.path", message: "graphql.path must be an absolute path", expected: "string starting with /"});
+            }
+            if (graphql.limits !== undefined) {
+                const limits = graphql.limits;
+                if (!limits || typeof limits !== "object") {
+                    errors.push({field: "graphql.limits", message: "graphql.limits must be an object"});
+                } else {
+                    for (const key of ["depth", "complexity", "aliases", "documentBytes", "variableBytes", "timeoutMs", "rateLimitPerMinute"]) {
+                        const value = (limits as any)[key];
+                        if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
+                            errors.push({
+                                field: `graphql.limits.${key}`,
+                                message: `graphql.limits.${key} must be a non-negative integer`,
+                                expected: "integer >= 0",
+                                received: String(value),
+                            });
+                        }
+                    }
+                }
+            }
+            if (graphql.subscriptions !== undefined) {
+                const subscriptions = graphql.subscriptions;
+                if (!subscriptions || typeof subscriptions !== "object") {
+                    errors.push({field: "graphql.subscriptions", message: "graphql.subscriptions must be an object"});
+                } else if (subscriptions.transports !== undefined
+                    && (!Array.isArray(subscriptions.transports)
+                        || subscriptions.transports.some((transport: any) => !["sse", "websocket"].includes(transport)))) {
+                    errors.push({
+                        field: "graphql.subscriptions.transports",
+                        message: "graphql.subscriptions.transports must contain sse and/or websocket",
+                    });
+                }
+            }
+        }
+    }
+
+    if (config.bull !== undefined) {
+        const bull = config.bull;
+        if (typeof bull !== "object" || bull === null) {
+            errors.push({field: "bull", message: "bull must be an object"});
+        } else {
+            checkBoolean(errors, bull, "enabled");
+            checkString(errors, bull, "prefix");
+            if (bull.queues !== undefined) {
+                if (typeof bull.queues !== "object" || bull.queues === null) {
+                    errors.push({field: "bull.queues", message: "bull.queues must be an object"});
+                } else {
+                    for (const [name, queue] of Object.entries(bull.queues as Record<string, any>)) {
+                        if (!queue || typeof queue !== "object") {
+                            errors.push({field: `bull.queues.${name}`, message: `bull.queues.${name} must be an object`});
+                            continue;
+                        }
+                        if (queue.concurrency !== undefined && (!Number.isInteger(queue.concurrency) || queue.concurrency < 1)) {
+                            errors.push({
+                                field: `bull.queues.${name}.concurrency`,
+                                message: `bull.queues.${name}.concurrency must be a positive integer`,
+                                expected: "integer >= 1",
+                            });
+                        }
+                    }
+                }
+            }
+            if (bull.board?.enabled && bull.board.strategy === undefined) {
+                errors.push({
+                    field: "bull.board.strategy",
+                    message: "bull.board.strategy is required when the board is enabled",
+                });
+            }
+        }
+    }
+
+    if (config.cqrs !== undefined) {
+        const cqrs = config.cqrs;
+        if (typeof cqrs !== "object" || cqrs === null) {
+            errors.push({field: "cqrs", message: "cqrs must be an object"});
+        } else {
+            checkBoolean(errors, cqrs, "enabled");
+            checkBoolean(errors, cqrs, "allowCommandDispatchFromQuery");
+            for (const key of ["maxDepth", "timeoutMs"]) {
+                const value = (cqrs as any)[key];
+                if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
+                    errors.push({
+                        field: `cqrs.${key}`,
+                        message: `cqrs.${key} must be a non-negative integer`,
+                        expected: "integer >= 0",
+                        received: String(value),
+                    });
+                }
+            }
+            if (cqrs.idempotency !== undefined) {
+                checkBoolean(errors, cqrs.idempotency, "enabled");
+                const ttl = cqrs.idempotency?.ttlMs;
+                if (ttl !== undefined && (!Number.isInteger(ttl) || ttl < 1)) {
+                    errors.push({
+                        field: "cqrs.idempotency.ttlMs",
+                        message: "cqrs.idempotency.ttlMs must be a positive integer",
+                        expected: "integer >= 1",
+                    });
+                }
+            }
+        }
+    }
+
     return {valid: errors.length === 0, errors};
 }
 
@@ -700,6 +890,217 @@ export function getConfigJsonSchema(): Record<string, any> {
                                 exchange: {type: "string"},
                                 streamMaxLength: {type: "integer", minimum: 1},
                             },
+                        },
+                    },
+                },
+            },
+            auth: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    defaultStrategy: {type: "string"},
+                    challenge: {enum: ["bearer", "basic", "none"]},
+                    strategies: {
+                        type: "object",
+                        additionalProperties: {
+                            type: "object",
+                            required: ["type"],
+                            properties: {
+                                type: {enum: ["jwt", "bearer", "local", "api-key", "oauth2", "oidc", "custom"]},
+                                enabled: {type: "boolean"},
+                                order: {type: "integer"},
+                                header: {type: "string"},
+                                query: {type: "string"},
+                                secretEnv: {type: "string"},
+                                jwksUrlEnv: {type: "string"},
+                                jwksUrl: {type: "string", format: "uri"},
+                                issuer: {type: "string"},
+                                audience: {oneOf: [{type: "string"}, {type: "array", items: {type: "string"}}]},
+                                algorithms: {type: "array", items: {type: "string"}},
+                                verify: {type: "string"},
+                                usernameField: {type: "string"},
+                                passwordField: {type: "string"},
+                                authorizationUrl: {type: "string"},
+                                tokenUrl: {type: "string"},
+                                userInfoUrl: {type: "string"},
+                                clientIdEnv: {type: "string"},
+                                clientSecretEnv: {type: "string"},
+                                redirectUrl: {type: "string"},
+                                scopes: {type: "array", items: {type: "string"}},
+                            },
+                        },
+                    },
+                    session: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: false},
+                            store: {oneOf: [{type: "string"}, {type: "object"}]},
+                            storeToken: {type: "string"},
+                            rotate: {type: "boolean", default: true},
+                            rotateEverySec: {type: "integer", minimum: 0},
+                            ttlSec: {type: "integer", minimum: 1},
+                            csrf: {type: "boolean", default: true},
+                            csrfHeader: {type: "string"},
+                            csrfCookie: {type: "string"},
+                            cookie: {
+                                type: "object",
+                                properties: {
+                                    name: {type: "string"},
+                                    secretEnv: {type: "string"},
+                                    httpOnly: {type: "boolean", default: true},
+                                    secure: {oneOf: [{type: "boolean"}, {const: "auto"}]},
+                                    sameSite: {enum: ["lax", "strict", "none"]},
+                                    path: {type: "string"},
+                                    domain: {type: "string"},
+                                    maxAgeSec: {type: "integer", minimum: 0},
+                                },
+                            },
+                        },
+                    },
+                    roles: {
+                        type: "object",
+                        properties: {
+                            source: {type: "string"},
+                            match: {enum: ["exact", "case-insensitive"]},
+                        },
+                    },
+                    scopes: {
+                        type: "object",
+                        properties: {
+                            source: {type: "string"},
+                            separator: {type: "string"},
+                            match: {enum: ["exact", "case-insensitive"]},
+                        },
+                    },
+                    realm: {type: "string"},
+                },
+            },
+            graphql: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    path: {type: "string", pattern: "^/", default: "/graphql"},
+                    graphiql: {oneOf: [{type: "boolean"}, {const: "auto"}]},
+                    introspection: {oneOf: [{type: "boolean"}, {const: "auto"}]},
+                    maxBodyBytes: {type: "integer", minimum: 0},
+                    timeoutMs: {type: "integer", minimum: 0},
+                    limits: {
+                        type: "object",
+                        properties: {
+                            depth: {type: "integer", minimum: 0, default: 10},
+                            complexity: {type: "integer", minimum: 0, default: 1000},
+                            aliases: {type: "integer", minimum: 0, default: 50},
+                            documentBytes: {type: "integer", minimum: 0},
+                            variableBytes: {type: "integer", minimum: 0},
+                            timeoutMs: {type: "integer", minimum: 0},
+                            rateLimitPerMinute: {type: "integer", minimum: 0},
+                        },
+                    },
+                    subscriptions: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: false},
+                            transports: {type: "array", items: {enum: ["sse", "websocket"]}},
+                            maxConnections: {type: "integer", minimum: 1},
+                            heartbeatMs: {type: "integer", minimum: 0},
+                        },
+                    },
+                },
+            },
+            bull: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    connection: {
+                        type: "object",
+                        properties: {
+                            url: {type: "string"},
+                            urlEnv: {type: "string", default: "REDIS_URL"},
+                            prefix: {type: "string"},
+                        },
+                    },
+                    prefix: {type: "string", default: "raiton:jobs"},
+                    defaultJobOptions: {
+                        type: "object",
+                        properties: {
+                            attempts: {type: "integer", minimum: 0},
+                            delay: {type: "integer", minimum: 0},
+                            priority: {type: "integer"},
+                            backoff: {
+                                type: "object",
+                                properties: {
+                                    type: {enum: ["fixed", "linear", "exponential"]},
+                                    delay: {type: "integer", minimum: 0},
+                                },
+                            },
+                        },
+                    },
+                    queues: {
+                        type: "object",
+                        additionalProperties: {
+                            type: "object",
+                            properties: {
+                                concurrency: {type: "integer", minimum: 1, default: 1},
+                                timeoutMs: {type: "integer", minimum: 0},
+                                maxPayloadBytes: {type: "integer", minimum: 1},
+                                rateLimit: {
+                                    type: "object",
+                                    properties: {
+                                        max: {type: "integer", minimum: 1},
+                                        duration: {type: "integer", minimum: 1},
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    health: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: true},
+                            timeoutMs: {type: "integer", minimum: 0},
+                        },
+                    },
+                    board: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: false},
+                            path: {type: "string", pattern: "^/"},
+                            developmentOnly: {type: "boolean", default: true},
+                            strategy: {type: "string"},
+                            roles: {type: "array", items: {type: "string"}},
+                        },
+                    },
+                    shutdownTimeoutMs: {type: "integer", minimum: 0, default: 10000},
+                },
+            },
+            cqrs: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    maxDepth: {type: "integer", minimum: 0, default: 8},
+                    timeoutMs: {type: "integer", minimum: 0},
+                    allowCommandDispatchFromQuery: {type: "boolean", default: false},
+                    idempotency: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: false},
+                            ttlMs: {type: "integer", minimum: 1},
+                            token: {type: "string"},
+                        },
+                    },
+                    async: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: false},
+                            transport: {type: "string"},
+                            queue: {type: "string"},
+                        },
+                    },
+                    events: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: true},
+                            outbox: {type: "boolean", default: false},
                         },
                     },
                 },

@@ -16,12 +16,14 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
         {getMcpServerRegistry},
         {RaitonThread},
         {contractToOpenApiSchema, isCompositeInput},
+        {buildSecuritySchemes, authSecurityRequirements},
     ] = await Promise.all([
         import("../../core/config/config.ts"),
         import("../../core/socket/metadata.ts"),
         import("../../core/mcp/metadata.ts"),
         import("../../core/thread.ts"),
         import("../../contracts/index.ts"),
+        import("../auth/openapi.ts"),
     ])
 
     // Use application config directly (includes HTTPS, port, hostname)
@@ -81,6 +83,15 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
         paths: {}
     };
 
+    const authConfig = (RaitonConfig.get("auth") ?? {}) as any;
+    const securitySchemes = buildSecuritySchemes(authConfig);
+    if (Object.keys(securitySchemes).length) {
+        spec.components = {
+            ...(spec.components ?? {}),
+            securitySchemes,
+        };
+    }
+
     const routes = scope.router.getRoutes();
 
     for (const route of routes) {
@@ -139,6 +150,19 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
         const classSecurity = Reflect.getMetadata(METADATA_KEYS.API_SECURITY, controllerClass);
         if (classSecurity) {
             operation.security = [...(operation.security || []), ...classSecurity];
+        }
+
+        // Route authentication metadata is authored by `@Authenticate()`,
+        // `@Public()`, `@Roles()` and `@Scopes()`. Public operations never
+        // inherit the class requirement.
+        const authPolicy = (handler as any)?._raitonAuth;
+        if (authPolicy) {
+            if (authPolicy.public) {
+                delete operation.security;
+            } else {
+                const requirements = authSecurityRequirements(authPolicy, authConfig);
+                if (requirements.length) operation.security = requirements;
+            }
         }
 
         const params: ParamMetaInterface[] = Reflect.getMetadata(METADATA_KEYS.ROUTE_PARAMETERS, controllerPrototype)?.[routeMeta.propertyKey] || [];

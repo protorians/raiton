@@ -1,4 +1,5 @@
 import { ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
 import type { RuntimeReplyInterface } from '../../../types/index.ts'
 
 export class NodeReply implements RuntimeReplyInterface {
@@ -13,6 +14,16 @@ export class NodeReply implements RuntimeReplyInterface {
     }
 
     send(body: any): void {
+        if (body instanceof Response) {
+            this.res.statusCode = body.status
+            body.headers.forEach((value, name) => this.res.setHeader(name, value))
+            if (body.body) {
+                Readable.fromWeb(body.body as any).pipe(this.res)
+            } else {
+                this.res.end()
+            }
+            return
+        }
         if (body === undefined) {
             this.res.end()
         } else if (typeof body === 'string' || Buffer.isBuffer(body)) {

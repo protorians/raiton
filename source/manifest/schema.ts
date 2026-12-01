@@ -161,6 +161,86 @@ export const EventsManifestSchema = t.object({
     transports: t.array(EventTransportManifestSchema),
 }, {additionalProperties: true});
 
+export const AuthStrategyManifestSchema = t.object({
+    name: t.string(),
+    type: t.string(),
+    enabled: t.boolean(),
+    order: t.optional(t.number()),
+    file: t.optional(t.string()),
+}, {additionalProperties: true});
+
+export const AuthRouteManifestSchema = t.object({
+    method: t.string(),
+    path: t.string(),
+    controller: t.optional(t.string()),
+    handler: t.optional(t.string()),
+    strategies: t.array(t.string()),
+    roles: t.optional(t.array(t.string())),
+    scopes: t.optional(t.array(t.string())),
+    public: t.optional(t.boolean()),
+}, {additionalProperties: true});
+
+export const AuthManifestSchema = t.object({
+    enabled: t.boolean(),
+    defaultStrategy: t.optional(t.string()),
+    strategies: t.array(AuthStrategyManifestSchema),
+    routes: t.array(AuthRouteManifestSchema),
+    schemes: t.record(t.string(), t.any()),
+    env: t.array(t.string()),
+}, {additionalProperties: true});
+
+export const GraphQLOperationManifestSchema = t.object({
+    name: t.string(),
+    type: t.string(),
+    resolver: t.string(),
+    propertyKey: t.string(),
+    args: t.array(t.string()),
+    roles: t.optional(t.array(t.string())),
+    scopes: t.optional(t.array(t.string())),
+}, {additionalProperties: true});
+
+export const GraphQLManifestSchema = t.object({
+    enabled: t.boolean(),
+    path: t.optional(t.string()),
+    sdl: t.string(),
+    hash: t.string(),
+    operations: t.array(GraphQLOperationManifestSchema),
+    resolvers: t.array(t.string()),
+    subscriptions: t.optional(t.any()),
+}, {additionalProperties: true});
+
+export const QueueProcessorManifestSchema = t.object({
+    name: t.string(),
+    queue: t.string(),
+    jobs: t.array(t.string()),
+    events: t.optional(t.array(t.string())),
+}, {additionalProperties: true});
+
+export const QueuesManifestSchema = t.object({
+    enabled: t.boolean(),
+    queues: t.record(t.string(), t.any()),
+    processors: t.array(QueueProcessorManifestSchema),
+    backend: t.optional(t.string()),
+    env: t.array(t.string()),
+}, {additionalProperties: true});
+
+export const CqrsHandlerManifestSchema = t.object({
+    kind: t.string(),
+    name: t.string(),
+    version: t.number(),
+    handler: t.string(),
+    method: t.string(),
+    roles: t.optional(t.array(t.string())),
+    scopes: t.optional(t.array(t.string())),
+}, {additionalProperties: true});
+
+export const CqrsManifestSchema = t.object({
+    enabled: t.boolean(),
+    commands: t.array(CqrsHandlerManifestSchema),
+    queries: t.array(CqrsHandlerManifestSchema),
+    versions: t.record(t.string(), t.array(t.number())),
+}, {additionalProperties: true});
+
 export const ProjectManifestSchema = t.object({
     schemaVersion: t.string(),
     generatedAt: t.string(),
@@ -182,6 +262,10 @@ export const ProjectManifestSchema = t.object({
     mcp: t.array(McpServerManifestSchema),
     bridge: t.optional(BridgeManifestSchema),
     events: t.optional(EventsManifestSchema),
+    auth: t.optional(AuthManifestSchema),
+    graphql: t.optional(GraphQLManifestSchema),
+    queues: t.optional(QueuesManifestSchema),
+    cqrs: t.optional(CqrsManifestSchema),
 }, {additionalProperties: true});
 
 export interface McpToolAnnotationsManifest {
@@ -303,6 +387,71 @@ export interface EventsManifest {
     transports: EventTransportManifest[];
 }
 
+export interface AuthManifest {
+    enabled: boolean;
+    defaultStrategy?: string;
+    strategies: Array<{name: string; type: string; enabled: boolean; order?: number; file?: string}>;
+    routes: Array<{
+        method: string;
+        path: string;
+        controller?: string;
+        handler?: string;
+        strategies: string[];
+        roles?: string[];
+        scopes?: string[];
+        public?: boolean;
+    }>;
+    schemes: Record<string, any>;
+    env: string[];
+    capabilities?: Record<string, boolean>;
+}
+
+export interface GraphQLManifest {
+    enabled: boolean;
+    path?: string;
+    sdl: string;
+    hash: string;
+    operations: Array<{
+        name: string;
+        type: string;
+        resolver: string;
+        propertyKey: string;
+        args: string[];
+        roles?: string[];
+        scopes?: string[];
+    }>;
+    resolvers: string[];
+    subscriptions?: any;
+    capabilities?: Record<string, boolean>;
+}
+
+export interface QueuesManifest {
+    enabled: boolean;
+    queues: Record<string, any>;
+    processors: Array<{name: string; queue: string; jobs: string[]; events?: string[]}>;
+    backend?: string;
+    env: string[];
+    capabilities?: Record<string, boolean>;
+}
+
+export interface CqrsHandlerManifest {
+    kind: string;
+    name: string;
+    version: number;
+    handler: string;
+    method: string;
+    roles?: string[];
+    scopes?: string[];
+}
+
+export interface CqrsManifest {
+    enabled: boolean;
+    commands: CqrsHandlerManifest[];
+    queries: CqrsHandlerManifest[];
+    versions: Record<string, number[]>;
+    capabilities?: Record<string, boolean>;
+}
+
 export interface ProjectManifest {
     schemaVersion: string;
     generatedAt: string;
@@ -348,6 +497,10 @@ export interface ProjectManifest {
         }>;
     };
     events?: EventsManifest;
+    auth?: AuthManifest;
+    graphql?: GraphQLManifest;
+    queues?: QueuesManifest;
+    cqrs?: CqrsManifest;
 }
 
 export interface ManifestValidationResult {

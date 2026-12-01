@@ -25,6 +25,12 @@ import {suggestRoute} from "../framework/utilities/route-suggestion.util.ts";
 import {resolveDebugConfig} from "../debug/config.ts";
 import {configureDebug, recordDebugLog, type DebugRuntimeState} from "../debug/runtime.ts";
 import {debugPlugin} from "../debug/surface.ts";
+import {enforceAuthPolicy} from "../framework/auth/plugin.ts";
+import {graphqlPlugin} from "../framework/graphql/plugin.ts";
+import {enterCqrsActor} from "./cqrs/actor.ts";
+import {commandBus, queryBus} from "./cqrs/buses.ts";
+import {defaultMiddlewares} from "../framework/cqrs/middleware/index.ts";
+import {queueBoardPlugin} from "../framework/queues/board.plugin.ts";
 import {firstUserFrame, stackLines} from "../debug/source.ts";
 import {enterRequestCorrelation} from "./events/correlation.ts";
 
@@ -61,6 +67,31 @@ export class Application implements ApplicationInterface {
 
         this.register(Security.headers)
         this.register(bodyParserPlugin())
+
+        // Authentication is opt-in: no middleware, connection or allocation is
+        // installed unless `auth.enabled` is true. Decorated routes carry their
+        // policy; undecorated routes are never protected implicitly.
+        // Enforcement runs at route resolution, where the policy is known.
+
+        // GraphQL is an isolated plugin: it never modifies the REST router.
+        if (RaitonConfig.get("graphql")?.enabled) {
+            this.register(graphqlPlugin())
+        }
+
+        // CQRS middleware is installed once when the feature is enabled. The
+        // buses themselves are lazy and allocation-free until used.
+        if (RaitonConfig.get("cqrs")?.enabled) {
+            for (const middleware of defaultMiddlewares) {
+                commandBus.pipeline.use(middleware)
+                queryBus.pipeline.use(middleware)
+            }
+        }
+
+        // Queue processors are started by the thread after the HTTP server is
+        // listening; no connection is opened here.
+        if (RaitonConfig.get("bull")?.board?.enabled) {
+            this.register(queueBoardPlugin())
+        }
 
         const observability = this._observability
         if (observability.mode !== 'off') {
@@ -390,6 +421,16 @@ export class Application implements ApplicationInterface {
                 context.state.matchedRoutePath = route.version
                     ? `/${route.version}${route.path}`
                     : route.path
+                // Authentication policy is attached by `createHandler` only for
+                // decorated routes; plain application handlers stay public.
+                if ((route.handler as any)?._raitonAuth) {
+                    context.state.authPolicy = (route.handler as any)._raitonAuth
+                }
+                if (context.state.authPolicy) {
+                    const allowed = await enforceAuthPolicy(context, context.state.authPolicy)
+                    if (!allowed) return
+                    enterCqrsActor(context.state.principal ?? null)
+                }
                 debug?.step(ctx, "route", "resolved", undefined, `${req.method} ${pathname}`)
 
                 try {

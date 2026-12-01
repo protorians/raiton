@@ -15,7 +15,7 @@ import {ApplicationInterface} from "../types/application.ts";
 import {Runtime} from "../framework/runtime/index.ts";
 import {LBadge, Logger} from "@protorians/logger";
 import {ControllerBuilder} from "./controller/index.ts";
-import {registerDefaultHealthCheck} from "../framework/health-check.ts";
+import {registerDefaultHealthCheck, HealthCheckManager} from "../framework/health-check.ts";
 import {registerEventsHealthCheck} from "./events/health.ts";
 import {EventBusManager} from "./events/manager.ts";
 import {SchedulerManager} from "./scheduler/index.ts";
@@ -30,6 +30,8 @@ import {Readiness} from "../framework/observability/readiness.ts";
 import {shutdown} from "../framework/observability/shutdown.ts";
 import {ArtifactRegistry} from "./bridge/registry.ts";
 import {BridgeLoader} from "./bridge/loader.ts";
+import {AuthManager} from "./auth/manager.ts";
+import {QueueManager} from "./queues/manager.ts";
 
 
 export class RaitonThread implements ThreadInterface {
@@ -90,6 +92,7 @@ export class RaitonThread implements ThreadInterface {
         }
 
         await SchedulerManager.current.stop();
+        await QueueManager.current.stop();
         await Injection.shutdown();
         if (isDenoUsed) {
             (globalThis as any).Deno.exit(0)
@@ -162,8 +165,28 @@ export class RaitonThread implements ThreadInterface {
         }
 
         EventBusManager.current.configureFromProject();
+
+        // Authentication configuration is validated before a socket is opened.
+        // Disabled auth performs no work, opens no store and imports no
+        // strategy module.
+        if (RaitonConfig.get("auth")?.enabled) {
+            await AuthManager.current.configureFromProject();
+        }
+
         if (scanRoot) {
             registerDefaultHealthCheck(this.application)
+        }
+        if (RaitonConfig.get("bull")?.enabled) {
+            HealthCheckManager.registerCheck({
+                name: "queues",
+                check: async () => {
+                    const health = await QueueManager.current.health();
+                    return {
+                        status: health.status,
+                        message: `${health.queues} queue(s), ${health.processors} processor(s), running=${health.running}`,
+                    };
+                },
+            })
         }
         if (EventBusManager.current.enabled) {
             registerEventsHealthCheck()
@@ -230,6 +253,7 @@ export class RaitonThread implements ThreadInterface {
             // Jobs must not start before the HTTP server accepts traffic: a
             // failed listen would otherwise leave the scheduler running.
             await SchedulerManager.current.start()
+            await QueueManager.current.start()
             Readiness.markReady()
 
             Logger.log(LBadge.info('Local access:'), `${protocol}://localhost:${port}${prefix ?? ''}`,)
