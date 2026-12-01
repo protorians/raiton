@@ -1,3 +1,17 @@
+## [6.19.0-beta.39](https://github.com/protorians/raiton/compare/v6.18.1-beta.38...v6.19.0-beta.39) (2026-12-01)
+
+### Features
+
+* feat(cli): guider les commandes avec des invites et des animations ([36a2dd0](https://github.com/protorians/raiton/commit/36a2dd0f276212ca1482d9fe67cccd01c42b2f83))
+
+### Bug Fixes
+
+* docs(cli): documenter le mode interactif et les animations ([9e1f526](https://github.com/protorians/raiton/commit/9e1f5269bc6dd917c44fbe5bf71e36063461a6ec))
+
+### Other Changes
+
+* test(cli): couvrir les invites et les animations ([0a91e55](https://github.com/protorians/raiton/commit/0a91e55e8e50a4e925bdc1b8cd73636cdc7cc532))
+
 ## [6.18.1-beta.38](https://github.com/protorians/raiton/compare/v6.18.0-beta.37...v6.18.1-beta.38) (2026-12-01)
 
 ### Bug Fixes
