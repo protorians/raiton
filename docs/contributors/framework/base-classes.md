@@ -198,6 +198,7 @@ Artifacts.defaultTypes  // [
 //   "socket",
 //   "middleware",
 //   "hook",
+//   "plugin",
 //   "event",
 //   "listener",
 //   "validator",

@@ -72,6 +72,32 @@ const monPlugin = definePlugin((scope) => {
 }, "status-plugin")
 ```
 
+## `@Plugin` et artifact `.plugin.ts`
+
+Une classe décorée avec `@Plugin()` est un plugin injectable. Elle est
+enregistrée comme singleton, puis son `setup(scope)` est appelé au montage.
+Les fichiers `*.plugin.ts` sont classés sur le canal HMR `hmr:plugin` et
+découverts par le scan (ou par `artifacts.bridge.ts`) :
+
+```typescript
+import { Inject, Plugin } from "raiton/framework"
+import type { PluginScope } from "raiton/core"
+
+@Plugin({ name: "telemetry" })
+export class TelemetryPlugin {
+  constructor(@Inject(MetricsService) private readonly metrics: MetricsService) {}
+
+  setup(scope: PluginScope) {
+    scope.addHook("onResponse", (context) => this.metrics.record(context))
+  }
+}
+```
+
+`app.register(TelemetryPlugin)` consomme la même classe sans passer par le
+scan. `pluginFromConstruct()` et `resolvePlugin()` (exportés par
+`raiton/core`) adaptent une classe décorée à l'interface historique
+`{name, setup}`.
+
 ## Exemples
 
 ### Plugin de télémétrie

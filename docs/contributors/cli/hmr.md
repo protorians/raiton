@@ -86,6 +86,7 @@ protected async parse(filename: string) {
 |----------------|-------------|
 | `*.controller.ts` / `*.controller.js` | Recompilation du contrôleur via `ControllerBuilder.build()` |
 | `*.socket.ts` / `*.socket.js` | Recompilation du socket via `ControllerBuilder.build()` |
+| `*.plugin.ts` / `*.plugin.js` | Mise à jour DI puis montage des nouveaux plugins via `Artifacts.reloadPlugin()` |
 | Tous les artifacts listés dans `Artifacts.defaultTypes` | Rechargement du module dans le registre |
 | Autres fichiers | Ignorés (ne déclenchent pas de rechargement) |
 

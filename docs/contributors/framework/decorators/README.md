@@ -17,6 +17,7 @@
 | [openapi.md](openapi.md) | `@ApiTags`, `@ApiOperation`, `@ApiResponse`... |
 | [scheduler.md](scheduler.md) | `@Scheduler`, `@Cron`, `@Every`, `@Timeout`, `@Task` |
 | [event.md](event.md) | `@EventSubscriber`, `@OnEvent` |
+| `plugin.decorator.ts` | `@Plugin` (classe) — plugin par artifact `.plugin.ts` |
 
 Les décorateurs utilisent `reflect-metadata` et `experimentalDecorators: true` + `emitDecoratorMetadata: true` dans `tsconfig.json`.
 
@@ -52,6 +53,7 @@ Les décorateurs utilisent `reflect-metadata` et `experimentalDecorators: true` 
 | `@Task` | Méthode | Tâche nommée (dispatch/enqueue) | [Voir](scheduler.md) |
 | `@EventSubscriber` | Classe | Abonné événementiel (singleton DI) | [Voir](event.md) |
 | `@OnEvent` | Méthode | Handler d’un contrat/nom d’événement | [Voir](event.md) |
+| `@Plugin` | Classe | Plugin injectable découvert via `.plugin.ts` | [Voir](../../user-guide/decorators/plugin.md) |
 
 ## Règles générales
 

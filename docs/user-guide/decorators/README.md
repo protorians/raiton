@@ -26,6 +26,7 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 - [mcp.md](mcp.md)
 - [scheduler.md](scheduler.md)
 - [event.md](event.md)
+- [plugin.md](plugin.md)
 
 ## Comment lire cette section
 

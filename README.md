@@ -12,7 +12,7 @@ il offre également un support complet pour **Node.js** et **Deno**.
 - **Optimisé pour Bun** : Utilise `Bun.serve` nativement pour des performances maximales.
 - **Multi-Runtime** : Compatible avec Bun (recommandé), Node.js et les environnements Web.
 - **Architecture Décorative** : Utilise les décorateurs TypeScript pour définir contrôleurs, routes et injections.
-- **Modulaire** : Système de plugins et de middlewares flexible.
+- **Modulaire** : système de plugins et de middlewares flexible, plugins décorés `@Plugin()` découverts via les artifacts `*.plugin.ts`.
 - **CLI Puissant** : Création de projet, générateurs, inventaire, diagnostic, OpenAPI, client typé, contrats et commandes personnalisées versionnées dans `.raiton/cli/commands`.
 - **Schema-first** : une seule définition TypeBox alimente validation runtime, types, OpenAPI et client.
 - **ORM-ready** : générateurs de kits Prisma, Drizzle, TypeORM, Kysely et Sequelize, sans coupler le framework à un ORM.
