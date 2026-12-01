@@ -1,6 +1,6 @@
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.13.0-beta.32).
+This repository uses **Raiton** (raiton 6.16.0-beta.35).
 
 ## Deterministic commands
 
@@ -13,6 +13,10 @@ raiton why GET /path      # source file + decorator for a route
 raiton doctor --json      # actionable diagnostics
 raiton mcp list --json    # MCP servers and tool exposure
 raiton events list --json # event contracts, subscribers and transports
+raiton auth check --json  # authentication strategies and protected routes
+raiton graphql schema --json # generated GraphQL SDL and hash
+raiton queue list --json  # queues, processors and backend
+raiton cqrs list --json   # commands, queries and handlers
 ```
 
 Machine-readable commands write a single JSON document on stdout and logs on stderr.
@@ -25,6 +29,10 @@ Exit codes: 0 success, 1 usage, 2 prerequisite missing, 3 file conflict, 4 diagn
 - `source/**/*.controller.ts` — controllers using `@Controllable` and `@Get/@Post/...`.
 - `source/**/*.service.ts`, `.repository.ts`, `.dto.ts` — dependency-injected artifacts.
 - `source/**/*.mcp.ts` — MCP servers using `@McpServer` / `@McpTool`.
+- `source/**/*.resolver.ts` — GraphQL resolvers using `@Resolver` / `@Query`.
+- `source/**/*.processor.ts` — queue processors using `@Processor` / `@Process`.
+- `source/**/*.command-handler.ts`, `.query-handler.ts` — CQRS handlers.
+- `source/**/*.auth-strategy.ts` — Passport-compatible strategy artifacts.
 - `raiton.config.ts` — typed project configuration, validated before listening.
 
 ## Contracts
@@ -45,6 +53,11 @@ Use `@Input(CreateUser)` and `@Output(User)`. Invalid input is rejected before t
 
 - Destructive MCP tools are hidden unless `mcp.exposeDestructive` or the server option is explicit.
 - Output validation is enabled in development only by default; do not rely on it in production.
+- Authentication, GraphQL, queues and CQRS are opt-in; disabled, they open no connection and protect no route implicitly.
+- `@Public()` is the only way to expose a route inside an authenticated controller.
+- GraphQL introspection and GraphiQL default to development only; mutations are rejected over GET.
+- Queue commands that destroy data require `--yes`; BullMQ and Redis are optional dependencies.
+- A command has exactly one handler; a query has exactly one handler. Domain events remain broadcast through `EventBus`.
 - Do not edit generated files under `docs/generated`; run `raiton docs agents`.
 - Never overwrite generated files without `--force`; use `--dry-run` first.
 

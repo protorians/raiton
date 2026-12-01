@@ -12,6 +12,10 @@ Une recette qui ne s'exécute pas en CI est considérée comme cassée.
 | MCP HTTP + stdio | [mcp-stdio.md](mcp-stdio.md) | `raiton mcp conformance --json` |
 | Manifeste et découverte | [manifest.md](manifest.md) | `raiton inspect --json` |
 | Observabilité | [observability.md](observability.md) | `RAITON_OBSERVABILITY=all raiton dev` |
+| Authentification Passport | [authentication.md](authentication.md) | `raiton auth check --json` |
+| API GraphQL | [graphql.md](graphql.md) | `raiton graphql schema --json` |
+| Files Bull/BullMQ | [queues.md](queues.md) | `raiton queue list --json` |
+| CQRS | [cqrs.md](cqrs.md) | `raiton cqrs list --json` |
 | Diagnostic | [doctor.md](doctor.md) | `raiton doctor --json` |
 
 ## Couverture des décorateurs
@@ -28,6 +32,11 @@ Une recette qui ne s'exécute pas en CI est considérée comme cassée.
 | `@HealthCheck` | [../decorators/health-check.md](../decorators/health-check.md) |
 | `@McpServer/@McpTool/@McpArg` | [../decorators/mcp.md](../decorators/mcp.md) |
 | `@Scheduler` | [../decorators/scheduler.md](../decorators/scheduler.md) |
+| `@Authenticate/@AuthGuard/@Public` | [authentication.md](authentication.md) |
+| `@CurrentUser/@Roles/@Scopes` | [authentication.md](authentication.md) |
+| `@Resolver/@Query/@Mutation/@Subscription/@Arg` | [graphql.md](graphql.md) |
+| `@Processor/@Process/@OnWorkerEvent/@InjectQueue` | [queues.md](queues.md) |
+| `@CommandHandler/@QueryHandler` | [cqrs.md](cqrs.md) |
 | `@Socket` | [../decorators/socket.md](../decorators/socket.md) |
 | `@ApiOperation/@ApiResponse/@ApiProperty` | [../decorators/api-operation.md](../decorators/api-operation.md) |
 | `@Input/@Output` | [contracts.md](contracts.md) |

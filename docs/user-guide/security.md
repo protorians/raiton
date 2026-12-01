@@ -12,6 +12,11 @@ Les plugins de sécurité servent à protéger une API exposée publiquement.
 - `Security.rateLimit()`
 - `Security.bodyLimit()`
 - `Security.methodGuard()`
+- Authentification Passport, sessions et rôles/scopes — [Recette](recipes/authentication.md)
+
+L'authentification reste opt-in : `auth.enabled` installe les stratégies, les
+guards, les sessions et les schémas OpenAPI. Une route sans décorateur
+`@Authenticate` n'est jamais protégée implicitement.
 
 ## Exemple
 

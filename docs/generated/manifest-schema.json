@@ -107,6 +107,9 @@
           "package": {
             "type": "string"
           },
+          "module": {
+            "type": "string"
+          },
           "input": {
             "type": "string"
           },
@@ -383,6 +386,9 @@
               "package": {
                 "type": "string"
               },
+              "module": {
+                "type": "string"
+              },
               "file": {
                 "type": "string"
               }
@@ -410,7 +416,66 @@
               "package": {
                 "type": "string"
               },
+              "module": {
+                "type": "string"
+              },
               "file": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "code",
+              "severity",
+              "message",
+              "action",
+              "docsUrl"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "severity": {
+                "anyOf": [
+                  {
+                    "const": "error",
+                    "type": "string"
+                  },
+                  {
+                    "const": "warning",
+                    "type": "string"
+                  },
+                  {
+                    "const": "info",
+                    "type": "string"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "docsUrl": {
+                "type": "string"
+              },
+              "location": {
+                "type": "string"
+              },
+              "entry": {
+                "type": "string"
+              },
+              "module": {
+                "type": "string"
+              },
+              "package": {
                 "type": "string"
               }
             }
@@ -616,6 +681,365 @@
               },
               "connected": {
                 "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "auth": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "enabled",
+        "strategies",
+        "routes",
+        "schemes",
+        "env"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "defaultStrategy": {
+          "type": "string"
+        },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name",
+              "type",
+              "enabled"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "order": {
+                "type": "number"
+              },
+              "file": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "method",
+              "path",
+              "strategies"
+            ],
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "controller": {
+                "type": "string"
+              },
+              "handler": {
+                "type": "string"
+              },
+              "strategies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "public": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "schemes": {
+          "type": "object",
+          "patternProperties": {
+            "^(.*)$": {}
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "graphql": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "enabled",
+        "sdl",
+        "hash",
+        "operations",
+        "resolvers"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sdl": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name",
+              "type",
+              "resolver",
+              "propertyKey",
+              "args"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "resolver": {
+                "type": "string"
+              },
+              "propertyKey": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "resolvers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subscriptions": {}
+      }
+    },
+    "queues": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "enabled",
+        "queues",
+        "processors",
+        "env"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "queues": {
+          "type": "object",
+          "patternProperties": {
+            "^(.*)$": {}
+          }
+        },
+        "processors": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "name",
+              "queue",
+              "jobs"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "queue": {
+                "type": "string"
+              },
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "backend": {
+          "type": "string"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cqrs": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "enabled",
+        "commands",
+        "queries",
+        "versions"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "kind",
+              "name",
+              "version",
+              "handler",
+              "method"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "number"
+              },
+              "handler": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "kind",
+              "name",
+              "version",
+              "handler",
+              "method"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "number"
+              },
+              "handler": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "versions": {
+          "type": "object",
+          "patternProperties": {
+            "^(.*)$": {
+              "type": "array",
+              "items": {
+                "type": "number"
               }
             }
           }

@@ -10,11 +10,15 @@
 - [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
 - [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
 - [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
+- [Authentication](user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
+- [GraphQL](user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
+- [Queues](user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
+- [CQRS](user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
 
 ## Commands
 
 - `raiton new <name>`: Create a project from a template
-- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, plugin, test, resource or command
+- `raiton generate <type> <name>`: Generate controller, service, repository, dto, mcp-tool, event, subscriber, test, resource or command
 - `raiton generate orm:<orm> <directory>`: Generate a Prisma, Drizzle, TypeORM, Kysely or Sequelize integration kit
 - `raiton routes`: List mounted routes
 - `raiton inspect`: Emit the versioned project manifest
@@ -42,6 +46,24 @@
 - `raiton mcp serve [server]`: Serve an MCP server over stdio or HTTP
 - `raiton mcp conformance [server]`: Run the HTTP + stdio conformance suite
 - `raiton mcp debug`: Serve the AI-assisted debug MCP server (stdio or HTTP)
+- `raiton auth strategies`: List authentication strategies
+- `raiton auth routes`: List routes protected by an authentication policy
+- `raiton auth check`: Validate authentication configuration
+- `raiton graphql schema`: Print the generated SDL and schema hash
+- `raiton graphql operations`: List registered GraphQL operations
+- `raiton graphql check`: Detect breaking GraphQL schema changes
+- `raiton queue list`: List queues and processors
+- `raiton queue inspect <queue>`: Inspect jobs in a queue
+- `raiton queue counts <queue>`: Show job counts for a queue
+- `raiton queue retry <queue> <id>`: Retry a failed job
+- `raiton queue remove <queue> <id>`: Remove a job (requires --yes)
+- `raiton queue pause <queue>`: Pause a queue
+- `raiton queue resume <queue>`: Resume a queue
+- `raiton queue drain <queue>`: Remove waiting jobs (requires --yes)
+- `raiton queue work [queue]`: Start queue workers
+- `raiton cqrs list`: List commands, queries and handlers
+- `raiton cqrs graph`: Emit the command/query handler graph
+- `raiton cqrs check`: Validate handler coverage and duplicates
 - `raiton docs agents`: Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md
 - `raiton artifact --dump`: Inspect detected artifacts
 - `raiton dev`: Run the application with HMR (NDJSON with --json)
@@ -50,13 +72,18 @@
 
 ## Project inventory
 
-- Framework: raiton 6.13.0-beta.32
+- Framework: raiton 6.16.0-beta.35
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
 - MCP servers: 0
 - Event contracts: 0
 - Event subscribers: 0
+- Auth strategies: 0
+- Auth-protected routes: 0
+- GraphQL operations: 0
+- Queues: 0
+- CQRS handlers: 0
 
 ## Routes
 
@@ -304,6 +331,18 @@ bun raiton requests --since 5m
 bun raiton explain --last --json
 bun raiton verify --json
 bun raiton mcp debug --stdio
+bun raiton auth strategies --json
+bun raiton auth routes --json
+bun raiton auth check --json
+bun raiton graphql schema --json
+bun raiton graphql operations --json
+bun raiton graphql check --baseline .raiton/manifest.json --json
+bun raiton queue list --json
+bun raiton queue counts emails --json
+bun raiton queue work --json
+bun raiton cqrs list --json
+bun raiton cqrs graph --json
+bun raiton cqrs check --json
 bun raiton docs agents
 bun raiton build --json
 bun raiton start --json
@@ -336,6 +375,44 @@ provider, un dépôt générique, un service avec `ping()` et transaction, puis 
 `--force`.
 
 Détails et exemples : [orm.md](orm.md).
+
+## Authentification, GraphQL, files et CQRS
+
+Ces quatre fonctionnalités sont opt-in ; leurs commandes d'inventaire et de
+diagnostic fonctionnent comme les autres : `--json`, codes de sortie stables et
+secrets jamais imprimés.
+
+```bash
+# Authentification Passport
+bun raiton auth strategies --json
+bun raiton auth routes --json
+bun raiton auth check --json
+
+# API GraphQL
+bun raiton graphql schema --out schema.graphql --json
+bun raiton graphql operations --json
+bun raiton graphql check --baseline .raiton/manifest.json --json
+
+# Files de jobs
+bun raiton queue list --json
+bun raiton queue inspect emails --status failed --json
+bun raiton queue counts emails --json
+bun raiton queue retry emails <id> --json
+bun raiton queue remove emails <id> --yes --json
+bun raiton queue pause emails --json
+bun raiton queue resume emails --json
+bun raiton queue drain emails --yes --json
+bun raiton queue work --once --timeout 5000 --json
+
+# CQRS
+bun raiton cqrs list --json
+bun raiton cqrs graph --json
+bun raiton cqrs check --json
+```
+
+Les commandes destructives (`remove`, `drain`) exigent `--yes`. Voir les recettes
+[authentication](recipes/authentication.md), [graphql](recipes/graphql.md),
+[queues](recipes/queues.md) et [cqrs](recipes/cqrs.md).
 
 ## Commandes utiles
 
@@ -543,6 +620,153 @@ export default {
 
 Voir [debug.md](debug.md) pour les commandes, les transports MCP et les règles
 de sécurité.
+
+## ORM
+
+Raiton reste agnostique, mais le projet peut déclarer la couche de persistance
+utilisée. Le CLI, le manifeste et vos propres outils lisent alors le même choix.
+
+```typescript
+export default {
+  rootDir: "./source",
+  // Forme courte
+  orm: "prisma",
+}
+```
+
+Pour préciser le répertoire du kit généré et le pilotage du provider :
+
+```typescript
+export default {
+  rootDir: "./source",
+  orm: {
+    type: "prisma",
+    directory: "source/database",       // défaut : source/database
+    token: "prisma",                    // défaut : nom de l'ORM
+    connectionStringEnv: "DATABASE_URL", // défaut : DATABASE_URL
+  },
+}
+```
+
+Valeurs supportées : `prisma`, `drizzle`, `typeorm`, `kysely` et `sequelize`.
+Un nom inconnu, un objet sans `type` ou un répertoire absolu/hors projet bloque
+le démarrage. La configuration résolue est accessible avec
+`RaitonConfig.getOrm()`.
+
+## Authentification
+
+L'authentification est opt-in. Sans `auth.enabled`, aucune stratégie n'est
+chargée, aucune session n'est créée et aucune route n'est protégée implicitement.
+
+```typescript
+export default {
+  rootDir: "./source",
+  auth: {
+    enabled: true,
+    defaultStrategy: "jwt",
+    strategies: {
+      jwt: {
+        type: "jwt",
+        jwksUrlEnv: "AUTH_JWKS_URL",
+        issuer: "https://issuer.example.com",
+        audience: "api",
+        algorithms: ["RS256"],
+      },
+      "api-key": {
+        type: "api-key",
+        header: "x-api-key",
+        verify: "ApiKeyVerifier", // token injectable
+      },
+    },
+    session: {
+      enabled: false,
+      store: "memory", // "redis" en production
+      cookie: {name: "raiton.sid", secretEnv: "AUTH_SESSION_SECRET", sameSite: "lax"},
+      rotate: true,
+      csrf: true,
+    },
+    roles: {source: "roles", match: "exact"},
+    scopes: {source: "scopes", separator: " ", match: "exact"},
+  },
+}
+```
+
+Les secrets sont toujours lus depuis une variable d'environnement
+(`secretEnv`, `jwksUrlEnv`, `clientIdEnv`, `clientSecretEnv`). Une stratégie
+inconnue, non installée ou sans vérificateur fait échouer le démarrage avec un
+code stable. Voir [recipes/authentication.md](recipes/authentication.md).
+
+## GraphQL
+
+GraphQL est un plugin isolé : il ne modifie ni le routeur REST ni les contrats.
+
+```typescript
+export default {
+  rootDir: "./source",
+  graphql: {
+    enabled: true,
+    path: "/graphql",
+    graphiql: "auto",       // développement uniquement
+    introspection: "auto",  // désactivée en production par défaut
+    limits: {depth: 10, complexity: 1000, aliases: 50, timeoutMs: 5000},
+    subscriptions: {enabled: false, transports: ["sse"]},
+  },
+}
+```
+
+Les schémas viennent de TypeBox (`defineType`, `@Arg`). Le manifeste expose le
+SDL, le hash, les opérations et les capacités runtime. Voir
+[recipes/graphql.md](recipes/graphql.md).
+
+## Files de jobs Bull/BullMQ
+
+Les files sont opt-in. Sans `bull.enabled`, aucun client Redis, worker ou
+connexion ne sont créés. Sans `connection`, le backend mémoire sert au
+développement et aux tests.
+
+```typescript
+export default {
+  rootDir: "./source",
+  bull: {
+    enabled: true,
+    connection: {urlEnv: "REDIS_URL"},
+    prefix: "raiton:jobs",
+    defaultJobOptions: {attempts: 3, backoff: {type: "exponential", delay: 1000}},
+    queues: {
+      emails: {concurrency: 5, rateLimit: {max: 100, duration: 60000}},
+      reports: {concurrency: 1, timeoutMs: 30000},
+    },
+    health: {enabled: true},
+    board: {enabled: false, path: "/queues", strategy: "jwt", roles: ["admin"]},
+    shutdownTimeoutMs: 10000,
+  },
+}
+```
+
+BullMQ et Redis restent des dépendances optionnelles. Voir
+[recipes/queues.md](recipes/queues.md).
+
+## CQRS
+
+CQRS est opt-in et ne remplace pas `EventBus` : une commande a exactement un
+handler, un événement est diffusé à zéro ou plusieurs abonnés.
+
+```typescript
+export default {
+  rootDir: "./source",
+  cqrs: {
+    enabled: true,
+    maxDepth: 8,
+    timeoutMs: 5000,
+    allowCommandDispatchFromQuery: false,
+    idempotency: {enabled: true, ttlMs: 60000},
+    events: {enabled: true, outbox: false},
+    async: {enabled: false, transport: "inline"},
+  },
+}
+```
+
+Voir [recipes/cqrs.md](recipes/cqrs.md).
 
 ## Chargement et validation
 
@@ -836,6 +1060,37 @@ Raiton ne fournit pas d'ORM embarqué : le framework reste agnostique et délèg
 la persistance à l'outil choisi par l'application. Pour éviter de réécrire le
 même câblage, le CLI génère un **kit d'intégration** prêt à adapter.
 
+## Déclarer l'ORM du projet
+
+Le fichier `raiton.config.ts` peut porter le choix de persistance pour que le
+CLI, le manifeste et les outils du projet partagent la même valeur :
+
+```typescript
+export default {
+  rootDir: "./source",
+  orm: "prisma",
+}
+```
+
+La forme détaillée documente aussi le répertoire et le pilotage de la connexion :
+
+```typescript
+export default {
+  rootDir: "./source",
+  orm: {
+    type: "prisma",
+    directory: "source/database",
+    token: "prisma",
+    connectionStringEnv: "DATABASE_URL",
+  },
+}
+```
+
+`RaitonConfig.getOrm()` renvoie la configuration résolue (`type`, `directory`,
+`token`, `connectionStringEnv`) avec les valeurs par défaut. Le framework ne
+charge pas l'ORM à votre place : la génération reste explicite avec
+`raiton generate orm:<orm> <répertoire>`.
+
 ## Générer un kit ORM
 
 ```bash
@@ -1126,7 +1381,7 @@ export default {
 | `"./legacy/handlers.ts"` | Fichier local hors convention |
 | `{middleware, name?, order?}` | Middleware global, après les middleware intégrés |
 | `{hook, handler, name?}` | Hook global (`onRequest`, `preParsing`, `preHandler`, `onSend`, `onResponse`) |
-| `{plugin}` | Délégation à `application.register(plugin)` |
+| `{plugin}` | Délégation à `application.register(plugin)` ; accepte aussi une classe `@Plugin()` |
 
 Une fonction sans métadonnée et sans descripteur est ambiguë : elle est rejetée
 avec `BRIDGE_ARTIFACT_AMBIGUOUS`.
@@ -1171,11 +1426,17 @@ récursif de `node_modules`.
 ## CLI
 
 ```bash
-raiton artifact --dump --json   # origine scan/bridge, type, package, fichier
-raiton inspect --json           # section `bridge` du manifeste
-raiton why GET /users           # origine de la route
+raiton artifact --dump --json   # origine scan/bridge, type, package, module, fichier
+raiton inspect --json           # section `bridge` du manifeste (artefacts, diagnostics)
+raiton why GET /users           # origine, package et module de la route
 raiton doctor                   # diagnostics du bridge
 ```
+
+Pendant l'exécution, les surfaces de debug exposent le même inventaire :
+`/__raiton/ecosystem`, `/__raiton/packages`, `/__raiton/plugins`,
+`/__raiton/modules` et `/__raiton/artifacts` (outils MCP `ecosystem.get`,
+`packages.list`, `plugins.list`, `modules.list`, `artifacts.list`). Voir
+[debug.md](debug.md#packages-plugins-et-modules).
 
 `build`, `dev` et `start` chargent le bridge automatiquement. Sur Node.js, le
 bridge est compilé dans `.raiton/server/artifacts.bridge.mjs`. `raiton build` est
@@ -1599,24 +1860,61 @@ connexion impossible, `4` validation, contrat de sortie ou `--fail-on`.
 
 ```bash
 raiton requests --since 5m --status 4xx --limit 20
+raiton requests --package @acme/users --module users.controller --json
 raiton explain <requestId>
 raiton explain --last --json
 raiton call --replay <requestId> --force
 ```
 
+Les entrées listées portent l'origine (`scan`, `bridge`, `package`) et, le cas
+échéant, le package et le module propriétaires.
+
 Le journal est un ring buffer borné (1 000 entrées et 8 Mio par défaut,
 expiration après 15 minutes). Les corps, en-têtes, query et paramètres sont
 expurgés puis tronqués à `maxBodyBytes` (64 Kio par défaut).
 
-L'explication contient la route, le fichier et la ligne source, le handler, la
-chronologie (middleware, validation, cache, handler), la cause racine, les
-valeurs attendues/reçues et les actions suivantes. Le rejeu des méthodes
-non idempotentes exige `--force` (ou `debug.replay.allowUnsafeMethods`).
+L'explication contient la route, le fichier et la ligne source, le handler,
+son propriétaire éventuel (`package` ou `module`), la chronologie (middleware,
+validation, cache, handler), la cause racine, les valeurs attendues/reçues et
+les actions suivantes. Le rejeu des méthodes non idempotentes exige `--force`
+(ou `debug.replay.allowUnsafeMethods`).
 
 Le journal est en mémoire dans le processus applicatif. Pour enchaîner deux
 commandes CLI courtes, Raiton conserve un journal de session borné dans
 `.raiton/debug-session.json` ; `raiton requests` et `raiton explain` ciblent
 d'abord une application en cours d'exécution (`--url`), puis ce journal.
+
+## Packages, plugins et modules
+
+Les surfaces de debug descendent jusqu'aux artefacts fournis par les packages
+compatibles Raiton, l'artifact bridge et les plugins. Un même rapport relie :
+
+- **packages** : version installée, plage `peerDependencies.raiton`, nombre
+  d'artefacts/modules et compatibilité ABI (copie imbriquée, mauvais peer) ;
+- **modules** : spécificateur de module (ou chemin local) qui a exposé chaque
+  contrôleur, service, middleware, hook ou plugin ;
+- **plugins** : plugins du bridge/package fusionnés avec les plugins réellement
+  installés sur l'application (`registered`) ;
+- **artefacts** : origine `scan`, `bridge` ou `package`, fichier, package et
+  module ;
+- **diagnostics** : codes bridge stables avec action corrective.
+
+```bash
+curl http://localhost:5711/__raiton/ecosystem
+curl http://localhost:5711/__raiton/packages
+curl http://localhost:5711/__raiton/plugins
+curl http://localhost:5711/__raiton/modules
+curl http://localhost:5711/__raiton/artifacts
+raiton artifact --dump --json
+raiton why GET /users
+```
+
+`raiton explain` affiche une ligne `owner:` quand la route vient d'un package
+ou d'un module. `raiton verify` ajoute `origin`, `package` et `module` à chaque
+résultat, y compris pour les routes importées par `artifacts.bridge.ts` ou
+auto-découvertes dans `package.json#raiton.artifacts`. `raiton doctor` et
+l'outil MCP `doctor.run` échouent sur un diagnostic bridge de sévérité `error`
+ou sur une entrée non résolue.
 
 ## Serveur MCP de debug
 
@@ -1639,6 +1937,11 @@ En mode application, le transport HTTP est monté sur `/__raiton/mcp` lorsque
 | `requests.replay` | destructif, masqué par défaut | Rejeu explicite |
 | `doctor.run` | lecture seule | Diagnostic du projet |
 | `manifest.get` | lecture seule | Manifeste versionné |
+| `ecosystem.get` | lecture seule | Packages, modules, plugins, artefacts et diagnostics |
+| `artifacts.list` | lecture seule | Artefacts et propriétaire (module/package) |
+| `packages.list` | lecture seule | Packages compatibles, versions et ABI |
+| `plugins.list` | lecture seule | Plugins bridge/package et plugins installés |
+| `modules.list` | lecture seule | Modules et artefacts qu'ils exposent |
 | `logs.tail` | lecture seule | Dernières lignes expurgées |
 
 Le serveur passe la suite de conformité HTTP et stdio existante
@@ -1650,6 +1953,8 @@ Le serveur passe la suite de conformité HTTP et stdio existante
 ```bash
 raiton verify --json
 raiton verify --route /api/items --fail-on 4xx,5xx
+raiton verify --package @acme/users --origin package --json
+raiton verify --module users.controller --json
 raiton verify --from openapi --json
 ```
 
@@ -1657,6 +1962,8 @@ Chaque route est appelée avec son exemple (déclaré avec `@Example()` ou gén�
 depuis le schéma), le statut et le contrat de sortie sont validés, puis un
 rapport par route est produit. Les méthodes non idempotentes sont ignorées par
 défaut et listées dans `skipped` ; `--allow-unsafe` les exécute explicitement.
+Les filtres `--package`, `--module` et `--origin` ciblent les routes importées
+par l'artifact bridge ou par un package.
 Un échec retourne le code `4` et un JSON valide.
 
 ## Sécurité
@@ -2154,6 +2461,488 @@ interface OutboxStoreInterface {
 Aucune migration automatique n'est effectuée : les deux mécanismes coexistent.
 
 
+<!-- user-guide/recipes/authentication.md -->
+
+# Recette — Authentification Passport
+
+Toutes les fonctionnalités sont **opt-in**. Sans `auth.enabled`, aucune stratégie
+n'est chargée et aucune route n'est protégée.
+
+## Configurer une stratégie JWT
+
+```ts
+// raiton.config.ts
+export default {
+  auth: {
+    enabled: true,
+    defaultStrategy: "jwt",
+    strategies: {
+      jwt: {
+        type: "jwt",
+        jwksUrlEnv: "AUTH_JWKS_URL",
+        issuer: "https://issuer.example.com",
+        audience: "api",
+        algorithms: ["RS256"],
+      },
+    },
+  },
+}
+```
+
+```ts
+import {Controllable} from "raiton/framework/decorators"
+import {Get} from "raiton/framework/decorators"
+import {Authenticate, CurrentUser} from "raiton/auth"
+
+@Controllable("/users")
+@Authenticate("jwt")
+export class UsersController {
+  @Get("/me")
+  me(@CurrentUser() user: {id: string}) {
+    return user
+  }
+}
+```
+
+Une requête sans token renvoie `401` avec `code: "UNAUTHENTICATED"` et
+`WWW-Authenticate: Bearer`. Un token expiré, mal signé ou destiné à une autre
+audience est rejeté avant le handler.
+
+## Clé API
+
+```ts
+auth: {
+  enabled: true,
+  strategies: {
+    "api-key": {
+      type: "api-key",
+      header: "x-api-key",
+      verify: "ApiKeyVerifier", // token injectable
+    },
+  },
+}
+```
+
+```ts
+import {Injectable} from "raiton/framework/decorators"
+
+@Injectable()
+export class ApiKeyVerifier {
+  async verify(key: string) {
+    const user = await this.users.findByApiKey(key)
+    return user ? {id: user.id, roles: user.roles, scopes: user.scopes} : false
+  }
+}
+```
+
+## Session serveur
+
+```ts
+auth: {
+  enabled: true,
+  strategies: {jwt: {type: "jwt", secretEnv: "AUTH_JWT_SECRET"}},
+  session: {
+    enabled: true,
+    store: "memory", // "redis" en production
+    cookie: {name: "raiton.sid", secretEnv: "AUTH_SESSION_SECRET", sameSite: "lax"},
+    csrf: true,
+  },
+}
+```
+
+Le cookie est signé, `HttpOnly`, `Secure` en production. Après un logout,
+l'ancien cookie est rejeté. La rotation d'identifiant invalide l'ancien id.
+
+## OAuth2 / OIDC
+
+```ts
+auth: {
+  enabled: true,
+  strategies: {
+    oidc: {
+      type: "oidc",
+      authorizationUrl: "https://issuer.example.com/authorize",
+      tokenUrl: "https://issuer.example.com/token",
+      userInfoUrl: "https://issuer.example.com/userinfo",
+      clientIdEnv: "OIDC_CLIENT_ID",
+      clientSecretEnv: "OIDC_CLIENT_SECRET",
+      redirectUrl: "https://app.example.com/auth/callback",
+      pkce: true,
+      verify: "OidcVerifier",
+    },
+  },
+}
+```
+
+`state` et PKCE sont générés, conservés et vérifiés au callback. Un `state`
+absent, expiré ou rejoué est rejeté.
+
+## Rôles et scopes
+
+```ts
+@Get("/admin")
+@Roles("admin")
+@Scopes("users:write")
+adminOnly() {}
+```
+
+Un principal authentifié sans le rôle ou le scope reçoit `403` `FORBIDDEN` ;
+une requête sans credential reçoit `401` `UNAUTHENTICATED`.
+
+## Routes publiques
+
+```ts
+@Get("/health")
+@Public()
+health() {
+  return {ok: true}
+}
+```
+
+Une route `@Public()` dans un contrôleur protégé reste accessible et
+`@CurrentUser()` y retourne `null`.
+
+## Diagnostic
+
+```bash
+raiton auth strategies --json
+raiton auth routes --json
+raiton auth check --json
+```
+
+Les erreurs CLI exposent un code stable, la stratégie, le champ, la remédiation
+et un lien de documentation. Les logs, le manifeste et les réponses publiques
+n'exposent jamais `Authorization`, `Cookie`, un token ou un mot de passe.
+
+
+<!-- user-guide/recipes/graphql.md -->
+
+# Recette — API GraphQL
+
+GraphQL est un plugin isolé : le routeur REST n'est pas modifié. Désactivé, il
+ne monte aucune route, ne charge ni schéma ni introspection.
+
+## Activer l'endpoint
+
+```ts
+// raiton.config.ts
+export default {
+  graphql: {
+    enabled: true,
+    path: "/graphql",
+    graphiql: "auto",       // développement uniquement
+    introspection: "auto",  // désactivée en production par défaut
+    limits: {depth: 10, complexity: 1000, aliases: 50, timeoutMs: 5000},
+    subscriptions: {enabled: true, transports: ["sse"]},
+  },
+}
+```
+
+## Déclarer un resolver
+
+```ts
+import {t} from "raiton/contracts"
+import {Resolver, Query, Mutation, Arg, GqlContext, GqlCurrentUser, defineType} from "raiton/graphql"
+
+export const User = defineType("User", t.object({
+  id: t.string(),
+  email: t.string().email(),
+  name: t.string(),
+}))
+
+@Resolver("User")
+export class UsersResolver {
+  constructor(private readonly users: UsersService) {}
+
+  @Query("user", {result: User})
+  @Arg("id", t.string())
+  async user(@Arg("id") id: string) {
+    return this.users.findById(id)
+  }
+
+  @Mutation("createUser", {result: User})
+  @Arg("input", t.object({email: t.string().email(), name: t.string().min(2)}))
+  async create(@Arg("input") input: {email: string; name: string}, @GqlContext() ctx) {
+    return this.users.create(input)
+  }
+}
+```
+
+Un argument invalide est rejeté avant le resolver avec
+`extensions.code: "VALIDATION_ERROR"`. Les erreurs partielles portent un `path`
+et les autres champs restent résolus.
+
+## Authentification
+
+Les guards de la spec 006 s'appliquent aux resolvers :
+
+```ts
+@Resolver("User")
+@Authenticate("jwt")
+export class UsersResolver {
+  @Query("me", {result: User})
+  me(@GqlCurrentUser() user: {id: string}) {
+    return this.users.findById(user.id)
+  }
+
+  @Mutation("deleteUser")
+  @Roles("admin")
+  remove(...) {}
+}
+```
+
+`UNAUTHENTICATED` et `FORBIDDEN` sont mappés vers `extensions.code`.
+
+## Opérations et SDL
+
+```bash
+raiton graphql schema --json
+raiton graphql operations --json
+raiton graphql check --baseline .raiton/manifest.json --json
+```
+
+Le manifeste expose le SDL, le hash, les opérations, les resolvers et les
+limites de sécurité. Le rechargement HMR reconstruit le schéma puis l'échange
+atomiquement.
+
+## Abonnements
+
+Un resolver `@Subscription("events", {result: EventType})` peut retourner un
+`AsyncIterable`. Le plugin expose SSE via `Accept: text/event-stream` ; un
+transport WebSocket est annoncé uniquement s'il est disponible sur le runtime.
+
+
+<!-- user-guide/recipes/queues.md -->
+
+# Recette — Files de jobs Bull/BullMQ
+
+Les files sont opt-in. Sans `bull.enabled`, aucun client Redis, aucun worker et
+aucune connexion ne sont créés. En développement, un backend mémoire implémente
+le même contrat que BullMQ.
+
+## Activer BullMQ
+
+```ts
+// raiton.config.ts
+export default {
+  bull: {
+    enabled: true,
+    connection: {urlEnv: "REDIS_URL"},
+    prefix: "raiton:jobs",
+    defaultJobOptions: {attempts: 3, backoff: {type: "exponential", delay: 1000}},
+    queues: {
+      emails: {concurrency: 5, rateLimit: {max: 100, duration: 60000}},
+      reports: {concurrency: 1},
+    },
+    health: {enabled: true},
+  },
+}
+```
+
+Sans `connection`, le backend mémoire est utilisé : les tests et le
+développement ne nécessitent pas Redis.
+
+## Déclarer un processor
+
+```ts
+import {Processor, Process, OnWorkerEvent, InjectQueue} from "raiton/queues"
+import type {JobInterface} from "raiton/types"
+
+@Processor("emails")
+export class EmailProcessor {
+  constructor(private readonly mailer: MailService) {}
+
+  @Process("send-welcome")
+  async welcome(job: JobInterface<{userId: string}>) {
+    await this.mailer.welcome(job.data.userId)
+  }
+
+  @OnWorkerEvent("failed")
+  failed(job: JobInterface, error: Error) {
+    logger.warn(`job ${job.id} failed`, error.message)
+  }
+}
+```
+
+## Enfiler un job
+
+```ts
+@Injectable()
+export class SignupService {
+  constructor(@InjectQueue("emails") private readonly emails: QueueService) {}
+
+  async signup(input: CreateUser) {
+    const user = await this.users.create(input)
+    await this.emails.add("send-welcome", {userId: user.id}, {
+      jobId: `welcome:${user.id}`,
+      attempts: 3,
+    })
+    return user
+  }
+}
+```
+
+La charge est validée et bornée (`maxPayloadBytes`) avant sérialisation.
+
+## Exploitation
+
+```bash
+raiton queue list --json
+raiton queue counts emails --json
+raiton queue inspect emails --status failed --json
+raiton queue retry emails <id> --json
+raiton queue remove emails <id> --yes --json
+raiton queue pause emails --json
+raiton queue drain emails --yes --json
+raiton queue work --json
+```
+
+Toute commande destructive exige `--yes`. Les codes de sortie restent stables
+(0 succès, 1 usage, 2 prérequis, 4 diagnostic).
+
+## Santé et Bull Board
+
+`health.enabled` alimente la readiness via les compteurs Redis/workers.
+`bull.board.enabled` monte un tableau de bord opt-in, protégé par une stratégie
+d'authentification, jamais monté en production par défaut :
+
+```ts
+bull: {
+  enabled: true,
+  board: {enabled: true, path: "/queues", strategy: "jwt", roles: ["admin"]},
+}
+```
+
+Le manifeste expose files, processors, jobs et options sans secret, et le HMR
+arrête l'ancien worker avant d'enregistrer le nouveau (aucun worker fantôme).
+
+
+<!-- user-guide/recipes/cqrs.md -->
+
+# Recette — CQRS
+
+Une **commande** est un traitement impératif à exactement un handler. Une
+**requête** est une lecture à exactement un handler. Un **événement** reste une
+diffusion à zéro ou plusieurs abonnés et n'est pas remplacé par CQRS.
+
+## Déclarer les contrats
+
+```ts
+import {defineCommand, defineQuery, t} from "raiton/contracts"
+
+export const CreateUser = defineCommand({
+  name: "user.create",
+  version: 1,
+  payload: t.object({email: t.string().email(), name: t.string().min(2)}),
+  result: t.object({id: t.string(), email: t.string()}),
+})
+
+export const GetUser = defineQuery({
+  name: "user.get",
+  version: 1,
+  payload: t.object({id: t.string()}),
+})
+```
+
+## Déclarer les handlers
+
+```ts
+import {CommandHandler, QueryHandler} from "raiton/cqrs"
+
+@CommandHandler(CreateUser, {roles: ["admin"]})
+export class CreateUserHandler {
+  constructor(private readonly users: UsersRepository) {}
+
+  async handle(command: Command<typeof CreateUser>, ctx: CommandContext) {
+    return this.users.create(command.payload)
+  }
+}
+
+@QueryHandler(GetUser)
+export class GetUserHandler {
+  async handle(query: Query<typeof GetUser>) {
+    return this.users.findById(query.payload.id)
+  }
+}
+```
+
+Le payload est validé avant le handler. Un doublon de handler est refusé avec
+`DUPLICATE_COMMAND_HANDLER` / `DUPLICATE_QUERY_HANDLER` ; un handler manquant
+avec `COMMAND_HANDLER_NOT_FOUND` / `QUERY_HANDLER_NOT_FOUND`.
+
+## Utiliser les bus
+
+```ts
+@Controllable("/users")
+export class UsersController {
+  constructor(private readonly commands: CommandBus, private readonly queries: QueryBus) {}
+
+  @Post("/")
+  create(@Body() input: {email: string; name: string}) {
+    return this.commands.execute(CreateUser, input)
+  }
+
+  @Get("/:id")
+  get(@Param("id") id: string) {
+    return this.queries.execute(GetUser, {id})
+  }
+}
+```
+
+## Pipeline transverse
+
+```ts
+import {
+  loggingMiddleware,
+  metricsMiddleware,
+  authorizationMiddleware,
+  idempotencyMiddleware,
+  transactionMiddleware,
+  MemoryIdempotencyStore,
+} from "raiton/cqrs"
+
+commandBus.pipeline.use(loggingMiddleware)
+commandBus.pipeline.use(metricsMiddleware)
+commandBus.pipeline.use(authorizationMiddleware)
+commandBus.pipeline.use(idempotencyMiddleware(new MemoryIdempotencyStore(), 60_000))
+commandBus.pipeline.use(transactionMiddleware(async () => ({
+  id: "uow",
+  begin: () => db.begin(),
+  commit: () => db.commit(),
+  rollback: () => db.rollback(),
+})))
+```
+
+Le middleware d'autorisation lit le principal de la spec 006. Par défaut, un
+handler de requête ne peut pas dispatcher de commande ; activez
+`cqrs.allowCommandDispatchFromQuery` pour l'autoriser explicitement.
+
+## Configuration
+
+```ts
+cqrs: {
+  enabled: true,
+  maxDepth: 8,
+  timeoutMs: 5000,
+  idempotency: {enabled: true, ttlMs: 60000},
+  events: {enabled: true, outbox: false},
+  async: {enabled: false, transport: "inline"},
+}
+```
+
+## Exploitation
+
+```bash
+raiton cqrs list --json
+raiton cqrs graph --json
+raiton cqrs check --json
+```
+
+Le manifeste expose commandes, requêtes, handlers, versions et résultats. Le HMR
+remplace atomiquement un handler et refuse un second enregistrement pour le même
+contrat.
+
+
 <!-- user-guide/decorators/README.md -->
 
 # Décorateurs
@@ -2184,6 +2973,7 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 - [mcp.md](mcp.md)
 - [scheduler.md](scheduler.md)
 - [event.md](event.md)
+- [plugin.md](plugin.md)
 
 ## Comment lire cette section
 
@@ -2332,6 +3122,10 @@ Une recette qui ne s'exécute pas en CI est considérée comme cassée.
 | MCP HTTP + stdio | [mcp-stdio.md](mcp-stdio.md) | `raiton mcp conformance --json` |
 | Manifeste et découverte | [manifest.md](manifest.md) | `raiton inspect --json` |
 | Observabilité | [observability.md](observability.md) | `RAITON_OBSERVABILITY=all raiton dev` |
+| Authentification Passport | [authentication.md](authentication.md) | `raiton auth check --json` |
+| API GraphQL | [graphql.md](graphql.md) | `raiton graphql schema --json` |
+| Files Bull/BullMQ | [queues.md](queues.md) | `raiton queue list --json` |
+| CQRS | [cqrs.md](cqrs.md) | `raiton cqrs list --json` |
 | Diagnostic | [doctor.md](doctor.md) | `raiton doctor --json` |
 
 ## Couverture des décorateurs
@@ -2348,6 +3142,11 @@ Une recette qui ne s'exécute pas en CI est considérée comme cassée.
 | `@HealthCheck` | [../decorators/health-check.md](../decorators/health-check.md) |
 | `@McpServer/@McpTool/@McpArg` | [../decorators/mcp.md](../decorators/mcp.md) |
 | `@Scheduler` | [../decorators/scheduler.md](../decorators/scheduler.md) |
+| `@Authenticate/@AuthGuard/@Public` | [authentication.md](authentication.md) |
+| `@CurrentUser/@Roles/@Scopes` | [authentication.md](authentication.md) |
+| `@Resolver/@Query/@Mutation/@Subscription/@Arg` | [graphql.md](graphql.md) |
+| `@Processor/@Process/@OnWorkerEvent/@InjectQueue` | [queues.md](queues.md) |
+| `@CommandHandler/@QueryHandler` | [cqrs.md](cqrs.md) |
 | `@Socket` | [../decorators/socket.md](../decorators/socket.md) |
 | `@ApiOperation/@ApiResponse/@ApiProperty` | [../decorators/api-operation.md](../decorators/api-operation.md) |
 | `@Input/@Output` | [contracts.md](contracts.md) |
@@ -2416,6 +3215,10 @@ raiton contract check --baseline openapi.baseline.json
 raiton mcp list --json
 raiton mcp conformance --json
 raiton mcp serve math --http --port 5711
+raiton auth check --json
+raiton graphql schema --json
+raiton queue list --json
+raiton cqrs list --json
 raiton docs agents
 ```
 
@@ -2433,6 +3236,16 @@ raiton generate orm:drizzle source/database
 raiton generate orm:typeorm source/database
 raiton generate orm:kysely source/database
 raiton generate orm:sequelize source/database
+```
+
+Declare the selected ORM in `raiton.config.ts` so the CLI, manifest and your
+tooling share the same value:
+
+```ts
+export default {
+  rootDir: "./source",
+  orm: "prisma",
+}
 ```
 
 The target is a relative directory. Each command writes a provider, a generic
@@ -2458,6 +3271,79 @@ export class MathServer {
 ## Observability
 
 See [observability](../observability.md) for correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+
+## Authentication
+
+Passport-compatible strategies are opt-in. `auth.enabled` installs the strategy
+registry and session store only when requested; undecorated routes stay public.
+
+```ts
+export default {
+  auth: {
+    enabled: true,
+    defaultStrategy: "jwt",
+    strategies: {jwt: {type: "jwt", jwksUrlEnv: "AUTH_JWKS_URL", audience: "api"}},
+    session: {enabled: false, cookie: {name: "raiton.sid", secretEnv: "AUTH_SESSION_SECRET"}},
+  },
+}
+```
+
+Use `@Authenticate`, `@Public`, `@CurrentUser`, `@Roles` and `@Scopes`.
+See [recipes/authentication.md](../recipes/authentication.md).
+
+## GraphQL
+
+Enable the isolated GraphQL plugin; it never changes the REST router.
+
+```ts
+export default {
+  graphql: {
+    enabled: true,
+    path: "/graphql",
+    graphiql: "auto",
+    introspection: "auto",
+    limits: {depth: 10, complexity: 1000},
+  },
+}
+```
+
+Declare resolvers with `@Resolver`, `@Query`, `@Mutation`, `@Arg` and
+`@GqlContext`. See [recipes/graphql.md](../recipes/graphql.md).
+
+## Queues
+
+Bull/BullMQ is optional; the in-memory backend serves development and tests.
+
+```ts
+export default {
+  bull: {
+    enabled: true,
+    connection: {urlEnv: "REDIS_URL"},
+    queues: {emails: {concurrency: 5}},
+  },
+}
+```
+
+Use `@Processor`, `@Process` and `@InjectQueue`. Destructive CLI commands require
+`--yes`. See [recipes/queues.md](../recipes/queues.md).
+
+## CQRS
+
+A command and a query each have exactly one handler; domain events remain on
+`EventBus`.
+
+```ts
+export default {
+  cqrs: {
+    enabled: true,
+    maxDepth: 8,
+    idempotency: {enabled: true, ttlMs: 60000},
+  },
+}
+```
+
+Use `defineCommand`, `defineQuery`, `@CommandHandler` and `@QueryHandler`.
+See [recipes/cqrs.md](../recipes/cqrs.md).
 
 
 <!-- user-guide/best-practices.md -->
@@ -2509,7 +3395,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.13.0-beta.32"
+    "version": "6.16.0-beta.35"
   },
   "runtime": "unknown",
   "project": {
@@ -2523,6 +3409,8 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
   "artifacts": [
     "controller",
     "mcp",
+    "plugin",
+    "strategy",
     "util"
   ],
   "config": {
@@ -2539,6 +3427,8 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "API_KEY",
     "APPDATA",
     "ARM_VERSION",
+    "AUTH_HARNESS_SECRET",
+    "AUTH_TEST_API_KEY",
     "AWS_SECRET_ACCESS_KEY",
     "BENCH_AI_JOURNAL_WRITE_US",
     "BENCH_AI_LOOKUP_US",
@@ -2581,6 +3471,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
     "GITHUB_REF_NAME",
     "GITHUB_TOKEN",
     "GRACEFUL_FS_PLATFORM",
+    "GRAPHQL_DEBUG",
     "HOME",
     "HOMEDRIVE",
     "HOMEPATH",
@@ -2650,6 +3541,72 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
         "connected": false
       }
     ]
+  },
+  "auth": {
+    "enabled": false,
+    "strategies": [],
+    "routes": [],
+    "schemes": {},
+    "env": [],
+    "capabilities": {
+      "jwt": true,
+      "jwks": true,
+      "bearer": true,
+      "apiKey": true,
+      "local": true,
+      "oauth2": true,
+      "oidc": true,
+      "sessionMemoryStore": true,
+      "sessionRedisStore": true,
+      "csrf": true,
+      "passportStrategies": true
+    }
+  },
+  "graphql": {
+    "enabled": false,
+    "sdl": "scalar JSON",
+    "hash": "f3853733620e207a5f14aebd4e6d2db68eab01f1ddb21564ca30277cf5edb97b",
+    "operations": [],
+    "resolvers": [],
+    "capabilities": {
+      "sse": true,
+      "websocket": false,
+      "introspection": true,
+      "graphiql": true,
+      "persistedQueries": false
+    }
+  },
+  "queues": {
+    "enabled": false,
+    "queues": {},
+    "processors": [],
+    "backend": "memory",
+    "env": [],
+    "capabilities": {
+      "memoryBackend": true,
+      "bullmqBackend": true,
+      "retries": true,
+      "stalledJobs": true,
+      "repeatableJobs": true,
+      "flows": true,
+      "board": true
+    }
+  },
+  "cqrs": {
+    "enabled": false,
+    "commands": [],
+    "queries": [],
+    "versions": {},
+    "capabilities": {
+      "commands": true,
+      "queries": true,
+      "middleware": true,
+      "idempotency": true,
+      "authorization": true,
+      "outbox": true,
+      "asyncInline": true,
+      "asyncBull": false
+    }
   }
 }
 ```

@@ -34,6 +34,10 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 | [mcp.md](mcp.md) | Exposer outils, prompts et ressources via le protocole MCP |
 | [scheduler.md](scheduler.md) | Planifier des tâches (cron, intervalle) et gérer des files d’attente |
 | [events/README.md](events/README.md) | Événements métier, abonnés, transports, fiabilité et outbox |
+| [recipes/authentication.md](recipes/authentication.md) | Authentification Passport : JWT, clé API, session, OAuth2/OIDC, rôles |
+| [recipes/graphql.md](recipes/graphql.md) | API GraphQL : schémas TypeBox, resolvers, erreurs, abonnements, limites |
+| [recipes/queues.md](recipes/queues.md) | Files de jobs Bull/BullMQ : workers, processors, exploitation |
+| [recipes/cqrs.md](recipes/cqrs.md) | CQRS : commandes, requêtes, handlers, pipeline, idempotence |
 | [tutorial.md](tutorial.md) | Construire une mini API complète de bout en bout |
 | [plugins.md](plugins.md) | Vue d'ensemble des plugins intégrés |
 | [types.md](types.md) | Comprendre les types utiles au développeur |

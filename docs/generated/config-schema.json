@@ -431,6 +431,552 @@
         }
       }
     },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultStrategy": {
+          "type": "string"
+        },
+        "challenge": {
+          "enum": [
+            "bearer",
+            "basic",
+            "none"
+          ]
+        },
+        "strategies": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "jwt",
+                  "bearer",
+                  "local",
+                  "api-key",
+                  "oauth2",
+                  "oidc",
+                  "custom"
+                ]
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "order": {
+                "type": "integer"
+              },
+              "header": {
+                "type": "string"
+              },
+              "query": {
+                "type": "string"
+              },
+              "secretEnv": {
+                "type": "string"
+              },
+              "jwksUrlEnv": {
+                "type": "string"
+              },
+              "jwksUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "issuer": {
+                "type": "string"
+              },
+              "audience": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "algorithms": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "verify": {
+                "type": "string"
+              },
+              "usernameField": {
+                "type": "string"
+              },
+              "passwordField": {
+                "type": "string"
+              },
+              "authorizationUrl": {
+                "type": "string"
+              },
+              "tokenUrl": {
+                "type": "string"
+              },
+              "userInfoUrl": {
+                "type": "string"
+              },
+              "clientIdEnv": {
+                "type": "string"
+              },
+              "clientSecretEnv": {
+                "type": "string"
+              },
+              "redirectUrl": {
+                "type": "string"
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "store": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object"
+                }
+              ]
+            },
+            "storeToken": {
+              "type": "string"
+            },
+            "rotate": {
+              "type": "boolean",
+              "default": true
+            },
+            "rotateEverySec": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ttlSec": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "csrf": {
+              "type": "boolean",
+              "default": true
+            },
+            "csrfHeader": {
+              "type": "string"
+            },
+            "csrfCookie": {
+              "type": "string"
+            },
+            "cookie": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "secretEnv": {
+                  "type": "string"
+                },
+                "httpOnly": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "secure": {
+                  "oneOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "const": "auto"
+                    }
+                  ]
+                },
+                "sameSite": {
+                  "enum": [
+                    "lax",
+                    "strict",
+                    "none"
+                  ]
+                },
+                "path": {
+                  "type": "string"
+                },
+                "domain": {
+                  "type": "string"
+                },
+                "maxAgeSec": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "roles": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "match": {
+              "enum": [
+                "exact",
+                "case-insensitive"
+              ]
+            }
+          }
+        },
+        "scopes": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "separator": {
+              "type": "string"
+            },
+            "match": {
+              "enum": [
+                "exact",
+                "case-insensitive"
+              ]
+            }
+          }
+        },
+        "realm": {
+          "type": "string"
+        }
+      }
+    },
+    "graphql": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/",
+          "default": "/graphql"
+        },
+        "graphiql": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "introspection": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "maxBodyBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "depth": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 10
+            },
+            "complexity": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 1000
+            },
+            "aliases": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50
+            },
+            "documentBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "variableBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rateLimitPerMinute": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "subscriptions": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "transports": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "sse",
+                  "websocket"
+                ]
+              }
+            },
+            "maxConnections": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "heartbeatMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "bull": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "connection": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "urlEnv": {
+              "type": "string",
+              "default": "REDIS_URL"
+            },
+            "prefix": {
+              "type": "string"
+            }
+          }
+        },
+        "prefix": {
+          "type": "string",
+          "default": "raiton:jobs"
+        },
+        "defaultJobOptions": {
+          "type": "object",
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "delay": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "priority": {
+              "type": "integer"
+            },
+            "backoff": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "fixed",
+                    "linear",
+                    "exponential"
+                  ]
+                },
+                "delay": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "queues": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "concurrency": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 1
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "maxPayloadBytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rateLimit": {
+                "type": "object",
+                "properties": {
+                  "max": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "health": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "board": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "developmentOnly": {
+              "type": "boolean",
+              "default": true
+            },
+            "strategy": {
+              "type": "string"
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "shutdownTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10000
+        }
+      }
+    },
+    "cqrs": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 8
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allowCommandDispatchFromQuery": {
+          "type": "boolean",
+          "default": false
+        },
+        "idempotency": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "ttlMs": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "token": {
+              "type": "string"
+            }
+          }
+        },
+        "async": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "transport": {
+              "type": "string"
+            },
+            "queue": {
+              "type": "string"
+            }
+          }
+        },
+        "events": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "outbox": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        }
+      }
+    },
     "docs": {
       "type": "object",
       "properties": {

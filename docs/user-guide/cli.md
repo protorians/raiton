@@ -58,6 +58,18 @@ bun raiton requests --since 5m
 bun raiton explain --last --json
 bun raiton verify --json
 bun raiton mcp debug --stdio
+bun raiton auth strategies --json
+bun raiton auth routes --json
+bun raiton auth check --json
+bun raiton graphql schema --json
+bun raiton graphql operations --json
+bun raiton graphql check --baseline .raiton/manifest.json --json
+bun raiton queue list --json
+bun raiton queue counts emails --json
+bun raiton queue work --json
+bun raiton cqrs list --json
+bun raiton cqrs graph --json
+bun raiton cqrs check --json
 bun raiton docs agents
 bun raiton build --json
 bun raiton start --json
@@ -90,6 +102,44 @@ provider, un dépôt générique, un service avec `ping()` et transaction, puis 
 `--force`.
 
 Détails et exemples : [orm.md](orm.md).
+
+## Authentification, GraphQL, files et CQRS
+
+Ces quatre fonctionnalités sont opt-in ; leurs commandes d'inventaire et de
+diagnostic fonctionnent comme les autres : `--json`, codes de sortie stables et
+secrets jamais imprimés.
+
+```bash
+# Authentification Passport
+bun raiton auth strategies --json
+bun raiton auth routes --json
+bun raiton auth check --json
+
+# API GraphQL
+bun raiton graphql schema --out schema.graphql --json
+bun raiton graphql operations --json
+bun raiton graphql check --baseline .raiton/manifest.json --json
+
+# Files de jobs
+bun raiton queue list --json
+bun raiton queue inspect emails --status failed --json
+bun raiton queue counts emails --json
+bun raiton queue retry emails <id> --json
+bun raiton queue remove emails <id> --yes --json
+bun raiton queue pause emails --json
+bun raiton queue resume emails --json
+bun raiton queue drain emails --yes --json
+bun raiton queue work --once --timeout 5000 --json
+
+# CQRS
+bun raiton cqrs list --json
+bun raiton cqrs graph --json
+bun raiton cqrs check --json
+```
+
+Les commandes destructives (`remove`, `drain`) exigent `--yes`. Voir les recettes
+[authentication](recipes/authentication.md), [graphql](recipes/graphql.md),
+[queues](recipes/queues.md) et [cqrs](recipes/cqrs.md).
 
 ## Commandes utiles
 

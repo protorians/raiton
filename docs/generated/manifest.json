@@ -3,7 +3,7 @@
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.13.0-beta.32"
+    "version": "6.16.0-beta.35"
   },
   "runtime": "unknown",
   "project": {
@@ -17,6 +17,8 @@
   "artifacts": [
     "controller",
     "mcp",
+    "plugin",
+    "strategy",
     "util"
   ],
   "config": {
@@ -33,6 +35,8 @@
     "API_KEY",
     "APPDATA",
     "ARM_VERSION",
+    "AUTH_HARNESS_SECRET",
+    "AUTH_TEST_API_KEY",
     "AWS_SECRET_ACCESS_KEY",
     "BENCH_AI_JOURNAL_WRITE_US",
     "BENCH_AI_LOOKUP_US",
@@ -75,6 +79,7 @@
     "GITHUB_REF_NAME",
     "GITHUB_TOKEN",
     "GRACEFUL_FS_PLATFORM",
+    "GRAPHQL_DEBUG",
     "HOME",
     "HOMEDRIVE",
     "HOMEPATH",
@@ -144,5 +149,71 @@
         "connected": false
       }
     ]
+  },
+  "auth": {
+    "enabled": false,
+    "strategies": [],
+    "routes": [],
+    "schemes": {},
+    "env": [],
+    "capabilities": {
+      "jwt": true,
+      "jwks": true,
+      "bearer": true,
+      "apiKey": true,
+      "local": true,
+      "oauth2": true,
+      "oidc": true,
+      "sessionMemoryStore": true,
+      "sessionRedisStore": true,
+      "csrf": true,
+      "passportStrategies": true
+    }
+  },
+  "graphql": {
+    "enabled": false,
+    "sdl": "scalar JSON",
+    "hash": "f3853733620e207a5f14aebd4e6d2db68eab01f1ddb21564ca30277cf5edb97b",
+    "operations": [],
+    "resolvers": [],
+    "capabilities": {
+      "sse": true,
+      "websocket": false,
+      "introspection": true,
+      "graphiql": true,
+      "persistedQueries": false
+    }
+  },
+  "queues": {
+    "enabled": false,
+    "queues": {},
+    "processors": [],
+    "backend": "memory",
+    "env": [],
+    "capabilities": {
+      "memoryBackend": true,
+      "bullmqBackend": true,
+      "retries": true,
+      "stalledJobs": true,
+      "repeatableJobs": true,
+      "flows": true,
+      "board": true
+    }
+  },
+  "cqrs": {
+    "enabled": false,
+    "commands": [],
+    "queries": [],
+    "versions": {},
+    "capabilities": {
+      "commands": true,
+      "queries": true,
+      "middleware": true,
+      "idempotency": true,
+      "authorization": true,
+      "outbox": true,
+      "asyncInline": true,
+      "asyncBull": false
+    }
   }
 }
