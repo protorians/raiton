@@ -16,7 +16,7 @@ import {isNodeUsed} from "../bin/constants.ts";
 export const PROJECT_COMMANDS_DIRECTORY = path.join(".raiton", "cli", "commands");
 
 /** Root manifest listing the `node_modules` packages that extend the CLI. */
-const CLI_MANIFEST_STEM = "main.cli";
+const CLI_MANIFEST_STEM = "main.console";
 export const PROJECT_CLI_MANIFEST = `${CLI_MANIFEST_STEM}.ts`;
 
 const COMMAND_FILE_PATTERN = /\.command\.(?:[cm]?[jt]s)$/i;
@@ -46,7 +46,7 @@ export interface CliExtensionContext {
 }
 
 /**
- * Shape exported by a project `main.cli.ts` or by a package CLI entry.
+ * Shape exported by a project `main.console.ts` or by a package CLI entry.
  *
  * A project manifest mainly declares `packages`; a package entry usually
  * exports `commands` and may customize the CLI with `setup` or `register`.
@@ -58,7 +58,7 @@ export interface CliExtensionDefinition {
     register?: (cli: Command, context: CliExtensionContext) => void | Promise<void>;
 }
 
-/** Identity helper that gives `main.cli.ts` files a typed, discoverable shape. */
+/** Identity helper that gives `main.console.ts` files a typed, discoverable shape. */
 export function defineCli<T extends CliExtensionDefinition>(definition: T): T {
     return definition;
 }
@@ -180,7 +180,7 @@ export class RaitonCommands {
     }
 
     /**
-     * Read the project `main.cli.ts` manifest, then load the CLI entry of every
+     * Read the project `main.console.ts` manifest, then load the CLI entry of every
      * package it lists from `node_modules`.
      */
     protected async harvestCliManifest(): Promise<void> {
@@ -225,7 +225,7 @@ export class RaitonCommands {
         }
     }
 
-    /** Normalize `packages` arrays and maps from a `main.cli.ts` export. */
+    /** Normalize `packages` arrays and maps from a `main.console.ts` export. */
     protected packageReferences(exported: unknown): CliPackageReference[] {
         let value: unknown = exported;
 
@@ -272,7 +272,7 @@ export class RaitonCommands {
         if (!packageJsonFile) {
             throw new Error(
                 `CLI package "${reference.name}" was not found in node_modules. ` +
-                `Install it or remove it from main.cli.ts.`,
+                `Install it or remove it from main.console.ts.`,
             );
         }
 
@@ -306,7 +306,7 @@ export class RaitonCommands {
         if (!entry) {
             throw new Error(
                 `${reference.name} does not expose a CLI entry. ` +
-                `Add main.cli.ts at its root, package.json#raiton.cli, ` +
+                `Add main.console.ts at its root, package.json#raiton.cli, ` +
                 `or a "./cli" export.`,
             );
         }

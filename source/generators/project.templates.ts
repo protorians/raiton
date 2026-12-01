@@ -78,7 +78,7 @@ export function projectTsconfig(runtime: ProjectRuntime): string {
             types: runtime === "bun" ? ["bun"] : runtime === "deno" ? ["deno"] : ["node"],
             baseUrl: "./",
         },
-        include: ["source", "tests", ".raiton/cli/commands", "main.cli.ts"],
+        include: ["source", "tests", ".raiton/cli/commands", "main.console.ts"],
         exclude: ["node_modules", ".raiton/server", "build"],
     }, null, 2) + "\n";
 }
@@ -122,7 +122,7 @@ export default ${JSON.stringify(config, null, 2)}
  */
 export function projectCliManifest(): ProjectFile {
     return {
-        path: "main.cli.ts",
+        path: "main.console.ts",
         content: `import {defineCli} from "${Raiton.identifier}/core"
 
 export default defineCli({
