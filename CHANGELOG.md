@@ -1,3 +1,13 @@
+## [6.18.1-beta.38](https://github.com/protorians/raiton/compare/v6.18.0-beta.37...v6.18.1-beta.38) (2026-12-01)
+
+### Bug Fixes
+
+* fix(ci): ignorer un push sans incrément de version ([a282cd4](https://github.com/protorians/raiton/commit/a282cd46c76cc9a876a444553beab3ec4027871d))
+
+### Other Changes
+
+* test(update): dériver la version courante du paquet ([5d90409](https://github.com/protorians/raiton/commit/5d904093eab52abfa6b2fbe763f807ad434054fe))
+
 ## [6.18.0-beta.37](https://github.com/protorians/raiton/compare/v6.17.0-beta.36...v6.18.0-beta.37) (2026-12-01)
 
 ### Features
