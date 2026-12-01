@@ -72,7 +72,7 @@ export default {
 | `"./legacy/handlers.ts"` | Fichier local hors convention |
 | `{middleware, name?, order?}` | Middleware global, après les middleware intégrés |
 | `{hook, handler, name?}` | Hook global (`onRequest`, `preParsing`, `preHandler`, `onSend`, `onResponse`) |
-| `{plugin}` | Délégation à `application.register(plugin)` |
+| `{plugin}` | Délégation à `application.register(plugin)` ; accepte aussi une classe `@Plugin()` |
 
 Une fonction sans métadonnée et sans descripteur est ambiguë : elle est rejetée
 avec `BRIDGE_ARTIFACT_AMBIGUOUS`.
@@ -117,11 +117,17 @@ récursif de `node_modules`.
 ## CLI
 
 ```bash
-raiton artifact --dump --json   # origine scan/bridge, type, package, fichier
-raiton inspect --json           # section `bridge` du manifeste
-raiton why GET /users           # origine de la route
+raiton artifact --dump --json   # origine scan/bridge, type, package, module, fichier
+raiton inspect --json           # section `bridge` du manifeste (artefacts, diagnostics)
+raiton why GET /users           # origine, package et module de la route
 raiton doctor                   # diagnostics du bridge
 ```
+
+Pendant l'exécution, les surfaces de debug exposent le même inventaire :
+`/__raiton/ecosystem`, `/__raiton/packages`, `/__raiton/plugins`,
+`/__raiton/modules` et `/__raiton/artifacts` (outils MCP `ecosystem.get`,
+`packages.list`, `plugins.list`, `modules.list`, `artifacts.list`). Voir
+[debug.md](debug.md#packages-plugins-et-modules).
 
 `build`, `dev` et `start` chargent le bridge automatiquement. Sur Node.js, le
 bridge est compilé dans `.raiton/server/artifacts.bridge.mjs`. `raiton build` est
