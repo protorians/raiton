@@ -72,6 +72,44 @@ jobs:
           git push origin HEAD:${{ github.ref }}
           git push origin --tags
 
+      # GitHub releases are the source of truth used by `raiton update`.
+      # `main` publishes stable releases; `alpha` and `beta` publish pre-releases.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+
+          awk 'BEGIN{n=0} /^## \[/{n++} n==1{print} n==2{exit}' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            printf 'Release %s\n' "$TAG" > release-notes.md
+          fi
+
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            PRERELEASE="false"
+            LATEST="true"
+          else
+            PRERELEASE="true"
+            LATEST="false"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "$TAG" \
+              --notes-file release-notes.md \
+              --prerelease="$PRERELEASE" \
+              --latest="$LATEST"
+          else
+            gh release create "$TAG" \
+              --title "$TAG" \
+              --notes-file release-notes.md \
+              --verify-tag \
+              --prerelease="$PRERELEASE" \
+              --latest="$LATEST"
+          fi
+
       - name: Publish to npm
         run: |
           bun run build
