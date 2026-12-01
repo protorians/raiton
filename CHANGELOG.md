@@ -1,3 +1,18 @@
+## [6.18.0-beta.37](https://github.com/protorians/raiton/compare/v6.17.0-beta.36...v6.18.0-beta.37) (2026-12-01)
+
+### Features
+
+* feat(update): livrer la mise à jour depuis les releases GitHub ([26975ab](https://github.com/protorians/raiton/commit/26975abfbba7a56c225da61a50c822b0fc97e594))
+
+### Bug Fixes
+
+* docs(update): documenter les canaux de release et la commande update ([87d2dff](https://github.com/protorians/raiton/commit/87d2dff62f7e723d4d0aa02b5f8b8e2018498ec3))
+
+### Other Changes
+
+* test(update): couvrir la vérification, l'installation et l'audit ([26d1f30](https://github.com/protorians/raiton/commit/26d1f303e6325bcce56728cb718adc00ae23396e))
+* ci(release): publier une release GitHub par canal ([6ac5831](https://github.com/protorians/raiton/commit/6ac5831b78fd1adff9c9fa7bdd4e55e916e2fb7e))
+
 ## [6.17.0-beta.36](https://github.com/protorians/raiton/compare/v6.16.0-beta.35...v6.17.0-beta.36) (2026-12-01)
 
 ### Features
