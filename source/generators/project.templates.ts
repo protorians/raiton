@@ -56,7 +56,7 @@ export function projectPackageJson(options: ProjectTemplateOptions): string {
                 : options.runtime === "deno"
                     ? {"@types/deno": "^2.5.0"}
                     : {"@types/node": "^25.0.3"}),
-            typescript: "^5.9.0",
+            typescript: "^7.0.2",
         },
     }, null, 2) + "\n";
 }
