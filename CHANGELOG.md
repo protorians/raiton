@@ -1,3 +1,9 @@
+## [6.19.1-beta.40](https://github.com/protorians/raiton/compare/v6.19.0-beta.39...v6.19.1-beta.40) (2026-12-02)
+
+### Bug Fixes
+
+* chore(deps): aligner le template TypeScript sur 7.0.2 ([10536cd](https://github.com/protorians/raiton/commit/10536cd18ef6c4e8930913cb9cfd71bdbd83c7a2))
+
 ## [6.19.0-beta.39](https://github.com/protorians/raiton/compare/v6.18.1-beta.38...v6.19.0-beta.39) (2026-12-01)
 
 ### Features
