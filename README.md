@@ -19,6 +19,10 @@ il offre également un support complet pour **Node.js** et **Deno**.
 - **AI-friendly** : manifeste versionné, `llms.txt`, `AGENTS.md`, MCP HTTP **et** stdio.
 - **Observabilité opt-in** : corrélation, métriques Prometheus, traces OTLP, arrêt gracieux.
 - **Event-driven opt-in** : contrats typés, `@EventSubscriber`/`@OnEvent`, transports mémoire, Redis Streams et RabbitMQ, retry/DLQ/idempotence/outbox.
+- **Module kernel** : capabilities activables, adapters, dépendances, santé, `*.module.ts` et commandes `module`.
+- **IA & agents** : contrats `AiProvider`, `*.agent.ts`, outils, mémoire, guardrails, usage et `AgentRuntime`.
+- **Vault** : chiffrement d'enveloppe, champs `@Encrypted()`, rotation, signature et crypto-shredding.
+- **Kits métier** : `defineKit`, ressources, conformité et scaffold `kit new`.
 
 ## Installation
 
@@ -93,6 +97,10 @@ bun raiton update                        # mise à jour + audit de compatibilit�
 bun raiton openapi export --out openapi.json
 bun raiton client --out ./sdk
 bun raiton mcp conformance --json
+bun raiton module list --json
+bun raiton agent list --json
+bun raiton vault doctor --json
+bun raiton kit new commerce --dry-run
 ```
 
 ## Contrats schema-first

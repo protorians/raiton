@@ -16,6 +16,7 @@ Le noyau de Raiton gère le cycle de vie de l'application, le routage, le middle
 | [scheduler.md](scheduler.md) | Task scheduler — `SchedulerManager`, cron, files d'attente |
 | [events.md](events.md) | Runtime événementiel — bus, dispatcher, transports, DLQ, outbox |
 | [plugin-scope.md](plugin-scope.md) | Système de plugins — `PluginScope` |
+| [hooks.md](hooks.md) | Hooks de cycle de vie et hooks d'artefacts — registre, chaînes, wrappers, HMR |
 | [config.md](config.md) | Configuration — `RaitonConfig` |
 | [builder-thread.md](builder-thread.md) | Build et thread — `RaitonBuilder`, `RaitonThread` |
 
@@ -28,6 +29,7 @@ core/
 ├── raiton.ts          → Ration — signaux, thread (statique)
 ├── server.ts          → Server — config serveur (singleton)
 ├── hooks.ts           → HookStore — hooks de cycle de vie
+├── artifact-hooks/    → hooks d'artefacts — registre, chaînes, wrappers, contexte
 ├── guards.ts          → RaitonGuards — registre de guards
 ├── commands.ts        → RaitonCommands — moissonnage de commandes
 ├── command.ts         → RaitonCommand — classe de base CLI

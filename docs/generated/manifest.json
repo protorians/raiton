@@ -3,7 +3,7 @@
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.18.1-beta.38"
+    "version": "6.19.1-beta.40"
   },
   "runtime": "unknown",
   "project": {
@@ -15,8 +15,11 @@
     "EventBus": []
   },
   "artifacts": [
+    "agent",
     "controller",
+    "kit",
     "mcp",
+    "module",
     "plugin",
     "strategy",
     "util"
@@ -28,7 +31,12 @@
     "validation": "object",
     "shutdown": "object",
     "mcp": "object",
-    "debug": "object"
+    "debug": "object",
+    "modules": "object",
+    "ai": "object",
+    "agents": "object",
+    "vault": "object",
+    "kits": "object"
   },
   "env": [
     "AMQP_URL",
@@ -238,5 +246,30 @@
       "asyncInline": true,
       "asyncBull": false
     }
-  }
+  },
+  "hooks": {
+    "lifecycle": [],
+    "artifacts": [],
+    "diagnostics": [],
+    "capabilities": {
+      "lifecycle": [
+        "onRequest",
+        "preParsing",
+        "preHandler",
+        "onSend",
+        "onResponse",
+        "onError"
+      ],
+      "artifactPhases": [
+        "before",
+        "after",
+        "around",
+        "error"
+      ],
+      "asyncLocalStorage": true
+    }
+  },
+  "modules": [],
+  "agents": [],
+  "kits": []
 }

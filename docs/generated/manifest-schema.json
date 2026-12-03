@@ -1045,6 +1045,361 @@
           }
         }
       }
+    },
+    "hooks": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "lifecycle",
+        "artifacts",
+        "diagnostics",
+        "capabilities"
+      ],
+      "properties": {
+        "lifecycle": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "phase",
+              "priority",
+              "order"
+            ],
+            "properties": {
+              "phase": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "number"
+              },
+              "order": {
+                "type": "number"
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "const": "scan",
+                    "type": "string"
+                  },
+                  {
+                    "const": "bridge",
+                    "type": "string"
+                  },
+                  {
+                    "const": "package",
+                    "type": "string"
+                  }
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "hook",
+              "target",
+              "method",
+              "phase",
+              "priority",
+              "exceptionPolicy",
+              "origin"
+            ],
+            "properties": {
+              "hook": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "phase": {
+                "type": "string"
+              },
+              "priority": {
+                "type": "number"
+              },
+              "exceptionPolicy": {
+                "anyOf": [
+                  {
+                    "const": "propagate",
+                    "type": "string"
+                  },
+                  {
+                    "const": "ignore",
+                    "type": "string"
+                  }
+                ]
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "const": "scan",
+                    "type": "string"
+                  },
+                  {
+                    "const": "bridge",
+                    "type": "string"
+                  },
+                  {
+                    "const": "package",
+                    "type": "string"
+                  }
+                ]
+              },
+              "file": {
+                "type": "string"
+              },
+              "package": {
+                "type": "string"
+              },
+              "module": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "code",
+              "severity",
+              "message",
+              "action",
+              "docsUrl"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "severity": {
+                "anyOf": [
+                  {
+                    "const": "error",
+                    "type": "string"
+                  },
+                  {
+                    "const": "warning",
+                    "type": "string"
+                  },
+                  {
+                    "const": "info",
+                    "type": "string"
+                  }
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "docsUrl": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "phase": {
+                "type": "string"
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "const": "scan",
+                    "type": "string"
+                  },
+                  {
+                    "const": "bridge",
+                    "type": "string"
+                  },
+                  {
+                    "const": "package",
+                    "type": "string"
+                  }
+                ]
+              },
+              "location": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "capabilities": {
+          "additionalProperties": true,
+          "type": "object",
+          "required": [
+            "lifecycle",
+            "artifactPhases",
+            "asyncLocalStorage"
+          ],
+          "properties": {
+            "lifecycle": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "artifactPhases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "asyncLocalStorage": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "capabilities"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "optionalRequires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provides": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "tools",
+          "guardrails"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "maxSteps": {
+            "type": "number"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "guardrails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "kits": {
+      "type": "array",
+      "items": {
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "name",
+          "requires",
+          "resources",
+          "compliance"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resources": {
+            "type": "number"
+          },
+          "compliance": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   }
 }

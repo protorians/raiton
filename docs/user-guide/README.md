@@ -9,6 +9,10 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 | [getting-started.md](getting-started.md) | Démarrer un serveur avec `source/main.ts` et `raiton.config.ts` |
 | [config.md](config.md) | Configurer `raiton.config.ts` et la racine du projet |
 | [architecture.md](architecture.md) | Structurer le projet par domaine |
+| [modules.md](modules.md) | Noyau de modules : capabilities, adapters, cycle de vie |
+| [agents.md](agents.md) | Fournisseurs IA, agents, outils, mémoire, guardrails |
+| [vault.md](vault.md) | Chiffrement, rotation de clés et crypto-shredding |
+| [kits.md](kits.md) | Kits métier, conformité et scaffold |
 | [api/README.md](api/README.md) | Déclarer les routes, paramètres et réponses |
 | [decorators/README.md](decorators/README.md) | Utiliser les décorateurs de contrôleur, paramètre, injection et OpenAPI |
 | [runtime.md](runtime.md) | Choisir et configurer le runtime |
@@ -17,6 +21,7 @@ Ce dossier décrit comment utiliser Raiton pour créer un serveur d'API.
 | [injection.md](injection.md) | Injecter des services et séparer la logique métier |
 | [orm.md](orm.md) | Générer un kit d'intégration Prisma, Drizzle, TypeORM, Kysely ou Sequelize |
 | [artifact-bridge.md](artifact-bridge.md) | Monter des artefacts de packages, fichiers hors convention, middleware et hooks |
+| [hooks.md](hooks.md) | Hooks de cycle de vie et hooks d'artefacts (`@Hookable`, `@HookFor`, `@Before`, `@After`, `@Around`, `@OnError`) |
 | [middleware.md](middleware.md) | Exécuter des règles transverses sur les requêtes |
 | [responses.md](responses.md) | Structurer les réponses et les erreurs |
 | [contracts.md](contracts.md) | Contrats schema-first : validation, types, OpenAPI et client |

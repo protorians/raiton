@@ -1,6 +1,6 @@
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.18.1-beta.38).
+This repository uses **Raiton** (raiton 6.19.1-beta.40).
 
 ## Deterministic commands
 
@@ -17,6 +17,8 @@ raiton auth check --json  # authentication strategies and protected routes
 raiton graphql schema --json # generated GraphQL SDL and hash
 raiton queue list --json  # queues, processors and backend
 raiton cqrs list --json   # commands, queries and handlers
+raiton hooks list --json  # lifecycle and artifact hooks
+raiton hooks check --json # hook target/method/priority diagnostics
 ```
 
 Machine-readable commands write a single JSON document on stdout and logs on stderr.
