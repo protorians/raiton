@@ -1,8 +1,8 @@
-# Recette — contrats schema-first
+# Recipe — schema-first contracts
 
-**Objectif** : validation, types, OpenAPI et client depuis une seule définition.
+**Goal**: validation, types, OpenAPI and client from a single definition.
 
-**Fichier** (`source/contracts/user.contract.ts`)
+**File** (`source/contracts/user.contract.ts`)
 
 ```ts
 import {t} from "raiton/contracts"
@@ -28,7 +28,7 @@ export class UsersController {
 }
 ```
 
-**Commandes**
+**Commands**
 
 ```bash
 curl -i -X POST localhost:5711/api/users -H 'content-type: application/json' -d '{"email":"no","name":"x"}'
@@ -38,7 +38,7 @@ raiton contract snapshot --out contract.baseline.json
 raiton contract check --baseline contract.baseline.json
 ```
 
-**Attendu**
+**Expected**
 
 ```json
 {
@@ -49,4 +49,4 @@ raiton contract check --baseline contract.baseline.json
 }
 ```
 
-Le client généré compile en TypeScript strict sans `any`.
+The generated client compiles in strict TypeScript without `any`.

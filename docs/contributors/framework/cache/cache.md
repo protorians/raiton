@@ -1,15 +1,15 @@
-# Cache de routes — `@Cache()`, `CacheManager`
+# Route cache — `@Cache()`, `CacheManager`
 
-**Fichiers :** `source/framework/cache/cache.ts`, `source/framework/cache/cache.decorator.ts`
-**Import :** `import { Cache, CacheManager, MemoryCacheStore } from "raiton/framework"`
+**Files:** `source/framework/cache/cache.ts`, `source/framework/cache/cache.decorator.ts`
+**Import:** `import { Cache, CacheManager, MemoryCacheStore } from "raiton/framework"`
 
-> **Navigation :** [← etag.md](etag.md) | [↑ README](README.md) | [framework/](../README.md)
+> **Navigation:** [← etag.md](etag.md) | [↑ README](README.md) | [framework/](../README.md)
 
-Le cache de routes évite complètement d'exécuter le handler tant que la réponse
-est **fraîche** (dans la fenêtre de TTL). C'est une stratégie d'**expiration**,
-à distinguer de la **validation** apportée par les ETag.
+The route cache completely avoids running the handler as long as the response
+is **fresh** (within the TTL window). It is an **expiration** strategy,
+distinct from the **validation** provided by ETags.
 
-## `@Cache(options)` — décorateur de route
+## `@Cache(options)` — route decorator
 
 ```typescript
 import { Controllable, Get, Cache } from "raiton/framework"
@@ -24,34 +24,34 @@ export class ProductController {
 }
 ```
 
-Le décorateur enregistre un middleware sur la route. Tant que l'entrée est
-fraîche, la réponse est servie depuis le store **sans** appeler le handler.
-À expiration, le handler s'exécute à nouveau et la réponse est stockée.
+The decorator registers a middleware on the route. As long as the entry is
+fresh, the response is served from the store **without** calling the handler.
+On expiration, the handler runs again and the response is stored.
 
 ## `CacheOptions`
 
-| Option | Type | défaut | Description |
+| Option | Type | Default | Description |
 |--------|------|--------|-------------|
-| `ttl` | `number` | `60_000` | durée de validité (ms) |
-| `enabled` | `boolean` | `true` | active le cache de la route |
-| `maxEntries` | `number` | `1000` | taille max du store en mémoire |
-| `key` | `(context, route?) => string` | méthode + pathname + params | clé personnalisée |
-| `vary` | `string[]` | `[]` | en-têtes participant à la clé (segmentation) |
-| `methods` | `string[]` | `['GET', 'HEAD']` | méthodes HTTP mises en cache |
+| `ttl` | `number` | `60_000` | validity duration (ms) |
+| `enabled` | `boolean` | `true` | enables caching for the route |
+| `maxEntries` | `number` | `1000` | maximum size of the in-memory store |
+| `key` | `(context, route?) => string` | method + pathname + params | custom key |
+| `vary` | `string[]` | `[]` | headers participating in the key (segmentation) |
+| `methods` | `string[]` | `['GET', 'HEAD']` | HTTP methods cached |
 
-### Segmenter par en-tête
+### Segment by header
 
 ```typescript
 @Cache({ ttl: 30_000, vary: ["accept-language"] })
 list() { /* ... */ }
 ```
 
-Deux langues différentes produiront deux entrées de cache distinctes.
+Two different languages will produce two distinct cache entries.
 
-## `CacheManager` — configuration globale
+## `CacheManager` — global configuration
 
-Comme les autres managers du framework, `CacheManager` configure le comportement
-par défaut et le store partagé.
+Like the framework's other managers, `CacheManager` configures the default
+behavior and the shared store.
 
 ```typescript
 CacheManager.configure({ ttl: 30_000, maxEntries: 5000 })
@@ -61,8 +61,8 @@ CacheManager.clear()                // vide le cache
 
 ## `MemoryCacheStore` & `CacheStore`
 
-Le store par défaut est un `MemoryCacheStore` borné (TTL + taille max). Un store
-alternatif doit implémenter l'interface `CacheStore` :
+The default store is a bounded `MemoryCacheStore` (TTL + maximum size). An
+alternative store must implement the `CacheStore` interface:
 
 ```typescript
 interface CacheStore {
@@ -75,11 +75,11 @@ interface CacheStore {
 }
 ```
 
-## Combinaison avec les ETag
+## Combination with ETags
 
-Le middleware `etag()` (global) s'exécute avant le middleware `@Cache()` (route).
-Sur une réponse servie depuis le cache, l'ETag est calculé sur le corps mis en
-cache : le client peut donc **valider** une réponse déjà **fraîche**.
+The `etag()` middleware (global) runs before the `@Cache()` middleware (route).
+On a response served from the cache, the ETag is computed on the cached body:
+the client can therefore **validate** an already **fresh** response.
 
 ---
 

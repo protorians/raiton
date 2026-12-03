@@ -1,16 +1,16 @@
-# Plugin OpenAPI
+# OpenAPI plugin
 
-> **Navigation :** [← OpenAPI](README.md) | [décorateurs →](../decorators/README.md)
+> **Navigation:** [← OpenAPI](README.md) | [decorators →](../decorators/README.md)
 
-Le plugin OpenAPI branche la génération de documentation sur l’application Raiton.
+The OpenAPI plugin wires documentation generation into the Raiton application.
 
-## Pourquoi utilisé
+## Why use it
 
-Utilisez-le lorsque votre API doit être explorée par des développeurs, testée depuis une interface de documentation ou consommée par des générateurs de clients.
+Use it when your API must be explored by developers, tested from a documentation interface, or consumed by client generators.
 
-## Comment l’utiliser
+## How to use it
 
-Enregistrez le plugin pendant le bootstrap, généralement dans `source/main.ts` :
+Register the plugin during bootstrap, usually in `source/main.ts`:
 
 ```typescript
 import { Application, openApiPlugin } from "raiton/framework"
@@ -28,21 +28,21 @@ app.register(openApiPlugin({
 }))
 ```
 
-`route` désigne la page de documentation et `endpoint` le point d’accès au document JSON. Le titre et la version apparaissent dans les informations du contrat.
+`route` designates the documentation page and `endpoint` the access point to the JSON document. The title and version appear in the contract's information.
 
-Sans fonction `ui`, le plugin sert une interface **Redoc** par défaut. Le même
-document est exportable sans démarrer le serveur :
+Without a `ui` function, the plugin serves a **Redoc** interface by default. The same
+document can be exported without starting the server:
 
 ```bash
 raiton openapi export --out openapi.json
 ```
 
-Les schémas `@Input`/`@Output` (schema-first) remplacent les heuristiques et
-alimentent l'OpenAPI depuis la même définition que la validation runtime.
+The `@Input`/`@Output` schemas (schema-first) replace the heuristics and
+feed OpenAPI from the same definition as runtime validation.
 
-## Décrire les routes
+## Describing routes
 
-Le plugin exploite les métadonnées ajoutées avec les décorateurs :
+The plugin uses the metadata added with the decorators:
 
 ```typescript
 import {
@@ -63,20 +63,20 @@ class UserController {
 }
 ```
 
-Consultez l’[index des décorateurs](../decorators/README.md) pour documenter les paramètres, les corps de requête et les réponses d’erreur.
+See the [decorator index](../decorators/README.md) to document parameters, request bodies and error responses.
 
-## Avantages
+## Advantages
 
-- activation centralisée au démarrage
-- documentation compatible avec l’écosystème OpenAPI
-- séparation entre la configuration du plugin et les métadonnées des routes
+- centralized activation at startup
+- documentation compatible with the OpenAPI ecosystem
+- separation between plugin configuration and route metadata
 
-## Inconvénients
+## Drawbacks
 
-- l’API documentée peut diverger si les décorateurs ne sont pas mis à jour
-- une configuration publique peut révéler des endpoints internes
-- les schémas complexes demandent davantage de métadonnées
+- the documented API can drift if the decorators are not updated
+- a public configuration can reveal internal endpoints
+- complex schemas require more metadata
 
 ---
 
-[← OpenAPI](README.md) | [décorateurs →](../decorators/README.md)
+[← OpenAPI](README.md) | [decorators →](../decorators/README.md)

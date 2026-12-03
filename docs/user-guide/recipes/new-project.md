@@ -1,8 +1,8 @@
-# Recette — créer un projet
+# Recipe — create a project
 
-**Objectif** : créer, démarrer et tester une application sans édition manuelle.
+**Goal**: create, start and test an application without manual editing.
 
-**Commande**
+**Command**
 
 ```bash
 raiton new demo --template api --runtime bun --yes
@@ -10,7 +10,7 @@ cd demo
 bun raiton dev
 ```
 
-**Fichier principal généré** (`source/main.ts`)
+**Main generated file** (`source/main.ts`)
 
 ```ts
 import "reflect-metadata"
@@ -24,11 +24,11 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-**Vérification**
+**Verification**
 
 ```bash
 curl http://localhost:5711/api/health
 bun test
 ```
 
-**Attendu** : `200` sur `/api/health`, tests générés au vert, aucune invite interactive en CI.
+**Expected**: `200` on `/api/health`, generated tests passing, no interactive prompt in CI.

@@ -1,12 +1,12 @@
 # Health-check
 
-> **Navigation :** [← security](security.md) | [https →](https.md)
+> **Navigation:** [← security](security.md) | [https →](https.md)
 
-Les health-checks permettent d'exposer un endpoint de contrôle pour les sondes d'infrastructure (load balancer, orchestrateur, « liveness » / « readiness »). Raiton fournit un endpoint **par défaut** et vous permet de le **personnaliser** grâce à `@HealthCheck()` et `HealthCheckManager`.
+Health-checks let you expose a control endpoint for infrastructure probes (load balancer, orchestrator, "liveness" / "readiness"). Raiton provides a **default** endpoint and lets you **customize** it through `@HealthCheck()` and `HealthCheckManager`.
 
-## Endpoint par défaut
+## Default endpoint
 
-Sans aucune configuration, Raiton enregistre automatiquement `GET /health` **après** le scan des contrôleurs.
+With no configuration at all, Raiton automatically registers `GET /health` **after** scanning controllers.
 
 ```json
 {
@@ -21,11 +21,11 @@ Sans aucune configuration, Raiton enregistre automatiquement `GET /health` **apr
 }
 ```
 
-Dès que vous définissez votre propre health-check, le défaut est remplacé.
+As soon as you define your own health-check, the default one is replaced.
 
-## Définir un health-check personnalisé
+## Defining a custom health-check
 
-Utilisez `@HealthCheck()` sur une méthode combinée à un décorateur de route.
+Use `@HealthCheck()` on a method combined with a route decorator.
 
 ```typescript
 import { Controllable, Get, HealthCheck, HttpStatus, RaitonResponses } from "raiton/framework"
@@ -45,11 +45,11 @@ export class HealthController {
 }
 ```
 
-Vous pouvez renvoyer un code `503 Service Unavailable` dans le cas où l'application est en mauvaise santé.
+You can return a `503 Service Unavailable` status code when the application is unhealthy.
 
-## Configurer le comportement par défaut
+## Configuring the default behavior
 
-`HealthCheckManager.configure(...)` agit sur le health-check par défaut (et sur les sauts de middleware applicables).
+`HealthCheckManager.configure(...)` acts on the default health-check (and on the applicable middleware skips).
 
 ```typescript
 import { HealthCheckManager, HttpStatus } from "raiton/framework"
@@ -63,9 +63,9 @@ HealthCheckManager.configure({
 })
 ```
 
-### Vérifications personnalisées
+### Custom checks
 
-Ajoutez des vérifications de dépendances pour enrichir la réponse.
+Add dependency checks to enrich the response.
 
 ```typescript
 HealthCheckManager.configure({
@@ -85,14 +85,14 @@ HealthCheckManager.configure({
 })
 ```
 
-Les résultats sont agrégés dans `data.checks`. Le statut global est :
-- `unhealthy` si au moins une vérification échoue (code `503`)
-- `degraded` sinon
-- `healthy` par défaut (code `200`)
+Results are aggregated in `data.checks`. The overall status is:
+- `unhealthy` if at least one check fails (code `503`)
+- `degraded` otherwise
+- `healthy` by default (code `200`)
 
-### Handler entièrement personnalisé
+### Fully custom handler
 
-`registerCustomHandler` remplace entièrement la logique de réponse du health-check par défaut.
+`registerCustomHandler` completely replaces the response logic of the default health-check.
 
 ```typescript
 HealthCheckManager.registerCustomHandler((ctx) => {
@@ -100,17 +100,17 @@ HealthCheckManager.registerCustomHandler((ctx) => {
 })
 ```
 
-## Types et options
+## Types and options
 
-- `HealthCheckManager.configure(config)` : `path`, `response` (`statusCode`, `message`), `checks`.
-- `@HealthCheck(options)` : `path`, `tags`, `summary`, `description`, `excludeFromDocs`.
-- `HealthCheckCheck` : `{ name, check }` où `check` renvoie `{ status, message? }`.
+- `HealthCheckManager.configure(config)`: `path`, `response` (`statusCode`, `message`), `checks`.
+- `@HealthCheck(options)`: `path`, `tags`, `summary`, `description`, `excludeFromDocs`.
+- `HealthCheckCheck`: `{ name, check }` where `check` returns `{ status, message? }`.
 
-## Bon usage
+## Good practice
 
-- garder le endpoint de santé léger et sans logique métier lourde
-- utiliser `checks` pour les dépendances critiques (base de données, cache)
-- renvoyer `503` quand l'application ne peut plus traiter de requêtes
+- keep the health endpoint lightweight and free of heavy business logic
+- use `checks` for critical dependencies (database, cache)
+- return `503` when the application can no longer process requests
 
 ---
 

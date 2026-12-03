@@ -1,6 +1,6 @@
-# Recette — diagnostic
+# Recipe — diagnostics
 
-**Objectif** : obtenir une action corrective par problème.
+**Goal**: get a corrective action for each problem.
 
 ```bash
 raiton doctor
@@ -8,9 +8,9 @@ raiton doctor --json
 raiton doctor --fix
 ```
 
-**Attendu**
+**Expected**
 
-- chaque problème expose un code stable, une sévérité, une action et un lien de documentation ;
-- `--fix` applique uniquement les corrections sûres (par exemple `.env.example`) ;
-- une erreur de sévérité `error` retourne le code de sortie `4` ;
-- une configuration invalide empêche l'écoute et liste les champs fautifs.
+- each problem exposes a stable code, a severity, an action and a documentation link;
+- `--fix` applies only safe fixes (for example `.env.example`);
+- an error with severity `error` returns exit code `4`;
+- an invalid configuration prevents the server from listening and lists the faulty fields.

@@ -1,27 +1,27 @@
 # Body Parser Plugin
 
-**Fichier :** `source/framework/plugins/body-parser.plugin.ts`
-**Import :** `import { bodyParserPlugin } from "raiton/framework"`
+**File:** `source/framework/plugins/body-parser.plugin.ts`
+**Import:** `import { bodyParserPlugin } from "raiton/framework"`
 
-> **Navigation :** [← plugins/](README.md) | [↑ plugins/](README.md) | [openapi.md →](openapi.md)
+> **Navigation:** [← plugins/](README.md) | [↑ plugins/](README.md) | [openapi.md →](openapi.md)
 
-Middleware de parsing automatique du corps des requêtes HTTP. Activé automatiquement par `Application.initialize()`.
+Middleware for automatic parsing of HTTP request bodies. Automatically enabled by `Application.initialize()`.
 
 ```typescript
 bodyParserPlugin(): PluginInterface
 ```
 
-## Formats supportés
+## Supported formats
 
-| Content-Type | Résultat |
+| Content-Type | Result |
 |-------------|----------|
-| `application/json` | `req.body` → objet JSON parsé |
-| `multipart/form-data` | `req.body` → champs, `req.files` → tous les fichiers, `req.file` → premier fichier |
+| `application/json` | `req.body` → parsed JSON object |
+| `multipart/form-data` | `req.body` → fields, `req.files` → all files, `req.file` → first file |
 | `application/x-www-form-urlencoded` | `req.body` → `Record<string, string>` |
-| `text/*` | `req.body` → string brute |
-| `GET/HEAD` (sans body) | `req.body` = `req.query` (query string parsée) |
+| `text/*` | `req.body` → raw string |
+| `GET/HEAD` (no body) | `req.body` = `req.query` (parsed query string) |
 
-## Propriétés résultantes
+## Resulting properties
 
 ```typescript
 // Après le passage du bodyParserPlugin :
@@ -40,7 +40,7 @@ interface FileInfo {
 }
 ```
 
-## Exemples
+## Examples
 
 ### JSON
 
@@ -57,7 +57,7 @@ export class UserController {
 }
 ```
 
-### Formulaire URL-encodé
+### URL-encoded form
 
 ```typescript
 @Controllaro("/form")
@@ -72,7 +72,7 @@ export class FormController {
 }
 ```
 
-### Multipart (upload de fichiers)
+### Multipart (file upload)
 
 ```typescript
 @Controllable("/files")
@@ -114,9 +114,9 @@ export class SearchController {
 }
 ```
 
-## Accès au body brut
+## Raw body access
 
-Pour les `Content-Type` non reconnus, le body reste sous forme de `Uint8Array` :
+For unrecognized `Content-Type`s, the body remains as a `Uint8Array`:
 
 ```typescript
 @Controllable("/raw")

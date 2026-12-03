@@ -113,7 +113,6 @@ const GUIDE_FILES = [
     "user-guide/decorators/README.md",
     "user-guide/decorators/event.md",
     "user-guide/recipes/README.md",
-    "user-guide/en/README.md",
     "user-guide/best-practices.md",
 ];
 
@@ -128,6 +127,8 @@ function compactIndex(manifest: ProjectManifest): string {
     return `# Raiton
 
 > Modular TypeScript backend framework with dependency injection, plugins, schema-first contracts, MCP (HTTP + stdio), observability and typed CLI tooling.
+
+> **Official documentation:** [protorians.github.io/raiton.docs](https://protorians.github.io/raiton.docs) — guided feature walkthroughs, runnable examples and the full reference.
 
 ## Start
 
@@ -182,6 +183,11 @@ function agentsGuide(manifest: ProjectManifest): string {
     return `# AGENTS.md — Raiton conventions
 
 This repository uses **Raiton** (${manifest.framework.name} ${manifest.framework.version}).
+
+## Official documentation
+
+Use the online guide for feature walkthroughs and runnable examples:
+[protorians.github.io/raiton.docs](https://protorians.github.io/raiton.docs).
 
 ## Deterministic commands
 

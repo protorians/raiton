@@ -1,10 +1,10 @@
-# Agents & IA
+# Agents & AI
 
-> **Navigation :** [← modules](modules.md) | [vault →](vault.md)
+> **Navigation:** [← modules](modules.md) | [vault →](vault.md)
 
-Raiton fournit les contrats et le runtime, pas un fournisseur LLM. Un package `@raiton/ai` implémente `AiProvider` ; les applications déclarent ensuite des agents et des outils.
+Raiton provides the contracts and the runtime, not an LLM provider. An `@raiton/ai` package implements `AiProvider`; applications then declare agents and tools.
 
-## Fournisseur
+## Provider
 
 ```ts
 import {defineProvider} from "raiton/framework"
@@ -21,7 +21,7 @@ export const provider = defineProvider({
 })
 ```
 
-## Agent programmatique
+## Programmatic agent
 
 ```ts
 import {defineAgent, defineTool, AgentRuntime} from "raiton/framework"
@@ -43,7 +43,7 @@ const runtime = new AgentRuntime({provider: "openai"})
 const result = await runtime.run(assistant, "Find record 42")
 ```
 
-## Agent par décorateur
+## Agent via decorator
 
 ```ts
 import {Agent, AgentTool, AgentGuardrail} from "raiton/framework"
@@ -62,13 +62,13 @@ export class SupportAgent {
 }
 ```
 
-Les fichiers `*.agent.ts` sont découverts par le scan. Chaque outil peut porter `inputSchema`, `outputSchema`, `scopes` et `destructive`, ce qui permet de le relier aux règles MCP et à l'audit.
+`*.agent.ts` files are discovered by the scan. Each tool can carry `inputSchema`, `outputSchema`, `scopes` and `destructive`, which makes it possible to tie it to MCP rules and to the audit.
 
-## Mémoire, guardrails, usage
+## Memory, guardrails, usage
 
-- `AgentMemory` : chargement et sauvegarde de l'historique (`MemoryAgentMemory` fourni pour les tests).
-- `AgentGuardrail` : `before-run`, `before-tool`, `after-response`.
-- `AiUsageStore` : tokens, coût et modèle par run/agent.
+- `AgentMemory`: loading and saving of the history (`MemoryAgentMemory` provided for tests).
+- `AgentGuardrail`: `before-run`, `before-tool`, `after-response`.
+- `AiUsageStore`: tokens, cost and model per run/agent.
 
 ```ts
 const runtime = new AgentRuntime({
@@ -86,4 +86,4 @@ bun raiton agent list --json
 bun raiton agent inspect support
 ```
 
-Les agents, outils et guardrails sont exposés dans le manifeste (`manifest.agents`), ce qui permet aux clients IA de les découvrir.
+Agents, tools and guardrails are exposed in the manifest (`manifest.agents`), which lets AI clients discover them.

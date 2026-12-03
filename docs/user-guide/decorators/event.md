@@ -1,6 +1,6 @@
-# `@EventSubscriber` et `@OnEvent`
+# `@EventSubscriber` and `@OnEvent`
 
-`@EventSubscriber()` déclare un singleton DI qui regroupe des handlers. `@OnEvent()` lie une méthode à un contrat (typage complet) ou à un nom/`name@version`.
+`@EventSubscriber()` declares a DI singleton that groups handlers. `@OnEvent()` binds a method to a contract (full typing) or to a name/`name@version`.
 
 ```ts
 import {EventSubscriber, OnEvent} from "raiton/framework"
@@ -31,36 +31,36 @@ export class UserEventsSubscriber {
 }
 ```
 
-## Options d'abonné
+## Subscriber options
 
-| Option | Défaut | Rôle |
+| Option | Default | Role |
 |---|---|---|
-| `name` | nom de classe | Nom unique, collision signalée |
-| `transport` | `events.defaultTransport` | Transport utilisé |
-| `queue` | `name` | File stable |
+| `name` | class name | Unique name, collisions are reported |
+| `transport` | `events.defaultTransport` | Transport used |
+| `queue` | `name` | Stable queue |
 | `group` | — | Consumer group |
-| `concurrency` | `1` | Handlers simultanés |
-| `prefetch` | `10` | Messages préchargés |
-| `maxInFlight` | `100` | Plafond de messages en vol |
-| `retry` | config globale | Politique de retry |
-| `timeout` | — | Timeout du handler |
-| `dlq` | config globale | `true`, nom de cible ou `false` |
-| `idempotency` | config globale | `true` ou `{ttlMs, store}` |
-| `orderingKey` | — | Ordre par clé |
-| `ack` | `"auto"` | `"auto"` ou `"manual"` |
-| `broadcast` | `false` | Une copie par instance |
-| `enabled` | `true` | Abonnement actif |
+| `concurrency` | `1` | Simultaneous handlers |
+| `prefetch` | `10` | Preloaded messages |
+| `maxInFlight` | `100` | Cap on in-flight messages |
+| `retry` | global config | Retry policy |
+| `timeout` | — | Handler timeout |
+| `dlq` | global config | `true`, target name or `false` |
+| `idempotency` | global config | `true` or `{ttlMs, store}` |
+| `orderingKey` | — | Ordering by key |
+| `ack` | `"auto"` | `"auto"` or `"manual"` |
+| `broadcast` | `false` | One copy per instance |
+| `enabled` | `true` | Active subscription |
 
-Les options de méthode surchargent les options de classe :
+Method options override class options:
 
 ```ts
 @OnEvent(OrderPaid, {timeout: 1_000, priority: 10})
 async onPaid(ctx: EventContextInterface<OrderPaidPayload>) { … }
 ```
 
-`priority` ordonne les handlers d'un même événement (croissant, puis ordre de déclaration). `filter` reçoit l'enveloppe et peut ignorer un message.
+`priority` orders the handlers of the same event (ascending, then declaration order). `filter` receives the envelope and can ignore a message.
 
-## Contexte de handler
+## Handler context
 
 ```ts
 interface EventContextInterface<T> {
@@ -84,18 +84,18 @@ interface EventContextInterface<T> {
 }
 ```
 
-En mode `ack: "auto"` (défaut), le dispatcher acquitte après le retour du handler. En mode `manual`, le handler appelle lui-même `ctx.ack()` ou `ctx.nack()`.
+In `ack: "auto"` mode (the default), the dispatcher acknowledges after the handler returns. In `manual` mode, the handler itself calls `ctx.ack()` or `ctx.nack()`.
 
-## Découverte
+## Discovery
 
-- `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts`, `*.projector.ts` → abonné.
-- `*.event.ts`, `*.event-contract.ts` → contrat.
-- `*.listener.ts` reste un hook.
-- Un abonné sans handler produit `EVENT_SUBSCRIBER_EMPTY` au démarrage.
-- Deux handlers pour le même événement et la même méthode produisent `EVENT_HANDLER_DUPLICATE`.
-- Deux classes avec le même nom produisent `EVENT_SUBSCRIBER_DUPLICATE`.
+- `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts`, `*.projector.ts` → subscriber.
+- `*.event.ts`, `*.event-contract.ts` → contract.
+- `*.listener.ts` remains a hook.
+- A subscriber without a handler produces `EVENT_SUBSCRIBER_EMPTY` at startup.
+- Two handlers for the same event and the same method produce `EVENT_HANDLER_DUPLICATE`.
+- Two classes with the same name produce `EVENT_SUBSCRIBER_DUPLICATE`.
 
-## Test sans broker
+## Test without a broker
 
 ```ts
 import {createEventHarness} from "raiton/events/testing"

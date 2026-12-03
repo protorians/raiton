@@ -1,8 +1,8 @@
 # Plugin
 
-> **Navigation :** [← event](event.md) | [↑ decorators/](README.md)
+> **Navigation:** [← event](event.md) | [↑ decorators/](README.md)
 
-`@Plugin()` déclare une classe comme plugin Raiton réutilisable.
+`@Plugin()` declares a class as a reusable Raiton plugin.
 
 ## Import
 
@@ -20,17 +20,17 @@ class MonPlugin {
 }
 ```
 
-Le nom est optionnel ; le nom de classe est utilisé par défaut. Chaque plugin
-possède une identité unique qui évite un double montage.
+The name is optional; the class name is used by default. Each plugin
+has a unique identity that prevents double mounting.
 
-## Pourquoi utilisé
+## Why use it
 
-- regrouper des routes, middlewares et hooks dans une unité réutilisable ;
-- injecter des services dans le plugin comme dans n’importe quel artifact ;
-- découvrir le plugin automatiquement grâce au suffixe `.plugin.ts` ;
-- le publier dans un package ou le déclarer dans `artifacts.bridge.ts`.
+- group routes, middlewares and hooks into a reusable unit;
+- inject services into the plugin like any other artifact;
+- discover the plugin automatically through the `.plugin.ts` suffix;
+- publish it in a package or declare it in `artifacts.bridge.ts`.
 
-## Exemple
+## Example
 
 ```typescript
 import { Inject, Plugin } from "raiton/framework"
@@ -47,29 +47,29 @@ export class MetricsPlugin {
 }
 ```
 
-Le fichier `source/plugins/metrics.plugin.ts` est monté par le scan. Il peut
-aussi être enregistré explicitement :
+The `source/plugins/metrics.plugin.ts` file is mounted by the scan. It can
+also be registered explicitly:
 
 ```typescript
 app.register(MetricsPlugin)
 ```
 
-## Règles
+## Rules
 
-- la classe doit exposer une méthode `setup(scope)` ;
-- la classe est enregistrée comme singleton dans le conteneur ;
-- `@Plugin()` remplace `@Injectable()` sur la classe du plugin ;
-- le suffixe d’artifact dédié est `.plugin.ts` (ou `.plugin.js` compilé) ;
-- un plugin déjà monté n’est pas réinstallé une seconde fois.
+- the class must expose a `setup(scope)` method;
+- the class is registered as a singleton in the container;
+- `@Plugin()` replaces `@Injectable()` on the plugin class;
+- the dedicated artifact suffix is `.plugin.ts` (or compiled `.plugin.js`);
+- an already mounted plugin is not installed a second time.
 
-## Découverte
+## Discovery
 
-| Emplacement | Comportement |
+| Location | Behavior |
 |---|---|
-| `*.plugin.ts` dans `rootDir` | Découvert et monté par le scan |
-| `app.register(MonPlugin)` | Monté au bootstrap |
-| `{ plugin: MonPlugin }` dans `artifacts.bridge.ts` | Monté par le bridge |
-| `package.json#raiton.artifacts` | Découvert dans une dépendance directe |
+| `*.plugin.ts` in `rootDir` | Discovered and mounted by the scan |
+| `app.register(MonPlugin)` | Mounted at bootstrap |
+| `{ plugin: MonPlugin }` in `artifacts.bridge.ts` | Mounted by the bridge |
+| `package.json#raiton.artifacts` | Discovered in a direct dependency |
 
 ---
 

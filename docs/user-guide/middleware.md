@@ -1,19 +1,19 @@
 # Middleware
 
-> **Navigation :** [← injection](injection.md) | [responses →](responses.md)
+> **Navigation:** [← injection](injection.md) | [responses →](responses.md)
 
-Les middlewares permettent d’exécuter une logique avant ou après une route.
-Ils servent surtout pour les tâches transverses :
-- authentification
-- journalisation
-- enrichissement du contexte
-- contrôle d’accès
+Middleware lets you run logic before or after a route.
+It is mainly used for cross-cutting tasks:
+- authentication
+- logging
+- context enrichment
+- access control
 
-## Comment ça marche
+## How it works
 
-Un middleware reçoit:
-- `context`, le contexte de la requête
-- `next()`, la fonction qui passe au middleware suivant
+A middleware receives:
+- `context`, the request context
+- `next()`, the function that moves on to the next middleware
 
 ```typescript
 app.use(async ({ context, next }) => {
@@ -22,9 +22,9 @@ app.use(async ({ context, next }) => {
 })
 ```
 
-## Middleware global
+## Global middleware
 
-Un middleware global s’applique à toutes les routes.
+A global middleware applies to all routes.
 
 ```typescript
 app.use(async ({ context, next }) => {
@@ -35,18 +35,18 @@ app.use(async ({ context, next }) => {
 })
 ```
 
-Pourquoi utilisé
-- centraliser une règle commune
-- éviter de répéter le même code dans plusieurs contrôleurs
+Why use it
+- centralize a common rule
+- avoid repeating the same code across several controllers
 
-Avantages
-- simple à brancher
-- réutilisable sur toute l’application
+Advantages
+- easy to attach
+- reusable across the whole application
 
-Inconvénients
-- peut masquer la logique si trop de middlewares sont empilés
+Drawbacks
+- can hide logic if too many middlewares are stacked
 
-## Middleware sur un contrôleur
+## Middleware on a controller
 
 ```typescript
 import { Controllable, Get, Middleware } from "raiton/framework"
@@ -72,7 +72,7 @@ export class UsersController {
 }
 ```
 
-## Middleware sur une route
+## Middleware on a route
 
 ```typescript
 const logger = async ({ context, next }) => {
@@ -87,11 +87,11 @@ getOne(@Param("id") id: string) {
 }
 ```
 
-## Bon usage
+## Good practice
 
-- garder les middlewares courts
-- réserver la logique métier aux services
-- utiliser `context.state` pour partager les données de passage
+- keep middlewares short
+- reserve business logic for services
+- use `context.state` to share data along the request
 
 ---
 

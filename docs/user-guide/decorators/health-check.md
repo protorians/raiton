@@ -1,25 +1,25 @@
 # `@HealthCheck()`
 
-> **Navigation :** [← route-interaction](route-interaction.md) | [README →](README.md)
+> **Navigation:** [← route-interaction](route-interaction.md) | [README →](README.md)
 
-`@HealthCheck()` qualifie un endpoint de contrôleur comme **health-check**. Il marque la méthode avec des métadonnées (`path`, `tags`, `summary`, …) et, combiné à un décorateur de route (`@Get`, `@Post`, …), enregistre le endpoint personnalisé.
+`@HealthCheck()` qualifies a controller endpoint as a **health-check**. It marks the method with metadata (`path`, `tags`, `summary`, …) and, combined with a route decorator (`@Get`, `@Post`, …), registers the custom endpoint.
 
-Si vous ne définissez **aucun** health-check, Raiton en fournit un **par défaut** sur `GET /health`.
+If you define **no** health-check, Raiton provides a **default** one on `GET /health`.
 
-## Pourquoi utilisé
+## Why use it
 
-- exposer un point de contrôle pour les sondes d'infrastructure (load balancer, orchestrateur, « liveness » / « readiness »)
-- centraliser les vérifications de dépendances (base de données, cache, services externes)
-- qualifier clairement une méthode comme endpoint de santé dans le code
+- expose a control point for infrastructure probes (load balancer, orchestrator, "liveness" / "readiness")
+- centralize dependency checks (database, cache, external services)
+- clearly qualify a method as a health endpoint in the code
 
-## Comment l'utiliser
+## How to use it
 
-- placez `@HealthCheck()` sur la méthode d'un contrôleur
-- combinez-le avec un décorateur de route pour définir le chemin réel
-- personnalisez la réponse globale avec `HealthCheckManager.configure(...)`
-- ajoutez des vérifications personnalisées avec `checks`
+- place `@HealthCheck()` on a controller method
+- combine it with a route decorator to define the actual path
+- customize the global response with `HealthCheckManager.configure(...)`
+- add custom checks with `checks`
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, HealthCheck, HttpStatus, RaitonResponses } from "raiton/framework"
@@ -39,9 +39,9 @@ export class HealthController {
 }
 ```
 
-## Health-check par défaut
+## Default health-check
 
-Si aucun contrôleur ne définit de health-check, Raiton enregistre automatiquement `GET /health` après le scan des contrôleurs. Il renvoie :
+If no controller defines a health-check, Raiton automatically registers `GET /health` after scanning the controllers. It returns:
 
 ```json
 {
@@ -56,21 +56,21 @@ Si aucun contrôleur ne définit de health-check, Raiton enregistre automatiquem
 }
 ```
 
-Dès que vous définissez votre propre endpoint sur le même chemin, le défaut est remplacé.
+As soon as you define your own endpoint on the same path, the default one is replaced.
 
-## Options de `@HealthCheck()`
+## `@HealthCheck()` options
 
-| Option | Type | défaut | Description |
+| Option | Type | default | Description |
 | ------ | ---- | ------ | ----------- |
-| `path` | `string` | `/health` | chemin du endpoint |
-| `tags` | `string[]` | `['Health']` | tags pour la documentation |
-| `summary` | `string` | – | résumé du endpoint |
-| `description` | `string` | – | description détaillée |
-| `excludeFromDocs` | `boolean` | `false` | exclure de la documentation |
+| `path` | `string` | `/health` | endpoint path |
+| `tags` | `string[]` | `['Health']` | tags for the documentation |
+| `summary` | `string` | – | endpoint summary |
+| `description` | `string` | – | detailed description |
+| `excludeFromDocs` | `boolean` | `false` | exclude from the documentation |
 
-## Configuration globale
+## Global configuration
 
-`HealthCheckManager` permet de configurer le comportement par défaut.
+`HealthCheckManager` lets you configure the default behavior.
 
 ```typescript
 import { HealthCheckManager, HttpStatus } from "raiton/framework"
@@ -84,7 +84,7 @@ HealthCheckManager.configure({
 })
 ```
 
-### Vérifications personnalisées
+### Custom checks
 
 ```typescript
 HealthCheckManager.configure({
@@ -104,21 +104,21 @@ HealthCheckManager.configure({
 })
 ```
 
-Les résultats des vérifications sont agrégés dans `data.checks`. Le statut global est :
-- `unhealthy` si au moins une vérification échoue (code `503 Service Unavailable`)
-- `degraded` sinon
-- `healthy` par défaut (code `200`)
+The check results are aggregated in `data.checks`. The global status is:
+- `unhealthy` if at least one check fails (`503 Service Unavailable` code)
+- `degraded` otherwise
+- `healthy` by default (`200` code)
 
-## Avantages
+## Advantages
 
-- aucun code à écrire pour disposer d'un point de contrôle
-- personnalisable par contrôleur ou globalement
-- se combine naturellement avec les routes existantes
+- no code to write to get a control point
+- customizable per controller or globally
+- combines naturally with existing routes
 
-## Inconvénients
+## Drawbacks
 
-- le health-check par défaut reste minimal (uptime/version) tant que vous n'ajoutez pas de `checks`
-- le statut global dépend de la qualité de vos vérifications
+- the default health-check stays minimal (uptime/version) as long as you do not add `checks`
+- the global status depends on the quality of your checks
 
 ---
 

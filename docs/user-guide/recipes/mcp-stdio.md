@@ -1,6 +1,6 @@
-# Recette — MCP HTTP et stdio
+# Recipe — MCP HTTP and stdio
 
-**Objectif** : servir les mêmes outils sur les deux transports, avec default-deny sur les outils destructifs.
+**Goal**: serve the same tools over both transports, with default-deny on destructive tools.
 
 ```ts
 @McpServer({name: "math", path: "/mcp"})
@@ -17,7 +17,7 @@ export class MathServer {
 }
 ```
 
-**Commandes**
+**Commands**
 
 ```bash
 raiton mcp list --json
@@ -27,9 +27,9 @@ raiton mcp serve math --stdio
 raiton mcp conformance math --json
 ```
 
-**Attendu**
+**Expected**
 
-- `tools/list` contient `add`, pas `drop`.
-- `tools/call` sur `drop` retourne `Tool not found`.
-- HTTP et stdio passent la même suite de conformité.
-- Les journaux d'audit vont sur stderr et les secrets sont expurgés.
+- `tools/list` contains `add`, not `drop`.
+- `tools/call` on `drop` returns `Tool not found`.
+- HTTP and stdio pass the same conformance suite.
+- Audit logs go to stderr and secrets are redacted.

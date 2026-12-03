@@ -1,13 +1,13 @@
 # Middleware
 
-**Fichiers :** `source/core/middleware/`
-**Import :** `import { middlewareCompose, MiddlewarePipeline } from "raiton/core"`
+**Files:** `source/core/middleware/`
+**Import:** `import { middlewareCompose, MiddlewarePipeline } from "raiton/core"`
 
-> **Navigation :** [← router.md](router.md) | [↑ core/](README.md) | [controller.md →](controller.md)
+> **Navigation:** [← router.md](router.md) | [↑ core/](README.md) | [controller.md →](controller.md)
 
 ## `MiddlewarePipeline`
 
-Pile de middleware exécutés séquentiellement dans l'ordre d'enregistrement (Koa-style).
+Stack of middlewares executed sequentially in registration order (Koa-style).
 
 ```typescript
 const pipeline = new MiddlewarePipeline()
@@ -23,7 +23,7 @@ pipeline.use(async ({ context, next }) => {
 await pipeline.run(ctx, finalHandler)
 ```
 
-### Signature d'un middleware
+### Middleware signature
 
 ```typescript
 type MiddlewareType = (params: MiddlewareParametersInterface) => any
@@ -34,11 +34,11 @@ interface MiddlewareParametersInterface {
 }
 ```
 
-**Règle impérative :** un middleware **doit** appeler `await next()` pour passer la main au middleware suivant. Sans cela, la chaîne est interrompue.
+**Imperative rule:** a middleware **must** call `await next()` to hand control to the next middleware. Without it, the chain is interrupted.
 
 ## `middlewareCompose`
 
-Fonction de composition Koa-style. Utilisée en interne par `MiddlewarePipeline`.
+Koa-style composition function. Used internally by `MiddlewarePipeline`.
 
 ```typescript
 const composed = middlewareCompose([mw1, mw2, mw3])
@@ -46,9 +46,9 @@ const composed = middlewareCompose([mw1, mw2, mw3])
 await composed(ctx)
 ```
 
-## Exemples
+## Examples
 
-### Logger de temps d'exécution
+### Execution time logger
 
 ```typescript
 app.use(async ({ context, next }) => {
@@ -59,7 +59,7 @@ app.use(async ({ context, next }) => {
 })
 ```
 
-### Authentification basique
+### Basic authentication
 
 ```typescript
 app.use(async ({ context, next }) => {
@@ -73,7 +73,7 @@ app.use(async ({ context, next }) => {
 })
 ```
 
-### Blocage d'IP
+### IP blocking
 
 ```typescript
 app.use(async ({ context, next }) => {
@@ -86,7 +86,7 @@ app.use(async ({ context, next }) => {
 })
 ```
 
-### Middleware sur une route spécifique (via décorateur)
+### Middleware on a specific route (via decorator)
 
 ```typescript
 import { Controllable, Get, Middleware } from "raiton/framework"
@@ -106,7 +106,7 @@ export class UserController {
 }
 ```
 
-### Middleware sur tout un contrôleur
+### Middleware on an entire controller
 
 ```typescript
 import { Controllable, Get, Middleware } from "raiton/framework"
@@ -129,21 +129,21 @@ export class AdminController {
 }
 ```
 
-## Ordre d'exécution
+## Execution order
 
-Les middlewares sont exécutés dans cet ordre :
+Middlewares are executed in this order:
 
-1. **bodyParserPlugin** (enregistré automatiquement par `Application.initialize()`) → parse le body
-2. **Security.headers** (enregistré automatiquement) → en-têtes de sécurité
-3. **Middlewares des plugins** (ordre d'enregistrement)
-4. **Middlewares globaux** (`app.use()`)
-5. **Middleware du contrôleur** (`@Middleware` sur classe)
-6. **Middleware de la route** (`@Middleware` sur méthode)
-7. **Handler de la route**
+1. **bodyParserPlugin** (registered automatically by `Application.initialize()`) → parses the body
+2. **Security.headers** (registered automatically) → security headers
+3. **Plugin middlewares** (registration order)
+4. **Global middlewares** (`app.use()`)
+5. **Controller middleware** (`@Middleware` on the class)
+6. **Route middleware** (`@Middleware` on the method)
+7. **Route handler**
 
-## Pipeline et `RequestContext`
+## Pipeline and `RequestContext`
 
-Le `RequestContext` traverse toute la chaîne et peut être enrichi via `context.state` :
+The `RequestContext` travels through the entire chain and can be enriched via `context.state`:
 
 ```typescript
 // Middleware 1 : authentification

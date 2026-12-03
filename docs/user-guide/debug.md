@@ -1,17 +1,16 @@
-# Debug runtime assisté par IA
+# AI-assisted runtime debug
 
-> **Navigation :** [← observability](observability.md) | [best-practices →](best-practices.md)
+> **Navigation:** [← observability](observability.md) | [best-practices →](best-practices.md)
 
-Raiton expose un jeu de surfaces de debug destinées aux développeurs et aux
-agents IA : invoquer une route sans deviner son contrat, retrouver une requête
-par son identifiant, expliquer un échec et vérifier les contrats de bout en
-bout. Toutes les surfaces sont **opt-in** et désactivées par défaut en
-production.
+Raiton exposes a set of debug surfaces intended for developers and AI agents:
+invoke a route without guessing its contract, find a request by its identifier,
+explain a failure, and verify contracts end to end. All surfaces are **opt-in**
+and disabled by default in production.
 
 ## Activation
 
-Les surfaces sont actives en développement (`develop`, HMR ou
-`NODE_ENV=development`). En production, une activation explicite est requise :
+The surfaces are active in development (`develop`, HMR, or
+`NODE_ENV=development`). In production, explicit activation is required:
 
 ```ts
 // raiton.config.ts
@@ -26,10 +25,10 @@ export default {
 }
 ```
 
-Variables d'environnement : `RAITON_DEBUG`, `RAITON_DEBUG_JOURNAL`,
-`RAITON_DEBUG_MCP` et `RAITON_DEBUG_TOKEN`.
+Environment variables: `RAITON_DEBUG`, `RAITON_DEBUG_JOURNAL`,
+`RAITON_DEBUG_MCP`, and `RAITON_DEBUG_TOKEN`.
 
-## Invoquer une route
+## Invoking a route
 
 ```bash
 raiton call GET /api/items/:id --param id=42 --json
@@ -38,16 +37,16 @@ raiton call POST /api/items --data @payload.json --url http://localhost:5711
 raiton call POST /api/items --example create --dry-run
 ```
 
-- la route est résolue depuis le manifeste (préfixe, paramètres, query, en-têtes) ;
-- l'entrée est validée **avant** l'envoi : un corps invalide n'exécute jamais le handler ;
-- le résultat contient la requête résolue, le statut, le corps, la durée, les identifiants de corrélation et de trace ;
-- une violation du contrat de sortie est signalée avec la route et le champ ;
-- `--json` écrit un document unique sur `stdout` ; les journaux restent sur `stderr`.
+- the route is resolved from the manifest (prefix, parameters, query, headers);
+- input is validated **before** sending: an invalid body never runs the handler;
+- the result contains the resolved request, the status, the body, the duration, and the correlation and trace identifiers;
+- an output contract violation is reported with the route and the field;
+- `--json` writes a single document to `stdout`; logs stay on `stderr`.
 
-Codes de sortie : `0` réponse reçue, `1` usage invalide, `2` prérequis ou
-connexion impossible, `4` validation, contrat de sortie ou `--fail-on`.
+Exit codes: `0` response received, `1` invalid usage, `2` missing prerequisite or
+connection impossible, `4` validation, output contract, or `--fail-on`.
 
-## Journal, explication et rejeu
+## Journal, explanation and replay
 
 ```bash
 raiton requests --since 5m --status 4xx --limit 20
@@ -57,38 +56,38 @@ raiton explain --last --json
 raiton call --replay <requestId> --force
 ```
 
-Les entrées listées portent l'origine (`scan`, `bridge`, `package`) et, le cas
-échéant, le package et le module propriétaires.
+The listed entries carry their origin (`scan`, `bridge`, `package`) and, where
+applicable, the owning package and module.
 
-Le journal est un ring buffer borné (1 000 entrées et 8 Mio par défaut,
-expiration après 15 minutes). Les corps, en-têtes, query et paramètres sont
-expurgés puis tronqués à `maxBodyBytes` (64 Kio par défaut).
+The journal is a bounded ring buffer (1,000 entries and 8 MiB by default,
+expiring after 15 minutes). Bodies, headers, query, and parameters are redacted
+and then truncated to `maxBodyBytes` (64 KiB by default).
 
-L'explication contient la route, le fichier et la ligne source, le handler,
-son propriétaire éventuel (`package` ou `module`), la chronologie (middleware,
-validation, cache, handler), la cause racine, les valeurs attendues/reçues et
-les actions suivantes. Le rejeu des méthodes non idempotentes exige `--force`
-(ou `debug.replay.allowUnsafeMethods`).
+The explanation contains the route, the source file and line, the handler, its
+possible owner (`package` or `module`), the timeline (middleware, validation,
+cache, handler), the root cause, the expected/received values, and the next
+actions. Replaying non-idempotent methods requires `--force` (or
+`debug.replay.allowUnsafeMethods`).
 
-Le journal est en mémoire dans le processus applicatif. Pour enchaîner deux
-commandes CLI courtes, Raiton conserve un journal de session borné dans
-`.raiton/debug-session.json` ; `raiton requests` et `raiton explain` ciblent
-d'abord une application en cours d'exécution (`--url`), puis ce journal.
+The journal lives in memory in the application process. To chain two short CLI
+commands, Raiton keeps a bounded session journal in `.raiton/debug-session.json`;
+`raiton requests` and `raiton explain` first target a running application
+(`--url`), then this journal.
 
-## Packages, plugins et modules
+## Packages, plugins and modules
 
-Les surfaces de debug descendent jusqu'aux artefacts fournis par les packages
-compatibles Raiton, l'artifact bridge et les plugins. Un même rapport relie :
+The debug surfaces reach down to the artifacts provided by Raiton-compatible
+packages, the bridge artifact, and plugins. A single report ties together:
 
-- **packages** : version installée, plage `peerDependencies.raiton`, nombre
-  d'artefacts/modules et compatibilité ABI (copie imbriquée, mauvais peer) ;
-- **modules** : spécificateur de module (ou chemin local) qui a exposé chaque
-  contrôleur, service, middleware, hook ou plugin ;
-- **plugins** : plugins du bridge/package fusionnés avec les plugins réellement
-  installés sur l'application (`registered`) ;
-- **artefacts** : origine `scan`, `bridge` ou `package`, fichier, package et
-  module ;
-- **diagnostics** : codes bridge stables avec action corrective.
+- **packages**: installed version, `peerDependencies.raiton` range, number of
+  artifacts/modules, and ABI compatibility (nested copy, wrong peer);
+- **modules**: module specifier (or local path) that exposed each controller,
+  service, middleware, hook, or plugin;
+- **plugins**: bridge/package plugins merged with the plugins actually installed
+  on the application (`registered`);
+- **artifacts**: origin `scan`, `bridge`, or `package`, file, package, and
+  module;
+- **diagnostics**: stable bridge codes with corrective action.
 
 ```bash
 curl http://localhost:5711/__raiton/ecosystem
@@ -100,46 +99,45 @@ raiton artifact --dump --json
 raiton why GET /users
 ```
 
-`raiton explain` affiche une ligne `owner:` quand la route vient d'un package
-ou d'un module. `raiton verify` ajoute `origin`, `package` et `module` à chaque
-résultat, y compris pour les routes importées par `artifacts.bridge.ts` ou
-auto-découvertes dans `package.json#raiton.artifacts`. `raiton doctor` et
-l'outil MCP `doctor.run` échouent sur un diagnostic bridge de sévérité `error`
-ou sur une entrée non résolue.
+`raiton explain` displays an `owner:` line when the route comes from a package
+or a module. `raiton verify` adds `origin`, `package`, and `module` to each
+result, including for routes imported by `artifacts.bridge.ts` or auto-discovered
+in `package.json#raiton.artifacts`. `raiton doctor` and the MCP tool `doctor.run`
+fail on a bridge diagnostic with severity `error` or on an unresolved entry.
 
-## Serveur MCP de debug
+## Debug MCP server
 
 ```bash
 raiton mcp debug --stdio
 raiton mcp debug --http --port 5711 --token "$RAITON_DEBUG_TOKEN"
 ```
 
-En mode application, le transport HTTP est monté sur `/__raiton/mcp` lorsque
-`debug.mcp.enabled` est vrai. Les outils exposés sont :
+In application mode, the HTTP transport is mounted on `/__raiton/mcp` when
+`debug.mcp.enabled` is true. The exposed tools are:
 
-| Outil | Sûreté | Rôle |
+| Tool | Safety | Role |
 |---|---|---|
-| `routes.list` | lecture seule | Routes du manifeste |
-| `routes.get` | lecture seule | Schémas, exemples et source d'une route |
-| `routes.call` | non destructif | Appel avec validation et contrat de sortie |
-| `requests.recent` | lecture seule | Entrées récentes sans corps |
-| `requests.get` | lecture seule | Détail d'une entrée |
-| `requests.explain` | lecture seule | Chronologie, cause et actions |
-| `requests.replay` | destructif, masqué par défaut | Rejeu explicite |
-| `doctor.run` | lecture seule | Diagnostic du projet |
-| `manifest.get` | lecture seule | Manifeste versionné |
-| `ecosystem.get` | lecture seule | Packages, modules, plugins, artefacts et diagnostics |
-| `artifacts.list` | lecture seule | Artefacts et propriétaire (module/package) |
-| `packages.list` | lecture seule | Packages compatibles, versions et ABI |
-| `plugins.list` | lecture seule | Plugins bridge/package et plugins installés |
-| `modules.list` | lecture seule | Modules et artefacts qu'ils exposent |
-| `logs.tail` | lecture seule | Dernières lignes expurgées |
+| `routes.list` | read-only | Routes from the manifest |
+| `routes.get` | read-only | Schemas, examples, and source of a route |
+| `routes.call` | non-destructive | Call with validation and output contract |
+| `requests.recent` | read-only | Recent entries without bodies |
+| `requests.get` | read-only | Details of an entry |
+| `requests.explain` | read-only | Timeline, cause, and actions |
+| `requests.replay` | destructive, hidden by default | Explicit replay |
+| `doctor.run` | read-only | Project diagnostics |
+| `manifest.get` | read-only | Versioned manifest |
+| `ecosystem.get` | read-only | Packages, modules, plugins, artifacts, and diagnostics |
+| `artifacts.list` | read-only | Artifacts and owner (module/package) |
+| `packages.list` | read-only | Compatible packages, versions, and ABI |
+| `plugins.list` | read-only | Bridge/package plugins and installed plugins |
+| `modules.list` | read-only | Modules and the artifacts they expose |
+| `logs.tail` | read-only | Last redacted lines |
 
-Le serveur passe la suite de conformité HTTP et stdio existante
-(`raiton mcp conformance`). Les scopes sont `debug:read`, `debug:call`,
-`debug:replay` et `debug:admin` ; les appels sont audités par l'infrastructure MCP.
+The server passes the existing HTTP and stdio conformance suite
+(`raiton mcp conformance`). Scopes are `debug:read`, `debug:call`,
+`debug:replay`, and `debug:admin`; calls are audited by the MCP infrastructure.
 
-## Vérifier les contrats
+## Verifying contracts
 
 ```bash
 raiton verify --json
@@ -149,28 +147,28 @@ raiton verify --module users.controller --json
 raiton verify --from openapi --json
 ```
 
-Chaque route est appelée avec son exemple (déclaré avec `@Example()` ou généré
-depuis le schéma), le statut et le contrat de sortie sont validés, puis un
-rapport par route est produit. Les méthodes non idempotentes sont ignorées par
-défaut et listées dans `skipped` ; `--allow-unsafe` les exécute explicitement.
-Les filtres `--package`, `--module` et `--origin` ciblent les routes importées
-par l'artifact bridge ou par un package.
-Un échec retourne le code `4` et un JSON valide.
+Each route is called with its example (declared with `@Example()` or generated
+from the schema), the status and the output contract are validated, and then a
+per-route report is produced. Non-idempotent methods are skipped by default and
+listed in `skipped`; `--allow-unsafe` runs them explicitly.
+The `--package`, `--module`, and `--origin` filters target routes imported by the
+bridge artifact or by a package.
+A failure returns code `4` and valid JSON.
 
-## Sécurité
+## Security
 
-- surfaces désactivées par défaut en production (`debug.enabled=false`) ;
-- liaison locale par défaut (`loopbackOnly`) et jeton requis hors loopback ;
-- comparaison de jeton en temps constant, en-tête `x-raiton-debug-token` ou `Authorization: Bearer` ;
-- expurgation récursive des en-têtes et champs sensibles, extensible via `debug.journal.redact` ;
-- aucune pile ni emplacement interne dans les erreurs de production ;
-- rejeu non idempotent refusé sans confirmation explicite ;
-- corps et pile tronqués avant stockage ; le journal n'attend jamais et n'échoue jamais une requête.
+- surfaces disabled by default in production (`debug.enabled=false`);
+- local binding by default (`loopbackOnly`) and token required outside loopback;
+- constant-time token comparison, `x-raiton-debug-token` header or `Authorization: Bearer`;
+- recursive redaction of sensitive headers and fields, extensible via `debug.journal.redact`;
+- no stack or internal location in production errors;
+- non-idempotent replay refused without explicit confirmation;
+- bodies and stacks truncated before storage; the journal never waits and never fails a request.
 
-## Erreurs enrichies
+## Enriched errors
 
-En développement, une erreur contient le code stable, le statut, le message, le
-lien de documentation, l'identifiant de corrélation, une action corrective
-(`hint`), et dans `details` le chemin, le code, la valeur attendue, la valeur
-reçue et l'emplacement du contrat. En production, seuls le code, le statut, le
-message, la documentation, le `hint` et la corrélation sont exposés.
+In development, an error contains the stable code, the status, the message, the
+documentation link, the correlation identifier, a corrective action (`hint`), and
+in `details` the path, the code, the expected value, the received value, and the
+contract location. In production, only the code, the status, the message, the
+documentation, the `hint`, and the correlation are exposed.

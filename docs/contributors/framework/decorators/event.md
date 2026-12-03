@@ -1,24 +1,24 @@
-# Décorateurs événementiels (contributeurs)
+# Event decorators (contributors)
 
-`source/framework/decorators/event.decorator.ts` fournit `@EventSubscriber()` et `@OnEvent()`.
+`source/framework/decorators/event.decorator.ts` provides `@EventSubscriber()` and `@OnEvent()`.
 
 ## `@EventSubscriber(options?)`
 
-1. Lit les métadonnées déjà déposées par les décorateurs de méthode sur le prototype.
-2. Fusionne les options de classe et valide `concurrency`, `prefetch`, `maxInFlight`, `retries`, `timeout`, `ack`, `retry`, `transport`, `queue`, `group` et l'incompatibilité `broadcast` + `group`.
-3. Applique `@Injectable(LifetimeEnum.SINGLETON, name)`.
-4. N'enregistre pas l'abonné dans le registre runtime : `compileEventSubscriber()` le fait au scan ou au montage bridge, ce qui évite les faux collisions pendant le HMR.
+1. Reads the metadata already deposited by the method decorators on the prototype.
+2. Merges the class options and validates `concurrency`, `prefetch`, `maxInFlight`, `retries`, `timeout`, `ack`, `retry`, `transport`, `queue`, `group` and the `broadcast` + `group` incompatibility.
+3. Applies `@Injectable(LifetimeEnum.SINGLETON, name)`.
+4. Does not register the subscriber in the runtime registry: `compileEventSubscriber()` does so at scan or bridge mount time, which avoids false collisions during HMR.
 
-Un abonné vide n'échoue donc qu'au démarrage (`EVENT_SUBSCRIBER_EMPTY`), pas à l'import.
+An empty subscriber therefore only fails at startup (`EVENT_SUBSCRIBER_EMPTY`), not at import.
 
 ## `@OnEvent(event, options?)`
 
-- Accepte un `EventDefinition` ou une chaîne `name` / `name@version`.
-- Dépose `{eventName, eventVersion?, propertyKey, options, filter?, priority}` sur le prototype.
-- Refuse deux décorateurs identiques sur la même méthode et le même événement (`EVENT_HANDLER_DUPLICATE`).
-- Les options de méthode priment sur celles de classe ; `retry` est fusionné.
+- Accepts an `EventDefinition` or a `name` / `name@version` string.
+- Deposits `{eventName, eventVersion?, propertyKey, options, filter?, priority}` on the prototype.
+- Rejects two identical decorators on the same method and the same event (`EVENT_HANDLER_DUPLICATE`).
+- Method options take precedence over class options; `retry` is merged.
 
-## Métadonnées publiques
+## Public metadata
 
 ```ts
 getEventSubscriberMetadata(target)
@@ -28,20 +28,20 @@ registerEventSubscriber(construct, {file, origin, package})
 unregisterEventSubscriber(name)
 ```
 
-## Pipeline d'exécution
+## Execution pipeline
 
-1. La classification par suffixe (`*.subscriber.ts`, …) ou par métadonnées (`EVENT_SUBSCRIBER`) monte l'artefact.
-2. `compileEventSubscriber()` valide, remplace l'éventuel abonné précédent, résout l'instance via `Injection.resolve()` puis `EventBusManager.registerSubscriber()`.
-3. Le dispatcher filtre les handlers par `name`/`version`, applique les middlewares puis exécute les handlers par priorité croissante.
-4. `ack` est envoyé après succès ; un échec suit retry → DLQ → `nack`.
+1. Classification by suffix (`*.subscriber.ts`, …) or by metadata (`EVENT_SUBSCRIBER`) mounts the artifact.
+2. `compileEventSubscriber()` validates, replaces any previous subscriber, resolves the instance via `Injection.resolve()` then `EventBusManager.registerSubscriber()`.
+3. The dispatcher filters handlers by `name`/`version`, applies the middlewares then runs the handlers by ascending priority.
+4. `ack` is sent after success; a failure follows retry → DLQ → `nack`.
 
 ## Exports
 
-Les symboles publics sont exportés depuis :
+The public symbols are exported from:
 
-- `raiton/framework` (`EventSubscriber`, `OnEvent`) ;
-- `raiton/contracts` (`defineEvent`) ;
-- `raiton/types` (`EventDefinition`, `EventContextInterface`, options, transports) ;
-- `raiton/core` (`EventBus`, `EventBusManager`, transports, stores) ;
-- `raiton/events/testing` (`createEventHarness`) ;
-- `raiton/events/middleware` (middlewares prêts à l'emploi).
+- `raiton/framework` (`EventSubscriber`, `OnEvent`);
+- `raiton/contracts` (`defineEvent`);
+- `raiton/types` (`EventDefinition`, `EventContextInterface`, options, transports);
+- `raiton/core` (`EventBus`, `EventBusManager`, transports, stores);
+- `raiton/events/testing` (`createEventHarness`);
+- `raiton/events/middleware` (ready-to-use middlewares).

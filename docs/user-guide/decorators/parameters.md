@@ -1,10 +1,10 @@
-# Décorateurs de paramètres
+# Parameter decorators
 
-> **Navigation :** [← routes](routes.md) | [injection →](injection.md)
+> **Navigation:** [← routes](routes.md) | [injection →](injection.md)
 
-Les décorateurs de paramètres permettent d’extraire les données de la requête dans les arguments d’une méthode.
+Parameter decorators let you extract request data into a method's arguments.
 
-## Décorateurs concernés
+## Related decorators
 
 - `@Param()`
 - `@Query()`
@@ -15,19 +15,19 @@ Les décorateurs de paramètres permettent d’extraire les données de la requ�
 - `@Cookie()`
 - `@UploadedFile()`
 
-## Pourquoi utilisé
+## Why use it
 
-- éviter de manipuler la requête à la main
-- rendre les signatures de méthode plus claires
-- cibler directement la source de données voulue
+- avoid handling the request by hand
+- make method signatures clearer
+- target the desired data source directly
 
-## Comment l’utiliser
+## How to use it
 
-- décorez chaque argument avec la source attendue
-- fournissez une clé quand vous ciblez une valeur précise
-- gardez `@Reply()` et `@Req()` pour les besoins bas niveau
+- decorate each argument with the expected source
+- provide a key when targeting a specific value
+- keep `@Reply()` and `@Req()` for low-level needs
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Param, Query } from "raiton/framework"
@@ -41,16 +41,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- code expressif
-- extraction ciblée
-- moins de logique répétitive dans les handlers
+- expressive code
+- targeted extraction
+- less repetitive logic in handlers
 
-## Inconvénients
+## Drawbacks
 
-- peut fragmenter la signature si on en abuse
-- dépend du métadonnées `design:paramtypes`
+- can fragment the signature if overused
+- depends on the `design:paramtypes` metadata
 
 ---
 

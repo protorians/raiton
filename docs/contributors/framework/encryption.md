@@ -1,24 +1,24 @@
 # Encryption
 
-**Fichier :** `source/framework/encryption.ts`
-**Import :** `import { Encryption, HashAlgoEnum, PasswordAlgoEnum, CipherAlgoEnum } from "raiton/framework"`
+**File:** `source/framework/encryption.ts`
+**Import:** `import { Encryption, HashAlgoEnum, PasswordAlgoEnum, CipherAlgoEnum } from "raiton/framework"`
 
-> **Navigation :** [← responses.md](responses.md) | [↑ framework/](README.md) | [env.md →](env.md)
+> **Navigation:** [← responses.md](responses.md) | [↑ framework/](README.md) | [env.md →](env.md)
 
-Classe de hachage et chiffrement supportant multiples algorithmes.
+Hashing and encryption class supporting multiple algorithms.
 
-## Constructeur
+## Constructor
 
 ```typescript
 const encrypt = new Encryption(HashAlgoEnum.SHA256)
 const encrypt = new Encryption(HashAlgoEnum.ARGON2ID)
 ```
 
-## Algorithmes supportés
+## Supported algorithms
 
-### Hachage simple (HashAlgoEnum)
+### Simple hashing (HashAlgoEnum)
 
-| Algorithme | Description | Retour |
+| Algorithm | Description | Return |
 |-----------|-------------|--------|
 | `SHA256` | SHA-2 256 bits | Hex string |
 | `SHA512` | SHA-2 512 bits | Hex string |
@@ -28,25 +28,25 @@ const encrypt = new Encryption(HashAlgoEnum.ARGON2ID)
 | `SHA3_256` | SHA-3 256 bits | Hex string |
 | `SHA3_512` | SHA-3 512 bits | Hex string |
 
-### Dérivation de clé
+### Key derivation
 
-| Algorithme | Description | Retour |
+| Algorithm | Description | Return |
 |-----------|-------------|--------|
 | `PBKDF2` | Password-Based Key Derivation Function 2 | Format `pbkdf2$digest$iterations$salt$hash` |
-| `SCRYPT` | Algorithme scrypt | Format `scrypt$N$r$p$salt$hash` |
+| `SCRYPT` | scrypt algorithm | Format `scrypt$N$r$p$salt$hash` |
 
-### Mots de passe
+### Passwords
 
-| Algorithme | Description | Dépendance |
+| Algorithm | Description | Dependency |
 |-----------|-------------|-----------|
-| `ARGON2ID` | Argon2id (recommandé) | `argon2` |
+| `ARGON2ID` | Argon2id (recommended) | `argon2` |
 | `BCRYPT` | bcrypt | `bcrypt` |
 
-## Méthodes
+## Methods
 
 ### `make(value, options?)`
 
-Hache une valeur selon l'algorithme choisi.
+Hashes a value using the chosen algorithm.
 
 ```typescript
 // SHA256
@@ -77,7 +77,7 @@ await bcrypt.make("mon-mot-de-passe")
 
 ### `compare(value, hash)`
 
-Compare une valeur avec un hash (pour les algorithmes déterministes comme SHA).
+Compares a value against a hash (for deterministic algorithms such as SHA).
 
 ```typescript
 const sha256 = new Encryption(HashAlgoEnum.SHA256)
@@ -88,7 +88,7 @@ const match = await sha256.compare("secret", hash)
 
 ### `checkPassword(hash, password)`
 
-Vérifie un mot de passe contre un hash argon2 ou bcrypt.
+Verifies a password against an argon2 or bcrypt hash.
 
 ```typescript
 const argon = new Encryption(HashAlgoEnum.ARGON2ID)
@@ -103,7 +103,7 @@ const invalid = await argon.checkPassword(hash, "mauvais")
 
 ### `password(value, options?)`
 
-Hache un mot de passe avec argon2 ou bcrypt spécifiquement.
+Hashes a password with argon2 or bcrypt specifically.
 
 ```typescript
 const encrypt = new Encryption(HashAlgoEnum.ARGON2ID)
@@ -123,7 +123,7 @@ await encryptBcrypt.password("secret", 10)  // 10 rounds
 
 ### `randomAlgo(algo?)`
 
-Sélectionne un algorithme aléatoire parmi une liste.
+Selects a random algorithm from a list.
 
 ```typescript
 const randomHash = Encryption.randomAlgo()
@@ -135,7 +135,7 @@ const passwordHash = Encryption.randomAlgo([
 ])
 ```
 
-## Exemple complet
+## Full example
 
 ```typescript
 import { Encryption, HashAlgoEnum } from "raiton/framework"
@@ -156,7 +156,7 @@ async function exemple() {
 }
 ```
 
-## Utilisation dans un service
+## Usage in a service
 
 ```typescript
 @Injectable(LifetimeEnum.SINGLETON)

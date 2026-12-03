@@ -1,22 +1,22 @@
 # `@ApiResponse()`
 
-> **Navigation :** [← api-operation](api-operation.md) | [api-body →](api-body.md)
+> **Navigation:** [← api-operation](api-operation.md) | [api-body →](api-body.md)
 
-`@ApiResponse()` déclare les réponses OpenAPI d’une route.
+`@ApiResponse()` declares the OpenAPI responses of a route.
 
-## Pourquoi utilisé
+## Why use it
 
-- documenter les statuts possibles d’un endpoint
-- décrire les schémas de retour
-- rendre les erreurs attendues visibles dans OpenAPI
+- document the possible statuses of an endpoint
+- describe the return schemas
+- make expected errors visible in OpenAPI
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode
-- indiquez un `status` et une description
-- utilisez les raccourcis comme `@ApiOkResponse()` ou `@ApiNotFoundResponse()`
+- place the decorator on a method
+- provide a `status` and a description
+- use the shortcuts such as `@ApiOkResponse()` or `@ApiNotFoundResponse()`
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiOkResponse, ApiNotFoundResponse, Controllable, Get } from "raiton/framework"
@@ -32,16 +32,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- documentation de sortie plus fiable
-- meilleure lisibilité des cas d’erreur
-- compatible avec les outils OpenAPI
+- more reliable output documentation
+- better readability of error cases
+- compatible with OpenAPI tools
 
-## Inconvénients
+## Drawbacks
 
-- n’implémente pas la validation elle-même
-- peut dupliquer les statuts déjà gérés dans le code
+- does not implement validation itself
+- can duplicate statuses already handled in the code
 
 ---
 

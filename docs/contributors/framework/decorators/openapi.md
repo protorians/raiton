@@ -1,17 +1,17 @@
-# Décorateurs OpenAPI
+# OpenAPI Decorators
 
-**Fichiers :** `source/framework/decorators/api.decorator.ts`, `api-response.decorator.ts`, `route-interaction.decorator.ts`
-**Import :** `import { ApiTags, ApiOperation, ApiSecurity, ApiBody, ApiParam, ApiQuery, ApiResponse, ApiOkResponse, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiInternalServerErrorResponse, RouteInteraction } from "raiton/framework"`
+**Files:** `source/framework/decorators/api.decorator.ts`, `api-response.decorator.ts`, `route-interaction.decorator.ts`
+**Import:** `import { ApiTags, ApiOperation, ApiSecurity, ApiBody, ApiParam, ApiQuery, ApiResponse, ApiOkResponse, ApiCreatedResponse, ApiBadRequestResponse, ApiUnauthorizedResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiInternalServerErrorResponse, RouteInteraction } from "raiton/framework"`
 
-> **Navigation :** [← socket.md](socket.md) | [↑ decorators/](README.md) | [plugins/ →](../plugins/README.md)
+> **Navigation:** [← socket.md](socket.md) | [↑ decorators/](README.md) | [plugins/ →](../plugins/README.md)
 
-Ces décorateurs ajoutent des métadonnées utilisées par `openApiPlugin()` pour générer une spécification OpenAPI 3.0.
+These decorators add metadata used by `openApiPlugin()` to generate an OpenAPI 3.0 specification.
 
-## Configuration du tag et sécurité
+## Tag and security configuration
 
 ### `@ApiTags(...tags)`
 
-Ajoute des tags de regroupement (classe ou méthode) :
+Adds grouping tags (class or method):
 
 ```typescript
 @ApiTags("Utilisateurs")
@@ -28,7 +28,7 @@ export class UserController {
 
 ### `@ApiSecurity({name, scopes?})`
 
-Définit le schéma de sécurité (classe ou méthode) :
+Defines the security scheme (class or method):
 
 ```typescript
 @ApiSecurity({ name: "bearerAuth" })  // Appliqué à toutes les routes
@@ -43,11 +43,11 @@ export class AdminController {
 }
 ```
 
-## Définition de l'opération
+## Operation definition
 
 ### `@ApiOperation({summary, description, operationId, deprecated})`
 
-Métadonnées de l'opération OpenAPI :
+OpenAPI operation metadata:
 
 ```typescript
 @Controllable("/users")
@@ -63,11 +63,11 @@ export class UserController {
 }
 ```
 
-## Paramètres
+## Parameters
 
 ### `@ApiBody({description, required, type})`
 
-Définit le corps de la requête :
+Defines the request body:
 
 ```typescript
 @Controllable("/users")
@@ -92,7 +92,7 @@ export class UserController {
 
 ### `@ApiParam(name, options)`
 
-Définit un paramètre de chemin dans la spec OpenAPI :
+Defines a path parameter in the OpenAPI spec:
 
 ```typescript
 @Controllable("/users")
@@ -109,7 +109,7 @@ export class UserController {
 
 ### `@ApiQuery(name, options)`
 
-Définit un paramètre de query string :
+Defines a query string parameter:
 
 ```typescript
 @Controllable("/users")
@@ -128,11 +128,11 @@ export class UserController {
 }
 ```
 
-## Réponses
+## Responses
 
 ### `@ApiResponse({status, description, type, isArray})`
 
-Définit une réponse OpenAPI générique :
+Defines a generic OpenAPI response:
 
 ```typescript
 @Controllable("/users")
@@ -148,7 +148,7 @@ export class UserController {
 }
 ```
 
-### Raccourcis de réponses
+### Response shortcuts
 
 ```typescript
 @Controllable("/users")
@@ -172,7 +172,7 @@ export class UserController {
 
 ### `@RouteInteraction(description)`
 
-Décrit une interaction de route (utilisé pour la documentation) :
+Describes a route interaction (used for documentation):
 
 ```typescript
 @Controllable("/users")
@@ -183,7 +183,7 @@ export class UserController {
 }
 ```
 
-## Exemple complet
+## Full example
 
 ```typescript
 import {
@@ -227,9 +227,9 @@ export class ProductController {
 }
 ```
 
-## Utilisation avec `openApiPlugin()`
+## Usage with `openApiPlugin()`
 
-Les métadonnées accumulées par ces décorateurs sont exploitées par le plugin OpenAPI :
+The metadata accumulated by these decorators is used by the OpenAPI plugin:
 
 ```typescript
 import { openApiPlugin } from "raiton/framework"
@@ -244,10 +244,10 @@ app.register(openApiPlugin({
 
 ## Notes
 
-- Les décorateurs fonctionnent avec `reflect-metadata` — l'import est requis au point d'entrée
-- Les données sont stockées via `METADATA_KEYS` (symboles) dans `source/framework/constants/decorators.constant.ts`
-- La génération du schéma utilise `generateOpenApiSpec(scope, opts)` de `source/framework/utilities/openapi.utils.ts`
-- Les types supportés : `String`, `Number`, `Boolean`, `Object`, `Array`, `Date`
+- Decorators work with `reflect-metadata` — the import is required at the entry point
+- Data is stored via `METADATA_KEYS` (symbols) in `source/framework/constants/decorators.constant.ts`
+- Schema generation uses `generateOpenApiSpec(scope, opts)` from `source/framework/utilities/openapi.utils.ts`
+- Supported types: `String`, `Number`, `Boolean`, `Object`, `Array`, `Date`
 
 ---
 

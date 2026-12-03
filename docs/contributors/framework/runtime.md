@@ -1,13 +1,13 @@
 # Runtime
 
-**Fichiers :** `source/framework/runtime/`
-**Import :** `import { Runtime, RuntimeType } from "raiton/framework"`
+**Files:** `source/framework/runtime/`
+**Import:** `import { Runtime, RuntimeType } from "raiton/framework"`
 
-> **Navigation :** [← framework/](README.md) | [↑ framework/](README.md) | [responses.md →](responses.md)
+> **Navigation:** [← framework/](README.md) | [↑ framework/](README.md) | [responses.md →](responses.md)
 
 ## `Runtime`
 
-Fabrique d'adaptateurs runtime. Choisit automatiquement l'implémentation de serveur HTTP selon l'environnement.
+Runtime adapter factory. Automatically chooses the HTTP server implementation based on the environment.
 
 ```typescript
 class Runtime {
@@ -22,7 +22,7 @@ class Runtime {
 }
 ```
 
-### Création
+### Creation
 
 ```typescript
 // Détection automatique (dans RaitonThread.setup) :
@@ -37,7 +37,7 @@ const runtime = new Runtime(RuntimeType.Node)
 const runtime = new Runtime(RuntimeType.Deno)
 ```
 
-### Création du serveur
+### Server creation
 
 ```typescript
 const runtime = new Runtime(RuntimeType.Bun)
@@ -47,13 +47,13 @@ const server = runtime.createServer(async (req, reply) => {
 await server.listen(3000, "0.0.0.0")
 ```
 
-## Adaptateurs disponibles
+## Available adapters
 
 ### `bunRuntime` (Bun.serve)
 
-**Fichier :** `source/framework/runtime/bun/server.ts`
+**File:** `source/framework/runtime/bun/server.ts`
 
-Utilise `Bun.serve()` de manière native pour des performances maximales.
+Uses `Bun.serve()` natively for maximum performance.
 
 ```typescript
 // Utilisation interne :
@@ -61,15 +61,15 @@ const server = bunRuntime.createServer(handler)
 await server.listen(port, hostname)
 ```
 
-- **TCP** : `Bun.listen({ ... })`
-- **Requêtes** : Native `Request` / `Response`
-- **Recommandé** pour la production
+- **TCP**: `Bun.listen({ ... })`
+- **Requests**: native `Request` / `Response`
+- **Recommended** for production
 
 ### `nodeRuntime` (Node.js HTTP)
 
-**Fichiers :** `source/framework/runtime/node/`
+**Files:** `source/framework/runtime/node/`
 
-Utilise `node:http.createServer()` avec des wrappers pour standardiser l'interface.
+Uses `node:http.createServer()` with wrappers to standardize the interface.
 
 ```typescript
 // Fichiers :
@@ -79,21 +79,21 @@ node/
 └── reply.ts     → NodeReply (wrapper ServerResponse)
 ```
 
-- `NodeRequest` : wrapper autour de `IncomingMessage` avec interface `RequestInterface`
-- `NodeReply` : wrapper autour de `ServerResponse` avec interface `ReplyInterface`
+- `NodeRequest`: wrapper around `IncomingMessage` with the `RequestInterface` interface
+- `NodeReply`: wrapper around `ServerResponse` with the `ReplyInterface` interface
 
 ### `denoRuntime` (Deno.serve)
 
-**Fichier :** `source/framework/runtime/deno/server.ts`
+**File:** `source/framework/runtime/deno/server.ts`
 
-Utilise `Deno.serve()` et `Deno.upgradeWebSocket()` pour les sockets.
+Uses `Deno.serve()` and `Deno.upgradeWebSocket()` for sockets.
 
-- **Serveur** : `Deno.serve({ port, hostname })`
-- **Requêtes** : Native `Request` / `Response`
-- **Sockets** : `Deno.upgradeWebSocket()`
-- **Recommandé** pour une production stable et rapide sur Deno
+- **Server**: `Deno.serve({ port, hostname })`
+- **Requests**: native `Request` / `Response`
+- **Sockets**: `Deno.upgradeWebSocket()`
+- **Recommended** for stable, fast production on Deno
 
-## Interface `RuntimeAdapterInterface`
+## `RuntimeAdapterInterface` interface
 
 ```typescript
 interface RuntimeAdapterInterface {
@@ -105,7 +105,7 @@ interface RuntimeServerInterface {
 }
 ```
 
-## Exemple d'utilisation
+## Usage example
 
 ```typescript
 import { Runtime, RuntimeType } from "raiton/framework"
@@ -124,9 +124,9 @@ export default async function (thread: ThreadInterface) {
 }
 ```
 
-## Détection automatique
+## Automatic detection
 
-Dans `RaitonThread.setup()` :
+In `RaitonThread.setup()`:
 
 ```typescript
 setup({ application, runtime }) {
@@ -139,9 +139,9 @@ setup({ application, runtime }) {
 }
 ```
 
-Si aucun runtime n'est spécifié, Raiton détecte automatiquement :
-- **Bun** si `globalThis.Bun` est défini
-- **Node.js** sinon
+If no runtime is specified, Raiton automatically detects:
+- **Bun** if `globalThis.Bun` is defined
+- **Node.js** otherwise
 
 ---
 

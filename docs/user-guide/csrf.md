@@ -1,40 +1,40 @@
-# Protection CSRF
+# CSRF protection
 
-> **Navigation :** [← security](security.md) | [middleware →](middleware.md)
+> **Navigation:** [← security](security.md) | [middleware →](middleware.md)
 
-La protection CSRF (Cross-Site Request Forgery) empêche les attaques où un site malveillant exploite les cookies de session d'un utilisateur pour effectuer des actions non autorisées en son nom.
+CSRF (Cross-Site Request Forgery) protection prevents attacks where a malicious site exploits a user's session cookies to perform unauthorized actions on their behalf.
 
-## Table des matières
+## Table of contents
 
-- [Pourquoi CSRF ?](#pourquoi-csrf)
-- [Comment ça fonctionne](#comment-ça-fonctionne)
-- [Modes de protection](#modes-de-protection)
+- [Why CSRF?](#why-csrf)
+- [How it works](#how-it-works)
+- [Protection modes](#protection-modes)
 - [Configuration](#configuration)
-- [Intégration frontend (Navigateur)](#intégration-frontend-navigateur)
-- [Intégration Mobile / Desktop](#intégration-mobile--desktop)
+- [Frontend integration (Browser)](#frontend-integration-browser)
+- [Mobile / Desktop integration](#mobile--desktop-integration)
 - [Decorators](#decorators)
-- [Sécurité](#sécurité)
-- [Dépannage](#dépannage)
+- [Security](#security)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## Pourquoi CSRF ?
+## Why CSRF?
 
-Une attaque CSRF fonctionne ainsi :
+A CSRF attack works as follows:
 
-1. L'utilisateur se connecte à `https://monapp.com` → le navigateur stocke un cookie de session
-2. L'utilisateur visite `https://site-malveillant.com`
-3. Ce site contient du code qui envoie une requête à `https://monapp.com/api/transfer`
-4. Le navigateur envoie **automatiquement** le cookie de session avec cette requête
-5. Le serveur traite la requête comme légitime
+1. The user logs in to `https://monapp.com` → the browser stores a session cookie
+2. The user visits `https://site-malveillant.com`
+3. This site contains code that sends a request to `https://monapp.com/api/transfer`
+4. The browser **automatically** sends the session cookie with this request
+5. The server processes the request as legitimate
 
-La protection CSRF empêche cette attaque en exigeant un **token secret** que le site malveillant ne peut pas lire (grâce à la politique Same-Origin).
+CSRF protection prevents this attack by requiring a **secret token** that the malicious site cannot read (thanks to the Same-Origin policy).
 
 ---
 
-## Comment ça fonctionne
+## How it works
 
-Raiton utilise un mécanisme de **Double Submit Cookie** ou **Synchronizer Token** :
+Raiton uses a **Double Submit Cookie** or **Synchronizer Token** mechanism:
 
 ```
 1. Le serveur génère un token CSRF
@@ -45,49 +45,49 @@ Raiton utilise un mécanisme de **Double Submit Cookie** ou **Synchronizer Token
 6. Sinon → 403 Forbidden
 ```
 
-### Pourquoi ça marche ?
+### Why does it work?
 
-Un site malveillant **peut** forcer le navigateur à envoyer des cookies cross-origin, mais il **ne peut PAS** lire les cookies ( Same-Origin Policy ). Sans pouvoir lire le token, il ne peut pas le placer dans le header `X-CSRF-Token`.
+A malicious site **can** force the browser to send cross-origin cookies, but it **cannot read** the cookies (Same-Origin Policy). Without being able to read the token, it cannot place it in the `X-CSRF-Token` header.
 
 ---
 
-## Modes de protection
+## Protection modes
 
-### Mode `double-submit` (Recommandé — Stateless)
+### `double-submit` mode (Recommended — Stateless)
 
-Le token est un HMAC-SHA256 signé par le serveur :
+The token is an HMAC-SHA256 signed by the server:
 
 ```
 Token = HMAC-SHA256(secret, timestamp.nonce).signature
 ```
 
-**Avantages :**
-- Pas de stockage côté serveur
-- Scalable sur plusieurs instances
-- Compatible avec les architectures distribuées
+**Advantages:**
+- No server-side storage
+- Scalable across multiple instances
+- Compatible with distributed architectures
 
-**Inconvénients :**
-- Le token est valide pendant toute sa durée de vie (TTL)
-- Pas de révocation individuelle possible
+**Drawbacks:**
+- The token is valid for its entire lifetime (TTL)
+- No individual revocation possible
 
-### Mode `synchronizer` (Stateful)
+### `synchronizer` mode (Stateful)
 
-Le token est un aléatoire stocké en mémoire côté serveur avec un TTL :
+The token is a random value stored in server memory with a TTL:
 
 ```
 Token = randomBytes(32).hex()
 Stocké en mémoire avec expiresAt = now + ttl
 ```
 
-**Avantages :**
-- Token unique et jetable
-- Révocation possible
-- Plus résistant aux attaques par replay
+**Advantages:**
+- Unique and single-use token
+- Revocation possible
+- More resistant to replay attacks
 
-**Inconvénients :**
-- Nécessite un stockage en mémoire
-- Non distribué (un seul serveur)
-- Nettoyage automatique des tokens expirés
+**Drawbacks:**
+- Requires in-memory storage
+- Not distributed (single server)
+- Automatic cleanup of expired tokens
 
 ---
 
@@ -99,13 +99,13 @@ Stocké en mémoire avec expiresAt = now + ttl
 import { Security } from "raiton/framework"
 ```
 
-### Configuration minimale
+### Minimal configuration
 
 ```typescript
 app.register(Security.csrf())
 ```
 
-### Configuration complète
+### Full configuration
 
 ```typescript
 app.register(Security.csrf({
@@ -130,7 +130,7 @@ app.register(Security.csrf({
 }))
 ```
 
-### Import de l'enum
+### Importing the enum
 
 ```typescript
 import { CSRFModeEnum, Security } from "raiton/framework"
@@ -141,40 +141,40 @@ app.register(Security.csrf({
 }))
 ```
 
-### Options détaillées
+### Detailed options
 
-| Option | Type | Défaut | Description |
+| Option | Type | Default | Description |
 |--------|------|--------|-------------|
-| `mode` | `CSRFModeEnum` | `CSRFModeEnum.DOUBLE_SUBMIT` | Stratégie CSRF utilisée |
-| `secret` | `string` | aléatoire | Secret HMAC pour le mode double-submit |
-| `cookieName` | `string` | `'_csrf'` | Nom du cookie contenant le token |
-| `headerName` | `string` | `'X-CSRF-Token'` | Nom du header contenant le token |
-| `ttl` | `number` | `3600000` | Durée de vie du token en millisecondes |
-| `methods` | `string[]` | `['POST','PUT','PATCH','DELETE']` | Méthodes HTTP protégées |
-| `skip` | `string[]` | `[]` | Chemins exclus de la protection |
-| `client` | `CsrfClientDetectionConfig` | `{}` | Configuration de détection client |
-| `cookieOptions` | `CsrfCookieOptions` | voir ci-dessous | Options du cookie |
+| `mode` | `CSRFModeEnum` | `CSRFModeEnum.DOUBLE_SUBMIT` | CSRF strategy used |
+| `secret` | `string` | random | HMAC secret for double-submit mode |
+| `cookieName` | `string` | `'_csrf'` | Name of the cookie containing the token |
+| `headerName` | `string` | `'X-CSRF-Token'` | Name of the header containing the token |
+| `ttl` | `number` | `3600000` | Token lifetime in milliseconds |
+| `methods` | `string[]` | `['POST','PUT','PATCH','DELETE']` | Protected HTTP methods |
+| `skip` | `string[]` | `[]` | Paths excluded from protection |
+| `client` | `CsrfClientDetectionConfig` | `{}` | Client detection configuration |
+| `cookieOptions` | `CsrfCookieOptions` | see below | Cookie options |
 
-### Options du cookie
+### Cookie options
 
-| Option | Type | Défaut | Description |
+| Option | Type | Default | Description |
 |--------|------|--------|-------------|
-| `httpOnly` | `boolean` | `false` | Cookie inaccessible au JavaScript |
-| `secure` | `boolean` | `false` | Cookie envoyé uniquement en HTTPS |
-| `sameSite` | `'strict' \| 'lax' \| 'none'` | `'lax'` | Politique SameSite |
-| `path` | `string` | `'/'` | chemin du cookie |
-| `domain` | `string` | — | Domaine du cookie |
-| `maxAge` | `number` | — | Durée de vie en secondes |
+| `httpOnly` | `boolean` | `false` | Cookie inaccessible to JavaScript |
+| `secure` | `boolean` | `false` | Cookie sent only over HTTPS |
+| `sameSite` | `'strict' \| 'lax' \| 'none'` | `'lax'` | SameSite policy |
+| `path` | `string` | `'/'` | cookie path |
+| `domain` | `string` | — | Cookie domain |
+| `maxAge` | `number` | — | Lifetime in seconds |
 
 ---
 
-## Intégration frontend (Navigateur)
+## Frontend integration (Browser)
 
-### Étape 1 : Récupérer le token
+### Step 1: Retrieve the token
 
-Le token est automatiquement placé dans le cookie `_csrf` par le serveur. Vous pouvez aussi le récupérer via le header `X-CSRF-Token` dans la réponse.
+The token is automatically placed in the `_csrf` cookie by the server. You can also retrieve it via the `X-CSRF-Token` header in the response.
 
-#### Avec JavaScript natif
+#### With native JavaScript
 
 ```javascript
 // Fonction pour lire un cookie
@@ -187,7 +187,7 @@ function getCookie(name) {
 const csrfToken = getCookie('_csrf')
 ```
 
-#### Avec React
+#### With React
 
 ```typescript
 // Hook personnalisé
@@ -204,9 +204,9 @@ function useCsrfToken() {
 const csrfToken = useCsrfToken()
 ```
 
-### Étape 2 : Envoyer le token
+### Step 2: Send the token
 
-#### Avec Fetch API
+#### With Fetch API
 
 ```typescript
 const response = await fetch('/api/data', {
@@ -219,7 +219,7 @@ const response = await fetch('/api/data', {
 })
 ```
 
-#### Avec Axios
+#### With Axios
 
 ```typescript
 import axios from 'axios'
@@ -236,7 +236,7 @@ axios.interceptors.request.use(config => {
 })
 ```
 
-#### Avec jQuery
+#### With jQuery
 
 ```typescript
 // Configuration globale
@@ -251,7 +251,7 @@ $.ajaxSetup({
 })
 ```
 
-### Exemple complet avec SPA
+### Complete example with a SPA
 
 ```typescript
 // app.ts
@@ -278,13 +278,13 @@ await apiCall('/api/users', {
 
 ---
 
-## Intégration Mobile / Desktop
+## Mobile / Desktop integration
 
-Les applications mobiles et desktop utilisent généralement des **Bearer tokens (JWT)** au lieu de cookies. Elles sont automatiquement exemptées de la protection CSRF si elles envoient le header `X-Client-Type`.
+Mobile and desktop applications generally use **Bearer tokens (JWT)** instead of cookies. They are automatically exempt from CSRF protection if they send the `X-Client-Type` header.
 
-### Configuration côté client
+### Client-side configuration
 
-#### Application mobile (React Native, Flutter, etc.)
+#### Mobile application (React Native, Flutter, etc.)
 
 ```typescript
 // Pas besoin de gérer CSRF !
@@ -301,7 +301,7 @@ const response = await fetch('https://api.monapp.com/data', {
 })
 ```
 
-#### Application Tauri Desktop
+#### Tauri Desktop application
 
 ```typescript
 // Tauri peut utiliser soit JWT soit cookies
@@ -329,9 +329,9 @@ const response = await fetch('https://api.monapp.com/data', {
 })
 ```
 
-### Logique de détection côté serveur
+### Server-side detection logic
 
-Le middleware CSRF détecte automatiquement le type de client :
+The CSRF middleware automatically detects the client type:
 
 ```
 Requête avec cookie + header X-CSRF-Token → Navigation browser → Valider CSRF
@@ -346,7 +346,7 @@ Requête avec cookie mais sans header CSRF → Faille potentielle → 403
 
 ### `@CsrfGuard()`
 
-Applique la protection CSRF sur une classe ou une méthode de contrôleur.
+Applies CSRF protection to a controller class or method.
 
 ```typescript
 import { CsrfGuard, Controllable, Post } from "raiton/framework"
@@ -367,7 +367,7 @@ export class UserController {
 }
 ```
 
-#### Options du decorator
+#### Decorator options
 
 ```typescript
 @CsrfGuard({
@@ -378,7 +378,7 @@ export class UserController {
 
 ### `@CsrfToken()`
 
-Injecte le token CSRF dans la réponse pour les routes GET.
+Injects the CSRF token into the response for GET routes.
 
 ```typescript
 import { CsrfToken, Controllable, Get } from "raiton/framework"
@@ -394,7 +394,7 @@ export class AuthController {
 }
 ```
 
-### Utilisation combinée
+### Combined usage
 
 ```typescript
 @CsrfGuard()
@@ -415,17 +415,17 @@ export class AdminController {
 
 ---
 
-## Sécurité
+## Security
 
-### Bonnes pratiques
+### Best practices
 
-1. **Utilisez HTTPS en production** et activez `secure: true` sur les cookies
-2. **Configurez SameSite=Strict** si votre app est mono-domaine
-3. **Utilisez un secret fort** (minimum 32 caractères) pour le mode double-submit
-4. **Ne désactivez pas CSRF** pour les routes qui modifient des données
-5. **Exemptez uniquement** les clients qui utilisent des Bearer tokens (JWT)
+1. **Use HTTPS in production** and enable `secure: true` on cookies
+2. **Configure SameSite=Strict** if your app is single-domain
+3. **Use a strong secret** (minimum 32 characters) for double-submit mode
+4. **Do not disable CSRF** for routes that modify data
+5. **Exempt only** clients that use Bearer tokens (JWT)
 
-### Headers de sécurité recommandés
+### Recommended security headers
 
 ```typescript
 // Combiner avec les autres plugins de sécurité
@@ -445,25 +445,25 @@ app.register(Security.csrf({
 app.register(Security.rateLimit({ max: 100, windowMs: 60000 }))
 ```
 
-### Attaques courantes et protections
+### Common attacks and protections
 
-| Attaque | Protection Raiton |
+| Attack | Raiton protection |
 |---------|-------------------|
-| Cross-Site Request Forgery | Token CSRF dans cookie + header |
-| Token theft via XSS | SameSite=Strict empêche l'envoi cross-origin |
-| Replay attack | TTL configurable + nonce aléatoire |
-| Brute force token | Token de 64 caractères hexadécimaux |
-| Man-in-the-middle | Secure=true (HTTPS uniquement) |
+| Cross-Site Request Forgery | CSRF token in cookie + header |
+| Token theft via XSS | SameSite=Strict prevents cross-origin sending |
+| Replay attack | Configurable TTL + random nonce |
+| Brute force token | 64-character hexadecimal token |
+| Man-in-the-middle | Secure=true (HTTPS only) |
 
 ---
 
-## Dépannage
+## Troubleshooting
 
-### Erreur 403 "CSRF token missing"
+### 403 "CSRF token missing" error
 
-**Cause :** Le client envoie un cookie de session mais pas le header `X-CSRF-Token`.
+**Cause:** The client sends a session cookie but not the `X-CSRF-Token` header.
 
-**Solution :**
+**Solution:**
 ```javascript
 // Ajouter le header à chaque requête POST/PUT/PATCH/DELETE
 fetch('/api/data', {
@@ -474,20 +474,20 @@ fetch('/api/data', {
 })
 ```
 
-### Erreur 403 "CSRF token invalid"
+### 403 "CSRF token invalid" error
 
-**Cause :** Le token dans le cookie ne correspond pas au token dans le header.
+**Cause:** The token in the cookie does not match the token in the header.
 
-**Solutions possibles :**
-1. Le token a expiré → Rafraîchissez la page pour obtenir un nouveau token
-2. Le cookie a été modifié → Vérifiez que votre JS lit le bon cookie
-3. Le header n'est pas envoyé → Vérifiez le nom du header (défaut: `X-CSRF-Token`)
+**Possible solutions:**
+1. The token has expired → Refresh the page to get a new token
+2. The cookie was modified → Check that your JS reads the right cookie
+3. The header is not sent → Check the header name (default: `X-CSRF-Token`)
 
-### Erreur 403 sur les apps mobiles
+### 403 error on mobile apps
 
-**Cause :** Le client mobile n'envoie pas le header `X-Client-Type`.
+**Cause:** The mobile client does not send the `X-Client-Type` header.
 
-**Solution :**
+**Solution:**
 ```typescript
 // Ajouter le header pour indiquer que c'est un client mobile/desktop
 headers: {
@@ -496,21 +496,21 @@ headers: {
 }
 ```
 
-### Le token n'est pas rafraîchitt
+### The token is not refreshed
 
-**Cause :** Le middleware CSRF ne s'exécute que sur les requêtes GET/HEAD/OPTIONS.
+**Cause:** The CSRF middleware only runs on GET/HEAD/OPTIONS requests.
 
-**Solution :** Le token est automatiquement rafraîchi à chaque requête GET. Si vous avez besoin d'un token pour une requête POST, faites d'abord un GET.
+**Solution:** The token is automatically refreshed on every GET request. If you need a token for a POST request, do a GET first.
 
-### Cookies multiples
+### Multiple cookies
 
-**Cause :** Plusieurs middlewares CSRF définissent le même cookie.
+**Cause:** Multiple CSRF middlewares set the same cookie.
 
-**Solution :** Utilisez un seul `Security.csrf()` dans votre application.
+**Solution:** Use a single `Security.csrf()` in your application.
 
 ---
 
-## Exemple complet
+## Complete example
 
 ```typescript
 import { Application } from "raiton/application"

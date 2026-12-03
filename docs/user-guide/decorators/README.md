@@ -1,10 +1,10 @@
-# Décorateurs
+# Decorators
 
-> **Navigation :** [← api](../api/README.md) | [runtime →](../runtime.md)
+> **Navigation:** [← api](../api/README.md) | [runtime →](../runtime.md)
 
-Cette section regroupe les décorateurs que vous utilisez pour définir vos contrôleurs, routes, paramètres, injections, plugins et métadonnées OpenAPI.
+This section gathers the decorators you use to define your controllers, routes, parameters, injections, plugins and OpenAPI metadata.
 
-## Fiches disponibles
+## Available pages
 
 - [controllable.md](controllable.md)
 - [routes.md](routes.md)
@@ -28,15 +28,15 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 - [event.md](event.md)
 - [plugin.md](plugin.md)
 
-## Comment lire cette section
+## How to read this section
 
-- commencez par `controllable.md` et `routes.md`
-- utilisez ensuite `parameters.md`, `injection.md` et `middleware.md`
-- documentez vos endpoints temps réel et IA avec `socket.md` et `mcp.md`
-- planifiez des tâches avec `scheduler.md`
-- découplez vos modules avec `event.md`
-- qualifiez un endpoint de santé avec `health-check.md`
-- terminez par les décorateurs OpenAPI si vous documentez votre API
+- start with `controllable.md` and `routes.md`
+- then use `parameters.md`, `injection.md` and `middleware.md`
+- document your real-time and AI endpoints with `socket.md` and `mcp.md`
+- schedule tasks with `scheduler.md`
+- decouple your modules with `event.md`
+- qualify a health endpoint with `health-check.md`
+- finish with the OpenAPI decorators if you document your API
 
 ---
 

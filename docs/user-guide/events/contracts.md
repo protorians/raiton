@@ -1,6 +1,6 @@
-# Contrats d'événements
+# Event contracts
 
-Un contrat est déclaré une seule fois avec `defineEvent()`. Il porte un nom stable, une version et un schéma TypeBox.
+A contract is declared once with `defineEvent()`. It carries a stable name, a version and a TypeBox schema.
 
 ```ts
 import {defineEvent, t} from "raiton/contracts"
@@ -22,27 +22,27 @@ export const InvoicePaid = defineEvent({
 export type InvoicePaidPayload = EventPayload<typeof InvoicePaid>
 ```
 
-## Règles
+## Rules
 
-- `name` suit un identifiant stable `domaine.action` (`user.created`, `invoice.paid`). Un nom ne doit pas être renommé sans migration.
-- `version` est un entier `>= 1`. Plusieurs versions du même nom peuvent coexister (`user.created@1`, `user.created@2`).
-- Le payload est validé avant publication et avant exécution du handler.
-- Un payload invalide produit `EVENT_PAYLOAD_INVALID` avec les chemins de champs fautifs, sans contacter le transport.
-- Le routage se base sur `name` et `version`, jamais sur l'identité de l'objet contrat.
+- `name` follows a stable `domain.action` identifier (`user.created`, `invoice.paid`). A name must not be renamed without a migration.
+- `version` is an integer `>= 1`. Multiple versions of the same name can coexist (`user.created@1`, `user.created@2`).
+- The payload is validated before publication and before handler execution.
+- An invalid payload produces `EVENT_PAYLOAD_INVALID` with the paths of the faulty fields, without contacting the transport.
+- Routing is based on `name` and `version`, never on the identity of the contract object.
 
-## API du contrat
+## Contract API
 
-| Membre | Description |
+| Member | Description |
 |---|---|
-| `name`, `version`, `description` | Identité et documentation |
-| `schema`, `metadataSchema` | Schémas TypeBox |
-| `examples` | Exemples publiés dans le manifeste |
-| `validate(payload)` | Résultat `{success, value, issues}` |
-| `create(payload, metadata?)` | Construit une enveloppe sans I/O |
-| `parse(envelope)` | Valide une enveloppe et son payload |
-| `jsonSchema()` | Schéma JSON pour OpenAPI/AsyncAPI/manifeste |
+| `name`, `version`, `description` | Identity and documentation |
+| `schema`, `metadataSchema` | TypeBox schemas |
+| `examples` | Examples published in the manifest |
+| `validate(payload)` | Result `{success, value, issues}` |
+| `create(payload, metadata?)` | Builds an envelope without I/O |
+| `parse(envelope)` | Validates an envelope and its payload |
+| `jsonSchema()` | JSON Schema for OpenAPI/AsyncAPI/manifest |
 
-## Enveloppe
+## Envelope
 
 ```ts
 interface EventEnvelope<T> {
@@ -59,28 +59,28 @@ interface EventEnvelope<T> {
 }
 ```
 
-En-têtes réservés, posés par le framework (ils ne peuvent pas être usurpés par un payload applicatif) :
+Reserved headers, set by the framework (they cannot be spoofed by an application payload):
 
-| En-tête | Rôle |
+| Header | Role |
 |---|---|
-| `correlation-id` | Corrélation de bout en bout |
-| `causation-id` | Identifiant de l'événement parent |
-| `traceparent` | Contexte W3C pour les traces |
-| `tenant-id` | Isolation multi-tenant optionnelle |
+| `correlation-id` | End-to-end correlation |
+| `causation-id` | Identifier of the parent event |
+| `traceparent` | W3C context for traces |
+| `tenant-id` | Optional multi-tenant isolation |
 | `content-type` | `application/json` |
-| `x-raiton-producer` | Service producteur |
+| `x-raiton-producer` | Producer service |
 | `x-raiton-schema` | `name@version` |
 
-Les en-têtes applicatifs doivent utiliser un préfixe (`x-<domaine>-…`).
+Application headers must use a prefix (`x-<domain>-…`).
 
-## Manifeste et compatibilité
+## Manifest and compatibility
 
-`raiton inspect --json` publie `events.contracts`, `events.subscribers` et `events.transports`. `raiton events check --baseline <file>` compare les schémas et signale avec le code `4` :
+`raiton inspect --json` publishes `events.contracts`, `events.subscribers` and `events.transports`. `raiton events check --baseline <file>` compares the schemas and reports with code `4`:
 
-- suppression de champ ;
-- changement de type ;
-- ajout d'un champ requis ;
-- réduction d'énumération ;
-- resserrement de contrainte (`minLength`, `maxLength`, `minimum`, `maximum`, `pattern`).
+- field removal;
+- type change;
+- addition of a required field;
+- enum reduction;
+- constraint tightening (`minLength`, `maxLength`, `minimum`, `maximum`, `pattern`).
 
-Un champ optionnel ajouté est compatible. Une nouvelle version de contrat doit être déclarée avec `version` plutôt que de modifier silencieusement la précédente.
+An added optional field is compatible. A new contract version must be declared with `version` rather than silently modifying the previous one.

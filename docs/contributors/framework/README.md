@@ -1,31 +1,31 @@
-# Module Framework
+# Framework Module
 
-Le dossier `source/framework/` regroupe les briques publiques du framework: décorateurs, runtime, réponses, exceptions, plugins, utilitaires et classes de base.
+The `source/framework/` folder contains the framework's public building blocks: decorators, runtime, responses, exceptions, plugins, utilities, and base classes.
 
-> **Navigation :** [← docs contributeur](../README.md) | [↑ Index](../README.md) | [runtime.md →](runtime.md)
+> **Navigation:** [← contributor docs](../README.md) | [↑ Index](../README.md) | [runtime.md →](runtime.md)
 
 ## Menu
 
-| Chapitre | Description |
+| Chapter | Description |
 |---|---|
-| [runtime.md](runtime.md) | Adaptateurs Bun et Node, fabrique `Runtime` |
-| [responses.md](responses.md) | Réponses HTTP, exceptions, helpers de rendu |
-| [encryption.md](encryption.md) | Hash, dérivation, mots de passe |
-| [env.md](env.md) | Variables d’environnement |
-| [base-classes.md](base-classes.md) | DTO, ViewModel, services, repositories, bag de paramètres |
-| [decorators/](decorators/README.md) | Décorateurs du framework |
-| [cache/](cache/README.md) | ETag et cache de routes |
-| [plugins/](plugins/README.md) | Body parser, OpenAPI, sécurité |
+| [runtime.md](runtime.md) | Bun and Node adapters, `Runtime` factory |
+| [responses.md](responses.md) | HTTP responses, exceptions, render helpers |
+| [encryption.md](encryption.md) | Hash, derivation, passwords |
+| [env.md](env.md) | Environment variables |
+| [base-classes.md](base-classes.md) | DTO, ViewModel, services, repositories, parameter bag |
+| [decorators/](decorators/README.md) | Framework decorators |
+| [cache/](cache/README.md) | ETag and route cache |
+| [plugins/](plugins/README.md) | Body parser, OpenAPI, security |
 
-## Ce que fournit ce module
+## What this module provides
 
-- un système de décorateurs basé sur `reflect-metadata`
-- une abstraction runtime pour Bun et Node
-- des réponses et exceptions prêtes à l’emploi
-- des helpers pour la sécurité, l’OpenAPI et les requêtes
-- des classes de base pour structurer une application
+- a decorator system based on `reflect-metadata`
+- a runtime abstraction for Bun and Node
+- ready-to-use responses and exceptions
+- helpers for security, OpenAPI and requests
+- base classes to structure an application
 
-## Vue d’ensemble des exports
+## Overview of exports
 
 ```text
 framework/
@@ -50,20 +50,20 @@ framework/
 └── utilities/
 ```
 
-## Parcours recommandé
+## Recommended reading order
 
-1. Commencer par [runtime.md](runtime.md) pour comprendre l’exécution HTTP.
-2. Lire [responses.md](responses.md) pour voir comment les réponses et exceptions sont rendues.
-3. Lire [decorators/README.md](decorators/README.md) pour la partie la plus visible côté application.
-4. Lire [plugins/README.md](plugins/README.md) pour le body parser, OpenAPI et la sécurité.
-5. Lire [base-classes.md](base-classes.md) pour les objets de base.
+1. Start with [runtime.md](runtime.md) to understand HTTP execution.
+2. Read [responses.md](responses.md) to see how responses and exceptions are rendered.
+3. Read [decorators/README.md](decorators/README.md) for the most visible application-facing part.
+4. Read [plugins/README.md](plugins/README.md) for the body parser, OpenAPI and security.
+5. Read [base-classes.md](base-classes.md) for the base objects.
 
-## Points d’attention
+## Points to watch
 
-- Le module repose fortement sur les métadonnées TypeScript.
-- Le runtime Bun est le plus complet.
-- Certaines parties sont plus orientées architecture framework que usage applicatif direct.
+- The module relies heavily on TypeScript metadata.
+- The Bun runtime is the most complete.
+- Some parts are more framework-architecture oriented than direct application usage.
 
 ---
 
-[← docs contributeur](../README.md) | [↑ Index](../README.md) | [runtime.md →](runtime.md)
+[← contributor docs](../README.md) | [↑ Index](../README.md) | [runtime.md →](runtime.md)

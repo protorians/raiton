@@ -1,13 +1,13 @@
 # Scheduler
 
-**Fichiers :** `source/core/scheduler/`
-**Import :** `import { SchedulerManager, compileScheduler, parseCron, MemoryQueueBackend, RedisQueueBackend, RabbitMqQueueBackend } from "raiton/core"`
+**Files:** `source/core/scheduler/`
+**Import:** `import { SchedulerManager, compileScheduler, parseCron, MemoryQueueBackend, RedisQueueBackend, RabbitMqQueueBackend } from "raiton/core"`
 
-> **Navigation :** [← injection.md](injection.md) | [↑ core/](README.md) | [plugin-scope.md →](plugin-scope.md)
+> **Navigation:** [← injection.md](injection.md) | [↑ core/](README.md) | [plugin-scope.md →](plugin-scope.md)
 
-## Vue d'ensemble
+## Overview
 
-Le module `core/scheduler/` fournit un task scheduler déclaratif. Il repose sur un `SchedulerManager` singleton qui détient les jobs compilés, les planifie (cron, intervalle, timeout) et consomme les files d'attente via des backends interchangeables.
+The `core/scheduler/` module provides a declarative task scheduler. It relies on a singleton `SchedulerManager` that holds the compiled jobs, schedules them (cron, interval, timeout) and consumes queues through interchangeable backends.
 
 ```
 core/scheduler/
@@ -22,12 +22,12 @@ core/scheduler/
     └── rabbitmq.backend.ts  → RabbitMqQueueBackend (import paresseux de `amqplib`)
 ```
 
-## Décorateurs → métadonnées
+## Decorators → metadata
 
-Les décorateurs (`framework/decorators/scheduler.decorator.ts`) écrivent les métadonnées sur le prototype de la classe, de la même façon que les sockets ou MCP :
+The decorators (`framework/decorators/scheduler.decorator.ts`) write the metadata onto the class prototype, the same way as sockets or MCP:
 
-- `@Scheduler()` — marque la classe, l'enregistre en DI (`Injectable`) et dans le registre
-- `@Cron()`, `@Every()`, `@Timeout()`, `@Task()` — poussent un `JobMetaInterface` dans `meta.jobs`
+- `@Scheduler()` — marks the class, registers it in DI (`Injectable`) and in the registry
+- `@Cron()`, `@Every()`, `@Timeout()`, `@Task()` — push a `JobMetaInterface` into `meta.jobs`
 
 ```typescript
 interface JobMetaInterface {
@@ -44,7 +44,7 @@ interface JobMetaInterface {
 
 ## `compileScheduler`
 
-Compile une classe décorée en job enregistré dans le `SchedulerManager`.
+Compiles a decorated class into a job registered in the `SchedulerManager`.
 
 ```typescript
 compileScheduler(SchedulerClass)
@@ -54,39 +54,39 @@ compileScheduler(SchedulerClass)
 // 4. SchedulerManager.register(name, instance, metadata.jobs)
 ```
 
-Appelé par `ControllerBuilder.build()` pour les artifacts `*.scheduler.ts`, et par `Artifacts.reloadScheduler()` en HMR.
+Called by `ControllerBuilder.build()` for `*.scheduler.ts` artifacts, and by `Artifacts.reloadScheduler()` on HMR.
 
 ## `SchedulerManager`
 
-Singleton (`SchedulerManager.current`) implémentant `SchedulerControlInterface`.
+Singleton (`SchedulerManager.current`) implementing `SchedulerControlInterface`.
 
-### Cycle de vie
+### Lifecycle
 
-- `register(name, instance, jobs)` — crée les `JobRuntime`, les ajoute au `_jobs`
-- `start()` — connecte les backends, arme les timers, lance les workers
-- `stop()` — coupe les timers, attend les workers, déconnecte les backends
+- `register(name, instance, jobs)` — creates the `JobRuntime`s and adds them to `_jobs`
+- `start()` — connects the backends, arms the timers, starts the workers
+- `stop()` — clears the timers, waits for the workers, disconnects the backends
 
-Le démarrage est piloté par `RaitonThread.run()` (après le scan des artifacts) et l'arrêt par `RaitonThread.stop()`.
+Startup is driven by `RaitonThread.run()` (after the artifact scan) and shutdown by `RaitonThread.stop()`.
 
-### Planification
+### Scheduling
 
-- **cron** : `armCron()` calcule le prochain run via `parseCron(...).next()` puis pose un `setTimeout` auto-réarmant (pas de dérive)
-- **intervalle** : `armInterval()` pose un `setTimeout` auto-réarmant de `interval` ms
-- **timeout** : `armTimeout()` pose un `setTimeout` unique
+- **cron**: `armCron()` computes the next run via `parseCron(...).next()` then sets a self-rearming `setTimeout` (no drift)
+- **interval**: `armInterval()` sets a self-rearming `setTimeout` of `interval` ms
+- **timeout**: `armTimeout()` sets a single `setTimeout`
 
-### Exécution
+### Execution
 
-- `dispatchNow()` applique la garde `singleton` (et `catchUp`)
-- `runOnce()` gère compteurs, `retries`, `retryDelay` et `timeout`
-- `consume()` boucle `backend.dequeue()` pour les tâches `consume: true`, avec `concurrency`
+- `dispatchNow()` applies the `singleton` guard (and `catchUp`)
+- `runOnce()` handles counters, `retries`, `retryDelay` and `timeout`
+- `consume()` loops `backend.dequeue()` for `consume: true` tasks, with `concurrency`
 
-### Contrôle
+### Control
 
-`dispatch()` / `trigger()` (in-process), `enqueue()` (file), `pause()`, `resume()`, `cancel()`, `getJobs()`, `getJob()`, `has()`.
+`dispatch()` / `trigger()` (in-process), `enqueue()` (queue), `pause()`, `resume()`, `cancel()`, `getJobs()`, `getJob()`, `has()`.
 
-## Backends de file
+## Queue backends
 
-`QueueBackendInterface` est le contrat d'un backend :
+`QueueBackendInterface` is the contract for a backend:
 
 ```typescript
 interface QueueBackendInterface {
@@ -102,11 +102,11 @@ interface QueueBackendInterface {
 }
 ```
 
-- `MemoryQueueBackend` (défaut) — listes en mémoire, visibilité timeout, dequeue bloquant par polling
-- `RedisQueueBackend` — `RPUSH` / `LMOVE` vers une liste `:processing` / `LREM`
-- `RabbitMqQueueBackend` — `sendToQueue` / `get` + ack/nack manuel
+- `MemoryQueueBackend` (default) — in-memory lists, visibility timeout, blocking dequeue via polling
+- `RedisQueueBackend` — `RPUSH` / `LMOVE` to a `:processing` list / `LREM`
+- `RabbitMqQueueBackend` — `sendToQueue` / `get` + manual ack/nack
 
-`registerBackend(name, backend)` et `mapQueue(queue, backendName)` permettent d'aiguiller chaque file vers un backend. Les paquets `redis` et `amqplib` sont importés paresseusement (`@ts-ignore`) et ne sont requis que si le backend correspondant est utilisé.
+`registerBackend(name, backend)` and `mapQueue(queue, backendName)` let you route each queue to a backend. The `redis` and `amqplib` packages are imported lazily (`@ts-ignore`) and are only required if the corresponding backend is used.
 
 ---
 

@@ -1,30 +1,30 @@
-# CLI (Interface en Ligne de Commande)
+# CLI (Command-Line Interface)
 
-**Fichiers :** `source/bin/`, `source/commands/`
-**Import CLI :** `bun raiton <commande>`
+**Files:** `source/bin/`, `source/commands/`
+**CLI import:** `bun raiton <command>`
 
-> **Navigation :** [← docs contributeur](../README.md) | [↑ Index](../README.md) | [commands.md →](commands.md)
+> **Navigation:** [← contributor docs](../README.md) | [↑ Index](../README.md) | [commands.md →](commands.md)
 
-## Table des matières
+## Table of contents
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
-| [commands.md](commands.md) | Détail des commandes `new`, `generate`, `routes`, `inspect`, `why`, `doctor`, `openapi`, `client`, `contract`, `mcp`, `docs`, `develop`, `build`, `start`, `artifact` |
-| [hmr.md](hmr.md) | Fonctionnement du Hot Module Replacement |
+| [commands.md](commands.md) | Details of the `new`, `generate`, `routes`, `inspect`, `why`, `doctor`, `openapi`, `client`, `contract`, `mcp`, `docs`, `develop`, `build`, `start`, `artifact` commands |
+| [hmr.md](hmr.md) | How Hot Module Replacement works |
 
-## Commandes disponibles
+## Available commands
 
-| Commande | Alias | Description |
+| Command | Alias | Description |
 |----------|-------|-------------|
-| `develop` | `dev` | Mode développement avec Hot Reload |
-| `build` | `b` | Compilation TypeScript vers JavaScript |
-| `start` | `run` | Démarrage en production |
-| `artifact` | `art` | Gestion des artifacts |
-| `generate` | `g` | Génération d'artifacts et de kits ORM |
-| `inspect` | - | Inventaire machine-readable |
-| `doctor` | - | Diagnostic actionnable |
-| `mcp` | - | Outils MCP HTTP/stdio |
-| `docs` | - | Documentation pour agents |
+| `develop` | `dev` | Development mode with Hot Reload |
+| `build` | `b` | TypeScript compilation to JavaScript |
+| `start` | `run` | Production startup |
+| `artifact` | `art` | Artifact management |
+| `generate` | `g` | Artifact and ORM kit generation |
+| `inspect` | - | Machine-readable inventory |
+| `doctor` | - | Actionable diagnostics |
+| `mcp` | - | MCP HTTP/stdio tools |
+| `docs` | - | Documentation for agents |
 
 ```bash
 # Aide
@@ -34,7 +34,7 @@ bun raiton --help
 bun raiton --version
 ```
 
-## Structure des fichiers CLI
+## CLI file structure
 
 ```
 bin/
@@ -62,7 +62,7 @@ commands/
 └── docs.command.ts       ← documentation agents
 ```
 
-## Flux de démarrage
+## Startup flow
 
 ```typescript
 // source/bin/index.ts
@@ -83,12 +83,12 @@ bootstrapper(CLI) {
 }
 ```
 
-## Documentation détaillée
+## Detailed documentation
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
-| `commands.md` | Détail de chaque commande avec exemples |
-| `hmr.md` | Fonctionnement du Hot Module Replacement |
+| `commands.md` | Details of each command with examples |
+| `hmr.md` | How Hot Module Replacement works |
 
 ---
 

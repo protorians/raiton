@@ -1,20 +1,20 @@
-# Créer une API
+# Creating an API
 
-> **Navigation :** [← architecture](../architecture.md) | [injection →](../injection.md)
+> **Navigation:** [← architecture](../architecture.md) | [injection →](../injection.md)
 
-Cette section montre comment construire une ressource HTTP avec Raiton.
+This section shows how to build an HTTP resource with Raiton.
 
-## Fiches disponibles
+## Available pages
 
 - [routes.md](routes.md)
 - [responses.md](responses.md)
 - [example.md](example.md)
 
-## Ce que couvre cette section
+## What this section covers
 
-- définir des routes avec les décorateurs
-- lire les paramètres d’entrée
-- retourner des réponses explicites et cohérentes
+- defining routes with decorators
+- reading input parameters
+- returning explicit and consistent responses
 
 ---
 

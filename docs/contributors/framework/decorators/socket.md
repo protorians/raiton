@@ -1,15 +1,15 @@
-# Décorateurs Socket
+# Socket Decorators
 
-**Fichier :** `source/framework/decorators/socket.decorator.ts`
-**Import :** `import { Socket, OnSocketConnect, OnSocketDisconnect, OnSocketMessage, OnSocketEvent } from "raiton/framework"`
+**File:** `source/framework/decorators/socket.decorator.ts`
+**Import:** `import { Socket, OnSocketConnect, OnSocketDisconnect, OnSocketMessage, OnSocketEvent } from "raiton/framework"`
 
-> **Navigation :** [← middleware.md](middleware.md) | [↑ decorators/](README.md) | [openapi.md →](openapi.md)
+> **Navigation:** [← middleware.md](middleware.md) | [↑ decorators/](README.md) | [openapi.md →](openapi.md)
 
-Les décorateurs socket permettent de définir des handlers pour des événements de websocket.
+The socket decorators allow you to define handlers for websocket events.
 
 ## `@Socket(namespace?)`
 
-Marque une classe comme handler socket. Le namespace est optionnel (défaut: `"/"`).
+Marks a class as a socket handler. The namespace is optional (default: `"/"`).
 
 ```typescript
 @Socket("/chat")
@@ -18,13 +18,13 @@ export class ChatSocket {
 }
 ```
 
-**Fonctionnement interne :**
-1. Appelle `@Injectable(LifetimeEnum.TRANSIENT, className)` → enregistre dans le DI
-2. Crée les métadonnées via `getSocketMetadata(target.prototype)` et définit le namespace
+**Internal behavior:**
+1. Calls `@Injectable(LifetimeEnum.TRANSIENT, className)` → registers in the DI
+2. Creates the metadata via `getSocketMetadata(target.prototype)` and sets the namespace
 
 ## `@OnSocketConnect()`
 
-Handler appelé à la connexion d'un client.
+Handler called when a client connects.
 
 ```typescript
 @Socket("/chat")
@@ -38,7 +38,7 @@ export class ChatSocket {
 
 ## `@OnSocketDisconnect()`
 
-Handler appelé à la déconnexion.
+Handler called on disconnection.
 
 ```typescript
 @Socket("/chat")
@@ -52,7 +52,7 @@ export class ChatSocket {
 
 ## `@OnSocketMessage(name?)`
 
-Handler pour les messages entrants.
+Handler for incoming messages.
 
 ```typescript
 @Socket("/chat")
@@ -66,11 +66,11 @@ export class ChatSocket {
 }
 ```
 
-Si `name` est omis, le nom de la méthode est utilisé.
+If `name` is omitted, the method name is used.
 
 ## `@OnSocketEvent(name)`
 
-Handler pour un événement socket nommé.
+Handler for a named socket event.
 
 ```typescript
 @Socket("/chat")
@@ -87,7 +87,7 @@ export class ChatSocket {
 }
 ```
 
-## Exemple complet
+## Full example
 
 ```typescript
 import { Socket, OnSocketConnect, OnSocketDisconnect, OnSocketMessage, OnSocketEvent } from "raiton/framework"
@@ -126,9 +126,9 @@ export class ChatHandler {
 }
 ```
 
-## Métadonnées socket
+## Socket metadata
 
-Les métadonnées sont stockées via des symboles Reflect (voir `METADATA_KEYS.SOCKET_METADATA`) :
+Metadata is stored via Reflect symbols (see `METADATA_KEYS.SOCKET_METADATA`):
 
 ```typescript
 interface SocketMetaInterface {
@@ -141,18 +141,18 @@ interface SocketMetaInterface {
 }
 ```
 
-Utilisez `getSocketMetadata(target)` de `source/core/socket/metadata.ts` pour lire les métadonnées d'une classe socket.
+Use `getSocketMetadata(target)` from `source/core/socket/metadata.ts` to read the metadata of a socket class.
 
 ## Notes
 
-- Le runtime socket est implémenté pour l'adaptateur **Bun** (`source/framework/runtime/bun/server.ts`). Les requests avec l'en-tête `Upgrade: websocket` sont routées vers le namespace socket correspondant ; les autres restent traitées par le router HTTP.
-- Le namespace est matché sur le `pathname` de la request. Le préfixe d'application (`prefix`, ex. `/api`) est automatiquement pris en compte : `ws://host/notifications` et `ws://host/api/notifications` atteignent tous deux un socket enregistré sur `/notifications`.
-- Une **instance transiente** de la classe socket est créée par connexion via le conteneur d'injection : chaque client possède son propre état. La même instance reçoit `connect`, `message` et `disconnect`.
-- Les artifacts `.socket.ts` sont scannés automatiquement au boot (comme les contrôleurs) et rechargés en HMR.
+- The socket runtime is implemented for the **Bun** adapter (`source/framework/runtime/bun/server.ts`). Requests with the `Upgrade: websocket` header are routed to the corresponding socket namespace; the others remain handled by the HTTP router.
+- The namespace is matched against the request `pathname`. The application prefix (`prefix`, e.g. `/api`) is automatically taken into account: `ws://host/notifications` and `ws://host/api/notifications` both reach a socket registered on `/notifications`.
+- A **transient instance** of the socket class is created per connection via the injection container: each client has its own state. The same instance receives `connect`, `message` and `disconnect`.
+- The `.socket.ts` artifacts are scanned automatically at boot (like controllers) and reloaded in HMR.
 
-### Protocole de messages
+### Message protocol
 
-Le client envoie des trames JSON `{ event, data }` :
+The client sends JSON frames `{ event, data }`:
 
 ```typescript
 ws.send(JSON.stringify({
@@ -161,19 +161,19 @@ ws.send(JSON.stringify({
 }))
 ```
 
-- `event` : nom de l'événement (`@OnSocketEvent(name)`) ou du message (`@OnSocketMessage(name)`).
-- `data` : payload passé au handler.
-- Sans champ `event`, la trame est routée vers un handler de type `message` (payload brut).
+- `event`: event name (`@OnSocketEvent(name)`) or message name (`@OnSocketMessage(name)`).
+- `data`: payload passed to the handler.
+- Without an `event` field, the frame is routed to a handler of type `message` (raw payload).
 
-Si un handler **retourne une valeur** (par ex. `RaitonResponses(...)`), le runtime l'envoie automatiquement au client sous forme de trame JSON.
+If a handler **returns a value** (e.g. `RaitonResponses(...)`), the runtime automatically sends it to the client as a JSON frame.
 
-| Cas | Comportement |
+| Case | Behavior |
 |-----|--------------|
-| Événement trouvé | Appel du handler, réponse éventuelle renvoyée au client |
-| Événement inconnu | Réponse `{ statusCode: 404, message: "Socket event \"...\" not found", data: null }` |
-| Erreur dans le handler | Réponse `{ statusCode: 500, message: "Internal server error", data: null }` |
+| Event found | Handler call, any response sent back to the client |
+| Unknown event | Response `{ statusCode: 404, message: "Socket event \"...\" not found", data: null }` |
+| Error in the handler | Response `{ statusCode: 500, message: "Internal server error", data: null }` |
 
-### Métadonnées socket
+### Socket metadata
 
 ---
 

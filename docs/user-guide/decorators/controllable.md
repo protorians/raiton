@@ -1,22 +1,22 @@
 # `@Controllable()`
 
-> **Navigation :** [← README](README.md) | [routes →](routes.md)
+> **Navigation:** [← README](README.md) | [routes →](routes.md)
 
-`@Controllable()` transforme une classe en contrôleur Raiton et lui associe un préfixe de route.
+`@Controllable()` turns a class into a Raiton controller and associates a route prefix with it.
 
-## Pourquoi utilisé
+## Why use it
 
-- regrouper les routes par ressource
-- donner une base claire aux chemins du contrôleur
-- enregistrer la classe dans le conteneur via `Injectable`
+- group routes by resource
+- give a clear base to the controller paths
+- register the class in the container via `Injectable`
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une classe de contrôleur
-- passez un préfixe, par exemple `"/users"`
-- combinez-le avec `@Get()`, `@Post()` et les décorateurs de paramètres
+- place the decorator on a controller class
+- pass a prefix, for example `"/users"`
+- combine it with `@Get()`, `@Post()` and the parameter decorators
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get } from "raiton/framework"
@@ -30,16 +30,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- contrôleurs explicites
-- compatible avec l’injection et les routes
-- réduit le câblage manuel
+- explicit controllers
+- compatible with injection and routes
+- reduces manual wiring
 
-## Inconvénients
+## Drawbacks
 
-- impose une structure par classe
-- repose sur les métadonnées TypeScript
+- imposes a class-based structure
+- relies on TypeScript metadata
 
 ---
 

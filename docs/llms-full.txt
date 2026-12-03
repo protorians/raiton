@@ -2,6 +2,8 @@
 
 > Modular TypeScript backend framework with dependency injection, plugins, schema-first contracts, MCP (HTTP + stdio), observability and typed CLI tooling.
 
+> **Official documentation:** [protorians.github.io/raiton.docs](https://protorians.github.io/raiton.docs) — guided feature walkthroughs, runnable examples and the full reference.
+
 ## Start
 
 - [Getting started](user-guide/getting-started.md): create, run and test a project in under five minutes.
@@ -85,7 +87,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.19.1-beta.40
+- Framework: raiton 6.20.0-beta.41
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
@@ -105,19 +107,19 @@ No route is currently mounted.
 
 <!-- user-guide/getting-started.md -->
 
-# Démarrage rapide
+# Quick start
 
-> **Navigation :** [← user-guide](README.md) | [architecture →](architecture.md)
+> **Navigation:** [← user-guide](README.md) | [architecture →](architecture.md)
 
-Le point d’entrée attendu est `source/main.ts`.
-Le projet peut aussi définir `raiton.config.ts` à la racine pour décrire le `rootDir`, la version et les options globales.
+The expected entry point is `source/main.ts`.
+The project can also define `raiton.config.ts` at the root to describe the `rootDir`, the version and the global options.
 
-La séparation attendue est la suivante :
-- `raiton.config.ts` décrit le projet
-- `source/main.ts` crée et démarre le serveur
-- `source/modules/`, `source/controllers/`, `source/services/` et `source/repositories/` contiennent la logique applicative
+The expected separation is as follows:
+- `raiton.config.ts` describes the project
+- `source/main.ts` creates and starts the server
+- `source/modules/`, `source/controllers/`, `source/services/` and `source/repositories/` contain the application logic
 
-## Créer un projet en une commande
+## Create a project in one command
 
 ```bash
 bun raiton new my-api --template api --runtime bun --yes
@@ -126,10 +128,10 @@ bun raiton dev
 bun test
 ```
 
-`--template` accepte `api`, `minimal` et `mcp-agent`. `--dry-run` affiche le
-plan sans écrire, `--offline` et `--no-install` désactivent l'installation.
+`--template` accepts `api`, `minimal` and `mcp-agent`. `--dry-run` prints the
+plan without writing, `--offline` and `--no-install` disable installation.
 
-## Installer dans un projet existant
+## Install in an existing project
 
 ```bash
 bun add raiton reflect-metadata
@@ -156,15 +158,15 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-## Lancer
+## Start
 
 ```bash
 bun raiton dev
 ```
 
-## Configuration projet
+## Project configuration
 
-Exemple de fichier `raiton.config.ts` :
+Example `raiton.config.ts` file:
 
 ```typescript
 export default {
@@ -178,9 +180,9 @@ export default {
 }
 ```
 
-Dans ce schéma, Raiton charge les fichiers depuis `source/` et le bootstrapper reste dans `source/main.ts`.
+In this schema, Raiton loads files from `source/` and the bootstrapper stays in `source/main.ts`.
 
-## Vérifier
+## Verify
 
 ```bash
 curl http://localhost:5711/api/users
@@ -193,12 +195,12 @@ curl http://localhost:5711/api/users
 
 <!-- user-guide/architecture.md -->
 
-# Structure recommandée
+# Recommended structure
 
-> **Navigation :** [← getting-started](getting-started.md) | [api →](api/README.md)
+> **Navigation:** [← getting-started](getting-started.md) | [api →](api/README.md)
 
-Une structure simple et lisible fonctionne bien pour la plupart des projets.
-Le guide recommande une logique par domaine, avec une couche API et des services dédiés.
+A simple, readable structure works well for most projects.
+The guide recommends domain-based logic, with an API layer and dedicated services.
 
 ```text
 source/
@@ -214,15 +216,15 @@ source/
 └── main.ts
 ```
 
-Le principe est de séparer :
-- la couche HTTP
-- la logique métier
-- l’accès aux données
-- les règles transverses
+The principle is to separate:
+- the HTTP layer
+- the business logic
+- data access
+- cross-cutting rules
 
-## Exemple concret
+## Concrete example
 
-Pour une API de gestion de tâches, une structure lisible peut ressembler à ceci :
+For a task management API, a readable structure might look like this:
 
 ```text
 source/
@@ -247,20 +249,20 @@ source/
 └── main.ts
 ```
 
-Règle simple :
-- `controller` reçoit la requête et retourne la réponse
-- `service` applique la règle métier
-- `repository` parle à la base de données
-- `dto` définit la forme attendue des données
+Simple rule:
+- `controller` receives the request and returns the response
+- `service` applies the business rule
+- `repository` talks to the database
+- `dto` defines the expected shape of the data
 
-Un dépôt peut rester en mémoire ou s'appuyer sur un ORM. Pour Prisma, Drizzle,
-TypeORM, Kysely ou Sequelize, générez la couche de base avec
-`raiton generate orm:<orm> <répertoire>` ; voir [orm.md](orm.md).
-- `modules/` regroupe un domaine complet quand l’application grossit
+A repository can stay in memory or rely on an ORM. For Prisma, Drizzle,
+TypeORM, Kysely or Sequelize, generate the base layer with
+`raiton generate orm:<orm> <directory>`; see [orm.md](orm.md).
+- `modules/` groups a complete domain when the application grows
 
-## Modèle de module
+## Module layout
 
-Un module peut être organisé comme suit :
+A module can be organized as follows:
 
 ```text
 modules/
@@ -275,7 +277,7 @@ modules/
     └── index.ts
 ```
 
-Cette organisation réduit les fichiers dispersés et facilite la lecture par domaine.
+This organization reduces scattered files and makes reading by domain easier.
 
 ---
 
@@ -286,11 +288,11 @@ Cette organisation réduit les fichiers dispersés et facilite la lecture par do
 
 # Modules
 
-> **Navigation :** [← architecture](architecture.md) | [agents →](agents.md)
+> **Navigation:** [← architecture](architecture.md) | [agents →](agents.md)
 
-Le noyau de modules fournit le contrat commun de l'écosystème Raiton : capabilities activables, adapters, cycle de vie, dépendances, santé et découverte de services.
+The module core provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery.
 
-## Déclarer un module
+## Declaring a module
 
 ```ts
 import {defineModule} from "raiton/framework"
@@ -315,7 +317,7 @@ export const notifications = defineModule({
 })
 ```
 
-Un module peut aussi être une classe DI :
+A module can also be a DI class:
 
 ```ts
 import {Module} from "raiton/framework"
@@ -328,7 +330,7 @@ export class AuditModule {
 }
 ```
 
-Les fichiers `*.module.ts` sont découverts par le scan. Ils sont aussi acceptés par le bridge et les packages auto-descriptifs.
+`*.module.ts` files are discovered by the scan. They are also accepted by the bridge and by self-describing packages.
 
 ## Configuration
 
@@ -350,16 +352,16 @@ export default {
 }
 ```
 
-Une capability est active par défaut uniquement si `default: true`. Une capability requise est activée automatiquement ; une sélection contradictoire échoue au démarrage.
+A capability is enabled by default only if `default: true`. A required capability is enabled automatically; a contradictory selection fails at startup.
 
-## Cycle de vie
+## Lifecycle
 
-1. le scan ou le bridge enregistre le module ;
-2. `RaitonThread` installe les modules après le montage des artefacts ;
-3. l'adapteur est créé, puis `setup(context)` est appelé ;
-4. les tokens `provides` sont exposés au locator ;
-5. `health()` agrège l'état ;
-6. `teardown()` et `adapter.close()` sont appelés à l'arrêt.
+1. the scan or the bridge registers the module;
+2. `RaitonThread` installs the modules after the artifacts are mounted;
+3. the adapter is created, then `setup(context)` is called;
+4. the `provides` tokens are exposed to the locator;
+5. `health()` aggregates the status;
+6. `teardown()` and `adapter.close()` are called on shutdown.
 
 ## CLI
 
@@ -381,13 +383,13 @@ expect(harness.services.has("test")).toBe(true)
 
 <!-- user-guide/agents.md -->
 
-# Agents & IA
+# Agents & AI
 
-> **Navigation :** [← modules](modules.md) | [vault →](vault.md)
+> **Navigation:** [← modules](modules.md) | [vault →](vault.md)
 
-Raiton fournit les contrats et le runtime, pas un fournisseur LLM. Un package `@raiton/ai` implémente `AiProvider` ; les applications déclarent ensuite des agents et des outils.
+Raiton provides the contracts and the runtime, not an LLM provider. An `@raiton/ai` package implements `AiProvider`; applications then declare agents and tools.
 
-## Fournisseur
+## Provider
 
 ```ts
 import {defineProvider} from "raiton/framework"
@@ -404,7 +406,7 @@ export const provider = defineProvider({
 })
 ```
 
-## Agent programmatique
+## Programmatic agent
 
 ```ts
 import {defineAgent, defineTool, AgentRuntime} from "raiton/framework"
@@ -426,7 +428,7 @@ const runtime = new AgentRuntime({provider: "openai"})
 const result = await runtime.run(assistant, "Find record 42")
 ```
 
-## Agent par décorateur
+## Agent via decorator
 
 ```ts
 import {Agent, AgentTool, AgentGuardrail} from "raiton/framework"
@@ -445,13 +447,13 @@ export class SupportAgent {
 }
 ```
 
-Les fichiers `*.agent.ts` sont découverts par le scan. Chaque outil peut porter `inputSchema`, `outputSchema`, `scopes` et `destructive`, ce qui permet de le relier aux règles MCP et à l'audit.
+`*.agent.ts` files are discovered by the scan. Each tool can carry `inputSchema`, `outputSchema`, `scopes` and `destructive`, which makes it possible to tie it to MCP rules and to the audit.
 
-## Mémoire, guardrails, usage
+## Memory, guardrails, usage
 
-- `AgentMemory` : chargement et sauvegarde de l'historique (`MemoryAgentMemory` fourni pour les tests).
-- `AgentGuardrail` : `before-run`, `before-tool`, `after-response`.
-- `AiUsageStore` : tokens, coût et modèle par run/agent.
+- `AgentMemory`: loading and saving of the history (`MemoryAgentMemory` provided for tests).
+- `AgentGuardrail`: `before-run`, `before-tool`, `after-response`.
+- `AiUsageStore`: tokens, cost and model per run/agent.
 
 ```ts
 const runtime = new AgentRuntime({
@@ -469,16 +471,16 @@ bun raiton agent list --json
 bun raiton agent inspect support
 ```
 
-Les agents, outils et guardrails sont exposés dans le manifeste (`manifest.agents`), ce qui permet aux clients IA de les découvrir.
+Agents, tools and guardrails are exposed in the manifest (`manifest.agents`), which lets AI clients discover them.
 
 
 <!-- user-guide/vault.md -->
 
-# Vault & cryptographie
+# Vault & cryptography
 
-> **Navigation :** [← agents](agents.md) | [kits →](kits.md)
+> **Navigation:** [← agents](agents.md) | [kits →](kits.md)
 
-Le vault ajoute le cycle de vie cryptographique qui manque aux helpers de hashing : clés nommées, versions, chiffrement d'enveloppe, rotation, révocation et crypto-shredding.
+The vault adds the cryptographic lifecycle that hashing helpers lack: named keys, versions, envelope encryption, rotation, revocation and crypto-shredding.
 
 ## Configuration
 
@@ -494,7 +496,7 @@ export default {
 }
 ```
 
-`local` est destiné au développement et aux tests. En production, enregistrez un provider KMS/HSM :
+`local` is intended for development and testing. In production, register a KMS/HSM provider:
 
 ```ts
 import {VaultRuntime} from "raiton/framework"
@@ -503,7 +505,7 @@ VaultRuntime.use(myKmsVault)
 VaultRuntime.registerProvider("aws-kms", myKmsVault)
 ```
 
-## Chiffrement
+## Encryption
 
 ```ts
 import {VaultRuntime} from "raiton/framework"
@@ -513,9 +515,9 @@ const envelope = await vault.encrypt("secret", {aad: "user:42"})
 const plaintext = await vault.decryptText(envelope, {aad: "user:42"})
 ```
 
-L'enveloppe contient `keyId`, `keyVersion`, `iv`, `tag` et `ciphertext`. Un chiffrement avec un AAD différent échoue.
+The envelope contains `keyId`, `keyVersion`, `iv`, `tag` and `ciphertext`. Encrypting with a different AAD fails.
 
-## Champs chiffrés
+## Encrypted fields
 
 ```ts
 import {Encrypted, encryptEntity, decryptEntity} from "raiton/framework"
@@ -529,18 +531,18 @@ const stored = await encryptEntity(vault, account)
 const clear = await decryptEntity(vault, stored)
 ```
 
-`encryptFields` / `decryptFields` couvrent les objets non décorés.
+`encryptFields` / `decryptFields` cover non-decorated objects.
 
-## Rotation et effacement
+## Rotation and erasure
 
 ```ts
 await vault.rotate("app")   // nouvelle version active
 await vault.shred("app")    // révoque et détruit la matière de clé
 ```
 
-Les anciennes enveloppes restent déchiffrables jusqu'à la révocation. `shred` rend le déchiffrement impossible : c'est la primitive de crypto-shredding pour l'effacement RGPD.
+Old envelopes remain decryptable until revocation. `shred` makes decryption impossible: it is the crypto-shredding primitive for GDPR erasure.
 
-## Signature
+## Signing
 
 ```ts
 const signature = await vault.sign("payload")
@@ -557,13 +559,13 @@ bun raiton vault keys --json
 
 <!-- user-guide/kits.md -->
 
-# Kits métier
+# Domain kits
 
-> **Navigation :** [← vault](vault.md) | [CLI →](cli.md)
+> **Navigation:** [← vault](vault.md) | [CLI →](cli.md)
 
-Un kit métier assemble des modules génériques (`auth`, `notify`, `storage`, `payments`, `workflow`, …) et ajoute le modèle, les règles, la conformité, les seeds, l'admin et les tests du domaine. Un kit ne forke pas les modules qu'il utilise.
+A domain kit assembles generic modules (`auth`, `notify`, `storage`, `payments`, `workflow`, …) and adds the domain's model, rules, compliance, seeds, admin and tests. A kit does not fork the modules it uses.
 
-## Déclarer un kit
+## Declaring a kit
 
 ```ts
 import {defineKit} from "raiton/framework"
@@ -586,9 +588,9 @@ export default defineKit({
 })
 ```
 
-Les fichiers `*.kit.ts` sont découverts par le scan et exposés dans `manifest.kits`.
+The `*.kit.ts` files are discovered by the scan and exposed in `manifest.kits`.
 
-Un kit peut aussi être une classe :
+A kit can also be a class:
 
 ```ts
 import {Kit} from "raiton/framework"
@@ -606,7 +608,7 @@ bun raiton kit new commerce --dry-run
 bun raiton kit new commerce
 ```
 
-Le scaffold crée `source/commerce/commerce.kit.ts`, un README et le dossier `resources/`.
+The scaffold creates `source/commerce/commerce.kit.ts`, a README and the `resources/` folder.
 
 ## Configuration
 
@@ -623,29 +625,29 @@ export default {
 }
 ```
 
-## Rôle dans l'écosystème
+## Role in the ecosystem
 
-- **Verticales** : commerce, fintech, santé, éducation, logistique, booking, CRM, helpdesk, CMS.
-- **Compliance** : chaque kit déclare les frameworks visés.
-- **Admin** : les ressources peuvent être projetées dans `@raiton/studio`.
-- **Manifeste** : les kits sont exposés dans `manifest.kits`.
+- **Verticals**: commerce, fintech, healthcare, education, logistics, booking, CRM, helpdesk, CMS.
+- **Compliance**: each kit declares the targeted frameworks.
+- **Admin**: resources can be projected into `@raiton/studio`.
+- **Manifest**: kits are exposed in `manifest.kits`.
 
 
 <!-- user-guide/cli.md -->
 
-# CLI et workflow
+# CLI and workflow
 
-> **Navigation :** [← plugins](plugins.md) | [best-practices →](best-practices.md)
+> **Navigation:** [← plugins](plugins.md) | [best-practices →](best-practices.md)
 
-Le CLI couvre le cycle standard de développement d’une application Raiton.
+The CLI covers the standard development cycle of a Raiton application.
 
-## Pourquoi utilisé
+## Why use it
 
-- lancer rapidement un serveur en local
-- vérifier le comportement pendant l’implémentation
-- produire une version compilée pour la livraison ou le déploiement
+- start a server locally quickly
+- verify behavior during implementation
+- produce a compiled version for delivery or deployment
 
-Raiton fonctionne sur les trois runtimes majeurs : **Bun**, **Node.js** et **Deno**.
+Raiton runs on the three major runtimes: **Bun**, **Node.js** and **Deno**.
 
 ```bash
 # Bun — exécution TypeScript native (aucune compilation requise)
@@ -664,14 +666,14 @@ deno task start
 deno task compile   # génère un binaire autonome (build/bin/raiton)
 ```
 
-## Commandes principales
+## Main commands
 
-- `dev` lance le projet avec hot reloading (HMR)
-- `build` génère un artefact exécutable
-- `start` exécute l’application sans HMR : TypeScript natif sur Bun/Deno, bundle `.raiton/server/main.mjs` sur Node
-- `start --develop` active les comportements de développement ; sur Node, le hot reload n’est pas disponible (utiliser `raiton dev`)
+- `dev` starts the project with hot reloading (HMR)
+- `build` generates an executable artifact
+- `start` runs the application without HMR: native TypeScript on Bun/Deno, `.raiton/server/main.mjs` bundle on Node
+- `start --develop` enables development behaviors; on Node, hot reload is not available (use `raiton dev`)
 
-## Onboarding, contrats et diagnostic
+## Onboarding, contracts and diagnostics
 
 ```bash
 bun raiton new my-api --template api --runtime bun --yes
@@ -714,17 +716,17 @@ bun raiton start --json
 bun raiton dev --json
 ```
 
-`dev`, `build` et `start` émettent des événements NDJSON (`starting`,
-`ready`, `built`, `spawned`) sur `stdout` lorsque `--json` est utilisé.
+`dev`, `build` and `start` emit NDJSON events (`starting`,
+`ready`, `built`, `spawned`) on `stdout` when `--json` is used.
 
-Les commandes d'inventaire, de diagnostic et de génération écrivent un
-document JSON unique sur `stdout` (logs sur `stderr`) et utilisent des codes de
-sortie stables : `0` succès, `1` usage, `2` prérequis manquant, `3` conflit de
-fichiers, `4` diagnostic.
+Inventory, diagnostic and generation commands write a single JSON
+document on `stdout` (logs on `stderr`) and use stable exit
+codes: `0` success, `1` usage, `2` missing prerequisite, `3` file
+conflict, `4` diagnostic.
 
-## Générateurs ORM
+## ORM generators
 
-Le CLI génère un kit de persistance pour les ORM courants :
+The CLI generates a persistence kit for common ORMs:
 
 ```bash
 bun raiton generate orm:prisma source/database
@@ -734,18 +736,18 @@ bun raiton generate orm:kysely source/database
 bun raiton generate orm:sequelize source/database
 ```
 
-La cible est un répertoire relatif au projet. Le générateur produit un
-provider, un dépôt générique, un service avec `ping()` et transaction, puis un
-`index.ts`. Il n'installe pas les dépendances de l'ORM et n'écrase rien sans
+The target is a directory relative to the project. The generator produces a
+provider, a generic repository, a service with `ping()` and transaction, then an
+`index.ts`. It does not install the ORM dependencies and does not overwrite anything without
 `--force`.
 
-Détails et exemples : [orm.md](orm.md).
+Details and examples: [orm.md](orm.md).
 
-## Authentification, GraphQL, files et CQRS
+## Authentication, GraphQL, queues and CQRS
 
-Ces quatre fonctionnalités sont opt-in ; leurs commandes d'inventaire et de
-diagnostic fonctionnent comme les autres : `--json`, codes de sortie stables et
-secrets jamais imprimés.
+These four features are opt-in; their inventory and
+diagnostic commands work like the others: `--json`, stable exit codes and
+secrets never printed.
 
 ```bash
 # Authentification Passport
@@ -775,65 +777,65 @@ bun raiton cqrs graph --json
 bun raiton cqrs check --json
 ```
 
-Les commandes destructives (`remove`, `drain`) exigent `--yes`. Voir les recettes
+Destructive commands (`remove`, `drain`) require `--yes`. See the recipes
 [authentication](recipes/authentication.md), [graphql](recipes/graphql.md),
-[queues](recipes/queues.md) et [cqrs](recipes/cqrs.md).
+[queues](recipes/queues.md) and [cqrs](recipes/cqrs.md).
 
-## Commandes utiles
+## Useful commands
 
 ```bash
 bun raiton --help
 bun raiton --version
 ```
 
-## Mode interactif
+## Interactive mode
 
-Dans un terminal (stdin et stdout attachés à un TTY), le CLI complète les
-commandes et demande les informations manquantes au lieu d'échouer :
+In a terminal (stdin and stdout attached to a TTY), the CLI completes
+commands and prompts for missing information instead of failing:
 
-- `raiton new` sans nom propose le nom, le modèle (`api`, `minimal`,
-  `mcp-agent`) et le runtime, puis demande si les dépendances doivent être
-  installées.
-- `raiton generate` sans type propose la liste des artefacts et des
-  intégrations ORM, puis demande le nom ou le répertoire cible.
-- `raiton call`, `raiton why` et `raiton explain` proposent les routes et les
-  requêtes capturées, et demandent les paramètres de chemin manquants.
-- `raiton queue <action>` propose la file lorsque son nom est omis.
-- `raiton mcp inspect|test|serve|conformance` proposent le serveur, l'outil, le
-  transport et les arguments JSON requis.
-- Les actions destructives (`queue remove`, `queue drain`, `events dlq purge`,
-  `mcp test` d'un outil destructif) demandent une confirmation explicite.
-- Les exports (`inspect --out`, `openapi export --out`, `contract snapshot`,
-  `graphql schema --out`, générateurs, client, AsyncAPI) demandent confirmation
-  avant d'écraser un fichier existant.
+- `raiton new` without a name suggests the name, the template (`api`, `minimal`,
+  `mcp-agent`) and the runtime, then asks whether dependencies should be
+  installed.
+- `raiton generate` without a type suggests the list of artifacts and
+  ORM integrations, then asks for the name or target directory.
+- `raiton call`, `raiton why` and `raiton explain` suggest routes and
+  captured requests, and prompt for missing path parameters.
+- `raiton queue <action>` suggests the queue when its name is omitted.
+- `raiton mcp inspect|test|serve|conformance` suggest the server, tool,
+  transport and required JSON arguments.
+- Destructive actions (`queue remove`, `queue drain`, `events dlq purge`,
+  `mcp test` of a destructive tool) require explicit confirmation.
+- Exports (`inspect --out`, `openapi export --out`, `contract snapshot`,
+  `graphql schema --out`, generators, client, AsyncAPI) ask for confirmation
+  before overwriting an existing file.
 
-Les traitements longs affichent un spinner sur `stderr` (inspection du projet,
-appels réseau, génération, diagnostic, vérification MCP, etc.). `raiton verify`
-affiche une barre de progression route par route.
+Long-running operations display a spinner on `stderr` (project inspection,
+network calls, generation, diagnostics, MCP verification, etc.). `raiton verify`
+displays a progress bar route by route.
 
-L'automatisation reste déterministe : `--json`, `--yes`, `RAITON_NO_INTERACTIVE=1`
-ou `CI=true` désactivent toutes les questions. `RAITON_NO_SPINNER=1` désactive
-les animations. `--force` continue d'autoriser un écrasement sans confirmation ;
-utilisez `--dry-run` pour inspecter le plan avant d'écrire.
+Automation remains deterministic: `--json`, `--yes`, `RAITON_NO_INTERACTIVE=1`
+or `CI=true` disable all prompts. `RAITON_NO_SPINNER=1` disables
+animations. `--force` still allows overwriting without confirmation;
+use `--dry-run` to inspect the plan before writing.
 
-## Canaux de release et mises à jour
+## Release channels and updates
 
-Chaque branche publie un canal distinct sur GitHub Releases :
+Each branch publishes a distinct channel on GitHub Releases:
 
-| Branche | Canal | Version publiée | GitHub Release |
+| Branch | Channel | Published version | GitHub Release |
 | --- | --- | --- | --- |
-| `main` | stable | `X.Y.Z` | Release stable |
-| `beta` | beta | `X.Y.Z-beta.N` | Pré-release |
-| `alpha` | alpha | `X.Y.Z-alpha.N` | Pré-release |
+| `main` | stable | `X.Y.Z` | Stable release |
+| `beta` | beta | `X.Y.Z-beta.N` | Pre-release |
+| `alpha` | alpha | `X.Y.Z-alpha.N` | Pre-release |
 
-Le workflow de publication crée automatiquement la release GitHub après le
-push de la branche. Les notes de release reprennent la section courante de
+The publishing workflow automatically creates the GitHub release after the
+branch is pushed. Release notes use the current section of
 `CHANGELOG.md`.
 
-Le CLI vérifie passivement le canal de la version installée. Quand une release
-plus récente existe, un rappel est affiché sur `stderr` (jamais sur `stdout`,
-donc `--json` reste exploitable) et la vérification complète se fait en
-arrière-plan avec un cache local de 6 heures.
+The CLI passively checks the channel of the installed version. When a newer
+release exists, a reminder is displayed on `stderr` (never on `stdout`,
+so `--json` remains usable) and the full check runs in the
+background with a local cache of 6 hours.
 
 ```bash
 # Vérifier le canal courant (alpha, beta ou stable)
@@ -855,36 +857,36 @@ bun raiton update --dry-run
 bun raiton update audit --json
 ```
 
-Options principales :
+Main options:
 
-- `--channel alpha|beta|main` force le canal (par défaut, il est déduit du
-  suffixe de la version installée).
-- `--release <version>` cible une release précise.
-- `--manager bun|npm|pnpm|yarn|deno` force le gestionnaire de paquets.
-- `--dry-run` affiche la release et la commande d'installation sans les exécuter.
-- `--yes` accepte un changement potentiellement cassant sans confirmation.
-- `--no-audit` saute l'audit de compatibilité après l'installation.
-- `--json` émet un document unique sur `stdout`.
+- `--channel alpha|beta|main` forces the channel (by default, it is inferred from
+  the suffix of the installed version).
+- `--release <version>` targets a specific release.
+- `--manager bun|npm|pnpm|yarn|deno` forces the package manager.
+- `--dry-run` shows the release and the install command without running them.
+- `--yes` accepts a potentially breaking change without confirmation.
+- `--no-audit` skips the compatibility audit after installation.
+- `--json` emits a single document on `stdout`.
 
-Après l'installation, l'audit vérifie la version réellement installée, les
-`peerDependencies`, les `engines` du runtime, puis exécute le `doctor` du CLI
-fraîchement installé. Les erreurs de compatibilité utilisent le code de sortie
-`4`. Pour désactiver le rappel passif ou la vérification réseau :
+After installation, the audit checks the version actually installed,
+`peerDependencies`, the runtime `engines`, then runs the `doctor` of the
+freshly installed CLI. Compatibility errors use exit code
+`4`. To disable the passive reminder or the network check:
 
 ```bash
 RAITON_NO_UPDATE_CHECK=1 bun raiton dev
 ```
 
-Le cache se trouve dans `~/.cache/raiton/update-check.json` (ou
-`$XDG_CACHE_HOME/raiton/update-check.json`). `RAITON_UPDATE_CACHE_FILE` et
-`RAITON_UPDATE_API_URL` permettent de le relocaliser ou de pointer vers un
-miroir de l'API GitHub.
+The cache is located at `~/.cache/raiton/update-check.json` (or
+`$XDG_CACHE_HOME/raiton/update-check.json`). `RAITON_UPDATE_CACHE_FILE` and
+`RAITON_UPDATE_API_URL` let you relocate it or point to a
+GitHub API mirror.
 
-## Commandes personnalisées
+## Custom commands
 
-Vous pouvez étendre le CLI avec vos propres commandes, sans quitter votre
-projet. Créez un fichier `.raiton/cli/commands/<nom>.command.ts` exportant par
-défaut une classe qui étend `RaitonCommand` :
+You can extend the CLI with your own commands, without leaving your
+project. Create a `.raiton/cli/commands/<name>.command.ts` file exporting by
+default a class that extends `RaitonCommand`:
 
 ```ts
 import {RaitonCommand} from "raiton/core"
@@ -906,17 +908,17 @@ export default class SeedCommand extends RaitonCommand {
 }
 ```
 
-La commande est ensuite disponible comme les commandes intégrées :
+The command is then available like built-in commands:
 
 ```bash
 bun raiton seed
 ```
 
-Un squelette peut être généré avec `bun raiton generate command seed`.
+A skeleton can be generated with `bun raiton generate command seed`.
 
-Le dossier `.raiton/cli` et son contenu **doivent être versionnés**. Le
-`.gitignore` généré pour les nouveaux projets ignore uniquement le reste de
-`.raiton` :
+The `.raiton/cli` folder and its contents **must be versioned**. The
+`.gitignore` generated for new projects ignores only the rest of
+`.raiton`:
 
 ```gitignore
 node_modules
@@ -926,15 +928,15 @@ build
 .env
 ```
 
-Si votre `.gitignore` contient encore la ligne `.raiton`, remplacez-la par ces
-deux lignes pour que vos commandes soient committées. `raiton doctor` signale
-ce cas et `raiton doctor --fix` corrige le fichier automatiquement.
+If your `.gitignore` still contains the `.raiton` line, replace it with these
+two lines so that your commands are committed. `raiton doctor` reports
+this case and `raiton doctor --fix` fixes the file automatically.
 
-### Extensions fournies par des packages
+### Package-provided extensions
 
-Un projet peut aussi charger les commandes et personnalisations exposées par
-des packages installés dans `node_modules`. La liste est explicite : seuls les
-packages déclarés dans `main.console.ts` sont chargés.
+A project can also load the commands and customizations exposed by
+packages installed in `node_modules`. The list is explicit: only the
+packages declared in `main.console.ts` are loaded.
 
 ```ts
 // main.console.ts
@@ -945,7 +947,7 @@ export default defineCli({
 })
 ```
 
-Formes acceptées pour `packages` :
+Accepted forms for `packages`:
 
 ```ts
 export default defineCli({
@@ -956,14 +958,14 @@ export default defineCli({
 })
 ```
 
-Chaque package doit exposer une entrée CLI. Raiton résout, dans cet ordre :
+Each package must expose a CLI entry. Raiton resolves, in this order:
 
-1. l’entrée explicite fournie dans `main.console.ts` ;
-2. `package.json#raiton.cli` ;
-3. l’export `"./cli"` du `package.json` ;
-4. `main.console.ts` à la racine du package.
+1. the explicit entry provided in `main.console.ts`;
+2. `package.json#raiton.cli`;
+3. the `"./cli"` export of `package.json`;
+4. `main.console.ts` at the package root.
 
-L’entrée du package exporte ses commandes et peut personnaliser le CLI :
+The package entry exports its commands and can customize the CLI:
 
 ```ts
 // node_modules/@acme/admin-cli/main.console.ts
@@ -979,74 +981,75 @@ export default defineCli({
 })
 ```
 
-`commands` accepte des classes `RaitonCommand` ou des définitions
-`{name, description, run}`. `setup(context)` et `register(cli, context)`
-permettent d’ajouter des options, commandes ou hooks globaux. Le contexte
-contient `cli`, `workdir`, `appdir` et le nom du package.
+`commands` accepts `RaitonCommand` classes or
+`{name, description, run}` definitions. `setup(context)` and `register(cli, context)`
+allow adding global options, commands or hooks. The context
+contains `cli`, `workdir`, `appdir` and the package name.
 
-Quand vous faites évoluer l’application, gardez l’ordre suivant :
-- modifier le code
-- lancer `bun raiton dev`
-- vérifier le comportement
-- lancer `bun raiton build` avant livraison
+When evolving the application, keep the following order:
+- modify the code
+- run `bun raiton dev`
+- check the behavior
+- run `bun raiton build` before delivery
 
-## Mode dev vs mode prod
+## Dev mode vs prod mode
 
-Le mode dev utilise le système de HMR embarqué : le builder observe le
-répertoire source et recompile les artefacts (contrôleurs, services,
-middlewares, sockets, hooks, MCP) sans redémarrer le processus.
+Dev mode uses the built-in HMR system: the builder watches the
+source directory and recompiles artifacts (controllers, services,
+middlewares, sockets, hooks, MCP) without restarting the process.
 
-Le mode `start` démarre l’application sans HMR :
-- sur **Bun** et **Deno**, le bootstrapper TypeScript est importé directement
-- sur **Node.js**, l’application est compilée (esbuild) vers `.raiton/server/main.mjs`
-  puis exécutée. Chaque artefact conventionnel est aussi compilé dans
-  `.raiton/server` (par exemple `controllers/users.controller.mjs`) afin que le
-  scan de production puisse le découvrir.
-- si le build existe déjà, `start` le réutilise ; s’il manque (ou si un artefact
-  n’a pas encore été compilé), il compile à la volée
-- si les sources sont plus récentes que le build, `start` avertit : exécuter
-  `raiton build` avant `raiton start` pour éviter de servir une version obsolète
-- `start` ne reconstruit pas automatiquement un build existant obsolète : il
-  avertit puis exécute le build tel quel
+`start` mode starts the application without HMR:
+- on **Bun** and **Deno**, the TypeScript bootstrapper is imported directly
+- on **Node.js**, the application is compiled (esbuild) to `.raiton/server/main.mjs`
+  then executed. Each conventional artifact is also compiled into
+  `.raiton/server` (for example `controllers/users.controller.mjs`) so that the
+  production scan can discover it.
+- if the build already exists, `start` reuses it; if it is missing (or an artifact
+  has not yet been compiled), it compiles on the fly
+- if the sources are newer than the build, `start` warns: run
+  `raiton build` before `raiton start` to avoid serving an outdated version
+- `start` does not automatically rebuild an existing outdated build: it
+  warns then runs the build as is
 
 ## Runtimes
 
-| Runtime | Exécution TS native | Dev (HMR) | Prod (bundle) |
+| Runtime | Native TS execution | Dev (HMR) | Prod (bundle) |
 | --- | --- | --- | --- |
-| Bun | Oui | `bun raiton dev` | `bun raiton start` |
-| Node.js | Non (bundle JS requis) | `node build/bin/index.mjs dev` | `node build/bin/index.mjs start` |
-| Deno | Oui | `deno task dev` | `deno task start` / `deno task compile` |
+| Bun | Yes | `bun raiton dev` | `bun raiton start` |
+| Node.js | No (JS bundle required) | `node build/bin/index.mjs dev` | `node build/bin/index.mjs start` |
+| Deno | Yes | `deno task dev` | `deno task start` / `deno task compile` |
 
-## Avantages
+## Advantages
 
-- flux simple et prévisible
-- adapté au développement quotidien
-- garde la différence claire entre exécution locale et artefact compilé
+- simple and predictable flow
+- suited to daily development
+- keeps a clear distinction between local execution and compiled artifact
 
-## Inconvénients
+## Drawbacks
 
-- demande de bien distinguer `dev` et `start`
-- le build ajoute une étape supplémentaire avant livraison
+- requires carefully distinguishing `dev` and `start`
+- the build adds an extra step before delivery
 
 ---
 
 [← plugins](plugins.md) | [best-practices →](best-practices.md)
 
+
 <!-- user-guide/config.md -->
 
 # Configuration
 
-> **Navigation :** [← getting-started](getting-started.md) | [architecture →](architecture.md)
+> **Navigation:** [← getting-started](getting-started.md) | [architecture →](architecture.md)
 
-Le fichier `raiton.config.ts` décrit la racine du projet et quelques options globales.
+The `raiton.config.ts` file describes the project root and a few global options.
 
-## Pourquoi utilisé
+## Why use it
 
-- définir le `rootDir`
-- centraliser les valeurs de base de l’application
-- garder le bootstrap propre
+- define the `rootDir`
+- centralize the application's base values
+- keep the bootstrap clean
 
-## Exemple
+## Example
 
 ```typescript
 export default {
@@ -1077,13 +1080,12 @@ export default {
 }
 ```
 
-Voir [debug.md](debug.md) pour les commandes, les transports MCP et les règles
-de sécurité.
+See [debug.md](debug.md) for commands, MCP transports and security rules.
 
 ## ORM
 
-Raiton reste agnostique, mais le projet peut déclarer la couche de persistance
-utilisée. Le CLI, le manifeste et vos propres outils lisent alors le même choix.
+Raiton remains agnostic, but the project can declare the persistence layer it
+uses. The CLI, the manifest and your own tools then read the same choice.
 
 ```typescript
 export default {
@@ -1093,7 +1095,7 @@ export default {
 }
 ```
 
-Pour préciser le répertoire du kit généré et le pilotage du provider :
+To specify the generated kit directory and the provider wiring:
 
 ```typescript
 export default {
@@ -1107,15 +1109,15 @@ export default {
 }
 ```
 
-Valeurs supportées : `prisma`, `drizzle`, `typeorm`, `kysely` et `sequelize`.
-Un nom inconnu, un objet sans `type` ou un répertoire absolu/hors projet bloque
-le démarrage. La configuration résolue est accessible avec
+Supported values: `prisma`, `drizzle`, `typeorm`, `kysely` and `sequelize`.
+An unknown name, an object without `type` or an absolute/out-of-project directory
+blocks startup. The resolved configuration is available with
 `RaitonConfig.getOrm()`.
 
-## Authentification
+## Authentication
 
-L'authentification est opt-in. Sans `auth.enabled`, aucune stratégie n'est
-chargée, aucune session n'est créée et aucune route n'est protégée implicitement.
+Authentication is opt-in. Without `auth.enabled`, no strategy is loaded, no
+session is created and no route is implicitly protected.
 
 ```typescript
 export default {
@@ -1150,14 +1152,14 @@ export default {
 }
 ```
 
-Les secrets sont toujours lus depuis une variable d'environnement
-(`secretEnv`, `jwksUrlEnv`, `clientIdEnv`, `clientSecretEnv`). Une stratégie
-inconnue, non installée ou sans vérificateur fait échouer le démarrage avec un
-code stable. Voir [recipes/authentication.md](recipes/authentication.md).
+Secrets are always read from an environment variable
+(`secretEnv`, `jwksUrlEnv`, `clientIdEnv`, `clientSecretEnv`). An unknown
+strategy, one that is not installed, or one without a verifier makes startup
+fail with a stable code. See [recipes/authentication.md](recipes/authentication.md).
 
 ## GraphQL
 
-GraphQL est un plugin isolé : il ne modifie ni le routeur REST ni les contrats.
+GraphQL is an isolated plugin: it modifies neither the REST router nor the contracts.
 
 ```typescript
 export default {
@@ -1173,15 +1175,15 @@ export default {
 }
 ```
 
-Les schémas viennent de TypeBox (`defineType`, `@Arg`). Le manifeste expose le
-SDL, le hash, les opérations et les capacités runtime. Voir
+Schemas come from TypeBox (`defineType`, `@Arg`). The manifest exposes the
+SDL, the hash, the operations and the runtime capabilities. See
 [recipes/graphql.md](recipes/graphql.md).
 
-## Files de jobs Bull/BullMQ
+## Bull/BullMQ job queues
 
-Les files sont opt-in. Sans `bull.enabled`, aucun client Redis, worker ou
-connexion ne sont créés. Sans `connection`, le backend mémoire sert au
-développement et aux tests.
+Queues are opt-in. Without `bull.enabled`, no Redis client, worker or
+connection is created. Without `connection`, the in-memory backend is used for
+development and tests.
 
 ```typescript
 export default {
@@ -1202,13 +1204,13 @@ export default {
 }
 ```
 
-BullMQ et Redis restent des dépendances optionnelles. Voir
+BullMQ and Redis remain optional dependencies. See
 [recipes/queues.md](recipes/queues.md).
 
 ## CQRS
 
-CQRS est opt-in et ne remplace pas `EventBus` : une commande a exactement un
-handler, un événement est diffusé à zéro ou plusieurs abonnés.
+CQRS is opt-in and does not replace `EventBus`: a command has exactly one
+handler, an event is broadcast to zero or more subscribers.
 
 ```typescript
 export default {
@@ -1225,37 +1227,37 @@ export default {
 }
 ```
 
-Voir [recipes/cqrs.md](recipes/cqrs.md).
+See [recipes/cqrs.md](recipes/cqrs.md).
 
-## Chargement et validation
+## Loading and validation
 
-Ordre de chargement documenté :
+Documented loading order:
 
 ```text
 raiton.config.ts → .mts → .cts → .js → .mjs → .cjs → .json
 ```
 
-La configuration est validée **avant l’ouverture du port**. Une valeur
-invalide produit des erreurs par champ et empêche l’écoute. Le schéma JSON
-publié est disponible dans `docs/generated/config-schema.json` ou via
+Configuration is validated **before the port opens**. An invalid value
+produces per-field errors and prevents listening. The published JSON schema is
+available in `docs/generated/config-schema.json` or via
 `raiton inspect --config-schema`.
 
-## Comment l’utiliser
+## How to use it
 
-- placez le fichier à la racine du projet
-- gardez `source/main.ts` comme point d’entrée applicatif
-- ajustez `rootDir` si votre code source n’est pas dans `source/`
-- utilisez `defineConfigSync` pour le typage et la validation à la définition
+- place the file at the project root
+- keep `source/main.ts` as the application entry point
+- adjust `rootDir` if your source code is not in `source/`
+- use `defineConfigSync` for typing and validation at definition time
 
-## Avantages
+## Advantages
 
-- configuration lisible
-- séparation claire entre code et runtime
+- readable configuration
+- clear separation between code and runtime
 
-## Inconvénients
+## Drawbacks
 
-- le projet doit suivre une convention de chargement
-- les options doivent rester cohérentes avec le bootstrap
+- the project must follow a loading convention
+- options must stay consistent with the bootstrap
 
 ---
 
@@ -1264,25 +1266,25 @@ publié est disponible dans `docs/generated/config-schema.json` ou via
 
 <!-- user-guide/api/routes.md -->
 
-# Routes d’API
+# API routes
 
-> **Navigation :** [← README](README.md) | [responses →](responses.md)
+> **Navigation:** [← README](README.md) | [responses →](responses.md)
 
-Raiton décrit les routes dans des classes de contrôleur avec `@Controllable()` et les décorateurs HTTP.
+Raiton describes routes in controller classes with `@Controllable()` and the HTTP decorators.
 
-## Pourquoi utilisé
+## Why use it
 
-- regrouper les routes par domaine métier
-- garder le code proche de l’intention HTTP
-- simplifier le câblage du serveur
+- group routes by business domain
+- keep the code close to the HTTP intent
+- simplify server wiring
 
-## Comment l’utiliser
+## How to use it
 
-- créez un contrôleur avec `@Controllable("/users")`
-- ajoutez `@Get()`, `@Post()`, `@Put()`, `@Patch()` ou `@Delete()`
-- utilisez les décorateurs de paramètres pour extraire les données d’entrée
+- create a controller with `@Controllable("/users")`
+- add `@Get()`, `@Post()`, `@Put()`, `@Patch()` or `@Delete()`
+- use the parameter decorators to extract input data
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Post, Param, Body } from "raiton/framework"
@@ -1306,16 +1308,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- lisible
-- aligné sur le vocabulaire HTTP
-- facile à faire évoluer
+- readable
+- aligned with HTTP vocabulary
+- easy to evolve
 
-## Inconvénients
+## Drawbacks
 
-- nécessite une convention de structure
-- peut devenir volumineux si un contrôleur gère trop d’actions
+- requires a structural convention
+- can become bulky if a controller handles too many actions
 
 ---
 
@@ -1324,18 +1326,18 @@ export class UsersController {
 
 <!-- user-guide/responses.md -->
 
-# Réponses
+# Responses
 
-> **Navigation :** [← middleware](middleware.md) | [plugins →](plugins.md)
+> **Navigation:** [← middleware](middleware.md) | [plugins →](plugins.md)
 
-Raiton peut renvoyer une réponse de plusieurs façons :
-- un objet simple
-- une exception HTTP
-- une réponse structurée
+Raiton can return a response in several ways:
+- a plain object
+- an HTTP exception
+- a structured response
 
-## Réponse simple
+## Plain response
 
-Le cas le plus courant est de retourner un objet.
+The most common case is to return an object.
 
 ```typescript
 @Get("/users")
@@ -1347,20 +1349,20 @@ list() {
 }
 ```
 
-Pourquoi utilisé
-- c’est la forme la plus simple
-- le framework sérialise automatiquement en JSON
+Why use it
+- it is the simplest form
+- the framework serializes it to JSON automatically
 
-Avantages
-- rapide à écrire
-- lisible
+Advantages
+- quick to write
+- readable
 
-Inconvénients
-- peu de contrôle sur le format final si l’on ne standardise pas la réponse
+Limitations
+- little control over the final format if the response is not standardized
 
-## Réponse structurée
+## Structured response
 
-Pour des APIs cohérentes, il est utile de standardiser la forme de réponse.
+For consistent APIs, it is useful to standardize the response shape.
 
 ```typescript
 return {
@@ -1374,20 +1376,20 @@ return {
 }
 ```
 
-Pourquoi utilisé
-- uniformiser les réponses
-- faciliter l’intégration côté frontend
+Why use it
+- standardize responses
+- make frontend integration easier
 
-Avantages
-- format prévisible
-- plus simple à consommer
+Advantages
+- predictable format
+- simpler to consume
 
-Inconvénients
-- un peu plus verbeux
+Limitations
+- a bit more verbose
 
-## Erreurs HTTP
+## HTTP errors
 
-Lorsque la ressource n’existe pas ou qu’une règle métier échoue, renvoyez une erreur explicite.
+When the resource does not exist or a business rule fails, return an explicit error.
 
 ```typescript
 import { HttpException, HttpStatus } from "raiton/framework"
@@ -1402,9 +1404,9 @@ getOne(@Param("id") id: string) {
 }
 ```
 
-## Réponses textuelles ou binaires
+## Text or binary responses
 
-Quand il faut renvoyer autre chose que du JSON, utilisez le `reply` brut.
+When you need to return something other than JSON, use the raw `reply`.
 
 ```typescript
 @Get("/export")
@@ -1414,11 +1416,11 @@ export(@Reply() reply: any) {
 }
 ```
 
-## Conseils
+## Tips
 
-- garder un format de réponse stable
-- utiliser les exceptions pour les erreurs métier
-- réserver `reply` aux cas où le JSON ne suffit pas
+- keep a stable response format
+- use exceptions for business errors
+- reserve `reply` for cases where JSON is not enough
 
 ---
 
@@ -1427,13 +1429,13 @@ export(@Reply() reply: any) {
 
 <!-- user-guide/injection.md -->
 
-# Injection et services
+# Dependency injection and services
 
-> **Navigation :** [← api](api/README.md) | [plugins →](plugins.md)
+> **Navigation:** [← api](api/README.md) | [plugins →](plugins.md)
 
-Le schéma recommandé est de laisser le contrôleur orchestrer la requête, puis de déléguer la logique métier au service.
+The recommended pattern is to let the controller orchestrate the request, then delegate the business logic to the service.
 
-Cette couche sert souvent à encapsuler les appels vers une base de données, une API externe ou un système de stockage.
+This layer is often used to encapsulate calls to a database, an external API or a storage system.
 
 ```typescript
 import { Injectable } from "raiton/framework"
@@ -1484,25 +1486,25 @@ export class UserController {
 }
 ```
 
-Utilisez cette approche pour séparer clairement :
-- les contrôleurs
-- la logique métier
-- la persistance
+Use this approach to clearly separate:
+- controllers
+- business logic
+- persistence
 
-## Pourquoi c’est utile
+## Why it is useful
 
-- les tests ciblent le service sans démarrer tout le serveur
-- les contrôleurs restent minces
-- les règles métier deviennent réutilisables
+- tests target the service without starting the whole server
+- controllers stay thin
+- business rules become reusable
 
-## Convention de nommage
+## Naming convention
 
-Une convention fréquente consiste à nommer les services par domaine et par rôle :
+A common convention is to name services by domain and by role:
 - `UsersService`
 - `UsersRepository`
 - `UsersController`
 
-Cette convention aide à identifier rapidement le domaine et le rôle du service.
+This convention helps quickly identify the domain and the role of the service.
 
 ---
 
@@ -1511,18 +1513,18 @@ Cette convention aide à identifier rapidement le domaine et le rôle du service
 
 <!-- user-guide/orm.md -->
 
-# ORM et couche de persistance
+# ORM and persistence layer
 
-> **Navigation :** [← injection](injection.md) | [cli →](cli.md)
+> **Navigation:** [← injection](injection.md) | [cli →](cli.md)
 
-Raiton ne fournit pas d'ORM embarqué : le framework reste agnostique et délègue
-la persistance à l'outil choisi par l'application. Pour éviter de réécrire le
-même câblage, le CLI génère un **kit d'intégration** prêt à adapter.
+Raiton does not ship a built-in ORM: the framework remains agnostic and delegates
+persistence to the tool chosen by the application. To avoid rewriting the
+same wiring, the CLI generates a ready-to-adapt **integration kit**.
 
-## Déclarer l'ORM du projet
+## Declare the project's ORM
 
-Le fichier `raiton.config.ts` peut porter le choix de persistance pour que le
-CLI, le manifeste et les outils du projet partagent la même valeur :
+The `raiton.config.ts` file can carry the persistence choice so that the
+CLI, the manifest and the project's tools share the same value:
 
 ```typescript
 export default {
@@ -1531,7 +1533,7 @@ export default {
 }
 ```
 
-La forme détaillée documente aussi le répertoire et le pilotage de la connexion :
+The detailed form also documents the directory and the connection wiring:
 
 ```typescript
 export default {
@@ -1545,12 +1547,12 @@ export default {
 }
 ```
 
-`RaitonConfig.getOrm()` renvoie la configuration résolue (`type`, `directory`,
-`token`, `connectionStringEnv`) avec les valeurs par défaut. Le framework ne
-charge pas l'ORM à votre place : la génération reste explicite avec
+`RaitonConfig.getOrm()` returns the resolved configuration (`type`, `directory`,
+`token`, `connectionStringEnv`) with the default values. The framework does not
+load the ORM for you: generation remains explicit with
 `raiton generate orm:<orm> <répertoire>`.
 
-## Générer un kit ORM
+## Generate an ORM kit
 
 ```bash
 bun raiton generate orm:prisma source/database
@@ -1560,16 +1562,16 @@ bun raiton generate orm:kysely source/database
 bun raiton generate orm:sequelize source/database
 ```
 
-Le second argument est un **chemin de répertoire relatif** au projet. Il ne peut
-pas être absolu, remonter avec `..` ni sortir de la racine du projet.
+The second argument is a **relative directory path** from the project. It cannot
+be absolute, go up with `..` or leave the project root.
 
-Options communes :
+Common options:
 
-| Option | Effet |
+| Option | Effect |
 |---|---|
-| `--dry-run` | Affiche le plan de fichiers sans rien écrire |
-| `--force` | Autorise l'écrasement explicite de fichiers existants |
-| `--json` | Émet un document JSON unique sur `stdout` |
+| `--dry-run` | Prints the file plan without writing anything |
+| `--force` | Allows explicit overwriting of existing files |
+| `--json` | Emits a single JSON document on `stdout` |
 
 ```bash
 bun raiton generate orm:prisma source/database --dry-run
@@ -1577,9 +1579,9 @@ bun raiton generate orm:prisma source/database --force
 bun raiton generate orm:drizzle source/database --json
 ```
 
-## Fichiers générés
+## Generated files
 
-Pour `raiton generate orm:prisma source/database` :
+For `raiton generate orm:prisma source/database`:
 
 ```text
 source/database/
@@ -1589,38 +1591,38 @@ source/database/
 └── index.ts               # réexports
 ```
 
-Le fichier `index.ts` permet d'importer l'ensemble du kit :
+The `index.ts` file lets you import the whole kit:
 
 ```typescript
 import {PrismaProvider, PrismaRepository, PrismaService} from "../database"
 ```
 
-Si `rootDir` est configuré, un chemin commençant par `source/` est déplacé sous
-la racine effective, comme les autres générateurs Raiton.
+If `rootDir` is configured, a path starting with `source/` is moved under
+the effective root, like the other Raiton generators.
 
-## ORM supportés
+## Supported ORMs
 
-| Générateur | Paquet à installer | Connexion générée |
+| Generator | Package to install | Generated connection |
 |---|---|---|
-| `orm:prisma` | `@prisma/client` | `PrismaClient` sous le token `prisma` |
-| `orm:drizzle` | `drizzle-orm`, `drizzle-kit` | Driver Bun SQL sous le token `drizzle` |
-| `orm:typeorm` | `typeorm`, driver SQL | `DataSource` sous le token `typeorm` |
-| `orm:kysely` | `kysely`, `pg` | `Kysely` PostgreSQL sous le token `kysely` |
-| `orm:sequelize` | `sequelize`, driver SQL | `Sequelize` sous le token `sequelize` |
+| `orm:prisma` | `@prisma/client` | `PrismaClient` under the `prisma` token |
+| `orm:drizzle` | `drizzle-orm`, `drizzle-kit` | Bun SQL driver under the `drizzle` token |
+| `orm:typeorm` | `typeorm`, SQL driver | `DataSource` under the `typeorm` token |
+| `orm:kysely` | `kysely`, `pg` | PostgreSQL `Kysely` under the `kysely` token |
+| `orm:sequelize` | `sequelize`, SQL driver | `Sequelize` under the `sequelize` token |
 
-Le provider Drizzle généré cible Bun (`bun:sql`). Pour Node.js, remplacez le
-driver par `drizzle-orm/node-postgres` ou un autre driver en conservant le token
-`drizzle`.
+The generated Drizzle provider targets Bun (`bun:sql`). For Node.js, replace the
+driver with `drizzle-orm/node-postgres` or another driver while keeping the
+`drizzle` token.
 
-## Utiliser le kit
+## Using the kit
 
-Chaque kit expose trois briques :
+Each kit exposes three building blocks:
 
-1. **Provider** : connexion singleton enregistrée dans le conteneur Raiton.
-2. **Repository** : classe abstraite générique (`DelegateRepository`) avec
-   `list`, `find`, `create`, `update`, `remove` et `count`.
-3. **Service** : accès au client, `ping()` pour le health-check et helper de
-   transaction.
+1. **Provider**: singleton connection registered in the Raiton container.
+2. **Repository**: generic abstract class (`DelegateRepository`) with
+   `list`, `find`, `create`, `update`, `remove` and `count`.
+3. **Service**: client access, `ping()` for the health check and transaction
+   helper.
 
 ### Prisma
 
@@ -1706,9 +1708,9 @@ export class UsersRepository extends SequelizeRepository<User> {
 }
 ```
 
-## Transactions et health-check
+## Transactions and health check
 
-Les services générés exposent une transaction et un test de connexion :
+The generated services expose a transaction and a connection test:
 
 ```typescript
 import {Injectable, Inject} from "raiton/framework"
@@ -1745,19 +1747,19 @@ HealthCheckManager.configure({
 })
 ```
 
-## Ce que le générateur ne fait pas
+## What the generator does not do
 
-- il ne crée ni modèles, ni entités, ni migrations : ces artefacts restent
-  propres à l'ORM ;
-- il ne génère pas de dépôt concret par domaine, seulement la classe de base à
-  étendre ;
-- il n'ajoute pas d'adaptateur d'outbox : `OutboxStoreInterface` reste
-  générique et l'implémentation SQL/ORM est à écrire dans la même transaction
-  que la donnée métier ;
-- il n'installe aucune dépendance et ne modifie pas `package.json`.
+- it creates neither models, entities nor migrations: these artifacts remain
+  specific to the ORM;
+- it does not generate a concrete repository per domain, only the base class to
+  extend;
+- it does not add an outbox adapter: `OutboxStoreInterface` remains
+  generic and the SQL/ORM implementation must be written in the same transaction
+  as the business data;
+- it installs no dependency and does not modify `package.json`.
 
-Voir aussi [events/reliability.md](events/reliability.md) pour l'outbox et
-[health-check.md](health-check.md) pour les vérifications de santé.
+See also [events/reliability.md](events/reliability.md) for the outbox and
+[health-check.md](health-check.md) for health checks.
 
 ---
 
@@ -1768,17 +1770,17 @@ Voir aussi [events/reliability.md](events/reliability.md) pour l'outbox et
 
 # Artifact Bridge
 
-Le bridge d'artefacts permet de monter du code que le scan par suffixe ne peut
-pas découvrir : artefacts fournis par des packages npm, fichiers locaux hors
-convention, middleware et hooks applicatifs.
+The artifact bridge lets you mount code that suffix-based scanning cannot
+discover: artifacts provided by npm packages, local files outside the
+convention, middleware and application hooks.
 
-> Le bridge est **optionnel**. Sans `artifacts.bridge.ts`, le comportement de
-> l'application est strictement identique au scan par suffixe.
+> The bridge is **optional**. Without `artifacts.bridge.ts`, the application
+> behavior is strictly identical to suffix-based scanning.
 
-## Fichier
+## File
 
-Par défaut, Raiton découvre `artifacts.bridge.ts` dans le `rootDir` du projet
-(`source/` par défaut).
+By default, Raiton discovers `artifacts.bridge.ts` in the project's `rootDir`
+(`source/` by default).
 
 ```ts
 // source/artifacts.bridge.ts
@@ -1810,8 +1812,8 @@ export default defineArtifactBridge({
 });
 ```
 
-Le bridge ne remplace pas `main.ts` : le bootstrap, la configuration et les
-plugins restent dans `main.ts`.
+The bridge does not replace `main.ts`: the bootstrap, configuration and
+plugins stay in `main.ts`.
 
 ## Configuration
 
@@ -1831,23 +1833,23 @@ export default {
 };
 ```
 
-## Types d'entrées
+## Entry types
 
-| Entrée | Résultat |
+| Entry | Result |
 |---|---|
-| `UsersController` | Classification par métadonnées de décorateurs |
-| `"@acme/users"` | Import du module, inspection de tous les exports nommés et `default` |
-| `"./legacy/handlers.ts"` | Fichier local hors convention |
-| `{middleware, name?, order?}` | Middleware global, après les middleware intégrés |
-| `{hook, handler, name?}` | Hook global (`onRequest`, `preParsing`, `preHandler`, `onSend`, `onResponse`) |
-| `{plugin}` | Délégation à `application.register(plugin)` ; accepte aussi une classe `@Plugin()` |
+| `UsersController` | Classification by decorator metadata |
+| `"@acme/users"` | Module import, inspection of all named and `default` exports |
+| `"./legacy/handlers.ts"` | Local file outside the convention |
+| `{middleware, name?, order?}` | Global middleware, after the built-in middleware |
+| `{hook, handler, name?}` | Global hook (`onRequest`, `preParsing`, `preHandler`, `onSend`, `onResponse`) |
+| `{plugin}` | Delegation to `application.register(plugin)`; also accepts a `@Plugin()` class |
 
-Une fonction sans métadonnée et sans descripteur est ambiguë : elle est rejetée
-avec `BRIDGE_ARTIFACT_AMBIGUOUS`.
+A function without metadata and without a descriptor is ambiguous: it is rejected
+with `BRIDGE_ARTIFACT_AMBIGUOUS`.
 
-## Packages auto-descriptifs
+## Self-describing packages
 
-Une dépendance **directe** peut déclarer ses artefacts :
+A **direct** dependency can declare its artifacts:
 
 ```json
 {
@@ -1862,7 +1864,7 @@ Une dépendance **directe** peut déclarer ses artefacts :
 }
 ```
 
-Ou exposer un module bridge :
+Or expose a bridge module:
 
 ```json
 {
@@ -1872,15 +1874,15 @@ Ou exposer un module bridge :
 }
 ```
 
-Contrat de package :
+Package contract:
 
-- déclarer `raiton` en `peerDependency`, jamais l'embarquer ;
-- ne pas livrer une copie imbriquée de Raiton ;
-- livrer du JavaScript exécutable par le runtime cible ;
-- importer `reflect-metadata` une seule fois au niveau de l'application.
+- declare `raiton` as a `peerDependency`, never bundle it;
+- do not ship a nested copy of Raiton;
+- ship JavaScript executable by the target runtime;
+- import `reflect-metadata` only once at the application level.
 
-Les dépendances transitives ne sont pas découvertes. Il n'y a aucun scan
-récursif de `node_modules`.
+Transitive dependencies are not discovered. There is no recursive scan of
+`node_modules`.
 
 ## CLI
 
@@ -1891,89 +1893,88 @@ raiton why GET /users           # origine, package et module de la route
 raiton doctor                   # diagnostics du bridge
 ```
 
-Pendant l'exécution, les surfaces de debug exposent le même inventaire :
+At runtime, the debug surfaces expose the same inventory:
 `/__raiton/ecosystem`, `/__raiton/packages`, `/__raiton/plugins`,
-`/__raiton/modules` et `/__raiton/artifacts` (outils MCP `ecosystem.get`,
-`packages.list`, `plugins.list`, `modules.list`, `artifacts.list`). Voir
-[debug.md](debug.md#packages-plugins-et-modules).
+`/__raiton/modules` and `/__raiton/artifacts` (MCP tools `ecosystem.get`,
+`packages.list`, `plugins.list`, `modules.list`, `artifacts.list`). See
+[debug.md](debug.md#packages-plugins-and-modules).
 
-`build`, `dev` et `start` chargent le bridge automatiquement. Sur Node.js, le
-bridge est compilé dans `.raiton/server/artifacts.bridge.mjs`. `raiton build` est
-recommandé avant `raiton start` (typecheck + validation du bridge) ; si le
-fichier compilé manque, `start` compile à la volée. Un bridge compilé obsolète
-est exécuté tel quel après un avertissement sur la fraîcheur du build.
+`build`, `dev` and `start` load the bridge automatically. On Node.js, the
+bridge is compiled to `.raiton/server/artifacts.bridge.mjs`. `raiton build` is
+recommended before `raiton start` (typecheck + bridge validation); if the
+compiled file is missing, `start` compiles on the fly. A stale compiled bridge
+is executed as-is after a warning about build freshness.
 
-## Rechargement à chaud
+## Hot reload
 
-- Bun et Deno : le fichier bridge est surveillé ; ajouts, retraits et
-  modifications sont réconciliés sans redémarrage complet.
-- Node.js : le redémarrage contrôlé existant est utilisé.
-- Les modules de packages externes ne sont pas surveillés : redémarrez après
-  leur mise à jour.
+- Bun and Deno: the bridge file is watched; additions, removals and
+  modifications are reconciled without a full restart.
+- Node.js: the existing controlled restart is used.
+- External package modules are not watched: restart after
+  updating them.
 
-Le rechargement ne retire que les artefacts possédés par le bridge. Les routes,
-instances, middleware et hooks découverts par le scan local restent intacts.
+Reloading only removes artifacts owned by the bridge. Routes,
+instances, middleware and hooks discovered by the local scan remain intact.
 
 ## Diagnostics
 
-Tous les codes sont stables et pointent vers ce guide :
+All codes are stable and point to this guide:
 
 | Code | Cause |
 |---|---|
-| `BRIDGE_FILE_NOT_FOUND` | Chemin configuré introuvable |
-| `BRIDGE_FILE_INVALID_EXPORT` | Export par défaut absent ou invalide |
-| `BRIDGE_IMPORT_FAILED` | Exception à l'import |
-| `BRIDGE_MODULE_NOT_FOUND` | Spécificateur non résolvable |
-| `BRIDGE_ENTRY_INVALID` | Entrée non supportée |
-| `BRIDGE_ARTIFACT_NOT_FOUND` | Module sans artefact décoré |
-| `BRIDGE_ARTIFACT_AMBIGUOUS` | Fonction sans métadonnée ni descripteur |
-| `BRIDGE_NAME_COLLISION` | Deux classes partagent le même nom DI |
-| `BRIDGE_ABI_MISMATCH` | Copie de Raiton incompatible dans un package |
-| `BRIDGE_RUNTIME_UNSUPPORTED` | Entrée TypeScript sur un runtime qui ne la lit pas |
-| `BRIDGE_NOT_BUNDLED` | Bridge non compilé pour Node.js |
-| `BRIDGE_PACKAGE_FIELD_INVALID` | `package.json#raiton.artifacts` invalide |
-| `BRIDGE_HOOK_UNKNOWN` | Hook non supporté |
+| `BRIDGE_FILE_NOT_FOUND` | Configured path not found |
+| `BRIDGE_FILE_INVALID_EXPORT` | Default export missing or invalid |
+| `BRIDGE_IMPORT_FAILED` | Exception during import |
+| `BRIDGE_MODULE_NOT_FOUND` | Unresolvable specifier |
+| `BRIDGE_ENTRY_INVALID` | Unsupported entry |
+| `BRIDGE_ARTIFACT_NOT_FOUND` | Module without a decorated artifact |
+| `BRIDGE_ARTIFACT_AMBIGUOUS` | Function without metadata or descriptor |
+| `BRIDGE_NAME_COLLISION` | Two classes share the same DI name |
+| `BRIDGE_ABI_MISMATCH` | Incompatible Raiton copy in a package |
+| `BRIDGE_RUNTIME_UNSUPPORTED` | TypeScript entry on a runtime that does not read it |
+| `BRIDGE_NOT_BUNDLED` | Bridge not compiled for Node.js |
+| `BRIDGE_PACKAGE_FIELD_INVALID` | Invalid `package.json#raiton.artifacts` |
+| `BRIDGE_HOOK_UNKNOWN` | Unsupported hook |
 
-Les codes `BRIDGE_ARTIFACT_DUPLICATE` et `BRIDGE_DUPLICATE_MOUNT` sont
-informatifs : le premier artefact rencontré est conservé.
+The `BRIDGE_ARTIFACT_DUPLICATE` and `BRIDGE_DUPLICATE_MOUNT` codes are
+informative: the first artifact encountered is kept.
 
 ## Performance
 
-Le bridge absent ne coûte que quelques vérifications d'existence. Les entrées
-constituent une allowlist explicite ; aucun glob non borné ni scan récursif de
-`node_modules` n'est exécuté. Le chargement d'un bridge de 50 entrées doit rester
-sous le budget de démarrage documenté par la spec 001, hors import des modules
-externes.
+An absent bridge only costs a few existence checks. Entries form an explicit
+allowlist; no unbounded glob or recursive scan of `node_modules` is run. Loading
+a bridge with 50 entries must stay within the startup budget documented by
+spec 001, excluding external module imports.
 
 
 <!-- user-guide/hooks.md -->
 
 # Hooks
 
-Raiton expose deux familles de hooks :
+Raiton exposes two families of hooks:
 
-| Famille | Déclaration | Portée |
+| Family | Declaration | Scope |
 |---|---|---|
-| Hooks de cycle de vie | `scope.addHook(...)`, plugin, bridge `{hook: phase}` | Requête HTTP entière |
-| Hooks d'artefacts | `@Hookable()` + `@HookFor(Target)` + `@Before/@After/@Around/@OnError` | Méthode de contrôleur ou de service `@Hookable` |
+| Lifecycle hooks | `scope.addHook(...)`, plugin, bridge `{hook: phase}` | Entire HTTP request |
+| Artifact hooks | `@Hookable()` + `@HookFor(Target)` + `@Before/@After/@Around/@OnError` | Controller or `@Hookable` service method |
 
-Les hooks d'artefacts sont **strictement observationnels** : ils ne peuvent pas
-remplacer les arguments ni le résultat d'une méthode. Les valeurs retournées par
-`@Before`, `@After` et `@Around` sont ignorées.
+Artifact hooks are **strictly observational**: they cannot replace a method's
+arguments or result. Values returned by
+`@Before`, `@After` and `@Around` are ignored.
 
-## Hooks de cycle de vie
+## Lifecycle hooks
 
-Six phases sont disponibles et s'exécutent exactement une fois par requête
-lorsqu'au moins un handler est enregistré :
+Six phases are available and run exactly once per request
+when at least one handler is registered:
 
 | Phase | Moment |
 |---|---|
-| `onRequest` | Contexte créé, avant le routage et le parsing |
-| `preParsing` | Après `onRequest`, avant le body parser (même remplacé) |
-| `preHandler` | Route résolue et authentification passée, avant le handler |
-| `onSend` | Statut et corps produits, avant l'écriture |
-| `onResponse` | Après l'écriture, y compris 404, 405 et erreurs |
-| `onError` | Après capture d'une erreur, avant la réponse d'erreur |
+| `onRequest` | Context created, before routing and parsing |
+| `preParsing` | After `onRequest`, before the body parser (even if replaced) |
+| `preHandler` | Route resolved and authentication passed, before the handler |
+| `onSend` | Status and body produced, before writing |
+| `onResponse` | After writing, including 404, 405 and errors |
+| `onError` | After an error is caught, before the error response |
 
 ```ts
 import {Plugin} from "raiton/framework"
@@ -1992,13 +1993,13 @@ export class AuditPlugin {
 }
 ```
 
-L'ordre est croissant par priorité (défaut `0`), puis stable par ordre
-d'enregistrement. Les hooks de contrôleur et d'artefact ne s'exécutent ni sur un
-cache hit, ni après un rejet d'authentification, de validation, 404 ou 405.
+Order is ascending by priority (default `0`), then stable by registration
+order. Controller and artifact hooks do not run on a
+cache hit, nor after an authentication, validation, 404 or 405 rejection.
 
-## Hooks d'artefacts
+## Artifact hooks
 
-### Contrôleur
+### Controller
 
 ```ts
 import {Controllable, Get, Hookable} from "raiton/framework"
@@ -2016,7 +2017,7 @@ export class WelcomeController {
 }
 ```
 
-### Classe de hooks
+### Hook class
 
 ```ts
 import {
@@ -2059,8 +2060,8 @@ export class WelcomeControllerHook {
 }
 ```
 
-`@HookFor` enregistre la classe comme singleton injectable : elle peut injecter
-des services sans créer de cycle au démarrage.
+`@HookFor` registers the class as an injectable singleton: it can inject
+services without creating a startup cycle.
 
 ### Service
 
@@ -2077,10 +2078,10 @@ export class AuditService {
 }
 ```
 
-Un hook de service reçoit `ctx.request` lorsqu'un HTTP est actif
-(`AsyncLocalStorage`) et `undefined` dans un test ou un job, sans erreur.
+A service hook receives `ctx.request` when an HTTP request is active
+(`AsyncLocalStorage`) and `undefined` in a test or a job, without error.
 
-## Ordre d'exécution
+## Execution order
 
 ```text
 Before (priorité croissante)
@@ -2090,24 +2091,24 @@ Before (priorité croissante)
 OnError (si erreur, priorité croissante)
 ```
 
-À priorité égale, l'ordre d'enregistrement au démarrage départage. Un `@Around`
-doit appeler `next` exactement une fois ; sinon une erreur stable
-`HOOK_AROUND_INVALID` est produite.
+At equal priority, registration order at startup breaks the tie. An `@Around`
+must call `next` exactly once; otherwise a stable
+`HOOK_AROUND_INVALID` error is produced.
 
-## Politique d'exception
+## Exception policy
 
-Précédence :
+Precedence:
 
 ```text
 phase > classe de hooks (@HookFor) > méthode cible (@Hookable.methods) > classe cible (@Hookable) > propagate
 ```
 
-- `propagate` : une `HttpException` ou `ThrowableResponse` interrompt la méthode.
-- `ignore` : l'exception HTTP est journalisée en debug et l'exécution continue.
-- Une erreur non HTTP est **toujours** propagée.
-- Une exception de `@Around` est **toujours** propagée.
-- Un `@OnError` qui retourne normalement préserve l'erreur d'origine ; lever une
-  nouvelle erreur la remplace.
+- `propagate`: an `HttpException` or `ThrowableResponse` interrupts the method.
+- `ignore`: the HTTP exception is logged at debug level and execution continues.
+- A non-HTTP error is **always** propagated.
+- An exception from `@Around` is **always** propagated.
+- An `@OnError` that returns normally preserves the original error; throwing a
+  new error replaces it.
 
 ```ts
 @HookFor(WelcomeController, {exceptionPolicy: "ignore"})
@@ -2119,7 +2120,7 @@ export class TolerantHook {
 }
 ```
 
-## Bridge, packages et HMR
+## Bridge, packages and HMR
 
 ```ts
 // artifacts.bridge.ts
@@ -2134,49 +2135,49 @@ export default defineArtifactBridge({
 })
 ```
 
-- `{hook: phase}` reste réservé aux hooks de cycle de vie.
-- `{artifactHook: Classe}` déclare une classe `@HookFor(Target)`.
-- Un fichier `*.hook.ts` n'est monté comme hook d'artefact que s'il contient
-  `@HookFor`. `*.listener.ts` reste un listener existant.
-- Le HMR remplace atomiquement une classe de hooks : une seule chaîne reste
-  active. Un rechargement de la cible réapplique les hooks existants.
+- `{hook: phase}` remains reserved for lifecycle hooks.
+- `{artifactHook: Class}` declares a `@HookFor(Target)` class.
+- A `*.hook.ts` file is only mounted as an artifact hook if it contains
+  `@HookFor`. `*.listener.ts` remains an existing listener.
+- HMR atomically replaces a hook class: a single chain remains
+  active. Reloading the target reapplies existing hooks.
 
-## CLI et diagnostic
+## CLI and diagnostics
 
 ```bash
 raiton hooks list --json
 raiton hooks check --json
 ```
 
-Codes stables : `HOOK_TARGET_NOT_HOOKABLE`, `HOOK_METHOD_UNKNOWN`,
+Stable codes: `HOOK_TARGET_NOT_HOOKABLE`, `HOOK_METHOD_UNKNOWN`,
 `HOOK_METHOD_UNSUPPORTED`, `HOOK_DUPLICATE`, `HOOK_PRIORITY_INVALID`,
 `HOOK_AROUND_INVALID`.
 
-Le manifeste expose `hooks.lifecycle`, `hooks.artifacts`, `hooks.diagnostics` et
-les capacités du runtime (`AsyncLocalStorage`). Aucun argument ou résultat brut
-n'est journalisé par défaut.
+The manifest exposes `hooks.lifecycle`, `hooks.artifacts`, `hooks.diagnostics` and
+the runtime capabilities (`AsyncLocalStorage`). No raw argument or result
+is logged by default.
 
-## Limites
+## Limitations
 
-- Méthodes statiques, getters, setters, générateurs et méthodes privées `#`
-  exclues.
-- Les méthodes héritées ne sont hookées que si `@Hookable({inherited: true})`.
-- Aucun hook sur les sockets, MCP, GraphQL, schedulers, processors de files ou
-  abonnés dans cette version.
-- Aucun remplacement d'arguments ou de résultat.
-- Une méthode sans hook n'est pas enveloppée : aucun wrapper, aucune allocation
-  de contexte ni lookup de registre.
+- Static methods, getters, setters, generators and private `#` methods
+  are excluded.
+- Inherited methods are only hooked if `@Hookable({inherited: true})`.
+- No hooks on sockets, MCP, GraphQL, schedulers, queue processors or
+  subscribers in this version.
+- No replacement of arguments or result.
+- A method without hooks is not wrapped: no wrapper, no context allocation
+  or registry lookup.
 
-> **Navigation :** [← docs/](../README.md) | [← guide utilisateur](README.md)
+> **Navigation:** [← docs/](../README.md) | [← user guide](README.md)
 
 
 <!-- user-guide/contracts.md -->
 
-# Contrats schema-first
+# Schema-first contracts
 
-Une seule définition alimente la validation runtime, les types TypeScript, OpenAPI et le client généré.
+A single definition feeds runtime validation, TypeScript types, OpenAPI and the generated client.
 
-## Déclarer un contrat
+## Declaring a contract
 
 ```ts
 import {t} from "raiton/contracts"
@@ -2190,7 +2191,7 @@ export const CreateUser = t.object({
 export type CreateUser = t.infer<typeof CreateUser>
 ```
 
-## Brancher une route
+## Wiring a route
 
 ```ts
 import {Body, Controllable, Post} from "raiton/framework"
@@ -2209,9 +2210,9 @@ export class UsersController {
 }
 ```
 
-## Erreur stable
+## Stable error
 
-Une entrée invalide n'exécute jamais le handler :
+Invalid input never runs the handler:
 
 ```json
 {
@@ -2224,51 +2225,51 @@ Une entrée invalide n'exécute jamais le handler :
 }
 ```
 
-## Validation de sortie
+## Output validation
 
-- `validation.responses: "auto"` (défaut) : active en développement, désactive en production.
-- `true` / `false` : force le comportement.
-- En développement, un écart retourne `OUTPUT_VALIDATION_ERROR` avec la route et le champ fautif.
-- En production, aucun coût n'est ajouté.
+- `validation.responses: "auto"` (default): enabled in development, disabled in production.
+- `true` / `false`: forces the behavior.
+- In development, a mismatch returns `OUTPUT_VALIDATION_ERROR` with the route and the faulty field.
+- In production, no cost is added.
 
-## OpenAPI et client
+## OpenAPI and client
 
 ```bash
 raiton openapi export --out openapi.json
 raiton client --out ./sdk
 ```
 
-Les schémas d'entrée/sortie OpenAPI proviennent des mêmes `@Input`/`@Output`. Le client généré n'utilise jamais `any` : les schémas inconnus deviennent `unknown`.
+The OpenAPI input/output schemas come from the same `@Input`/`@Output`. The generated client never uses `any`: unknown schemas become `unknown`.
 
 
 <!-- user-guide/mcp.md -->
 
 # MCP (Model Context Protocol)
 
-> **Navigation :** [← sockets](sockets.md) | [scheduler →](scheduler.md)
+> **Navigation:** [← sockets](sockets.md) | [scheduler →](scheduler.md)
 
-Raiton permet de créer un serveur **MCP (Model Context Protocol)** facilement, avec des décorateurs, et de le faire coexister avec le serveur HTTP et les sockets sur le même processus et le même port.
+Raiton lets you create an **MCP (Model Context Protocol)** server easily, with decorators, and make it coexist with the HTTP server and sockets in the same process and on the same port.
 
-## De quoi s’agit-il
+## What is it
 
-MCP est un protocole qui expose des **outils (tools)**, des **prompts** et des **ressources (resources)** à des clients IA (assistants, agents, IDE…). Raiton implémente le transport **Streamable HTTP** : un simple endpoint qui accepte des requêtes JSON-RPC `POST`, identique au reste de l’API.
+MCP is a protocol that exposes **tools**, **prompts** and **resources** to AI clients (assistants, agents, IDEs…). Raiton implements the **Streamable HTTP** transport: a single endpoint that accepts JSON-RPC `POST` requests, identical to the rest of the API.
 
-## Pourquoi utilisé
+## Why use it
 
-- exposer une logique applicative existante à des assistants IA
-- réutiliser les services et l’injection de dépendances existants
-- cohabiter avec les contrôleurs HTTP et les sockets sans serveur séparé
-- bénéficier du HMR, des artifacts et d’OpenAPI, comme pour le reste du framework
+- expose existing application logic to AI assistants
+- reuse existing services and dependency injection
+- coexist with HTTP controllers and sockets without a separate server
+- benefit from HMR, artifacts and OpenAPI, as with the rest of the framework
 
-## Comment l’utiliser
+## How to use it
 
-1. Créez un fichier artifact `*.mcp.ts` (reconnu automatiquement)
-2. Déclarez une classe avec `@McpServer()`
-3. Ajoutez des méthodes avec `@McpTool()`, `@McpPrompt()`, `@McpResource()` ou `@McpResourceTemplate()`
-4. Déclarez les paramètres avec `@McpArg()`
-5. Le chemin `path` du serveur devient automatiquement accessible en `POST`
+1. Create an artifact file `*.mcp.ts` (recognized automatically)
+2. Declare a class with `@McpServer()`
+3. Add methods with `@McpTool()`, `@McpPrompt()`, `@McpResource()` or `@McpResourceTemplate()`
+4. Declare parameters with `@McpArg()`
+5. The server's `path` automatically becomes accessible via `POST`
 
-## Exemple
+## Example
 
 ```typescript
 import { McpServer, McpTool, McpPrompt, McpResource, McpResourceTemplate, McpArg } from "raiton/framework"
@@ -2300,13 +2301,13 @@ export class MathServer {
 }
 ```
 
-Aucun enregistrement supplémentaire n’est nécessaire : le scanner détecte `*.mcp.ts`, compile la classe, enregistre le serveur dans le registre MCP et ajoute automatiquement les routes `POST /mcp` et `GET /mcp` sur l’application.
+No additional registration is needed: the scanner detects `*.mcp.ts`, compiles the class, registers the server in the MCP registry and automatically adds the `POST /mcp` and `GET /mcp` routes on the application.
 
-## Points d’extensibilité
+## Extension points
 
-### Enregistrement manuel
+### Manual registration
 
-Vous pouvez aussi compiler et enregistrer un serveur MCP explicitement :
+You can also compile and register an MCP server explicitly:
 
 ```typescript
 import { compileMcp } from "raiton/core"
@@ -2314,9 +2315,9 @@ import { compileMcp } from "raiton/core"
 compileMcp(MathServer)
 ```
 
-### Plugin MCP
+### MCP plugin
 
-Le plugin `mcpPlugin()` permet un montage explicite sur un chemin personnalisé et d’activer le endpoint `GET` :
+The `mcpPlugin()` plugin allows explicit mounting on a custom path and enables the `GET` endpoint:
 
 ```typescript
 import { app } from "raiton"
@@ -2324,31 +2325,31 @@ import { app } from "raiton"
 app.register(mcpPlugin({ path: "/mcp", enableGet: true }))
 ```
 
-> Les routes étant normalement auto-générées par la compilation, le plugin est surtout utile lorsque vous gérez vous-même l’enregistrement ou souhaitez un contrôle fin.
+> Since routes are normally auto-generated by compilation, the plugin is mostly useful when you manage registration yourself or want fine-grained control.
 
-## Protocole
+## Protocol
 
-Le endpoint répond au protocole MCP sur JSON-RPC 2.0 :
+The endpoint implements the MCP protocol over JSON-RPC 2.0:
 
-- `initialize` — négociation de la version et des capacités
-- `ping` — test de disponibilité
+- `initialize` — version and capability negotiation
+- `ping` — availability check
 - `tools/list` / `tools/call`
 - `prompts/list` / `prompts/get`
 - `resources/list` / `resources/templates/list` / `resources/read`
 - `logging/setLevel` / `notifications/initialized`
 
-La version du protocole est vérifiée : une version non supportée renvoie `406`. Les réponses utilisent le header `mcp-session-id`.
+The protocol version is checked: an unsupported version returns `406`. Responses use the `mcp-session-id` header.
 
 ## HMR
 
-Les fichiers `*.mcp.ts` bénéficient du **hot reload** : une modification recharge le serveur MCP sans redémarrer le process, exactement comme les contrôleurs et les sockets.
+`*.mcp.ts` files benefit from **hot reload**: a change reloads the MCP server without restarting the process, exactly like controllers and sockets.
 
-## Transports HTTP et stdio
+## HTTP and stdio transports
 
-Le même registre d'outils est servi par :
+The same tool registry is served by:
 
-- **Streamable HTTP** sur le chemin déclaré (`/mcp` par défaut) ;
-- **stdio**, pour les clients qui lancent le serveur comme sous-processus :
+- **Streamable HTTP** on the declared path (`/mcp` by default);
+- **stdio**, for clients that launch the server as a subprocess:
 
 ```bash
 raiton mcp serve math --stdio
@@ -2356,13 +2357,13 @@ raiton mcp serve math --http --port 5711          # serveur autonome
 raiton mcp serve math --http --token secret       # HTTP protégé
 ```
 
-Les deux transports passent la même suite de conformité :
+Both transports pass the same conformance suite:
 
 ```bash
 raiton mcp conformance math --json
 ```
 
-## Schémas et sûreté
+## Schemas and safety
 
 ```ts
 @McpTool({
@@ -2378,32 +2379,32 @@ refund(@McpArg("orderId", "Identifiant", String) orderId: string) {
 }
 ```
 
-- `inputSchema` / `outputSchema` sont exposés à `tools/list`.
-- Un outil `destructiveHint: true` est **masqué par défaut** ; il faut
-  `mcp.exposeDestructive: true` dans `raiton.config.ts` ou
+- `inputSchema` / `outputSchema` are exposed in `tools/list`.
+- A `destructiveHint: true` tool is **hidden by default**; you need
+  `mcp.exposeDestructive: true` in `raiton.config.ts` or
   `@McpServer({exposeDestructive: true})`.
-- Les scopes sont vérifiés lorsqu'ils sont fournis (`x-mcp-scopes` en HTTP,
-  contexte du transport en stdio).
-- Les appels sont audités (identifiant, outil, durée, acteur, résultat) et les
-  secrets sont expurgés.
-- Une limite de débit par outil peut être configurée
+- Scopes are checked when provided (`x-mcp-scopes` over HTTP,
+  transport context in stdio).
+- Calls are audited (identifier, tool, duration, actor, result) and
+  secrets are redacted.
+- A per-tool rate limit can be configured
   (`mcp.rateLimitPerMinute`).
 
 ## OpenAPI
 
-Les serveurs MCP sont documentés dans le contrat OpenAPI généré, avec une extension `x-mcp` listant outils, prompts et ressources.
+MCP servers are documented in the generated OpenAPI contract, with an `x-mcp` extension listing tools, prompts and resources.
 
-## Avantages
+## Advantages
 
-- intégration native avec le serveur HTTP existant
-- réutilise l’injection de dépendances
-- HMR, artifacts et OpenAPI homogènes avec le reste du framework
-- transport stdio pour les agents locaux
+- native integration with the existing HTTP server
+- reuses dependency injection
+- HMR, artifacts and OpenAPI consistent with the rest of the framework
+- stdio transport for local agents
 
-## Inconvénients
+## Drawbacks
 
-- les notifications serveur `GET` (SSE) restent basiques
-- le protocole évolue vite, la liste des versions supportées doit être suivie
+- `GET` server notifications (SSE) remain basic
+- the protocol evolves quickly, the list of supported versions must be tracked
 
 ---
 
@@ -2412,11 +2413,11 @@ Les serveurs MCP sont documentés dans le contrat OpenAPI généré, avec une ex
 
 <!-- user-guide/observability.md -->
 
-# Observabilité et exploitation
+# Observability and operations
 
-L'observabilité est opt-in. Désactivée, elle n'ajoute aucun travail sur le chemin chaud.
+Observability is opt-in. When disabled, it adds no work on the hot path.
 
-## Activer
+## Enable
 
 ```bash
 RAITON_OBSERVABILITY=off|metrics|traces|all
@@ -2427,11 +2428,11 @@ RAITON_SHUTDOWN_TIMEOUT_MS=10000
 RAITON_ACCESS_LOG=1
 ```
 
-`RAITON_ACCESS_LOG=1` ajoute une ligne par requête avec l'identifiant de
-corrélation et celui de trace. Les logs d'erreur portent toujours
-l'identifiant.
+`RAITON_ACCESS_LOG=1` adds one line per request with the correlation
+identifier and the trace identifier. Error logs always carry
+the identifier.
 
-Ou dans `raiton.config.ts` :
+Or in `raiton.config.ts`:
 
 ```ts
 export default {
@@ -2440,70 +2441,69 @@ export default {
 }
 ```
 
-## Corrélation
+## Correlation
 
-Chaque requête reçoit un identifiant :
+Each request receives an identifier:
 
-- repris de `x-request-id` s'il est valide ;
-- sinon généré ;
-- présent dans la réponse, les logs et le contexte (`ctx.state.requestId`).
+- taken from `x-request-id` if it is valid;
+- otherwise generated;
+- present in the response, the logs and the context (`ctx.state.requestId`).
 
-## Métriques
+## Metrics
 
-`GET /metrics` expose le format texte Prometheus :
+`GET /metrics` exposes the Prometheus text format:
 
 - `http_requests_total{method,route,status}`
-- `http_request_duration_seconds` (histogramme)
+- `http_request_duration_seconds` (histogram)
 - `http_errors_total{method,route,status}`
 
-Le chemin est relatif au préfixe de l'application.
+The path is relative to the application prefix.
 
 ## Traces
 
-- Les spans entrants utilisent `traceparent` lorsqu'il est fourni.
-- Les appels sortants doivent utiliser `tracedFetch` (exporté par `raiton/framework`) pour partager la trace.
-- Export OTLP/HTTP JSON vers `RAITON_OTEL_ENDPOINT`.
+- Incoming spans use `traceparent` when it is provided.
+- Outgoing calls must use `tracedFetch` (exported by `raiton/framework`) to share the trace.
+- OTLP/HTTP JSON export to `RAITON_OTEL_ENDPOINT`.
 
-## Erreurs
+## Errors
 
-Toutes les erreurs HTTP publiques suivent le catalogue `code → statut → message → docsUrl`. En production, aucune pile d'appels n'est retournée.
+All public HTTP errors follow the `code → status → message → docsUrl` catalog. In production, no stack trace is returned.
 
-## Arrêt gracieux
+## Graceful shutdown
 
-Sur `SIGINT`/`SIGTERM` :
+On `SIGINT`/`SIGTERM`:
 
-1. readiness passe immédiatement à `false` (`/health` répond 503) ;
-2. les nouvelles connexions sont refusées ;
-3. les requêtes en cours sont drainées jusqu'à `shutdown.timeoutMs` ;
-4. le processus sort en `0`.
+1. readiness immediately switches to `false` (`/health` responds 503);
+2. new connections are refused;
+3. in-flight requests are drained until `shutdown.timeoutMs`;
+4. the process exits with `0`.
 
 ## Budgets
 
-Les budgets de la spec 001 restent la référence :
+The budgets from spec 001 remain the reference:
 
-| Mode | Surcoût cible p50 |
+| Mode | Target p50 overhead |
 |---|---|
-| `off` | 0 mesurable |
+| `off` | 0 measurable |
 | `metrics` | ≤ 5 % |
 | `traces` | ≤ 10 % |
 
 
 <!-- user-guide/debug.md -->
 
-# Debug runtime assisté par IA
+# AI-assisted runtime debug
 
-> **Navigation :** [← observability](observability.md) | [best-practices →](best-practices.md)
+> **Navigation:** [← observability](observability.md) | [best-practices →](best-practices.md)
 
-Raiton expose un jeu de surfaces de debug destinées aux développeurs et aux
-agents IA : invoquer une route sans deviner son contrat, retrouver une requête
-par son identifiant, expliquer un échec et vérifier les contrats de bout en
-bout. Toutes les surfaces sont **opt-in** et désactivées par défaut en
-production.
+Raiton exposes a set of debug surfaces intended for developers and AI agents:
+invoke a route without guessing its contract, find a request by its identifier,
+explain a failure, and verify contracts end to end. All surfaces are **opt-in**
+and disabled by default in production.
 
 ## Activation
 
-Les surfaces sont actives en développement (`develop`, HMR ou
-`NODE_ENV=development`). En production, une activation explicite est requise :
+The surfaces are active in development (`develop`, HMR, or
+`NODE_ENV=development`). In production, explicit activation is required:
 
 ```ts
 // raiton.config.ts
@@ -2518,10 +2518,10 @@ export default {
 }
 ```
 
-Variables d'environnement : `RAITON_DEBUG`, `RAITON_DEBUG_JOURNAL`,
-`RAITON_DEBUG_MCP` et `RAITON_DEBUG_TOKEN`.
+Environment variables: `RAITON_DEBUG`, `RAITON_DEBUG_JOURNAL`,
+`RAITON_DEBUG_MCP`, and `RAITON_DEBUG_TOKEN`.
 
-## Invoquer une route
+## Invoking a route
 
 ```bash
 raiton call GET /api/items/:id --param id=42 --json
@@ -2530,16 +2530,16 @@ raiton call POST /api/items --data @payload.json --url http://localhost:5711
 raiton call POST /api/items --example create --dry-run
 ```
 
-- la route est résolue depuis le manifeste (préfixe, paramètres, query, en-têtes) ;
-- l'entrée est validée **avant** l'envoi : un corps invalide n'exécute jamais le handler ;
-- le résultat contient la requête résolue, le statut, le corps, la durée, les identifiants de corrélation et de trace ;
-- une violation du contrat de sortie est signalée avec la route et le champ ;
-- `--json` écrit un document unique sur `stdout` ; les journaux restent sur `stderr`.
+- the route is resolved from the manifest (prefix, parameters, query, headers);
+- input is validated **before** sending: an invalid body never runs the handler;
+- the result contains the resolved request, the status, the body, the duration, and the correlation and trace identifiers;
+- an output contract violation is reported with the route and the field;
+- `--json` writes a single document to `stdout`; logs stay on `stderr`.
 
-Codes de sortie : `0` réponse reçue, `1` usage invalide, `2` prérequis ou
-connexion impossible, `4` validation, contrat de sortie ou `--fail-on`.
+Exit codes: `0` response received, `1` invalid usage, `2` missing prerequisite or
+connection impossible, `4` validation, output contract, or `--fail-on`.
 
-## Journal, explication et rejeu
+## Journal, explanation and replay
 
 ```bash
 raiton requests --since 5m --status 4xx --limit 20
@@ -2549,38 +2549,38 @@ raiton explain --last --json
 raiton call --replay <requestId> --force
 ```
 
-Les entrées listées portent l'origine (`scan`, `bridge`, `package`) et, le cas
-échéant, le package et le module propriétaires.
+The listed entries carry their origin (`scan`, `bridge`, `package`) and, where
+applicable, the owning package and module.
 
-Le journal est un ring buffer borné (1 000 entrées et 8 Mio par défaut,
-expiration après 15 minutes). Les corps, en-têtes, query et paramètres sont
-expurgés puis tronqués à `maxBodyBytes` (64 Kio par défaut).
+The journal is a bounded ring buffer (1,000 entries and 8 MiB by default,
+expiring after 15 minutes). Bodies, headers, query, and parameters are redacted
+and then truncated to `maxBodyBytes` (64 KiB by default).
 
-L'explication contient la route, le fichier et la ligne source, le handler,
-son propriétaire éventuel (`package` ou `module`), la chronologie (middleware,
-validation, cache, handler), la cause racine, les valeurs attendues/reçues et
-les actions suivantes. Le rejeu des méthodes non idempotentes exige `--force`
-(ou `debug.replay.allowUnsafeMethods`).
+The explanation contains the route, the source file and line, the handler, its
+possible owner (`package` or `module`), the timeline (middleware, validation,
+cache, handler), the root cause, the expected/received values, and the next
+actions. Replaying non-idempotent methods requires `--force` (or
+`debug.replay.allowUnsafeMethods`).
 
-Le journal est en mémoire dans le processus applicatif. Pour enchaîner deux
-commandes CLI courtes, Raiton conserve un journal de session borné dans
-`.raiton/debug-session.json` ; `raiton requests` et `raiton explain` ciblent
-d'abord une application en cours d'exécution (`--url`), puis ce journal.
+The journal lives in memory in the application process. To chain two short CLI
+commands, Raiton keeps a bounded session journal in `.raiton/debug-session.json`;
+`raiton requests` and `raiton explain` first target a running application
+(`--url`), then this journal.
 
-## Packages, plugins et modules
+## Packages, plugins and modules
 
-Les surfaces de debug descendent jusqu'aux artefacts fournis par les packages
-compatibles Raiton, l'artifact bridge et les plugins. Un même rapport relie :
+The debug surfaces reach down to the artifacts provided by Raiton-compatible
+packages, the bridge artifact, and plugins. A single report ties together:
 
-- **packages** : version installée, plage `peerDependencies.raiton`, nombre
-  d'artefacts/modules et compatibilité ABI (copie imbriquée, mauvais peer) ;
-- **modules** : spécificateur de module (ou chemin local) qui a exposé chaque
-  contrôleur, service, middleware, hook ou plugin ;
-- **plugins** : plugins du bridge/package fusionnés avec les plugins réellement
-  installés sur l'application (`registered`) ;
-- **artefacts** : origine `scan`, `bridge` ou `package`, fichier, package et
-  module ;
-- **diagnostics** : codes bridge stables avec action corrective.
+- **packages**: installed version, `peerDependencies.raiton` range, number of
+  artifacts/modules, and ABI compatibility (nested copy, wrong peer);
+- **modules**: module specifier (or local path) that exposed each controller,
+  service, middleware, hook, or plugin;
+- **plugins**: bridge/package plugins merged with the plugins actually installed
+  on the application (`registered`);
+- **artifacts**: origin `scan`, `bridge`, or `package`, file, package, and
+  module;
+- **diagnostics**: stable bridge codes with corrective action.
 
 ```bash
 curl http://localhost:5711/__raiton/ecosystem
@@ -2592,46 +2592,45 @@ raiton artifact --dump --json
 raiton why GET /users
 ```
 
-`raiton explain` affiche une ligne `owner:` quand la route vient d'un package
-ou d'un module. `raiton verify` ajoute `origin`, `package` et `module` à chaque
-résultat, y compris pour les routes importées par `artifacts.bridge.ts` ou
-auto-découvertes dans `package.json#raiton.artifacts`. `raiton doctor` et
-l'outil MCP `doctor.run` échouent sur un diagnostic bridge de sévérité `error`
-ou sur une entrée non résolue.
+`raiton explain` displays an `owner:` line when the route comes from a package
+or a module. `raiton verify` adds `origin`, `package`, and `module` to each
+result, including for routes imported by `artifacts.bridge.ts` or auto-discovered
+in `package.json#raiton.artifacts`. `raiton doctor` and the MCP tool `doctor.run`
+fail on a bridge diagnostic with severity `error` or on an unresolved entry.
 
-## Serveur MCP de debug
+## Debug MCP server
 
 ```bash
 raiton mcp debug --stdio
 raiton mcp debug --http --port 5711 --token "$RAITON_DEBUG_TOKEN"
 ```
 
-En mode application, le transport HTTP est monté sur `/__raiton/mcp` lorsque
-`debug.mcp.enabled` est vrai. Les outils exposés sont :
+In application mode, the HTTP transport is mounted on `/__raiton/mcp` when
+`debug.mcp.enabled` is true. The exposed tools are:
 
-| Outil | Sûreté | Rôle |
+| Tool | Safety | Role |
 |---|---|---|
-| `routes.list` | lecture seule | Routes du manifeste |
-| `routes.get` | lecture seule | Schémas, exemples et source d'une route |
-| `routes.call` | non destructif | Appel avec validation et contrat de sortie |
-| `requests.recent` | lecture seule | Entrées récentes sans corps |
-| `requests.get` | lecture seule | Détail d'une entrée |
-| `requests.explain` | lecture seule | Chronologie, cause et actions |
-| `requests.replay` | destructif, masqué par défaut | Rejeu explicite |
-| `doctor.run` | lecture seule | Diagnostic du projet |
-| `manifest.get` | lecture seule | Manifeste versionné |
-| `ecosystem.get` | lecture seule | Packages, modules, plugins, artefacts et diagnostics |
-| `artifacts.list` | lecture seule | Artefacts et propriétaire (module/package) |
-| `packages.list` | lecture seule | Packages compatibles, versions et ABI |
-| `plugins.list` | lecture seule | Plugins bridge/package et plugins installés |
-| `modules.list` | lecture seule | Modules et artefacts qu'ils exposent |
-| `logs.tail` | lecture seule | Dernières lignes expurgées |
+| `routes.list` | read-only | Routes from the manifest |
+| `routes.get` | read-only | Schemas, examples, and source of a route |
+| `routes.call` | non-destructive | Call with validation and output contract |
+| `requests.recent` | read-only | Recent entries without bodies |
+| `requests.get` | read-only | Details of an entry |
+| `requests.explain` | read-only | Timeline, cause, and actions |
+| `requests.replay` | destructive, hidden by default | Explicit replay |
+| `doctor.run` | read-only | Project diagnostics |
+| `manifest.get` | read-only | Versioned manifest |
+| `ecosystem.get` | read-only | Packages, modules, plugins, artifacts, and diagnostics |
+| `artifacts.list` | read-only | Artifacts and owner (module/package) |
+| `packages.list` | read-only | Compatible packages, versions, and ABI |
+| `plugins.list` | read-only | Bridge/package plugins and installed plugins |
+| `modules.list` | read-only | Modules and the artifacts they expose |
+| `logs.tail` | read-only | Last redacted lines |
 
-Le serveur passe la suite de conformité HTTP et stdio existante
-(`raiton mcp conformance`). Les scopes sont `debug:read`, `debug:call`,
-`debug:replay` et `debug:admin` ; les appels sont audités par l'infrastructure MCP.
+The server passes the existing HTTP and stdio conformance suite
+(`raiton mcp conformance`). Scopes are `debug:read`, `debug:call`,
+`debug:replay`, and `debug:admin`; calls are audited by the MCP infrastructure.
 
-## Vérifier les contrats
+## Verifying contracts
 
 ```bash
 raiton verify --json
@@ -2641,46 +2640,46 @@ raiton verify --module users.controller --json
 raiton verify --from openapi --json
 ```
 
-Chaque route est appelée avec son exemple (déclaré avec `@Example()` ou généré
-depuis le schéma), le statut et le contrat de sortie sont validés, puis un
-rapport par route est produit. Les méthodes non idempotentes sont ignorées par
-défaut et listées dans `skipped` ; `--allow-unsafe` les exécute explicitement.
-Les filtres `--package`, `--module` et `--origin` ciblent les routes importées
-par l'artifact bridge ou par un package.
-Un échec retourne le code `4` et un JSON valide.
+Each route is called with its example (declared with `@Example()` or generated
+from the schema), the status and the output contract are validated, and then a
+per-route report is produced. Non-idempotent methods are skipped by default and
+listed in `skipped`; `--allow-unsafe` runs them explicitly.
+The `--package`, `--module`, and `--origin` filters target routes imported by the
+bridge artifact or by a package.
+A failure returns code `4` and valid JSON.
 
-## Sécurité
+## Security
 
-- surfaces désactivées par défaut en production (`debug.enabled=false`) ;
-- liaison locale par défaut (`loopbackOnly`) et jeton requis hors loopback ;
-- comparaison de jeton en temps constant, en-tête `x-raiton-debug-token` ou `Authorization: Bearer` ;
-- expurgation récursive des en-têtes et champs sensibles, extensible via `debug.journal.redact` ;
-- aucune pile ni emplacement interne dans les erreurs de production ;
-- rejeu non idempotent refusé sans confirmation explicite ;
-- corps et pile tronqués avant stockage ; le journal n'attend jamais et n'échoue jamais une requête.
+- surfaces disabled by default in production (`debug.enabled=false`);
+- local binding by default (`loopbackOnly`) and token required outside loopback;
+- constant-time token comparison, `x-raiton-debug-token` header or `Authorization: Bearer`;
+- recursive redaction of sensitive headers and fields, extensible via `debug.journal.redact`;
+- no stack or internal location in production errors;
+- non-idempotent replay refused without explicit confirmation;
+- bodies and stacks truncated before storage; the journal never waits and never fails a request.
 
-## Erreurs enrichies
+## Enriched errors
 
-En développement, une erreur contient le code stable, le statut, le message, le
-lien de documentation, l'identifiant de corrélation, une action corrective
-(`hint`), et dans `details` le chemin, le code, la valeur attendue, la valeur
-reçue et l'emplacement du contrat. En production, seuls le code, le statut, le
-message, la documentation, le `hint` et la corrélation sont exposés.
+In development, an error contains the stable code, the status, the message, the
+documentation link, the correlation identifier, a corrective action (`hint`), and
+in `details` the path, the code, the expected value, the received value, and the
+contract location. In production, only the code, the status, the message, the
+documentation, the `hint`, and the correlation are exposed.
 
 
 <!-- user-guide/events/README.md -->
 
-# Runtime événementiel
+# Event runtime
 
-Raiton fournit un runtime événementiel opt-in pour découpler les modules, distribuer des événements entre processus et fiabiliser les traitements. Il est distinct du [scheduler](../scheduler.md) : le scheduler gère le temps (cron, délais, jobs), le runtime événementiel gère les événements métier.
+Raiton provides an opt-in event runtime to decouple modules, distribute events between processes, and make processing reliable. It is distinct from the [scheduler](../scheduler.md): the scheduler manages time (cron, delays, jobs), while the event runtime manages business events.
 
-- **Sans broker** : le transport mémoire suffit en développement, en test et dans un monolithe modulaire.
-- **Sans abonné, sans contrat** : aucun transport n'est connecté, aucune allocation n'est faite sur le chemin chaud.
-- **At-least-once** : les handlers doivent être idempotents ou utiliser le store d'idempotence. `exactly-once` n'est pas promis.
-- **Multi-runtime** : le même scénario (publication, dérivation, idempotence, DLQ) est testé sur Bun, Node.js et Deno.
-- **Schema-first** : un contrat TypeBox alimente la validation runtime, les types TypeScript, le manifeste et AsyncAPI.
+- **Without a broker**: the memory transport is enough in development, in tests, and in a modular monolith.
+- **Without a subscriber, without a contract**: no transport is connected, no allocation is made on the hot path.
+- **At-least-once**: handlers must be idempotent or use the idempotency store. `exactly-once` is not promised.
+- **Multi-runtime**: the same scenario (publication, derivation, idempotency, DLQ) is tested on Bun, Node.js and Deno.
+- **Schema-first**: a TypeBox contract feeds runtime validation, TypeScript types, the manifest and AsyncAPI.
 
-## Démarrage rapide
+## Quick start
 
 ```ts
 // source/events/user-created.event.ts
@@ -2729,11 +2728,11 @@ async create(input: CreateUser) {
 }
 ```
 
-Un abonné est un singleton DI. Les fichiers `*.event.ts` sont des contrats, `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts` et `*.projector.ts` sont des abonnés. Ils sont découverts par le scan, montés par `artifacts.bridge.ts` et rechargés à chaud en développement.
+A subscriber is a DI singleton. `*.event.ts` files are contracts; `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts` and `*.projector.ts` files are subscribers. They are discovered by the scan, mounted by `artifacts.bridge.ts`, and hot-reloaded in development.
 
 ## Configuration
 
-Toutes les options sont optionnelles. Le runtime ne s'active réellement que si un abonné existe.
+All options are optional. The runtime only really activates when a subscriber exists.
 
 ```ts
 // raiton.config.ts
@@ -2757,9 +2756,9 @@ export default {
 }
 ```
 
-Variables d'environnement : `RAITON_EVENTS_ENABLED`, `RAITON_EVENTS_TRANSPORT`, `RAITON_EVENTS_CONCURRENCY`, `RAITON_EVENTS_PAYLOAD_LIMIT`, `RAITON_EVENTS_DLQ`, `RAITON_REDIS_URL`, `RAITON_AMQP_URL`. Les URLs ne sont jamais publiées dans le manifeste.
+Environment variables: `RAITON_EVENTS_ENABLED`, `RAITON_EVENTS_TRANSPORT`, `RAITON_EVENTS_CONCURRENCY`, `RAITON_EVENTS_PAYLOAD_LIMIT`, `RAITON_EVENTS_DLQ`, `RAITON_REDIS_URL`, `RAITON_AMQP_URL`. URLs are never published in the manifest.
 
-## Publication
+## Publishing
 
 ```ts
 const bus = EventBus.current // façade injectable
@@ -2772,19 +2771,19 @@ await bus.publishLater(UserCreated, payload, 5_000) // transport mémoire ou Rab
 await bus.publishLocal(UserCreated, payload)       // strictement in-process
 ```
 
-- Le payload est validé **avant** le transport.
-- Une publication sans abonné est acceptée et comptée.
-- Depuis HTTP, `requestId` devient le `correlationId` par défaut.
-- Depuis un handler, `correlationId` est conservé et `causationId` référence l'événement parent.
-- `publish({outbox: true})` écrit dans l'outbox configuré au lieu de publier immédiatement.
+- The payload is validated **before** the transport.
+- A publication without a subscriber is accepted and counted.
+- From HTTP, `requestId` becomes the default `correlationId`.
+- From a handler, `correlationId` is preserved and `causationId` references the parent event.
+- `publish({outbox: true})` writes to the configured outbox instead of publishing immediately.
 
-## Worker sans HTTP
+## Worker without HTTP
 
 ```bash
 raiton start --worker
 ```
 
-Le runtime démarre après le scan et le montage, se déclare ready, écoute `SIGINT`/`SIGTERM` et s'arrête proprement sans serveur HTTP. L'introspection (`raiton inspect`, `raiton events list`) ne démarre aucun consommateur et ne contacte aucun broker.
+The runtime starts after the scan and mounting, declares itself ready, listens for `SIGINT`/`SIGTERM`, and shuts down cleanly without an HTTP server. Introspection (`raiton inspect`, `raiton events list`) starts no consumer and contacts no broker.
 
 ## CLI
 
@@ -2801,21 +2800,21 @@ raiton events check --baseline raiton.manifest.json
 raiton events asyncapi --out asyncapi.json
 ```
 
-Toutes les commandes acceptent `--json` : un seul document JSON sur stdout, les logs restent sur stderr, les codes de sortie sont stables.
+All commands accept `--json`: a single JSON document on stdout, logs stay on stderr, exit codes are stable.
 
-## Pages liées
+## Related pages
 
-- [contracts.md](contracts.md) — contrats, enveloppe, versioning.
-- [transports.md](transports.md) — mémoire, queue, Redis Streams, RabbitMQ, transports custom.
-- [reliability.md](reliability.md) — retries, DLQ, idempotence, ordre, outbox, shutdown.
-- [../decorators/event.md](../decorators/event.md) — `@EventSubscriber` et `@OnEvent`.
+- [contracts.md](contracts.md) — contracts, envelope, versioning.
+- [transports.md](transports.md) — memory, queue, Redis Streams, RabbitMQ, custom transports.
+- [reliability.md](reliability.md) — retries, DLQ, idempotency, ordering, outbox, shutdown.
+- [../decorators/event.md](../decorators/event.md) — `@EventSubscriber` and `@OnEvent`.
 
 
 <!-- user-guide/events/contracts.md -->
 
-# Contrats d'événements
+# Event contracts
 
-Un contrat est déclaré une seule fois avec `defineEvent()`. Il porte un nom stable, une version et un schéma TypeBox.
+A contract is declared once with `defineEvent()`. It carries a stable name, a version and a TypeBox schema.
 
 ```ts
 import {defineEvent, t} from "raiton/contracts"
@@ -2837,27 +2836,27 @@ export const InvoicePaid = defineEvent({
 export type InvoicePaidPayload = EventPayload<typeof InvoicePaid>
 ```
 
-## Règles
+## Rules
 
-- `name` suit un identifiant stable `domaine.action` (`user.created`, `invoice.paid`). Un nom ne doit pas être renommé sans migration.
-- `version` est un entier `>= 1`. Plusieurs versions du même nom peuvent coexister (`user.created@1`, `user.created@2`).
-- Le payload est validé avant publication et avant exécution du handler.
-- Un payload invalide produit `EVENT_PAYLOAD_INVALID` avec les chemins de champs fautifs, sans contacter le transport.
-- Le routage se base sur `name` et `version`, jamais sur l'identité de l'objet contrat.
+- `name` follows a stable `domain.action` identifier (`user.created`, `invoice.paid`). A name must not be renamed without a migration.
+- `version` is an integer `>= 1`. Multiple versions of the same name can coexist (`user.created@1`, `user.created@2`).
+- The payload is validated before publication and before handler execution.
+- An invalid payload produces `EVENT_PAYLOAD_INVALID` with the paths of the faulty fields, without contacting the transport.
+- Routing is based on `name` and `version`, never on the identity of the contract object.
 
-## API du contrat
+## Contract API
 
-| Membre | Description |
+| Member | Description |
 |---|---|
-| `name`, `version`, `description` | Identité et documentation |
-| `schema`, `metadataSchema` | Schémas TypeBox |
-| `examples` | Exemples publiés dans le manifeste |
-| `validate(payload)` | Résultat `{success, value, issues}` |
-| `create(payload, metadata?)` | Construit une enveloppe sans I/O |
-| `parse(envelope)` | Valide une enveloppe et son payload |
-| `jsonSchema()` | Schéma JSON pour OpenAPI/AsyncAPI/manifeste |
+| `name`, `version`, `description` | Identity and documentation |
+| `schema`, `metadataSchema` | TypeBox schemas |
+| `examples` | Examples published in the manifest |
+| `validate(payload)` | Result `{success, value, issues}` |
+| `create(payload, metadata?)` | Builds an envelope without I/O |
+| `parse(envelope)` | Validates an envelope and its payload |
+| `jsonSchema()` | JSON Schema for OpenAPI/AsyncAPI/manifest |
 
-## Enveloppe
+## Envelope
 
 ```ts
 interface EventEnvelope<T> {
@@ -2874,38 +2873,38 @@ interface EventEnvelope<T> {
 }
 ```
 
-En-têtes réservés, posés par le framework (ils ne peuvent pas être usurpés par un payload applicatif) :
+Reserved headers, set by the framework (they cannot be spoofed by an application payload):
 
-| En-tête | Rôle |
+| Header | Role |
 |---|---|
-| `correlation-id` | Corrélation de bout en bout |
-| `causation-id` | Identifiant de l'événement parent |
-| `traceparent` | Contexte W3C pour les traces |
-| `tenant-id` | Isolation multi-tenant optionnelle |
+| `correlation-id` | End-to-end correlation |
+| `causation-id` | Identifier of the parent event |
+| `traceparent` | W3C context for traces |
+| `tenant-id` | Optional multi-tenant isolation |
 | `content-type` | `application/json` |
-| `x-raiton-producer` | Service producteur |
+| `x-raiton-producer` | Producer service |
 | `x-raiton-schema` | `name@version` |
 
-Les en-têtes applicatifs doivent utiliser un préfixe (`x-<domaine>-…`).
+Application headers must use a prefix (`x-<domain>-…`).
 
-## Manifeste et compatibilité
+## Manifest and compatibility
 
-`raiton inspect --json` publie `events.contracts`, `events.subscribers` et `events.transports`. `raiton events check --baseline <file>` compare les schémas et signale avec le code `4` :
+`raiton inspect --json` publishes `events.contracts`, `events.subscribers` and `events.transports`. `raiton events check --baseline <file>` compares the schemas and reports with code `4`:
 
-- suppression de champ ;
-- changement de type ;
-- ajout d'un champ requis ;
-- réduction d'énumération ;
-- resserrement de contrainte (`minLength`, `maxLength`, `minimum`, `maximum`, `pattern`).
+- field removal;
+- type change;
+- addition of a required field;
+- enum reduction;
+- constraint tightening (`minLength`, `maxLength`, `minimum`, `maximum`, `pattern`).
 
-Un champ optionnel ajouté est compatible. Une nouvelle version de contrat doit être déclarée avec `version` plutôt que de modifier silencieusement la précédente.
+An added optional field is compatible. A new contract version must be declared with `version` rather than silently modifying the previous one.
 
 
 <!-- user-guide/events/transports.md -->
 
-# Transports d'événements
+# Event transports
 
-L'interface `EventTransportInterface` rend les transports interchangeables. Une capacité déclarée doit être réellement supportée.
+The `EventTransportInterface` makes transports interchangeable. A declared capability must actually be supported.
 
 ```ts
 interface EventTransportCapabilities {
@@ -2919,14 +2918,14 @@ interface EventTransportCapabilities {
 }
 ```
 
-| Transport | Fan-out | Groupes | Ordre | Délai | Replay | DLQ |
+| Transport | Fan-out | Groups | Ordering | Delay | Replay | DLQ |
 |---|---|---|---|---|---|---|
-| `memory` | oui | non | clé | oui | oui (borné) | oui |
-| `queue` | copies par abonné | backend | none | selon backend | non | selon backend |
-| `redis-streams` | oui | oui | clé | non | oui | oui |
-| `rabbitmq` | oui | oui | clé | oui (republish) | non | oui |
+| `memory` | yes | no | key | yes | yes (bounded) | yes |
+| `queue` | copies per subscriber | backend | none | depends on backend | no | depends on backend |
+| `redis-streams` | yes | yes | key | no | yes | yes |
+| `rabbitmq` | yes | yes | key | yes (republish) | no | yes |
 
-## Mémoire
+## Memory
 
 ```ts
 import {EventBusManager, MemoryEventTransport} from "raiton/core"
@@ -2937,11 +2936,11 @@ EventBusManager.current.registerTransport(
 )
 ```
 
-Le transport mémoire est destiné au développement, aux tests et au monolithe modulaire. Il n'est pas durable et un avertissement est émis en production.
+The memory transport is intended for development, tests and the modular monolith. It is not durable and a warning is emitted in production.
 
-## Adapter les files du scheduler
+## Adapting scheduler queues
 
-`QueueEventTransport` réutilise `QueueBackendInterface` et les backends existants du scheduler.
+`QueueEventTransport` reuses `QueueBackendInterface` and the scheduler's existing backends.
 
 ```ts
 import {EventBusManager, QueueEventTransport} from "raiton/core"
@@ -2953,7 +2952,7 @@ EventBusManager.current.registerTransport(
 )
 ```
 
-Une file par abonné, une copie de l'enveloppe par abonné, `ack`/`nack` délégués au backend. C'est le chemin de migration progressif depuis `@Task`.
+One queue per subscriber, one copy of the envelope per subscriber, `ack`/`nack` delegated to the backend. This is the progressive migration path from `@Task`.
 
 ## Redis Streams
 
@@ -2973,16 +2972,16 @@ export default {
 }
 ```
 
-Topologie :
+Topology:
 
-- un stream par événement (`raiton:events:<name>`) ;
-- un consumer group par abonné (`group`) ;
-- `XADD` à la publication, `XREADGROUP` avec `COUNT`/`BLOCK` ;
-- `XACK` après succès, `XAUTOCLAIM` pour reprendre les pending après un crash ;
-- `XPENDING`/`XLEN` pour le lag ;
-- DLQ applicative par abonné (`events.dlq`).
+- one stream per event (`raiton:events:<name>`);
+- one consumer group per subscriber (`group`);
+- `XADD` on publication, `XREADGROUP` with `COUNT`/`BLOCK`;
+- `XACK` after success, `XAUTOCLAIM` to recover pending messages after a crash;
+- `XPENDING`/`XLEN` for lag;
+- application-level DLQ per subscriber (`events.dlq`).
 
-Le paquet `redis` est importé paresseusement : il reste optionnel. Installez-le avec `bun add redis`.
+The `redis` package is imported lazily: it remains optional. Install it with `bun add redis`.
 
 ## RabbitMQ
 
@@ -3001,9 +3000,9 @@ export default {
 }
 ```
 
-Topologie : exchange topic durable `raiton.events`, routing key = nom d'événement, une queue durable par abonné, bindings par motif, DLX `raiton.events.dlx`, `prefetch` par consommateur, `ack`/`nack` manuels. Le paquet `amqplib` est importé paresseusement. Installez-le avec `bun add amqplib`.
+Topology: durable topic exchange `raiton.events`, routing key = event name, one durable queue per subscriber, bindings by pattern, DLX `raiton.events.dlx`, `prefetch` per consumer, manual `ack`/`nack`. The `amqplib` package is imported lazily. Install it with `bun add amqplib`.
 
-## Transport custom
+## Custom transport
 
 ```ts
 import type {EventTransportInterface} from "raiton/types"
@@ -3024,20 +3023,20 @@ export class KafkaEventTransport implements EventTransportInterface {
 EventBusManager.current.registerTransport("kafka", new KafkaEventTransport(/* … */))
 ```
 
-Un abonné choisit son transport avec `@EventSubscriber({transport: "kafka"})`, sinon `events.defaultTransport` s'applique. Un transport inconnu produit `EVENT_TRANSPORT_UNKNOWN`; une capacité manquante produit `EVENT_TRANSPORT_CAPABILITY` ou `EVENT_ORDERING_UNSUPPORTED`.
+A subscriber chooses its transport with `@EventSubscriber({transport: "kafka"})`, otherwise `events.defaultTransport` applies. An unknown transport produces `EVENT_TRANSPORT_UNKNOWN`; a missing capability produces `EVENT_TRANSPORT_CAPABILITY` or `EVENT_ORDERING_UNSUPPORTED`.
 
-## Conformité
+## Compliance
 
-Tout transport doit : accepter une enveloppe valide, respecter `ack`/`nack`, redélivrer un message non acquitté selon sa politique, exposer `connected` dans `stats()`, ne pas perdre un message acquitté, ne pas exécuter deux fois un message acquitté, respecter ses capacités, fermer ses ressources et ne jamais journaliser de payload sensible.
+Every transport must: accept a valid envelope, honor `ack`/`nack`, redeliver an unacknowledged message according to its policy, expose `connected` in `stats()`, not lose an acknowledged message, not execute an acknowledged message twice, honor its capabilities, close its resources, and never log sensitive payloads.
 
 
 <!-- user-guide/events/reliability.md -->
 
-# Fiabilité des événements
+# Event reliability
 
-La sémantique par défaut est **at-least-once**. Un handler est considéré réussi uniquement après son retour sans exception ; l'`ack` est alors envoyé. `exactly-once` n'est pas promis : les effets de bord doivent être idempotents ou protégés par le store d'idempotence.
+The default semantics are **at-least-once**. A handler is considered successful only after it returns without an exception; the `ack` is then sent. `exactly-once` is not promised: side effects must be idempotent or protected by the idempotency store.
 
-## Retries et backoff
+## Retries and backoff
 
 ```ts
 @EventSubscriber({
@@ -3053,13 +3052,13 @@ La sémantique par défaut est **at-least-once**. Un handler est considéré ré
 })
 ```
 
-- `fixed` : `baseDelayMs`
-- `linear` : `baseDelayMs * attempt`
-- `exponential` : `baseDelayMs * 2^(attempt - 1)`
-- `jitter` : délai aléatoire borné par le délai calculé
-- plafond : `maxDelayMs`
+- `fixed`: `baseDelayMs`
+- `linear`: `baseDelayMs * attempt`
+- `exponential`: `baseDelayMs * 2^(attempt - 1)`
+- `jitter`: random delay bounded by the computed delay
+- ceiling: `maxDelayMs`
 
-Un timeout produit un échec traçable et suit le chemin de retry. Le handler reçoit un `AbortSignal` (`ctx.signal`).
+A timeout produces a traceable failure and follows the retry path. The handler receives an `AbortSignal` (`ctx.signal`).
 
 ## DLQ
 
@@ -3069,7 +3068,7 @@ Un timeout produit un échec traçable et suit le chemin de retry. Le handler re
 @EventSubscriber({name: "user-events", dlq: "user-events.dlq"})
 ```
 
-Après épuisement des tentatives, l'enveloppe originale, l'erreur, l'abonné, les tentatives et l'horodatage sont conservés. `dlq: false` abandonne explicitement le message avec une métrique.
+After attempts are exhausted, the original envelope, the error, the subscriber, the attempts and the timestamp are retained. `dlq: false` explicitly discards the message with a metric.
 
 ```bash
 raiton events dlq list
@@ -3078,15 +3077,15 @@ raiton events dlq retry <id>
 raiton events dlq purge --subscriber user-events --yes
 ```
 
-Un rejeu republie avec un **nouvel identifiant d'événement** : le consommateur doit donc être idempotent si l'effet de bord a déjà eu lieu.
+A replay republishes with a **new event identifier**: the consumer must therefore be idempotent if the side effect has already occurred.
 
-## Idempotence
+## Idempotency
 
 ```ts
 @EventSubscriber({name: "payments", idempotency: true})
 ```
 
-La clé par défaut est `event.name:event.id:subscriber`. L'interface est ouverte aux stores SQL :
+The default key is `event.name:event.id:subscriber`. The interface is open to SQL stores:
 
 ```ts
 interface IdempotencyStoreInterface {
@@ -3096,19 +3095,19 @@ interface IdempotencyStoreInterface {
 }
 ```
 
-`MemoryIdempotencyStore` sert aux tests et au mono-processus. `RedisIdempotencyStore` utilise `SET NX PX` et le paquet `redis` optionnel.
+`MemoryIdempotencyStore` is used for tests and single-process setups. `RedisIdempotencyStore` uses `SET NX PX` and the optional `redis` package.
 
-## Ordre par clé
+## Ordering by key
 
 ```ts
 @EventSubscriber({name: "account-events", orderingKey: "tenant-id", concurrency: 4})
 ```
 
-`orderingKey` accepte `"event-id"`, `"correlation-id"`, `"tenant-id"`, un nom d'en-tête personnalisé ou une fonction `(envelope) => string`. Le dispatcher sérialise les messages d'une même clé ; la concurrence reste disponible pour les autres clés. Si le transport ne peut pas garantir l'ordre et que l'option est demandée, la configuration est rejetée avec `EVENT_ORDERING_UNSUPPORTED`.
+`orderingKey` accepts `"event-id"`, `"correlation-id"`, `"tenant-id"`, a custom header name, or a function `(envelope) => string`. The dispatcher serializes messages with the same key; concurrency remains available for other keys. If the transport cannot guarantee ordering and the option is requested, the configuration is rejected with `EVENT_ORDERING_UNSUPPORTED`.
 
-## Backpressure, concurrence et bail
+## Backpressure, concurrency and lease
 
-`concurrency`, `prefetch` et `maxInFlight` sont configurables par abonné et globalement. Le transport ne dépasse pas la capacité configurée. Pour un handler long, `ctx.extendLease(ttlMs)` prolonge le bail lorsque le transport le supporte ; sinon, configurez un timeout inférieur au bail.
+`concurrency`, `prefetch` and `maxInFlight` are configurable per subscriber and globally. The transport does not exceed the configured capacity. For a long handler, `ctx.extendLease(ttlMs)` extends the lease when the transport supports it; otherwise, configure a timeout shorter than the lease.
 
 ## Outbox
 
@@ -3117,7 +3116,7 @@ EventBusManager.current.registerOutboxStore(new MemoryOutboxStore())
 await bus.publish(InvoicePaid, payload, {outbox: true})
 ```
 
-Le relais (`events.outbox.enabled`) revendique les entrées, publie, puis marque `sent` ou `failed`. Un crash entre publication et marquage peut produire un doublon, neutralisé par l'idempotence côté consommateur. Le framework fournit l'interface et un store mémoire ; un adaptateur SQL/ORM reste à écrire côté application, dans la même transaction que la donnée métier.
+The relay (`events.outbox.enabled`) claims the entries, publishes, then marks them `sent` or `failed`. A crash between publication and marking can produce a duplicate, neutralized by idempotency on the consumer side. The framework provides the interface and a memory store; a SQL/ORM adapter remains to be written on the application side, in the same transaction as the business data.
 
 ```ts
 interface OutboxStoreInterface {
@@ -3128,30 +3127,30 @@ interface OutboxStoreInterface {
 }
 ```
 
-## Arrêt gracieux
+## Graceful shutdown
 
-`EventBusManager.stop()` arrête les nouvelles livraisons, ferme les abonnements, draine les handlers en vol jusqu'à `events.shutdown.drainTimeoutMs`, puis déconnecte les transports. `RaitonThread.stop()` appelle ce drain avant le drain HTTP. En mode worker, `SIGINT` et `SIGTERM` déclenchent le même chemin.
+`EventBusManager.stop()` stops new deliveries, closes subscriptions, drains in-flight handlers up to `events.shutdown.drainTimeoutMs`, then disconnects the transports. `RaitonThread.stop()` calls this drain before the HTTP drain. In worker mode, `SIGINT` and `SIGTERM` trigger the same path.
 
-## Migration depuis `@Task`
+## Migration from `@Task`
 
-1. Extraire le payload dans un contrat `defineEvent()`.
-2. Remplacer `@Task("name", {consume: true})` par `@EventSubscriber()` + `@OnEvent(contract)`.
-3. Remplacer `SchedulerManager.current.enqueue("name", payload)` par `EventBus.publish(contract, payload)`.
-4. Conserver `@Scheduler` pour les cron et les tâches différées.
-5. Activer l'idempotence pour tout effet de bord.
-6. Activer la DLQ avant la production.
+1. Extract the payload into a `defineEvent()` contract.
+2. Replace `@Task("name", {consume: true})` with `@EventSubscriber()` + `@OnEvent(contract)`.
+3. Replace `SchedulerManager.current.enqueue("name", payload)` with `EventBus.publish(contract, payload)`.
+4. Keep `@Scheduler` for cron and deferred tasks.
+5. Enable idempotency for every side effect.
+6. Enable the DLQ before production.
 
-Aucune migration automatique n'est effectuée : les deux mécanismes coexistent.
+No automatic migration is performed: both mechanisms coexist.
 
 
 <!-- user-guide/recipes/authentication.md -->
 
-# Recette — Authentification Passport
+# Recipe — Passport authentication
 
-Toutes les fonctionnalités sont **opt-in**. Sans `auth.enabled`, aucune stratégie
-n'est chargée et aucune route n'est protégée.
+All features are **opt-in**. Without `auth.enabled`, no strategy
+is loaded and no route is protected.
 
-## Configurer une stratégie JWT
+## Configure a JWT strategy
 
 ```ts
 // raiton.config.ts
@@ -3187,11 +3186,11 @@ export class UsersController {
 }
 ```
 
-Une requête sans token renvoie `401` avec `code: "UNAUTHENTICATED"` et
-`WWW-Authenticate: Bearer`. Un token expiré, mal signé ou destiné à une autre
-audience est rejeté avant le handler.
+A request without a token returns `401` with `code: "UNAUTHENTICATED"` and
+`WWW-Authenticate: Bearer`. An expired, badly signed or wrong-audience token is
+rejected before the handler.
 
-## Clé API
+## API key
 
 ```ts
 auth: {
@@ -3218,7 +3217,7 @@ export class ApiKeyVerifier {
 }
 ```
 
-## Session serveur
+## Server session
 
 ```ts
 auth: {
@@ -3233,8 +3232,8 @@ auth: {
 }
 ```
 
-Le cookie est signé, `HttpOnly`, `Secure` en production. Après un logout,
-l'ancien cookie est rejeté. La rotation d'identifiant invalide l'ancien id.
+The cookie is signed, `HttpOnly`, `Secure` in production. After a logout,
+the old cookie is rejected. Identifier rotation invalidates the old id.
 
 ## OAuth2 / OIDC
 
@@ -3257,10 +3256,10 @@ auth: {
 }
 ```
 
-`state` et PKCE sont générés, conservés et vérifiés au callback. Un `state`
-absent, expiré ou rejoué est rejeté.
+`state` and PKCE are generated, stored and verified at the callback. A missing,
+expired or replayed `state` is rejected.
 
-## Rôles et scopes
+## Roles and scopes
 
 ```ts
 @Get("/admin")
@@ -3269,10 +3268,10 @@ absent, expiré ou rejoué est rejeté.
 adminOnly() {}
 ```
 
-Un principal authentifié sans le rôle ou le scope reçoit `403` `FORBIDDEN` ;
-une requête sans credential reçoit `401` `UNAUTHENTICATED`.
+An authenticated principal without the role or scope receives `403` `FORBIDDEN`;
+a request without credentials receives `401` `UNAUTHENTICATED`.
 
-## Routes publiques
+## Public routes
 
 ```ts
 @Get("/health")
@@ -3282,10 +3281,10 @@ health() {
 }
 ```
 
-Une route `@Public()` dans un contrôleur protégé reste accessible et
-`@CurrentUser()` y retourne `null`.
+A `@Public()` route in a protected controller remains accessible and
+`@CurrentUser()` returns `null` there.
 
-## Diagnostic
+## Diagnostics
 
 ```bash
 raiton auth strategies --json
@@ -3293,19 +3292,19 @@ raiton auth routes --json
 raiton auth check --json
 ```
 
-Les erreurs CLI exposent un code stable, la stratégie, le champ, la remédiation
-et un lien de documentation. Les logs, le manifeste et les réponses publiques
-n'exposent jamais `Authorization`, `Cookie`, un token ou un mot de passe.
+CLI errors expose a stable code, the strategy, the field, the remediation
+and a documentation link. Logs, the manifest and public responses
+never expose `Authorization`, `Cookie`, a token or a password.
 
 
 <!-- user-guide/recipes/graphql.md -->
 
-# Recette — API GraphQL
+# Recipe — GraphQL API
 
-GraphQL est un plugin isolé : le routeur REST n'est pas modifié. Désactivé, il
-ne monte aucune route, ne charge ni schéma ni introspection.
+GraphQL is an isolated plugin: the REST router is not modified. Disabled, it
+mounts no route and loads neither schema nor introspection.
 
-## Activer l'endpoint
+## Enable the endpoint
 
 ```ts
 // raiton.config.ts
@@ -3321,7 +3320,7 @@ export default {
 }
 ```
 
-## Déclarer un resolver
+## Declare a resolver
 
 ```ts
 import {t} from "raiton/contracts"
@@ -3351,13 +3350,13 @@ export class UsersResolver {
 }
 ```
 
-Un argument invalide est rejeté avant le resolver avec
-`extensions.code: "VALIDATION_ERROR"`. Les erreurs partielles portent un `path`
-et les autres champs restent résolus.
+An invalid argument is rejected before the resolver with
+`extensions.code: "VALIDATION_ERROR"`. Partial errors carry a `path`
+and the other fields remain resolved.
 
-## Authentification
+## Authentication
 
-Les guards de la spec 006 s'appliquent aux resolvers :
+The guards from spec 006 apply to resolvers:
 
 ```ts
 @Resolver("User")
@@ -3374,9 +3373,9 @@ export class UsersResolver {
 }
 ```
 
-`UNAUTHENTICATED` et `FORBIDDEN` sont mappés vers `extensions.code`.
+`UNAUTHENTICATED` and `FORBIDDEN` are mapped to `extensions.code`.
 
-## Opérations et SDL
+## Operations and SDL
 
 ```bash
 raiton graphql schema --json
@@ -3384,26 +3383,25 @@ raiton graphql operations --json
 raiton graphql check --baseline .raiton/manifest.json --json
 ```
 
-Le manifeste expose le SDL, le hash, les opérations, les resolvers et les
-limites de sécurité. Le rechargement HMR reconstruit le schéma puis l'échange
-atomiquement.
+The manifest exposes the SDL, the hash, the operations, the resolvers and the
+security limits. HMR reload rebuilds the schema then swaps it atomically.
 
-## Abonnements
+## Subscriptions
 
-Un resolver `@Subscription("events", {result: EventType})` peut retourner un
-`AsyncIterable`. Le plugin expose SSE via `Accept: text/event-stream` ; un
-transport WebSocket est annoncé uniquement s'il est disponible sur le runtime.
+A `@Subscription("events", {result: EventType})` resolver can return an
+`AsyncIterable`. The plugin exposes SSE via `Accept: text/event-stream`; a
+WebSocket transport is advertised only if it is available on the runtime.
 
 
 <!-- user-guide/recipes/queues.md -->
 
-# Recette — Files de jobs Bull/BullMQ
+# Recipe — Bull/BullMQ job queues
 
-Les files sont opt-in. Sans `bull.enabled`, aucun client Redis, aucun worker et
-aucune connexion ne sont créés. En développement, un backend mémoire implémente
-le même contrat que BullMQ.
+Queues are opt-in. Without `bull.enabled`, no Redis client, no worker and
+no connection are created. In development, an in-memory backend implements
+the same contract as BullMQ.
 
-## Activer BullMQ
+## Enable BullMQ
 
 ```ts
 // raiton.config.ts
@@ -3422,10 +3420,10 @@ export default {
 }
 ```
 
-Sans `connection`, le backend mémoire est utilisé : les tests et le
-développement ne nécessitent pas Redis.
+Without `connection`, the in-memory backend is used: tests and
+development do not require Redis.
 
-## Déclarer un processor
+## Declare a processor
 
 ```ts
 import {Processor, Process, OnWorkerEvent, InjectQueue} from "raiton/queues"
@@ -3447,7 +3445,7 @@ export class EmailProcessor {
 }
 ```
 
-## Enfiler un job
+## Enqueue a job
 
 ```ts
 @Injectable()
@@ -3465,9 +3463,9 @@ export class SignupService {
 }
 ```
 
-La charge est validée et bornée (`maxPayloadBytes`) avant sérialisation.
+The payload is validated and bounded (`maxPayloadBytes`) before serialization.
 
-## Exploitation
+## Operations
 
 ```bash
 raiton queue list --json
@@ -3480,14 +3478,14 @@ raiton queue drain emails --yes --json
 raiton queue work --json
 ```
 
-Toute commande destructive exige `--yes`. Les codes de sortie restent stables
-(0 succès, 1 usage, 2 prérequis, 4 diagnostic).
+Any destructive command requires `--yes`. Exit codes remain stable
+(0 success, 1 usage, 2 prerequisite, 4 diagnostic).
 
-## Santé et Bull Board
+## Health and Bull Board
 
-`health.enabled` alimente la readiness via les compteurs Redis/workers.
-`bull.board.enabled` monte un tableau de bord opt-in, protégé par une stratégie
-d'authentification, jamais monté en production par défaut :
+`health.enabled` feeds readiness via the Redis/worker counters.
+`bull.board.enabled` mounts an opt-in dashboard, protected by an authentication
+strategy, never mounted in production by default:
 
 ```ts
 bull: {
@@ -3496,19 +3494,19 @@ bull: {
 }
 ```
 
-Le manifeste expose files, processors, jobs et options sans secret, et le HMR
-arrête l'ancien worker avant d'enregistrer le nouveau (aucun worker fantôme).
+The manifest exposes queues, processors, jobs and options without secrets, and HMR
+stops the old worker before registering the new one (no ghost worker).
 
 
 <!-- user-guide/recipes/cqrs.md -->
 
-# Recette — CQRS
+# Recipe — CQRS
 
-Une **commande** est un traitement impératif à exactement un handler. Une
-**requête** est une lecture à exactement un handler. Un **événement** reste une
-diffusion à zéro ou plusieurs abonnés et n'est pas remplacé par CQRS.
+A **command** is an imperative processing with exactly one handler. A
+**query** is a read with exactly one handler. An **event** remains a
+broadcast to zero or more subscribers and is not replaced by CQRS.
 
-## Déclarer les contrats
+## Declare the contracts
 
 ```ts
 import {defineCommand, defineQuery, t} from "raiton/contracts"
@@ -3527,7 +3525,7 @@ export const GetUser = defineQuery({
 })
 ```
 
-## Déclarer les handlers
+## Declare the handlers
 
 ```ts
 import {CommandHandler, QueryHandler} from "raiton/cqrs"
@@ -3549,11 +3547,11 @@ export class GetUserHandler {
 }
 ```
 
-Le payload est validé avant le handler. Un doublon de handler est refusé avec
-`DUPLICATE_COMMAND_HANDLER` / `DUPLICATE_QUERY_HANDLER` ; un handler manquant
-avec `COMMAND_HANDLER_NOT_FOUND` / `QUERY_HANDLER_NOT_FOUND`.
+The payload is validated before the handler. A duplicate handler is rejected with
+`DUPLICATE_COMMAND_HANDLER` / `DUPLICATE_QUERY_HANDLER`; a missing handler
+with `COMMAND_HANDLER_NOT_FOUND` / `QUERY_HANDLER_NOT_FOUND`.
 
-## Utiliser les bus
+## Use the buses
 
 ```ts
 @Controllable("/users")
@@ -3572,7 +3570,7 @@ export class UsersController {
 }
 ```
 
-## Pipeline transverse
+## Cross-cutting pipeline
 
 ```ts
 import {
@@ -3596,9 +3594,9 @@ commandBus.pipeline.use(transactionMiddleware(async () => ({
 })))
 ```
 
-Le middleware d'autorisation lit le principal de la spec 006. Par défaut, un
-handler de requête ne peut pas dispatcher de commande ; activez
-`cqrs.allowCommandDispatchFromQuery` pour l'autoriser explicitement.
+The authorization middleware reads the principal from spec 006. By default, a
+query handler cannot dispatch a command; enable
+`cqrs.allowCommandDispatchFromQuery` to allow it explicitly.
 
 ## Configuration
 
@@ -3613,7 +3611,7 @@ cqrs: {
 }
 ```
 
-## Exploitation
+## Operations
 
 ```bash
 raiton cqrs list --json
@@ -3621,20 +3619,20 @@ raiton cqrs graph --json
 raiton cqrs check --json
 ```
 
-Le manifeste expose commandes, requêtes, handlers, versions et résultats. Le HMR
-remplace atomiquement un handler et refuse un second enregistrement pour le même
-contrat.
+The manifest exposes commands, queries, handlers, versions and results. HMR
+atomically replaces a handler and refuses a second registration for the same
+contract.
 
 
 <!-- user-guide/decorators/README.md -->
 
-# Décorateurs
+# Decorators
 
-> **Navigation :** [← api](../api/README.md) | [runtime →](../runtime.md)
+> **Navigation:** [← api](../api/README.md) | [runtime →](../runtime.md)
 
-Cette section regroupe les décorateurs que vous utilisez pour définir vos contrôleurs, routes, paramètres, injections, plugins et métadonnées OpenAPI.
+This section gathers the decorators you use to define your controllers, routes, parameters, injections, plugins and OpenAPI metadata.
 
-## Fiches disponibles
+## Available pages
 
 - [controllable.md](controllable.md)
 - [routes.md](routes.md)
@@ -3658,15 +3656,15 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 - [event.md](event.md)
 - [plugin.md](plugin.md)
 
-## Comment lire cette section
+## How to read this section
 
-- commencez par `controllable.md` et `routes.md`
-- utilisez ensuite `parameters.md`, `injection.md` et `middleware.md`
-- documentez vos endpoints temps réel et IA avec `socket.md` et `mcp.md`
-- planifiez des tâches avec `scheduler.md`
-- découplez vos modules avec `event.md`
-- qualifiez un endpoint de santé avec `health-check.md`
-- terminez par les décorateurs OpenAPI si vous documentez votre API
+- start with `controllable.md` and `routes.md`
+- then use `parameters.md`, `injection.md` and `middleware.md`
+- document your real-time and AI endpoints with `socket.md` and `mcp.md`
+- schedule tasks with `scheduler.md`
+- decouple your modules with `event.md`
+- qualify a health endpoint with `health-check.md`
+- finish with the OpenAPI decorators if you document your API
 
 ---
 
@@ -3675,9 +3673,9 @@ Cette section regroupe les décorateurs que vous utilisez pour définir vos cont
 
 <!-- user-guide/decorators/event.md -->
 
-# `@EventSubscriber` et `@OnEvent`
+# `@EventSubscriber` and `@OnEvent`
 
-`@EventSubscriber()` déclare un singleton DI qui regroupe des handlers. `@OnEvent()` lie une méthode à un contrat (typage complet) ou à un nom/`name@version`.
+`@EventSubscriber()` declares a DI singleton that groups handlers. `@OnEvent()` binds a method to a contract (full typing) or to a name/`name@version`.
 
 ```ts
 import {EventSubscriber, OnEvent} from "raiton/framework"
@@ -3708,36 +3706,36 @@ export class UserEventsSubscriber {
 }
 ```
 
-## Options d'abonné
+## Subscriber options
 
-| Option | Défaut | Rôle |
+| Option | Default | Role |
 |---|---|---|
-| `name` | nom de classe | Nom unique, collision signalée |
-| `transport` | `events.defaultTransport` | Transport utilisé |
-| `queue` | `name` | File stable |
+| `name` | class name | Unique name, collisions are reported |
+| `transport` | `events.defaultTransport` | Transport used |
+| `queue` | `name` | Stable queue |
 | `group` | — | Consumer group |
-| `concurrency` | `1` | Handlers simultanés |
-| `prefetch` | `10` | Messages préchargés |
-| `maxInFlight` | `100` | Plafond de messages en vol |
-| `retry` | config globale | Politique de retry |
-| `timeout` | — | Timeout du handler |
-| `dlq` | config globale | `true`, nom de cible ou `false` |
-| `idempotency` | config globale | `true` ou `{ttlMs, store}` |
-| `orderingKey` | — | Ordre par clé |
-| `ack` | `"auto"` | `"auto"` ou `"manual"` |
-| `broadcast` | `false` | Une copie par instance |
-| `enabled` | `true` | Abonnement actif |
+| `concurrency` | `1` | Simultaneous handlers |
+| `prefetch` | `10` | Preloaded messages |
+| `maxInFlight` | `100` | Cap on in-flight messages |
+| `retry` | global config | Retry policy |
+| `timeout` | — | Handler timeout |
+| `dlq` | global config | `true`, target name or `false` |
+| `idempotency` | global config | `true` or `{ttlMs, store}` |
+| `orderingKey` | — | Ordering by key |
+| `ack` | `"auto"` | `"auto"` or `"manual"` |
+| `broadcast` | `false` | One copy per instance |
+| `enabled` | `true` | Active subscription |
 
-Les options de méthode surchargent les options de classe :
+Method options override class options:
 
 ```ts
 @OnEvent(OrderPaid, {timeout: 1_000, priority: 10})
 async onPaid(ctx: EventContextInterface<OrderPaidPayload>) { … }
 ```
 
-`priority` ordonne les handlers d'un même événement (croissant, puis ordre de déclaration). `filter` reçoit l'enveloppe et peut ignorer un message.
+`priority` orders the handlers of the same event (ascending, then declaration order). `filter` receives the envelope and can ignore a message.
 
-## Contexte de handler
+## Handler context
 
 ```ts
 interface EventContextInterface<T> {
@@ -3761,18 +3759,18 @@ interface EventContextInterface<T> {
 }
 ```
 
-En mode `ack: "auto"` (défaut), le dispatcher acquitte après le retour du handler. En mode `manual`, le handler appelle lui-même `ctx.ack()` ou `ctx.nack()`.
+In `ack: "auto"` mode (the default), the dispatcher acknowledges after the handler returns. In `manual` mode, the handler itself calls `ctx.ack()` or `ctx.nack()`.
 
-## Découverte
+## Discovery
 
-- `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts`, `*.projector.ts` → abonné.
-- `*.event.ts`, `*.event-contract.ts` → contrat.
-- `*.listener.ts` reste un hook.
-- Un abonné sans handler produit `EVENT_SUBSCRIBER_EMPTY` au démarrage.
-- Deux handlers pour le même événement et la même méthode produisent `EVENT_HANDLER_DUPLICATE`.
-- Deux classes avec le même nom produisent `EVENT_SUBSCRIBER_DUPLICATE`.
+- `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts`, `*.projector.ts` → subscriber.
+- `*.event.ts`, `*.event-contract.ts` → contract.
+- `*.listener.ts` remains a hook.
+- A subscriber without a handler produces `EVENT_SUBSCRIBER_EMPTY` at startup.
+- Two handlers for the same event and the same method produce `EVENT_HANDLER_DUPLICATE`.
+- Two classes with the same name produce `EVENT_SUBSCRIBER_DUPLICATE`.
 
-## Test sans broker
+## Test without a broker
 
 ```ts
 import {createEventHarness} from "raiton/events/testing"
@@ -3791,29 +3789,29 @@ await harness.stop()
 
 <!-- user-guide/recipes/README.md -->
 
-# Recettes exécutables
+# Runnable recipes
 
-Chaque fonctionnalité publique dispose d'une recette : objectif, fichier complet, commande, sortie attendue.
-Une recette qui ne s'exécute pas en CI est considérée comme cassée.
+Each public feature has a recipe: goal, complete file, command, expected output.
+A recipe that does not run in CI is considered broken.
 
-| Fonctionnalité | Recette | Commande |
+| Feature | Recipe | Command |
 |---|---|---|
-| Création de projet | [new-project.md](new-project.md) | `raiton new demo --template api --yes` |
-| Génération d'artifacts | [generate.md](generate.md) | `raiton generate resource users` |
-| Intégration ORM | [generate.md](generate.md), [../orm.md](../orm.md) | `raiton generate orm:prisma source/database` |
-| Contrats schema-first | [contracts.md](contracts.md) | `raiton contract check --baseline baseline.json` |
+| Project creation | [new-project.md](new-project.md) | `raiton new demo --template api --yes` |
+| Artifact generation | [generate.md](generate.md) | `raiton generate resource users` |
+| ORM integration | [generate.md](generate.md), [../orm.md](../orm.md) | `raiton generate orm:prisma source/database` |
+| Schema-first contracts | [contracts.md](contracts.md) | `raiton contract check --baseline baseline.json` |
 | MCP HTTP + stdio | [mcp-stdio.md](mcp-stdio.md) | `raiton mcp conformance --json` |
-| Manifeste et découverte | [manifest.md](manifest.md) | `raiton inspect --json` |
-| Observabilité | [observability.md](observability.md) | `RAITON_OBSERVABILITY=all raiton dev` |
-| Authentification Passport | [authentication.md](authentication.md) | `raiton auth check --json` |
-| API GraphQL | [graphql.md](graphql.md) | `raiton graphql schema --json` |
-| Files Bull/BullMQ | [queues.md](queues.md) | `raiton queue list --json` |
+| Manifest and discovery | [manifest.md](manifest.md) | `raiton inspect --json` |
+| Observability | [observability.md](observability.md) | `RAITON_OBSERVABILITY=all raiton dev` |
+| Passport authentication | [authentication.md](authentication.md) | `raiton auth check --json` |
+| GraphQL API | [graphql.md](graphql.md) | `raiton graphql schema --json` |
+| Bull/BullMQ queues | [queues.md](queues.md) | `raiton queue list --json` |
 | CQRS | [cqrs.md](cqrs.md) | `raiton cqrs list --json` |
-| Diagnostic | [doctor.md](doctor.md) | `raiton doctor --json` |
+| Diagnostics | [doctor.md](doctor.md) | `raiton doctor --json` |
 
-## Couverture des décorateurs
+## Decorator coverage
 
-| Décorateur | Documentation |
+| Decorator | Documentation |
 |---|---|
 | `@Controllable` | [../decorators/controllable.md](../decorators/controllable.md) |
 | `@Get/@Post/@Put/@Patch/@Delete` | [../decorators/routes.md](../decorators/routes.md) |
@@ -3835,235 +3833,41 @@ Une recette qui ne s'exécute pas en CI est considérée comme cassée.
 | `@Input/@Output` | [contracts.md](contracts.md) |
 
 
-<!-- user-guide/en/README.md -->
-
-# Raiton user guide (English)
-
-This is the English reference for the same contract as the French guide.
-
-## Start
-
-```bash
-bun raiton new my-api --template api --runtime bun --yes
-cd my-api
-bun raiton dev
-```
-
-- `GET /api/health` — health check.
-- Example controller route under `/api/<project>`.
-- `bun test` — generated tests.
-
-## Configuration
-
-`raiton.config.ts` is typed and validated before the port opens. Invalid fields prevent listening and report each field.
-
-```ts
-import {defineConfigSync} from "raiton/core"
-
-export default defineConfigSync({
-  rootDir: "./source",
-  port: 5711,
-  prefix: "/api",
-  observability: {mode: "off"},
-  validation: {responses: "auto"},
-})
-```
-
-## Contracts
-
-One schema feeds runtime validation, TypeScript types, OpenAPI and the generated client:
-
-```ts
-import {t} from "raiton/contracts"
-
-export const CreateUser = t.object({email: t.string().email()})
-export type CreateUser = t.infer<typeof CreateUser>
-```
-
-Use `@Input(CreateUser)` / `@Output(User)`. Invalid input is rejected before the handler with a stable `VALIDATION_ERROR` payload.
-
-## CLI
-
-All diagnostic and generation commands support `--json`, stable exit codes and non-interactive operation.
-
-```bash
-raiton generate orm:prisma source/database
-raiton routes --json
-raiton inspect --json
-raiton why GET /api/users/:id
-raiton doctor --json
-raiton openapi export --out openapi.json
-raiton client --out ./sdk
-raiton contract check --baseline openapi.baseline.json
-raiton mcp list --json
-raiton mcp conformance --json
-raiton mcp serve math --http --port 5711
-raiton auth check --json
-raiton graphql schema --json
-raiton queue list --json
-raiton cqrs list --json
-raiton docs agents
-```
-
-`dev`, `build` and `start` emit newline-delimited lifecycle events (`starting`, `ready`, `built`, `spawned`) with `--json`.
-
-Exit codes: `0` success, `1` usage, `2` missing prerequisite, `3` file conflict, `4` diagnostic failure.
-
-## ORM integration
-
-Raiton stays persistence-agnostic and generates the wiring for the ORM you choose:
-
-```bash
-raiton generate orm:prisma source/database
-raiton generate orm:drizzle source/database
-raiton generate orm:typeorm source/database
-raiton generate orm:kysely source/database
-raiton generate orm:sequelize source/database
-```
-
-Declare the selected ORM in `raiton.config.ts` so the CLI, manifest and your
-tooling share the same value:
-
-```ts
-export default {
-  rootDir: "./source",
-  orm: "prisma",
-}
-```
-
-The target is a relative directory. Each command writes a provider, a generic
-repository, a service with `ping()` and transactions, and an `index.ts`. It does
-not install dependencies or create migrations. See [../orm.md](../orm.md).
-
-## MCP
-
-```ts
-@McpServer({name: "math", path: "/mcp"})
-export class MathServer {
-  @McpTool({name: "add", annotations: {readOnlyHint: true}})
-  add(@McpArg("a", "First", Number) a: number, @McpArg("b", "Second", Number) b: number) {
-    return {result: a + b}
-  }
-}
-```
-
-- HTTP and stdio transports share the same conformance suite.
-- Destructive tools are hidden unless `mcp.exposeDestructive` or the server option is explicit.
-- Tool calls are audited and secrets are redacted.
-
-## Observability
-
-See [observability](../observability.md) for correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
-
-## Authentication
-
-Passport-compatible strategies are opt-in. `auth.enabled` installs the strategy
-registry and session store only when requested; undecorated routes stay public.
-
-```ts
-export default {
-  auth: {
-    enabled: true,
-    defaultStrategy: "jwt",
-    strategies: {jwt: {type: "jwt", jwksUrlEnv: "AUTH_JWKS_URL", audience: "api"}},
-    session: {enabled: false, cookie: {name: "raiton.sid", secretEnv: "AUTH_SESSION_SECRET"}},
-  },
-}
-```
-
-Use `@Authenticate`, `@Public`, `@CurrentUser`, `@Roles` and `@Scopes`.
-See [recipes/authentication.md](../recipes/authentication.md).
-
-## GraphQL
-
-Enable the isolated GraphQL plugin; it never changes the REST router.
-
-```ts
-export default {
-  graphql: {
-    enabled: true,
-    path: "/graphql",
-    graphiql: "auto",
-    introspection: "auto",
-    limits: {depth: 10, complexity: 1000},
-  },
-}
-```
-
-Declare resolvers with `@Resolver`, `@Query`, `@Mutation`, `@Arg` and
-`@GqlContext`. See [recipes/graphql.md](../recipes/graphql.md).
-
-## Queues
-
-Bull/BullMQ is optional; the in-memory backend serves development and tests.
-
-```ts
-export default {
-  bull: {
-    enabled: true,
-    connection: {urlEnv: "REDIS_URL"},
-    queues: {emails: {concurrency: 5}},
-  },
-}
-```
-
-Use `@Processor`, `@Process` and `@InjectQueue`. Destructive CLI commands require
-`--yes`. See [recipes/queues.md](../recipes/queues.md).
-
-## CQRS
-
-A command and a query each have exactly one handler; domain events remain on
-`EventBus`.
-
-```ts
-export default {
-  cqrs: {
-    enabled: true,
-    maxDepth: 8,
-    idempotency: {enabled: true, ttlMs: 60000},
-  },
-}
-```
-
-Use `defineCommand`, `defineQuery`, `@CommandHandler` and `@QueryHandler`.
-See [recipes/cqrs.md](../recipes/cqrs.md).
-
-
 <!-- user-guide/best-practices.md -->
 
-# Bonnes pratiques
+# Best practices
 
-> **Navigation :** [← cli](cli.md) | [↑ user-guide](README.md)
+> **Navigation:** [← cli](cli.md) | [↑ user-guide](README.md)
 
-Dans un projet Raiton, gardez ces règles simples :
+In a Raiton project, keep these simple rules:
 
-- importez `reflect-metadata` une seule fois au point d’entrée
-- gardez les contrôleurs fins
-- déplacez la logique métier dans des services
-- isolez l’accès aux données dans des repositories
-- préférez des routes stables et explicites
-- activez les plugins de sécurité dès que l’API est exposée publiquement
-- centralisez les conventions par domaine
-- utilisez une structure modulaire quand plusieurs fonctionnalités métier cohabitent
-- importez les interfaces et types avec `import type` (ou `import {type X}` en inline pour un mélange) quand ils ne servent qu’à la compilation : avec Bun et `emitDecoratorMetadata`, un import de valeur d’un symbole type-only lève `SyntaxError: Export named '…' not found` au démarrage — laissez les entités/classes runtime en import de valeur
+- import `reflect-metadata` only once at the entry point
+- keep controllers thin
+- move business logic into services
+- isolate data access in repositories
+- prefer stable and explicit routes
+- enable security plugins as soon as the API is publicly exposed
+- centralize conventions per domain
+- use a modular structure when several business features coexist
+- import interfaces and types with `import type` (or inline `import {type X}` for a mix) when they are only used at compile time: with Bun and `emitDecoratorMetadata`, a value import of a type-only symbol raises `SyntaxError: Export named '…' not found` at startup — leave runtime entities/classes as value imports
 
-## Exemple de découpage
+## Example layering
 
-- `UsersController` reçoit la requête HTTP
-- `UsersService` applique les règles métier
-- `UsersRepository` lit/écrit les données
-- `UsersDto` décrit les entrées attendues
-- `UsersMiddleware` gère les règles transverses
-- `UsersResponses` garde un format de sortie stable
+- `UsersController` receives the HTTP request
+- `UsersService` applies the business rules
+- `UsersRepository` reads/writes the data
+- `UsersDto` describes the expected inputs
+- `UsersMiddleware` handles cross-cutting rules
+- `UsersResponses` keeps a stable output format
 
-Ce découpage garde l’application lisible quand le nombre de routes augmente.
+This layering keeps the application readable as the number of routes grows.
 
-## Ce qu’il faut éviter
+## What to avoid
 
-- un `main.ts` qui contient toute la logique métier
-- des contrôleurs qui parlent directement à la base
-- des routes sans convention de nommage
-- une documentation API séparée du code
+- a `main.ts` that contains all the business logic
+- controllers that talk directly to the database
+- routes without a naming convention
+- API documentation separated from the code
 
 ---
 
@@ -4078,7 +3882,7 @@ Ce découpage garde l’application lisible quand le nombre de routes augmente.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.19.1-beta.40"
+    "version": "6.20.0-beta.41"
   },
   "runtime": "unknown",
   "project": {

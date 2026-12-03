@@ -1,33 +1,33 @@
-# Plugins Intégrés
+# Built-in Plugins
 
-**Fichiers :** `source/framework/plugins/`
-**Import :** `import { bodyParserPlugin, openApiPlugin, Security } from "raiton/framework"`
+**Files:** `source/framework/plugins/`
+**Import:** `import { bodyParserPlugin, openApiPlugin, Security } from "raiton/framework"`
 
-> **Navigation :** [← framework/](../README.md) | [↑ framework/](../README.md) | [body-parser.md →](body-parser.md)
+> **Navigation:** [← framework/](../README.md) | [↑ framework/](../README.md) | [body-parser.md →](body-parser.md)
 
-## Table des matières
+## Table of contents
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
-| [body-parser.md](body-parser.md) | Parsing du corps de requête |
-| [openapi.md](openapi.md) | Génération de documentation OpenAPI 3.0 |
-| [security.md](security.md) | CORS, en-têtes de sécurité, rate-limit, body-limit |
+| [body-parser.md](body-parser.md) | Request body parsing |
+| [openapi.md](openapi.md) | OpenAPI 3.0 documentation generation |
+| [security.md](security.md) | CORS, security headers, rate-limit, body-limit |
 
-## Liste des plugins
+## Plugin list
 
-| Plugin | Description | Activé par défaut ? |
+| Plugin | Description | Enabled by default? |
 |--------|-------------|-------------------|
-| `bodyParserPlugin()` | Parse le corps des requêtes (JSON, form, multipart, text) | Oui (automatique) |
-| `openApiPlugin(options)` | Génère une spec OpenAPI 3.0 + endpoint JSON | Non |
-| `Security.headers` | Middleware d'en-têtes de sécurité HTTP | Oui (automatique) |
-| `Security.cors(options)` | Middleware CORS | Non |
-| `Security.rateLimit(options)` | Rate limiting | Non |
-| `Security.bodyLimit(options)` | Limitation de taille du body | Non |
-| `Security.methodGuard(options)` | Restriction des méthodes HTTP | Non |
+| `bodyParserPlugin()` | Parses request bodies (JSON, form, multipart, text) | Yes (automatic) |
+| `openApiPlugin(options)` | Generates an OpenAPI 3.0 spec + JSON endpoint | No |
+| `Security.headers` | HTTP security headers middleware | Yes (automatic) |
+| `Security.cors(options)` | CORS middleware | No |
+| `Security.rateLimit(options)` | Rate limiting | No |
+| `Security.bodyLimit(options)` | Body size limit | No |
+| `Security.methodGuard(options)` | HTTP method restriction | No |
 
-## Activation automatique
+## Automatic activation
 
-Dans `Application.initialize()` :
+In `Application.initialize()`:
 
 ```typescript
 protected initialize(): this {
@@ -37,13 +37,13 @@ protected initialize(): this {
 }
 ```
 
-## Documentation détaillée
+## Detailed documentation
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
-| `body-parser.md` | Parsing du corps de requête (JSON, multipart, URL-encoded, text) |
-| `openapi.md` | Génération de documentation OpenAPI 3.0 |
-| `security.md` | Plugins de sécurité (CORS, headers, rate-limit, body-limit, method-guard) |
+| `body-parser.md` | Request body parsing (JSON, multipart, URL-encoded, text) |
+| `openapi.md` | OpenAPI 3.0 documentation generation |
+| `security.md` | Security plugins (CORS, headers, rate-limit, body-limit, method-guard) |
 
 ---
 

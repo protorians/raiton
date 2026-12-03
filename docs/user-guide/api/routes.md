@@ -1,22 +1,22 @@
-# Routes d’API
+# API routes
 
-> **Navigation :** [← README](README.md) | [responses →](responses.md)
+> **Navigation:** [← README](README.md) | [responses →](responses.md)
 
-Raiton décrit les routes dans des classes de contrôleur avec `@Controllable()` et les décorateurs HTTP.
+Raiton describes routes in controller classes with `@Controllable()` and the HTTP decorators.
 
-## Pourquoi utilisé
+## Why use it
 
-- regrouper les routes par domaine métier
-- garder le code proche de l’intention HTTP
-- simplifier le câblage du serveur
+- group routes by business domain
+- keep the code close to the HTTP intent
+- simplify server wiring
 
-## Comment l’utiliser
+## How to use it
 
-- créez un contrôleur avec `@Controllable("/users")`
-- ajoutez `@Get()`, `@Post()`, `@Put()`, `@Patch()` ou `@Delete()`
-- utilisez les décorateurs de paramètres pour extraire les données d’entrée
+- create a controller with `@Controllable("/users")`
+- add `@Get()`, `@Post()`, `@Put()`, `@Patch()` or `@Delete()`
+- use the parameter decorators to extract input data
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Post, Param, Body } from "raiton/framework"
@@ -40,16 +40,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- lisible
-- aligné sur le vocabulaire HTTP
-- facile à faire évoluer
+- readable
+- aligned with HTTP vocabulary
+- easy to evolve
 
-## Inconvénients
+## Drawbacks
 
-- nécessite une convention de structure
-- peut devenir volumineux si un contrôleur gère trop d’actions
+- requires a structural convention
+- can become bulky if a controller handles too many actions
 
 ---
 

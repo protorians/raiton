@@ -1,24 +1,24 @@
-# Sécurité
+# Security
 
-> **Navigation :** [← body-parser](body-parser.md) | [csrf →](csrf.md)
+> **Navigation:** [← body-parser](body-parser.md) | [csrf →](csrf.md)
 
-Les plugins de sécurité servent à protéger une API exposée publiquement.
+Security plugins are used to protect a publicly exposed API.
 
-## Briques disponibles
+## Available building blocks
 
 - `Security.headers()`
 - `Security.cors()`
-- `Security.csrf()` — [Documentation complète](csrf.md)
+- `Security.csrf()` — [Full documentation](csrf.md)
 - `Security.rateLimit()`
 - `Security.bodyLimit()`
 - `Security.methodGuard()`
-- Authentification Passport, sessions et rôles/scopes — [Recette](recipes/authentication.md)
+- Passport authentication, sessions and roles/scopes — [Recipe](recipes/authentication.md)
 
-L'authentification reste opt-in : `auth.enabled` installe les stratégies, les
-guards, les sessions et les schémas OpenAPI. Une route sans décorateur
-`@Authenticate` n'est jamais protégée implicitement.
+Authentication remains opt-in: `auth.enabled` installs the strategies, the
+guards, the sessions and the OpenAPI schemas. A route without an `@Authenticate`
+decorator is never protected implicitly.
 
-## Exemple
+## Example
 
 ```typescript
 app.register({
@@ -32,25 +32,25 @@ app.register({
 })
 ```
 
-## Pourquoi utilisé
+## Why use it
 
-- réduire les abus
-- contrôler les origines autorisées
-- limiter la taille des payloads
-- protéger contre les attaques CSRF (Cross-Site Request Forgery)
+- reduce abuse
+- control allowed origins
+- limit payload sizes
+- protect against CSRF attacks (Cross-Site Request Forgery)
 
-## Avantages
+## Advantages
 
-- facile à activer
-- couvre plusieurs protections de base
-- CSRF supporte le mode stateless (double-submit) et stateful (synchronizer)
-- détection automatique des clients mobile/desktop
+- easy to enable
+- covers several baseline protections
+- CSRF supports stateless (double-submit) and stateful (synchronizer) modes
+- automatic detection of mobile/desktop clients
 
-## Inconvénients
+## Limitations
 
-- `rateLimit()` est en mémoire, donc non distribué
-- `cors()` doit être configuré selon le contexte réel
-- `csrf()` nécessite une configuration côté client pour les navigateurs
+- `rateLimit()` is in-memory, so not distributed
+- `cors()` must be configured for the real context
+- `csrf()` requires client-side configuration for browsers
 
 ---
 

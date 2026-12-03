@@ -1,75 +1,76 @@
-# Hooks runtime et artefacts
+# Runtime hooks and artifacts
 
-Deux implémentations coexistent, volontairement séparées.
+Two implementations coexist, intentionally kept separate.
 
-## Cycle de vie — `source/core/hooks.ts`
+## Lifecycle — `source/core/hooks.ts`
 
-`HookStore` contient des `LifecycleHookRegistration` triées à l'insertion par
-priorité croissante puis ordre d'enregistrement. `run()` est une boucle sans
-allocation sur le chemin chaud ; une phase vide coûte un `Map.get()`.
+`HookStore` contains `LifecycleHookRegistration` entries sorted on insertion by
+ascending priority then registration order. `run()` is a loop with no
+allocation on the hot path; an empty phase costs a `Map.get()`.
 
-Le pipeline vit dans `source/core/application.ts` :
+The pipeline lives in `source/core/application.ts`:
 
 ```text
 onRequest → preParsing → middlewares/body parser → route → auth → preHandler
 → handler → onSend → reply.send → onResponse
 ```
 
-`onError` est déclenché avant l'écriture d'une réponse d'erreur. Toutes les
-écritures passent par `writeResponse()`, qui garantit :
+`onError` is triggered before an error response is written. All writes go
+through `writeResponse()`, which guarantees:
 
-- un seul `send` par requête ;
-- `onSend` avant l'écriture ;
-- `onResponse` dans un `finally`, y compris si le client a disparu ;
-- les erreurs de `onSend`/`onResponse` sont journalisées, jamais réécrites.
+- a single `send` per request;
+- `onSend` before writing;
+- `onResponse` in a `finally`, including if the client has gone away;
+- errors from `onSend`/`onResponse` are logged, never rewritten.
 
-## Artefacts — `source/core/artifact-hooks/`
+## Artifacts — `source/core/artifact-hooks/`
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `metadata.ts` | Lecture/validation des métadonnées `Symbol.for` |
-| `diagnostics.ts` | Codes `HOOK_*`, `ArtifactHookError` |
-| `policy.ts` | `propagate`/`ignore`, précédence |
-| `chain.ts` | Snapshot compilé Before/Around/After/OnError |
-| `registry.ts` | Registre par application, priorités, doublons, HMR |
-| `wrapper.ts` | Patch prototype + méthodes fléchées d'instance |
-| `context.ts` | `AsyncLocalStorage` pour `ctx.request` |
+| `metadata.ts` | Reading/validation of `Symbol.for` metadata |
+| `diagnostics.ts` | `HOOK_*` codes, `ArtifactHookError` |
+| `policy.ts` | `propagate`/`ignore`, precedence |
+| `chain.ts` | Compiled Before/Around/After/OnError snapshot |
+| `registry.ts` | Per-application registry, priorities, duplicates, HMR |
+| `wrapper.ts` | Prototype patch + instance arrow methods |
+| `context.ts` | `AsyncLocalStorage` for `ctx.request` |
 
-### Intégration contrôleurs
+### Controller integration
 
-`source/core/router/handler.ts` capture `chainFor(instance.constructor, method)`
-à la compilation. Sans hooks, `hookChain` est `undefined` et la méthode est
-appelée directement. La chaîne est invoquée après validation d'entrée et
-collecte des arguments, avant validation de sortie.
+`source/core/router/handler.ts` captures `chainFor(instance.constructor, method)`
+at compile time. Without hooks, `hookChain` is `undefined` and the method is
+called directly. The chain is invoked after input validation and argument
+collection, before output validation.
 
-### Intégration DI
+### DI integration
 
-`registry.apply()` :
+`registry.apply()`:
 
-1. compile/met à jour les chaînes en place ;
-2. patche les prototypes des cibles non-contrôleurs ;
-3. enregistre un `Injection.onInstance()` pour les propriétés fléchées.
+1. compiles/updates chains in place;
+2. patches the prototypes of non-controller targets;
+3. registers an `Injection.onInstance()` for arrow properties.
 
-Les contrôleurs ne sont jamais patchés : leur handler est le point unique
-d'appel. Les wrappers préservent `this`, l'identité de l'instance et les
-méthodes héritées (uniquement si `inherited: true`).
+Controllers are never patched: their handler is the single call point. Wrappers
+preserve `this`, instance identity and inherited methods (only if
+`inherited: true`).
 
-### Découverte et HMR
+### Discovery and HMR
 
-`ControllerBuilder.scan()` fait une pré-passe `*.hook.ts` avant de compiler les
-contrôleurs. Le bridge monte `{artifactHook}` via `BridgeLoader.mountHooks()`
-avant le scan. `Artifacts.reloadHook()` retire la classe par nom puis la remonte :
-les définitions sont remplacées, jamais dupliquées. Un fichier supprimé appelle
+`ControllerBuilder.scan()` performs a `*.hook.ts` pre-pass before compiling
+controllers. The bridge mounts `{artifactHook}` via `BridgeLoader.mountHooks()`
+before the scan. `Artifacts.reloadHook()` removes the class by name then re-mounts
+it: definitions are replaced, never duplicated. A deleted file calls
 `unloadHookFile()`.
 
-### Manifeste et debug
+### Manifest and debug
 
-`buildHooks()` projette `hooks.lifecycle`, `hooks.artifacts`,
-`hooks.diagnostics` et les capacités. `HookChain` émet un step `hook` expurgé
-(phase, cible, méthode, durée, résultat) et les métriques
-`hook_executions_total`/`hook_duration_seconds` sans arguments ni résultat brut.
+`buildHooks()` projects `hooks.lifecycle`, `hooks.artifacts`,
+`hooks.diagnostics` and the capabilities. `HookChain` emits a redacted `hook`
+step (phase, target, method, duration, result) and the
+`hook_executions_total`/`hook_duration_seconds` metrics without arguments or raw
+result.
 
-## Tests de référence
+## Reference tests
 
 ```bash
 bun test tests/hooks-lifecycle.test.ts tests/hooks-artifact.test.ts
@@ -79,4 +80,4 @@ raiton hooks list --json
 raiton hooks check --json
 ```
 
-> **Navigation :** [← core](README.md) | [← contributeurs](../README.md)
+> **Navigation:** [← core](README.md) | [← contributors](../README.md)

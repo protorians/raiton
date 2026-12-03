@@ -1,23 +1,23 @@
-# Commandes CLI
+# CLI commands
 
-**Fichiers :** `source/commands/`
-**Commandes intégrées :** 19 commandes
+**Files:** `source/commands/`
+**Built-in commands:** 19 commands
 
-Toutes les commandes de diagnostic, d'inventaire et de génération supportent
-`--json`, un mode non interactif et des codes de sortie stables
-(`0` succès, `1` usage, `2` prérequis manquant, `3` conflit de fichiers,
-`4` échec de diagnostic). Les erreurs exposent
+All diagnostic, inventory and generation commands support `--json`, a
+non-interactive mode and stable exit codes
+(`0` success, `1` usage, `2` missing prerequisite, `3` file conflict,
+`4` diagnostic failure). Errors expose
 `{ code, message, hint, docsUrl, location? }`.
 
-`--dry-run` ne crée ni ne modifie aucun fichier : il affiche le plan et
-signale les fichiers qui seraient écrasés ; `--force` reste requis pour une
-écriture réelle.
+`--dry-run` creates or modifies no files: it prints the plan and
+reports files that would be overwritten; `--force` is still required for a
+real write.
 
-> **Navigation :** [← cli/](README.md) | [↑ cli/](README.md) | [hmr.md →](hmr.md)
+> **Navigation:** [← cli/](README.md) | [↑ cli/](README.md) | [hmr.md →](hmr.md)
 
 ## `develop` / `dev`
 
-Mode développement avec Hot Module Replacement.
+Development mode with Hot Module Replacement.
 
 ```bash
 bun raiton develop
@@ -25,7 +25,7 @@ bun raiton dev  # alias
 bun raiton dev --json  # événements NDJSON : spawned, starting, ready
 ```
 
-**Flux d'exécution :**
+**Execution flow:**
 
 ```typescript
 // Ce qu'il se passe :
@@ -48,11 +48,11 @@ await builder.boot()
 //   → Watcher HMR actif
 ```
 
-**Caractéristiques :**
-- Watcher sur le dossier source (récursif)
-- Recompilation à chaud des contrôleurs modifiés
-- Rechargement des artifacts
-- Logs de requêtes en temps réel
+**Features:**
+- Watcher on the source folder (recursive)
+- Hot recompilation of modified controllers
+- Artifact reloading
+- Real-time request logs
 
 ```bash
 # Exemple de sortie
@@ -63,7 +63,7 @@ await builder.boot()
 
 ## `build` / `b`
 
-Compile l'application TypeScript.
+Compiles the TypeScript application.
 
 ```bash
 bun raiton build
@@ -73,9 +73,9 @@ bun raiton build --bootstrap # Boot sans compilation (diagnostic du bootstrapper
 bun raiton build --json      # Événements NDJSON : starting, built
 ```
 
-`--develop` sert l'application (comme `dev`) et émet `ready` au lieu de `built`.
+`--develop` serves the application (like `dev`) and emits `ready` instead of `built`.
 
-**Flux d'exécution :**
+**Execution flow:**
 
 ```typescript
 const builder = new RaitonBuilder(process.cwd(), {
@@ -90,14 +90,14 @@ await builder.boot()
 //   → execSync(`npx tsc -p tsconfig.json --outDir ${out} --noEmit`)
 ```
 
-**Résultat :**
-- Compilation dans `.raiton/server/` (configurable)
-- Utilise `tsconfig.json` du projet
-- Génère les fichiers `.js` et `.d.ts`
+**Result:**
+- Compilation into `.raiton/server/` (configurable)
+- Uses the project's `tsconfig.json`
+- Generates `.js` and `.d.ts` files
 
 ## `start` / `run`
 
-Démarre l'application en production, sans HMR.
+Starts the application in production, without HMR.
 
 ```bash
 bun raiton start
@@ -106,10 +106,10 @@ bun raiton start --develop  # Mode développement (sans hot reload sur Node)
 bun raiton start --json     # Événements NDJSON : starting, ready
 ```
 
-En mode `--json`, `stdout` ne contient que les événements NDJSON ; les logs du
-framework et des processus enfants passent sur `stderr`.
+In `--json` mode, `stdout` contains only NDJSON events; framework and child
+process logs go to `stderr`.
 
-**Flux d'exécution :**
+**Execution flow:**
 
 ```ts
 const builder = new RaitonBuilder(workdir, {serve: true, hmr: options.develop})
@@ -117,64 +117,64 @@ await builder.prepare()
 await builder.boot()
 ```
 
-**Caractéristiques :**
-- Pas de HMR (sauf `--develop`)
-- `prepare()` n'installe aucun watcher quand `hmr` est faux
-- Sur **Bun/Deno** : import direct du bootstrapper TypeScript `source/main.ts`
-- Sur **Node.js** :
-  - réutilise `.raiton/server/main.mjs` s'il existe
-  - compile à la volée si le bundle, le bridge ou un artefact conventionnel manque
-  - chaque artefact conventionnel est compilé dans `.raiton/server` pour être
-    découvert par le scan de production
-  - avertit si les sources sont plus récentes que le build ; exécuter
-    `raiton build` avant `raiton start`
-- Charge l'artifact bridge automatiquement
-- Démarre le scheduler après l'écoute du serveur et marque l'application prête
-- `node .raiton/server/main.mjs` **ne démarre pas** l'application : ce fichier
-  exporte une fonction `default(thread)`. Utiliser `node build/bin/index.mjs start`
-  ou `raiton start`.
+**Features:**
+- No HMR (except with `--develop`)
+- `prepare()` installs no watcher when `hmr` is false
+- On **Bun/Deno**: direct import of the TypeScript bootstrapper `source/main.ts`
+- On **Node.js**:
+  - reuses `.raiton/server/main.mjs` if it exists
+  - compiles on the fly if the bundle, bridge or a conventional artifact is missing
+  - each conventional artifact is compiled into `.raiton/server` so it can be
+    discovered by the production scan
+  - warns if sources are newer than the build; run
+    `raiton build` before `raiton start`
+- Loads the bridge artifact automatically
+- Starts the scheduler after the server starts listening and marks the application ready
+- `node .raiton/server/main.mjs` **does not start** the application: that file
+  exports a `default(thread)` function. Use `node build/bin/index.mjs start`
+  or `raiton start`.
 
 ## `artifact` / `art`
 
-Inventaire des artifacts détectés.
+Inventory of detected artifacts.
 
 ```bash
 bun raiton artifact --dump
 bun raiton artifact --dump --json
 ```
 
-## Onboarding, contrats et inventaire
+## Onboarding, contracts and inventory
 
-| Commande | Rôle |
+| Command | Role |
 |---|---|
-| `new <name>` | Crée un projet (`api`, `minimal`, `mcp-agent`). En terminal, demande le template et le runtime ; `--yes` force les valeurs par défaut ; `--dry-run`, `--force`, `--offline`, `--no-install`. |
-| `generate <type> <name>` | Génère `controller`, `service`, `repository`, `dto`, `mcp-tool`, `event`, `subscriber`, `plugin`, `test` ou `resource` dans le `rootDir` configuré. |
-| `generate orm:<orm> <directory>` | Génère un kit d'intégration (`provider`, dépôt générique, service, `index.ts`) pour `prisma`, `drizzle`, `typeorm`, `kysely` ou `sequelize` dans un répertoire relatif. |
-| `routes [--json]` | Liste les routes montées. |
-| `inspect [--json]` | Émet le manifeste versionné (routes, DI, config, env, MCP, sources). |
-| `why <method> <path>` | Indique le fichier, la ligne, le décorateur et l'artifact d'une route. |
-| `doctor [--json] [--fix]` | Diagnostic actionnable (runtime, config, décorateurs, versions, ports, env). |
-| `update [--channel] [--release] [--dry-run]` | Vérifie GitHub Releases, installe la version du canal (`alpha`, `beta`, stable) puis audite la compatibilité. |
-| `update check [--channel] [--json]` | Vérifie les releases du canal courant sans installer. |
-| `update audit [--json]` | Exécute l'audit de compatibilité (version installée, peers, engines, `doctor`). |
-| `openapi export --out` | Exporte le document OpenAPI depuis les routes et contrats. |
-| `client --out` | Génère un client TypeScript typé sans `any`. |
-| `contract check --baseline` | Détecte les ruptures de contrat (route + champ). |
-| `contract snapshot --out` | Écrit une baseline de contrat. |
-| `mcp list\|inspect\|test` | Outils MCP en lecture ou invocation ponctuelle. |
-| `mcp serve [--stdio\|--http]` | Sert un serveur MCP en stdio (défaut) ou en streamable HTTP. |
-| `mcp conformance` | Suite de conformité HTTP + stdio. |
-| `docs agents [--check]` | Génère `llms.txt`, `llms-full.txt`, `AGENTS.md`, `CLAUDE.md`, schémas et références. |
+| `new <name>` | Creates a project (`api`, `minimal`, `mcp-agent`). In a terminal, prompts for the template and runtime; `--yes` forces default values; `--dry-run`, `--force`, `--offline`, `--no-install`. |
+| `generate <type> <name>` | Generates `controller`, `service`, `repository`, `dto`, `mcp-tool`, `event`, `subscriber`, `plugin`, `test` or `resource` in the configured `rootDir`. |
+| `generate orm:<orm> <directory>` | Generates an integration kit (`provider`, generic repository, service, `index.ts`) for `prisma`, `drizzle`, `typeorm`, `kysely` or `sequelize` in a relative directory. |
+| `routes [--json]` | Lists mounted routes. |
+| `inspect [--json]` | Emits the versioned manifest (routes, DI, config, env, MCP, sources). |
+| `why <method> <path>` | Shows the file, line, decorator and artifact for a route. |
+| `doctor [--json] [--fix]` | Actionable diagnostics (runtime, config, decorators, versions, ports, env). |
+| `update [--channel] [--release] [--dry-run]` | Checks GitHub Releases, installs the channel version (`alpha`, `beta`, stable) then audits compatibility. |
+| `update check [--channel] [--json]` | Checks releases for the current channel without installing. |
+| `update audit [--json]` | Runs the compatibility audit (installed version, peers, engines, `doctor`). |
+| `openapi export --out` | Exports the OpenAPI document from routes and contracts. |
+| `client --out` | Generates a typed TypeScript client without `any`. |
+| `contract check --baseline` | Detects contract breaks (route + field). |
+| `contract snapshot --out` | Writes a contract baseline. |
+| `mcp list\|inspect\|test` | MCP tools for reading or one-off invocation. |
+| `mcp serve [--stdio\|--http]` | Serves an MCP server over stdio (default) or streamable HTTP. |
+| `mcp conformance` | HTTP + stdio conformance suite. |
+| `docs agents [--check]` | Generates `llms.txt`, `llms-full.txt`, `AGENTS.md`, `CLAUDE.md`, schemas and references. |
 
-> `grafts` a été retiré tant qu'aucune implémentation stable n'est disponible.
+> `grafts` has been removed while no stable implementation is available.
 
-## Mises à jour et releases
+## Updates and releases
 
-Le workflow `.github/workflows/publish.yml` crée une release GitHub après chaque
-push sur `main`, `beta` ou `alpha` : release stable sur `main`, pré-release sur
-`beta` et `alpha`. Le CLI déduit le canal depuis le suffixe de la version
-installée (`-alpha.N`, `-beta.N`, sinon stable) et compare cette version aux
-releases GitHub.
+The `.github/workflows/publish.yml` workflow creates a GitHub release after each
+push to `main`, `beta` or `alpha`: stable release on `main`, pre-release on
+`beta` and `alpha`. The CLI infers the channel from the installed version
+suffix (`-alpha.N`, `-beta.N`, otherwise stable) and compares that version
+against GitHub releases.
 
 ```bash
 bun raiton update check                 # dernier release du canal courant
@@ -184,17 +184,17 @@ bun raiton update                       # install + audit
 bun raiton update audit --json          # audit seul
 ```
 
-Un cache local (`~/.cache/raiton/update-check.json`) alimente le rappel passif
-affiché sur `stderr`. `RAITON_NO_UPDATE_CHECK=1` le désactive. Après
-l'installation, l'audit exécute le `doctor` du CLI fraîchement installé et
-retourne le code de sortie `4` en cas d'erreur de compatibilité.
+A local cache (`~/.cache/raiton/update-check.json`) feeds the passive reminder
+displayed on `stderr`. `RAITON_NO_UPDATE_CHECK=1` disables it. After
+installation, the audit runs the `doctor` of the freshly installed CLI and
+returns exit code `4` on a compatibility error.
 
-## Commandes personnalisées du projet
+## Project custom commands
 
-Vous pouvez ajouter vos propres commandes en créant des fichiers
-`*.command.ts` dans le dossier `.raiton/cli/commands/` de votre projet. Ce
-dossier et son contenu **doivent être versionnés** : contrairement au reste de
-`.raiton` (sortie de build), ils font partie du code de l'application.
+You can add your own commands by creating `*.command.ts` files in your
+project's `.raiton/cli/commands/` folder. This folder and its contents **must be
+versioned**: unlike the rest of `.raiton` (build output), they are part of the
+application code.
 
 ```ts
 // .raiton/cli/commands/seed.command.ts
@@ -217,12 +217,12 @@ export default class SeedCommand extends RaitonCommand {
 }
 ```
 
-`RaitonCommands.harvest()` enregistre les commandes du framework puis celles du
-projet. Vous pouvez aussi générer un squelette avec
-`raiton generate command seed` (ou `raiton g command seed`).
+`RaitonCommands.harvest()` registers the framework commands then the project
+commands. You can also generate a skeleton with
+`raiton generate command seed` (or `raiton g command seed`).
 
-Le `.gitignore` généré ignore `.raiton/*` mais réintègre explicitement
-`.raiton/cli/` :
+The generated `.gitignore` ignores `.raiton/*` but explicitly re-includes
+`.raiton/cli/`:
 
 ```gitignore
 node_modules
@@ -232,12 +232,11 @@ build
 .env
 ```
 
-> Si votre projet a été créé avec une ancienne version, remplacez la ligne
-> `.raiton` par les deux lignes ci-dessus, sinon vos commandes ne seront pas
-> committées. `raiton doctor` signale ce cas et `raiton doctor --fix` le corrige.
+> If your project was created with an older version, replace the
+> `.raiton` line with the two lines above, otherwise your commands will not be
+> committed. `raiton doctor` reports this case and `raiton doctor --fix` fixes it.
 
-Le format historique sous forme d'objet reste accepté pour les commandes sans
-logique de classe :
+The legacy object format is still accepted for commands without class logic:
 
 ```ts
 export default {
@@ -249,10 +248,10 @@ export default {
 }
 ```
 
-## Extensions CLI fournies par des packages
+## CLI extensions provided by packages
 
-Le fichier `main.console.ts` à la racine du projet liste les packages installés dans
-`node_modules` autorisés à étendre le CLI :
+The `main.console.ts` file at the project root lists the packages installed in
+`node_modules` that are allowed to extend the CLI:
 
 ```ts
 // main.console.ts
@@ -263,23 +262,23 @@ export default defineCli({
 })
 ```
 
-Formes supportées : tableau de noms, tableau de `{name, entry}`, ou objet
-`{[nom]: true | "./entrée.ts" | {entry: "./entrée.ts"}}`. La découverte est
-volontairement limitée aux packages listés.
+Supported forms: an array of names, an array of `{name, entry}`, or an object
+`{[nom]: true | "./entrée.ts" | {entry: "./entrée.ts"}}`. Discovery is
+intentionally limited to the listed packages.
 
-Résolution de l’entrée d’un package, dans l’ordre :
+Package entry resolution, in order:
 
-1. `entry` explicite du manifeste ;
-2. `package.json#raiton.cli` ;
-3. `package.json#exports["./cli"]` ;
-4. `main.console.ts`, `main.console.mts`, `main.console.js`, etc. à la racine du package.
+1. explicit `entry` from the manifest;
+2. `package.json#raiton.cli`;
+3. `package.json#exports["./cli"]`;
+4. `main.console.ts`, `main.console.mts`, `main.console.js`, etc. at the package root.
 
-L’entrée peut exporter :
+The entry can export:
 
-- un tableau de commandes ;
-- un objet `defineCli({commands, setup, register})` ;
-- une classe `RaitonCommand` ;
-- une fonction `(cli, context) => void` pour personnaliser globalement le CLI.
+- an array of commands;
+- a `defineCli({commands, setup, register})` object;
+- a `RaitonCommand` class;
+- a `(cli, context) => void` function to customize the CLI globally.
 
 ```ts
 // node_modules/@acme/admin-cli/main.console.ts
@@ -293,11 +292,11 @@ export default defineCli({
 })
 ```
 
-Le contexte passé à `setup`/`register` contient `{cli, workdir, appdir,
-package}`. Sous Node.js, les entrées TypeScript sont compilées à la volée avec
-esbuild, comme les commandes de `.raiton/cli/commands`.
+The context passed to `setup`/`register` contains `{cli, workdir, appdir,
+package}`. Under Node.js, TypeScript entries are compiled on the fly with
+esbuild, like the commands in `.raiton/cli/commands`.
 
-## Scripts npm
+## npm scripts
 
 ```json
 {

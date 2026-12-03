@@ -1,10 +1,10 @@
-# `@McpServer()` et décorateurs MCP
+# `@McpServer()` and MCP decorators
 
-> **Navigation :** [← guard](guard.md) | [scheduler →](scheduler.md)
+> **Navigation:** [← guard](guard.md) | [scheduler →](scheduler.md)
 
-Les décorateurs MCP servent à définir un serveur **Model Context Protocol** : outils, prompts et ressources accessibles aux clients IA.
+The MCP decorators are used to define a **Model Context Protocol** server: tools, prompts and resources accessible to AI clients.
 
-## Décorateurs concernés
+## Related decorators
 
 - `@McpServer()`
 - `@McpTool()`
@@ -13,20 +13,20 @@ Les décorateurs MCP servent à définir un serveur **Model Context Protocol** :
 - `@McpResourceTemplate()`
 - `@McpArg()` (alias `@McpArgument()`)
 
-## Pourquoi utilisé
+## Why use it
 
-- regrouper une logique exposée aux clients IA dans une classe
-- garder une structure cohérente avec les contrôleurs HTTP
-- réutiliser l’injection de dépendances
+- group logic exposed to AI clients in a class
+- keep a structure consistent with HTTP controllers
+- reuse dependency injection
 
-## Comment l’utiliser
+## How to use it
 
-- marquez la classe avec `@McpServer({ name, version, path })`
-- ajoutez les éléments sur les méthodes
-- déclarez les paramètres avec `@McpArg` dans l’ordre des arguments
-- si une méthode n’a aucun `@McpArg`, elle reçoit l’objet d’entrée complet en premier argument
+- mark the class with `@McpServer({ name, version, path })`
+- add the elements on the methods
+- declare the parameters with `@McpArg` in argument order
+- if a method has no `@McpArg`, it receives the full input object as its first argument
 
-## Exemple
+## Example
 
 ```typescript
 import { McpServer, McpTool, McpResource, McpArg } from "raiton/framework"
@@ -50,20 +50,20 @@ export class MathServer {
 
 ## Options
 
-`@McpServer` accepte `name`, `version`, `description`, `path` et `instructions`.
+`@McpServer` accepts `name`, `version`, `description`, `path` and `instructions`.
 
-`@McpResourceTemplate` accepte `uriTemplate`, `name`, `description` et `mimeType` ; les variables `{...}` de l’URI sont transmises à la méthode.
+`@McpResourceTemplate` accepts `uriTemplate`, `name`, `description` and `mimeType`; the `{...}` variables of the URI are passed to the method.
 
-## Avantages
+## Advantages
 
-- API déclarative et lisible
-- métadonnées de type pour générer automatiquement le schéma des arguments
-- pas de serveur séparé : cohabite avec HTTP et sockets
+- declarative, readable API
+- type metadata to automatically generate the argument schema
+- no separate server: coexists with HTTP and sockets
 
-## Inconvénients
+## Drawbacks
 
-- l’inférence de type repose sur le métatype fourni à `@McpArg`
-- certains éléments (ex. notifications SSE) restent simples
+- type inference relies on the metatype provided to `@McpArg`
+- some elements (e.g. SSE notifications) remain simple
 
 ---
 

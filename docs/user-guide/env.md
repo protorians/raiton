@@ -1,10 +1,10 @@
-# Variables d’environnement
+# Environment variables
 
-> **Navigation :** [← runtime](runtime.md) | [encryption →](encryption.md)
+> **Navigation:** [← runtime](runtime.md) | [encryption →](encryption.md)
 
-Les variables d’environnement servent à configurer l’application sans modifier le code.
+Environment variables are used to configure the application without changing the code.
 
-## Exemple
+## Example
 
 ```typescript
 import { env } from "raiton/framework"
@@ -14,25 +14,25 @@ const host = env("HOST", "0.0.0.0")
 const debug = env<boolean>("DEBUG", false, "boolean")
 ```
 
-## Pourquoi utilisé
+## Why use it
 
-- isoler les secrets et les paramètres d’exécution
-- éviter les valeurs codées en dur
+- isolate secrets and runtime parameters
+- avoid hard-coded values
 
-## Comment l’utiliser
+## How to use it
 
-- utilisez `env()` pour lire une valeur simple
-- utilisez `envGroup()` si vous voulez regrouper des variables par préfixe
+- use `env()` to read a simple value
+- use `envGroup()` if you want to group variables by prefix
 
-## Avantages
+## Advantages
 
 - simple
-- compatible avec les pratiques classiques `.env`
+- compatible with conventional `.env` practices
 
-## Inconvénients
+## Limitations
 
-- la conversion booléenne reste basique
-- il faut rester attentif aux valeurs manquantes
+- boolean conversion remains basic
+- you must watch out for missing values
 
 ---
 

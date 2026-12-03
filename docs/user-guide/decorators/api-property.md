@@ -1,22 +1,22 @@
 # `@ApiProperty()`
 
-> **Navigation :** [← api-param](api-param.md) | [api-query →](api-query.md)
+> **Navigation:** [← api-param](api-param.md) | [api-query →](api-query.md)
 
-`@ApiProperty()` décrit une propriété de DTO pour OpenAPI.
+`@ApiProperty()` describes a DTO property for OpenAPI.
 
-## Pourquoi utilisé
+## Why use it
 
-- documenter les objets renvoyés ou reçus
-- enrichir les schémas générés
-- fournir des exemples et des contraintes visibles dans la doc
+- document the objects returned or received
+- enrich the generated schemas
+- provide examples and constraints visible in the docs
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur les propriétés d’une classe DTO
-- précisez le type, une description, un exemple ou un tableau
-- utilisez-le surtout sur les objets exposés dans l’API publique
+- place the decorator on the properties of a DTO class
+- specify the type, a description, an example or an array
+- use it mostly on objects exposed in the public API
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiProperty } from "raiton/framework"
@@ -30,16 +30,16 @@ class UserDto {
 }
 ```
 
-## Avantages
+## Advantages
 
-- schémas plus clairs
-- bon support des DTOs
-- rend la documentation utile pour le consommateur
+- clearer schemas
+- good support for DTOs
+- makes the documentation useful for the consumer
 
-## Inconvénients
+## Drawbacks
 
-- nécessite de maintenir la description des champs
-- peut être superflu sur les objets purement internes
+- requires maintaining the field descriptions
+- can be superfluous on purely internal objects
 
 ---
 

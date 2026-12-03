@@ -1,16 +1,16 @@
-# CLI et workflow
+# CLI and workflow
 
-> **Navigation :** [← plugins](plugins.md) | [best-practices →](best-practices.md)
+> **Navigation:** [← plugins](plugins.md) | [best-practices →](best-practices.md)
 
-Le CLI couvre le cycle standard de développement d’une application Raiton.
+The CLI covers the standard development cycle of a Raiton application.
 
-## Pourquoi utilisé
+## Why use it
 
-- lancer rapidement un serveur en local
-- vérifier le comportement pendant l’implémentation
-- produire une version compilée pour la livraison ou le déploiement
+- start a server locally quickly
+- verify behavior during implementation
+- produce a compiled version for delivery or deployment
 
-Raiton fonctionne sur les trois runtimes majeurs : **Bun**, **Node.js** et **Deno**.
+Raiton runs on the three major runtimes: **Bun**, **Node.js** and **Deno**.
 
 ```bash
 # Bun — exécution TypeScript native (aucune compilation requise)
@@ -29,14 +29,14 @@ deno task start
 deno task compile   # génère un binaire autonome (build/bin/raiton)
 ```
 
-## Commandes principales
+## Main commands
 
-- `dev` lance le projet avec hot reloading (HMR)
-- `build` génère un artefact exécutable
-- `start` exécute l’application sans HMR : TypeScript natif sur Bun/Deno, bundle `.raiton/server/main.mjs` sur Node
-- `start --develop` active les comportements de développement ; sur Node, le hot reload n’est pas disponible (utiliser `raiton dev`)
+- `dev` starts the project with hot reloading (HMR)
+- `build` generates an executable artifact
+- `start` runs the application without HMR: native TypeScript on Bun/Deno, `.raiton/server/main.mjs` bundle on Node
+- `start --develop` enables development behaviors; on Node, hot reload is not available (use `raiton dev`)
 
-## Onboarding, contrats et diagnostic
+## Onboarding, contracts and diagnostics
 
 ```bash
 bun raiton new my-api --template api --runtime bun --yes
@@ -79,17 +79,17 @@ bun raiton start --json
 bun raiton dev --json
 ```
 
-`dev`, `build` et `start` émettent des événements NDJSON (`starting`,
-`ready`, `built`, `spawned`) sur `stdout` lorsque `--json` est utilisé.
+`dev`, `build` and `start` emit NDJSON events (`starting`,
+`ready`, `built`, `spawned`) on `stdout` when `--json` is used.
 
-Les commandes d'inventaire, de diagnostic et de génération écrivent un
-document JSON unique sur `stdout` (logs sur `stderr`) et utilisent des codes de
-sortie stables : `0` succès, `1` usage, `2` prérequis manquant, `3` conflit de
-fichiers, `4` diagnostic.
+Inventory, diagnostic and generation commands write a single JSON
+document on `stdout` (logs on `stderr`) and use stable exit
+codes: `0` success, `1` usage, `2` missing prerequisite, `3` file
+conflict, `4` diagnostic.
 
-## Générateurs ORM
+## ORM generators
 
-Le CLI génère un kit de persistance pour les ORM courants :
+The CLI generates a persistence kit for common ORMs:
 
 ```bash
 bun raiton generate orm:prisma source/database
@@ -99,18 +99,18 @@ bun raiton generate orm:kysely source/database
 bun raiton generate orm:sequelize source/database
 ```
 
-La cible est un répertoire relatif au projet. Le générateur produit un
-provider, un dépôt générique, un service avec `ping()` et transaction, puis un
-`index.ts`. Il n'installe pas les dépendances de l'ORM et n'écrase rien sans
+The target is a directory relative to the project. The generator produces a
+provider, a generic repository, a service with `ping()` and transaction, then an
+`index.ts`. It does not install the ORM dependencies and does not overwrite anything without
 `--force`.
 
-Détails et exemples : [orm.md](orm.md).
+Details and examples: [orm.md](orm.md).
 
-## Authentification, GraphQL, files et CQRS
+## Authentication, GraphQL, queues and CQRS
 
-Ces quatre fonctionnalités sont opt-in ; leurs commandes d'inventaire et de
-diagnostic fonctionnent comme les autres : `--json`, codes de sortie stables et
-secrets jamais imprimés.
+These four features are opt-in; their inventory and
+diagnostic commands work like the others: `--json`, stable exit codes and
+secrets never printed.
 
 ```bash
 # Authentification Passport
@@ -140,65 +140,65 @@ bun raiton cqrs graph --json
 bun raiton cqrs check --json
 ```
 
-Les commandes destructives (`remove`, `drain`) exigent `--yes`. Voir les recettes
+Destructive commands (`remove`, `drain`) require `--yes`. See the recipes
 [authentication](recipes/authentication.md), [graphql](recipes/graphql.md),
-[queues](recipes/queues.md) et [cqrs](recipes/cqrs.md).
+[queues](recipes/queues.md) and [cqrs](recipes/cqrs.md).
 
-## Commandes utiles
+## Useful commands
 
 ```bash
 bun raiton --help
 bun raiton --version
 ```
 
-## Mode interactif
+## Interactive mode
 
-Dans un terminal (stdin et stdout attachés à un TTY), le CLI complète les
-commandes et demande les informations manquantes au lieu d'échouer :
+In a terminal (stdin and stdout attached to a TTY), the CLI completes
+commands and prompts for missing information instead of failing:
 
-- `raiton new` sans nom propose le nom, le modèle (`api`, `minimal`,
-  `mcp-agent`) et le runtime, puis demande si les dépendances doivent être
-  installées.
-- `raiton generate` sans type propose la liste des artefacts et des
-  intégrations ORM, puis demande le nom ou le répertoire cible.
-- `raiton call`, `raiton why` et `raiton explain` proposent les routes et les
-  requêtes capturées, et demandent les paramètres de chemin manquants.
-- `raiton queue <action>` propose la file lorsque son nom est omis.
-- `raiton mcp inspect|test|serve|conformance` proposent le serveur, l'outil, le
-  transport et les arguments JSON requis.
-- Les actions destructives (`queue remove`, `queue drain`, `events dlq purge`,
-  `mcp test` d'un outil destructif) demandent une confirmation explicite.
-- Les exports (`inspect --out`, `openapi export --out`, `contract snapshot`,
-  `graphql schema --out`, générateurs, client, AsyncAPI) demandent confirmation
-  avant d'écraser un fichier existant.
+- `raiton new` without a name suggests the name, the template (`api`, `minimal`,
+  `mcp-agent`) and the runtime, then asks whether dependencies should be
+  installed.
+- `raiton generate` without a type suggests the list of artifacts and
+  ORM integrations, then asks for the name or target directory.
+- `raiton call`, `raiton why` and `raiton explain` suggest routes and
+  captured requests, and prompt for missing path parameters.
+- `raiton queue <action>` suggests the queue when its name is omitted.
+- `raiton mcp inspect|test|serve|conformance` suggest the server, tool,
+  transport and required JSON arguments.
+- Destructive actions (`queue remove`, `queue drain`, `events dlq purge`,
+  `mcp test` of a destructive tool) require explicit confirmation.
+- Exports (`inspect --out`, `openapi export --out`, `contract snapshot`,
+  `graphql schema --out`, generators, client, AsyncAPI) ask for confirmation
+  before overwriting an existing file.
 
-Les traitements longs affichent un spinner sur `stderr` (inspection du projet,
-appels réseau, génération, diagnostic, vérification MCP, etc.). `raiton verify`
-affiche une barre de progression route par route.
+Long-running operations display a spinner on `stderr` (project inspection,
+network calls, generation, diagnostics, MCP verification, etc.). `raiton verify`
+displays a progress bar route by route.
 
-L'automatisation reste déterministe : `--json`, `--yes`, `RAITON_NO_INTERACTIVE=1`
-ou `CI=true` désactivent toutes les questions. `RAITON_NO_SPINNER=1` désactive
-les animations. `--force` continue d'autoriser un écrasement sans confirmation ;
-utilisez `--dry-run` pour inspecter le plan avant d'écrire.
+Automation remains deterministic: `--json`, `--yes`, `RAITON_NO_INTERACTIVE=1`
+or `CI=true` disable all prompts. `RAITON_NO_SPINNER=1` disables
+animations. `--force` still allows overwriting without confirmation;
+use `--dry-run` to inspect the plan before writing.
 
-## Canaux de release et mises à jour
+## Release channels and updates
 
-Chaque branche publie un canal distinct sur GitHub Releases :
+Each branch publishes a distinct channel on GitHub Releases:
 
-| Branche | Canal | Version publiée | GitHub Release |
+| Branch | Channel | Published version | GitHub Release |
 | --- | --- | --- | --- |
-| `main` | stable | `X.Y.Z` | Release stable |
-| `beta` | beta | `X.Y.Z-beta.N` | Pré-release |
-| `alpha` | alpha | `X.Y.Z-alpha.N` | Pré-release |
+| `main` | stable | `X.Y.Z` | Stable release |
+| `beta` | beta | `X.Y.Z-beta.N` | Pre-release |
+| `alpha` | alpha | `X.Y.Z-alpha.N` | Pre-release |
 
-Le workflow de publication crée automatiquement la release GitHub après le
-push de la branche. Les notes de release reprennent la section courante de
+The publishing workflow automatically creates the GitHub release after the
+branch is pushed. Release notes use the current section of
 `CHANGELOG.md`.
 
-Le CLI vérifie passivement le canal de la version installée. Quand une release
-plus récente existe, un rappel est affiché sur `stderr` (jamais sur `stdout`,
-donc `--json` reste exploitable) et la vérification complète se fait en
-arrière-plan avec un cache local de 6 heures.
+The CLI passively checks the channel of the installed version. When a newer
+release exists, a reminder is displayed on `stderr` (never on `stdout`,
+so `--json` remains usable) and the full check runs in the
+background with a local cache of 6 hours.
 
 ```bash
 # Vérifier le canal courant (alpha, beta ou stable)
@@ -220,36 +220,36 @@ bun raiton update --dry-run
 bun raiton update audit --json
 ```
 
-Options principales :
+Main options:
 
-- `--channel alpha|beta|main` force le canal (par défaut, il est déduit du
-  suffixe de la version installée).
-- `--release <version>` cible une release précise.
-- `--manager bun|npm|pnpm|yarn|deno` force le gestionnaire de paquets.
-- `--dry-run` affiche la release et la commande d'installation sans les exécuter.
-- `--yes` accepte un changement potentiellement cassant sans confirmation.
-- `--no-audit` saute l'audit de compatibilité après l'installation.
-- `--json` émet un document unique sur `stdout`.
+- `--channel alpha|beta|main` forces the channel (by default, it is inferred from
+  the suffix of the installed version).
+- `--release <version>` targets a specific release.
+- `--manager bun|npm|pnpm|yarn|deno` forces the package manager.
+- `--dry-run` shows the release and the install command without running them.
+- `--yes` accepts a potentially breaking change without confirmation.
+- `--no-audit` skips the compatibility audit after installation.
+- `--json` emits a single document on `stdout`.
 
-Après l'installation, l'audit vérifie la version réellement installée, les
-`peerDependencies`, les `engines` du runtime, puis exécute le `doctor` du CLI
-fraîchement installé. Les erreurs de compatibilité utilisent le code de sortie
-`4`. Pour désactiver le rappel passif ou la vérification réseau :
+After installation, the audit checks the version actually installed,
+`peerDependencies`, the runtime `engines`, then runs the `doctor` of the
+freshly installed CLI. Compatibility errors use exit code
+`4`. To disable the passive reminder or the network check:
 
 ```bash
 RAITON_NO_UPDATE_CHECK=1 bun raiton dev
 ```
 
-Le cache se trouve dans `~/.cache/raiton/update-check.json` (ou
-`$XDG_CACHE_HOME/raiton/update-check.json`). `RAITON_UPDATE_CACHE_FILE` et
-`RAITON_UPDATE_API_URL` permettent de le relocaliser ou de pointer vers un
-miroir de l'API GitHub.
+The cache is located at `~/.cache/raiton/update-check.json` (or
+`$XDG_CACHE_HOME/raiton/update-check.json`). `RAITON_UPDATE_CACHE_FILE` and
+`RAITON_UPDATE_API_URL` let you relocate it or point to a
+GitHub API mirror.
 
-## Commandes personnalisées
+## Custom commands
 
-Vous pouvez étendre le CLI avec vos propres commandes, sans quitter votre
-projet. Créez un fichier `.raiton/cli/commands/<nom>.command.ts` exportant par
-défaut une classe qui étend `RaitonCommand` :
+You can extend the CLI with your own commands, without leaving your
+project. Create a `.raiton/cli/commands/<name>.command.ts` file exporting by
+default a class that extends `RaitonCommand`:
 
 ```ts
 import {RaitonCommand} from "raiton/core"
@@ -271,17 +271,17 @@ export default class SeedCommand extends RaitonCommand {
 }
 ```
 
-La commande est ensuite disponible comme les commandes intégrées :
+The command is then available like built-in commands:
 
 ```bash
 bun raiton seed
 ```
 
-Un squelette peut être généré avec `bun raiton generate command seed`.
+A skeleton can be generated with `bun raiton generate command seed`.
 
-Le dossier `.raiton/cli` et son contenu **doivent être versionnés**. Le
-`.gitignore` généré pour les nouveaux projets ignore uniquement le reste de
-`.raiton` :
+The `.raiton/cli` folder and its contents **must be versioned**. The
+`.gitignore` generated for new projects ignores only the rest of
+`.raiton`:
 
 ```gitignore
 node_modules
@@ -291,15 +291,15 @@ build
 .env
 ```
 
-Si votre `.gitignore` contient encore la ligne `.raiton`, remplacez-la par ces
-deux lignes pour que vos commandes soient committées. `raiton doctor` signale
-ce cas et `raiton doctor --fix` corrige le fichier automatiquement.
+If your `.gitignore` still contains the `.raiton` line, replace it with these
+two lines so that your commands are committed. `raiton doctor` reports
+this case and `raiton doctor --fix` fixes the file automatically.
 
-### Extensions fournies par des packages
+### Package-provided extensions
 
-Un projet peut aussi charger les commandes et personnalisations exposées par
-des packages installés dans `node_modules`. La liste est explicite : seuls les
-packages déclarés dans `main.console.ts` sont chargés.
+A project can also load the commands and customizations exposed by
+packages installed in `node_modules`. The list is explicit: only the
+packages declared in `main.console.ts` are loaded.
 
 ```ts
 // main.console.ts
@@ -310,7 +310,7 @@ export default defineCli({
 })
 ```
 
-Formes acceptées pour `packages` :
+Accepted forms for `packages`:
 
 ```ts
 export default defineCli({
@@ -321,14 +321,14 @@ export default defineCli({
 })
 ```
 
-Chaque package doit exposer une entrée CLI. Raiton résout, dans cet ordre :
+Each package must expose a CLI entry. Raiton resolves, in this order:
 
-1. l’entrée explicite fournie dans `main.console.ts` ;
-2. `package.json#raiton.cli` ;
-3. l’export `"./cli"` du `package.json` ;
-4. `main.console.ts` à la racine du package.
+1. the explicit entry provided in `main.console.ts`;
+2. `package.json#raiton.cli`;
+3. the `"./cli"` export of `package.json`;
+4. `main.console.ts` at the package root.
 
-L’entrée du package exporte ses commandes et peut personnaliser le CLI :
+The package entry exports its commands and can customize the CLI:
 
 ```ts
 // node_modules/@acme/admin-cli/main.console.ts
@@ -344,54 +344,54 @@ export default defineCli({
 })
 ```
 
-`commands` accepte des classes `RaitonCommand` ou des définitions
-`{name, description, run}`. `setup(context)` et `register(cli, context)`
-permettent d’ajouter des options, commandes ou hooks globaux. Le contexte
-contient `cli`, `workdir`, `appdir` et le nom du package.
+`commands` accepts `RaitonCommand` classes or
+`{name, description, run}` definitions. `setup(context)` and `register(cli, context)`
+allow adding global options, commands or hooks. The context
+contains `cli`, `workdir`, `appdir` and the package name.
 
-Quand vous faites évoluer l’application, gardez l’ordre suivant :
-- modifier le code
-- lancer `bun raiton dev`
-- vérifier le comportement
-- lancer `bun raiton build` avant livraison
+When evolving the application, keep the following order:
+- modify the code
+- run `bun raiton dev`
+- check the behavior
+- run `bun raiton build` before delivery
 
-## Mode dev vs mode prod
+## Dev mode vs prod mode
 
-Le mode dev utilise le système de HMR embarqué : le builder observe le
-répertoire source et recompile les artefacts (contrôleurs, services,
-middlewares, sockets, hooks, MCP) sans redémarrer le processus.
+Dev mode uses the built-in HMR system: the builder watches the
+source directory and recompiles artifacts (controllers, services,
+middlewares, sockets, hooks, MCP) without restarting the process.
 
-Le mode `start` démarre l’application sans HMR :
-- sur **Bun** et **Deno**, le bootstrapper TypeScript est importé directement
-- sur **Node.js**, l’application est compilée (esbuild) vers `.raiton/server/main.mjs`
-  puis exécutée. Chaque artefact conventionnel est aussi compilé dans
-  `.raiton/server` (par exemple `controllers/users.controller.mjs`) afin que le
-  scan de production puisse le découvrir.
-- si le build existe déjà, `start` le réutilise ; s’il manque (ou si un artefact
-  n’a pas encore été compilé), il compile à la volée
-- si les sources sont plus récentes que le build, `start` avertit : exécuter
-  `raiton build` avant `raiton start` pour éviter de servir une version obsolète
-- `start` ne reconstruit pas automatiquement un build existant obsolète : il
-  avertit puis exécute le build tel quel
+`start` mode starts the application without HMR:
+- on **Bun** and **Deno**, the TypeScript bootstrapper is imported directly
+- on **Node.js**, the application is compiled (esbuild) to `.raiton/server/main.mjs`
+  then executed. Each conventional artifact is also compiled into
+  `.raiton/server` (for example `controllers/users.controller.mjs`) so that the
+  production scan can discover it.
+- if the build already exists, `start` reuses it; if it is missing (or an artifact
+  has not yet been compiled), it compiles on the fly
+- if the sources are newer than the build, `start` warns: run
+  `raiton build` before `raiton start` to avoid serving an outdated version
+- `start` does not automatically rebuild an existing outdated build: it
+  warns then runs the build as is
 
 ## Runtimes
 
-| Runtime | Exécution TS native | Dev (HMR) | Prod (bundle) |
+| Runtime | Native TS execution | Dev (HMR) | Prod (bundle) |
 | --- | --- | --- | --- |
-| Bun | Oui | `bun raiton dev` | `bun raiton start` |
-| Node.js | Non (bundle JS requis) | `node build/bin/index.mjs dev` | `node build/bin/index.mjs start` |
-| Deno | Oui | `deno task dev` | `deno task start` / `deno task compile` |
+| Bun | Yes | `bun raiton dev` | `bun raiton start` |
+| Node.js | No (JS bundle required) | `node build/bin/index.mjs dev` | `node build/bin/index.mjs start` |
+| Deno | Yes | `deno task dev` | `deno task start` / `deno task compile` |
 
-## Avantages
+## Advantages
 
-- flux simple et prévisible
-- adapté au développement quotidien
-- garde la différence claire entre exécution locale et artefact compilé
+- simple and predictable flow
+- suited to daily development
+- keeps a clear distinction between local execution and compiled artifact
 
-## Inconvénients
+## Drawbacks
 
-- demande de bien distinguer `dev` et `start`
-- le build ajoute une étape supplémentaire avant livraison
+- requires carefully distinguishing `dev` and `start`
+- the build adds an extra step before delivery
 
 ---
 

@@ -1,13 +1,13 @@
-# Contrôleurs
+# Controllers
 
-**Fichiers :** `source/core/controller/`
-**Import :** `import { ControllerBuilder, compileController, getControllerMetadata } from "raiton/core"`
+**Files:** `source/core/controller/`
+**Import:** `import { ControllerBuilder, compileController, getControllerMetadata } from "raiton/core"`
 
-> **Navigation :** [← middleware.md](middleware.md) | [↑ core/](README.md) | [injection.md →](injection.md)
+> **Navigation:** [← middleware.md](middleware.md) | [↑ core/](README.md) | [injection.md →](injection.md)
 
 ## `compileController`
 
-Compile un contrôleur décoré en routes enregistrées dans l'application.
+Compiles a decorated controller into routes registered in the application.
 
 ```typescript
 compileController(HelloController, app)
@@ -19,7 +19,7 @@ compileController(HelloController, app)
 //    - Enregistre dans l'application via app.route()
 ```
 
-### Fonctionnement interne
+### Internal behavior
 
 ```typescript
 // Ce qu'il se passe quand vous appelez compileController(HelloController, app) :
@@ -37,7 +37,7 @@ for (const route of metadata.routes) {
 
 ## `ControllerBuilder`
 
-Scanne et compile tous les contrôleurs d'un répertoire.
+Scans and compiles all controllers in a directory.
 
 ```typescript
 class ControllerBuilder {
@@ -48,7 +48,7 @@ class ControllerBuilder {
 
 ### `ControllerBuilder.scan(directory)`
 
-Parcourt récursivement un dossier et compile tous les contrôleurs trouvés :
+Recursively walks a folder and compiles all controllers found:
 
 ```typescript
 // Appelé automatiquement par RaitonThread.run()
@@ -59,7 +59,7 @@ await ControllerBuilder.scan("./source")
 
 ### `ControllerBuilder.build()`
 
-Recompile un seul contrôleur (utilisé par le HMR lors d'un changement de fichier) :
+Recompiles a single controller (used by HMR when a file changes):
 
 ```typescript
 // Appelé par le watcher HMR via le signal 'hmr:artifact'
@@ -72,7 +72,7 @@ await ControllerBuilder.build({
 
 ## `getControllerMetadata`
 
-Accède ou crée les métadonnées d'un contrôleur :
+Accesses or creates a controller's metadata:
 
 ```typescript
 import { getControllerMetadata } from "raiton/core"
@@ -88,7 +88,7 @@ interface ControllerMetaInterface {
 }
 ```
 
-## Cycle de vie complet
+## Complete lifecycle
 
 ```typescript
 // 1. Définition du contrôleur avec décorateurs
@@ -106,9 +106,9 @@ export class UserController {
 // 5. Les routes sont enregistrées dans le router de l'application
 ```
 
-## Détection des fichiers contrôleurs
+## Controller file detection
 
-La fonction utilitaire `isControllerArtifact(filename)` du framework détermine si un fichier est un contrôleur :
+The framework's `isControllerArtifact(filename)` utility function determines whether a file is a controller:
 
 ```typescript
 isControllerArtifact("user.controller.ts")   // true

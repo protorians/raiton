@@ -1,10 +1,10 @@
-# Chiffrement
+# Encryption
 
-> **Navigation :** [← env](env.md) | [injection →](injection.md)
+> **Navigation:** [← env](env.md) | [injection →](injection.md)
 
-La classe `Encryption` permet de hasher des données et de vérifier des mots de passe.
+The `Encryption` class lets you hash data and verify passwords.
 
-## Exemple
+## Example
 
 ```typescript
 import { Encryption, HashAlgoEnum } from "raiton/framework"
@@ -14,26 +14,26 @@ const hash = await hasher.make("secret")
 const valid = await hasher.checkPassword(hash as string, "secret")
 ```
 
-## Pourquoi utilisé
+## Why use it
 
-- stocker des secrets de façon sûre
-- comparer des mots de passe
-- dériver des clés
+- store secrets safely
+- compare passwords
+- derive keys
 
-## Comment l’utiliser
+## How to use it
 
-- utilisez `ARGON2ID` pour les mots de passe
-- utilisez `SHA256` ou `SHA512` pour des valeurs déterministes
+- use `ARGON2ID` for passwords
+- use `SHA256` or `SHA512` for deterministic values
 
-## Avantages
+## Advantages
 
-- plusieurs algorithmes dans une seule API
-- prise en charge de `argon2` et `bcrypt`
+- several algorithms in a single API
+- support for `argon2` and `bcrypt`
 
-## Inconvénients
+## Limitations
 
-- certains algorithmes sont plus lourds que d’autres
-- le choix de l’algorithme doit être cohérent avec le cas d’usage
+- some algorithms are heavier than others
+- the choice of algorithm must match the use case
 
 ---
 

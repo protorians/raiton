@@ -1,6 +1,11 @@
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.19.1-beta.40).
+This repository uses **Raiton** (raiton 6.20.0-beta.41).
+
+## Official documentation
+
+Use the online guide for feature walkthroughs and runnable examples:
+[protorians.github.io/raiton.docs](https://protorians.github.io/raiton.docs).
 
 ## Deterministic commands
 

@@ -1,18 +1,18 @@
 # Cache & ETag
 
-> **Navigation :** [← security](security.md) | [health-check →](health-check.md)
+> **Navigation:** [← security](security.md) | [health-check →](health-check.md)
 
-Raiton fournit deux mécanismes de performance HTTP complémentaires :
+Raiton provides two complementary HTTP performance mechanisms:
 
-- **ETag** (validation) : le client valide sa copie et reçoit `304 Not Modified`.
-- **Cache de routes** (expiration) : le handler n'est pas ré-exécuté tant que
-  la réponse est fraîche.
+- **ETag** (validation): the client validates its copy and receives `304 Not Modified`.
+- **Route cache** (expiration): the handler is not re-executed as long as
+  the response is fresh.
 
-## ETag — validation avec `etag()`
+## ETag — validation with `etag()`
 
-Branchez le middleware `etag()` sur votre application. Il calcule un ETag de
-chaque réponse, pose l'en-tête `ETag` et répond `304` si le client le possède
-déjà (`If-None-Match`).
+Attach the `etag()` middleware to your application. It computes an ETag for
+each response, sets the `ETag` header and replies `304` if the client already has
+it (`If-None-Match`).
 
 ```typescript
 import { Application } from "raiton/core"
@@ -26,10 +26,10 @@ app.use(etag({
 }))
 ```
 
-### Personnaliser
+### Customizing
 
-`etag()` accepte un algorithme de hachage, le marqueur faible, le nom d'en-tête
-et un prédicat d'exclusion :
+`etag()` accepts a hashing algorithm, the weak marker, the header name
+and an exclusion predicate:
 
 ```typescript
 app.use(etag({
@@ -40,10 +40,10 @@ app.use(etag({
 }))
 ```
 
-## Cache de routes — `@Cache()`
+## Route cache — `@Cache()`
 
-Mettez en cache la réponse d'une route pendant un `ttl` sans ré-exécuter le
-handler :
+Cache a route's response for a `ttl` without re-executing the
+handler:
 
 ```typescript
 import { Controllable, Get, Cache } from "raiton/framework"
@@ -58,7 +58,7 @@ export class ProductController {
 }
 ```
 
-Configurez globalement les défauts et le store :
+Configure defaults and the store globally:
 
 ```typescript
 import { CacheManager } from "raiton/framework"
@@ -66,13 +66,13 @@ import { CacheManager } from "raiton/framework"
 CacheManager.configure({ ttl: 30_000, maxEntries: 5000 })
 ```
 
-## Les deux ensemble
+## Both together
 
-Un `@Cache()` global (ou par route) réduit le travail du handler, et un `etag()`
-en amont permet au client de valider sa copie — y compris les réponses servies
-depuis le cache.
+A global (or per-route) `@Cache()` reduces the handler's work, and an `etag()`
+upstream lets the client validate its copy — including responses served
+from the cache.
 
-> Pour le détail de toutes les options : voir le [décorateur `@Cache`](decorators/cache.md).
+> For details on all options: see the [`@Cache` decorator](decorators/cache.md).
 
 ---
 

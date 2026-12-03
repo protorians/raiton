@@ -1,11 +1,11 @@
-# Plugins de Sécurité
+# Security Plugins
 
-**Fichiers :** `source/framework/plugins/security/`
-**Import :** `import { Security } from "raiton/framework"`
+**Files:** `source/framework/plugins/security/`
+**Import:** `import { Security } from "raiton/framework"`
 
-> **Navigation :** [← openapi.md](openapi.md) | [↑ plugins/](README.md)
+> **Navigation:** [← openapi.md](openapi.md) | [↑ plugins/](README.md)
 
-La classe `Security` regroupe 6 middlewares de sécurité.
+The `Security` class groups 6 security middlewares.
 
 ```typescript
 class Security {
@@ -18,9 +18,9 @@ class Security {
 }
 ```
 
-## `Security.headers` (automatique)
+## `Security.headers` (automatic)
 
-Ajoute des en-têtes de sécurité HTTP à chaque réponse. Activé automatiquement par `Application.initialize()`.
+Adds HTTP security headers to every response. Enabled automatically by `Application.initialize()`.
 
 ```typescript
 // En-têtes ajoutés :
@@ -33,7 +33,7 @@ Content-Security-Policy: default-src 'self'
 
 ## `Security.cors(options?)`
 
-Middleware CORS configurable.
+Configurable CORS middleware.
 
 ```typescript
 app.use(Security.cors({
@@ -46,7 +46,7 @@ app.use(Security.cors({
 }))
 ```
 
-### Options `origin`
+### `origin` options
 
 ```typescript
 // Toutes les origines (*)
@@ -67,14 +67,14 @@ origin: async (origin) => {
 }
 ```
 
-### Comportement preflight (OPTIONS)
+### Preflight behavior (OPTIONS)
 
-Si la requête est une `OPTIONS` (preflight CORS) :
+If the request is an `OPTIONS` (CORS preflight):
 
-1. Ajoute `Access-Control-Allow-Methods`
-2. Ajoute `Access-Control-Allow-Headers`
-3. Si `maxAge` défini, ajoute `Access-Control-Max-Age`
-4. Répond avec `204 No Content` (sans passer au handler suivant)
+1. Adds `Access-Control-Allow-Methods`
+2. Adds `Access-Control-Allow-Headers`
+3. If `maxAge` is defined, adds `Access-Control-Max-Age`
+4. Responds with `204 No Content` (without passing to the next handler)
 
 ```typescript
 // Exemple de réponse OPTIONS :
@@ -86,7 +86,7 @@ Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With
 
 ## `Security.csrf(options?)`
 
-Middleware de protection CSRF. Supporte deux modes : `double-submit` (stateless) et `synchronizer` (stateful).
+CSRF protection middleware. Supports two modes: `double-submit` (stateless) and `synchronizer` (stateful).
 
 ```typescript
 app.use(Security.csrf({
@@ -104,16 +104,16 @@ app.use(Security.csrf({
 }))
 ```
 
-**Fichiers associés :**
-- `source/framework/plugins/security/csrf.ts` — Plugin principal
-- `source/framework/utilities/csrf.util.ts` — Utilitaire tokens
-- `source/framework/decorators/csrf-guard.decorator.ts` — Decorator `@CsrfGuard`
-- `source/framework/decorators/csrf-token.decorator.ts` — Decorator `@CsrfToken`
-- [Documentation CSRF complète](csrf.md)
+**Associated files:**
+- `source/framework/plugins/security/csrf.ts` — Main plugin
+- `source/framework/utilities/csrf.util.ts` — Token utility
+- `source/framework/decorators/csrf-guard.decorator.ts` — `@CsrfGuard` decorator
+- `source/framework/decorators/csrf-token.decorator.ts` — `@CsrfToken` decorator
+- [Complete CSRF documentation](csrf.md)
 
 ## `Security.bodyLimit(options?)`
 
-Limite la taille du corps des requêtes.
+Limits the size of request bodies.
 
 ```typescript
 app.use(Security.bodyLimit({
@@ -121,7 +121,7 @@ app.use(Security.bodyLimit({
 }))
 ```
 
-Utilise `parseBytes` de `source/core/bytes.util.ts` pour accepter des chaînes :
+Uses `parseBytes` from `source/core/bytes.util.ts` to accept strings:
 
 ```typescript
 // parseBytes("1MB") → 1048576
@@ -130,7 +130,7 @@ Utilise `parseBytes` de `source/core/bytes.util.ts` pour accepter des chaînes :
 
 ## `Security.rateLimit(options?)`
 
-Middleware de rate limiting.
+Rate limiting middleware.
 
 ```typescript
 app.use(Security.rateLimit({
@@ -141,7 +141,7 @@ app.use(Security.rateLimit({
 
 ## `Security.methodGuard(options?)`
 
-Restreint les méthodes HTTP autorisées.
+Restricts the allowed HTTP methods.
 
 ```typescript
 app.use(Security.methodGuard({
@@ -149,7 +149,7 @@ app.use(Security.methodGuard({
 }))
 ```
 
-## Exemple : tout activer
+## Example: enable everything
 
 ```typescript
 import { Security } from "raiton/framework"
@@ -175,7 +175,7 @@ app
   }))
 ```
 
-## Ordre d'enregistrement recommandé
+## Recommended registration order
 
 ```
 1. Security.cors              → CORS preflight

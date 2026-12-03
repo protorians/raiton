@@ -1,10 +1,10 @@
-# Recette — CQRS
+# Recipe — CQRS
 
-Une **commande** est un traitement impératif à exactement un handler. Une
-**requête** est une lecture à exactement un handler. Un **événement** reste une
-diffusion à zéro ou plusieurs abonnés et n'est pas remplacé par CQRS.
+A **command** is an imperative processing with exactly one handler. A
+**query** is a read with exactly one handler. An **event** remains a
+broadcast to zero or more subscribers and is not replaced by CQRS.
 
-## Déclarer les contrats
+## Declare the contracts
 
 ```ts
 import {defineCommand, defineQuery, t} from "raiton/contracts"
@@ -23,7 +23,7 @@ export const GetUser = defineQuery({
 })
 ```
 
-## Déclarer les handlers
+## Declare the handlers
 
 ```ts
 import {CommandHandler, QueryHandler} from "raiton/cqrs"
@@ -45,11 +45,11 @@ export class GetUserHandler {
 }
 ```
 
-Le payload est validé avant le handler. Un doublon de handler est refusé avec
-`DUPLICATE_COMMAND_HANDLER` / `DUPLICATE_QUERY_HANDLER` ; un handler manquant
-avec `COMMAND_HANDLER_NOT_FOUND` / `QUERY_HANDLER_NOT_FOUND`.
+The payload is validated before the handler. A duplicate handler is rejected with
+`DUPLICATE_COMMAND_HANDLER` / `DUPLICATE_QUERY_HANDLER`; a missing handler
+with `COMMAND_HANDLER_NOT_FOUND` / `QUERY_HANDLER_NOT_FOUND`.
 
-## Utiliser les bus
+## Use the buses
 
 ```ts
 @Controllable("/users")
@@ -68,7 +68,7 @@ export class UsersController {
 }
 ```
 
-## Pipeline transverse
+## Cross-cutting pipeline
 
 ```ts
 import {
@@ -92,9 +92,9 @@ commandBus.pipeline.use(transactionMiddleware(async () => ({
 })))
 ```
 
-Le middleware d'autorisation lit le principal de la spec 006. Par défaut, un
-handler de requête ne peut pas dispatcher de commande ; activez
-`cqrs.allowCommandDispatchFromQuery` pour l'autoriser explicitement.
+The authorization middleware reads the principal from spec 006. By default, a
+query handler cannot dispatch a command; enable
+`cqrs.allowCommandDispatchFromQuery` to allow it explicitly.
 
 ## Configuration
 
@@ -109,7 +109,7 @@ cqrs: {
 }
 ```
 
-## Exploitation
+## Operations
 
 ```bash
 raiton cqrs list --json
@@ -117,6 +117,6 @@ raiton cqrs graph --json
 raiton cqrs check --json
 ```
 
-Le manifeste expose commandes, requêtes, handlers, versions et résultats. Le HMR
-remplace atomiquement un handler et refuse un second enregistrement pour le même
-contrat.
+The manifest exposes commands, queries, handlers, versions and results. HMR
+atomically replaces a handler and refuses a second registration for the same
+contract.

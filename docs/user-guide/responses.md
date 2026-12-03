@@ -1,15 +1,15 @@
-# Réponses
+# Responses
 
-> **Navigation :** [← middleware](middleware.md) | [plugins →](plugins.md)
+> **Navigation:** [← middleware](middleware.md) | [plugins →](plugins.md)
 
-Raiton peut renvoyer une réponse de plusieurs façons :
-- un objet simple
-- une exception HTTP
-- une réponse structurée
+Raiton can return a response in several ways:
+- a plain object
+- an HTTP exception
+- a structured response
 
-## Réponse simple
+## Plain response
 
-Le cas le plus courant est de retourner un objet.
+The most common case is to return an object.
 
 ```typescript
 @Get("/users")
@@ -21,20 +21,20 @@ list() {
 }
 ```
 
-Pourquoi utilisé
-- c’est la forme la plus simple
-- le framework sérialise automatiquement en JSON
+Why use it
+- it is the simplest form
+- the framework serializes it to JSON automatically
 
-Avantages
-- rapide à écrire
-- lisible
+Advantages
+- quick to write
+- readable
 
-Inconvénients
-- peu de contrôle sur le format final si l’on ne standardise pas la réponse
+Limitations
+- little control over the final format if the response is not standardized
 
-## Réponse structurée
+## Structured response
 
-Pour des APIs cohérentes, il est utile de standardiser la forme de réponse.
+For consistent APIs, it is useful to standardize the response shape.
 
 ```typescript
 return {
@@ -48,20 +48,20 @@ return {
 }
 ```
 
-Pourquoi utilisé
-- uniformiser les réponses
-- faciliter l’intégration côté frontend
+Why use it
+- standardize responses
+- make frontend integration easier
 
-Avantages
-- format prévisible
-- plus simple à consommer
+Advantages
+- predictable format
+- simpler to consume
 
-Inconvénients
-- un peu plus verbeux
+Limitations
+- a bit more verbose
 
-## Erreurs HTTP
+## HTTP errors
 
-Lorsque la ressource n’existe pas ou qu’une règle métier échoue, renvoyez une erreur explicite.
+When the resource does not exist or a business rule fails, return an explicit error.
 
 ```typescript
 import { HttpException, HttpStatus } from "raiton/framework"
@@ -76,9 +76,9 @@ getOne(@Param("id") id: string) {
 }
 ```
 
-## Réponses textuelles ou binaires
+## Text or binary responses
 
-Quand il faut renvoyer autre chose que du JSON, utilisez le `reply` brut.
+When you need to return something other than JSON, use the raw `reply`.
 
 ```typescript
 @Get("/export")
@@ -88,11 +88,11 @@ export(@Reply() reply: any) {
 }
 ```
 
-## Conseils
+## Tips
 
-- garder un format de réponse stable
-- utiliser les exceptions pour les erreurs métier
-- réserver `reply` aux cas où le JSON ne suffit pas
+- keep a stable response format
+- use exceptions for business errors
+- reserve `reply` for cases where JSON is not enough
 
 ---
 

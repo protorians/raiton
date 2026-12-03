@@ -1,16 +1,16 @@
-# Démarrage rapide
+# Quick start
 
-> **Navigation :** [← user-guide](README.md) | [architecture →](architecture.md)
+> **Navigation:** [← user-guide](README.md) | [architecture →](architecture.md)
 
-Le point d’entrée attendu est `source/main.ts`.
-Le projet peut aussi définir `raiton.config.ts` à la racine pour décrire le `rootDir`, la version et les options globales.
+The expected entry point is `source/main.ts`.
+The project can also define `raiton.config.ts` at the root to describe the `rootDir`, the version and the global options.
 
-La séparation attendue est la suivante :
-- `raiton.config.ts` décrit le projet
-- `source/main.ts` crée et démarre le serveur
-- `source/modules/`, `source/controllers/`, `source/services/` et `source/repositories/` contiennent la logique applicative
+The expected separation is as follows:
+- `raiton.config.ts` describes the project
+- `source/main.ts` creates and starts the server
+- `source/modules/`, `source/controllers/`, `source/services/` and `source/repositories/` contain the application logic
 
-## Créer un projet en une commande
+## Create a project in one command
 
 ```bash
 bun raiton new my-api --template api --runtime bun --yes
@@ -19,10 +19,10 @@ bun raiton dev
 bun test
 ```
 
-`--template` accepte `api`, `minimal` et `mcp-agent`. `--dry-run` affiche le
-plan sans écrire, `--offline` et `--no-install` désactivent l'installation.
+`--template` accepts `api`, `minimal` and `mcp-agent`. `--dry-run` prints the
+plan without writing, `--offline` and `--no-install` disable installation.
 
-## Installer dans un projet existant
+## Install in an existing project
 
 ```bash
 bun add raiton reflect-metadata
@@ -49,15 +49,15 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-## Lancer
+## Start
 
 ```bash
 bun raiton dev
 ```
 
-## Configuration projet
+## Project configuration
 
-Exemple de fichier `raiton.config.ts` :
+Example `raiton.config.ts` file:
 
 ```typescript
 export default {
@@ -71,9 +71,9 @@ export default {
 }
 ```
 
-Dans ce schéma, Raiton charge les fichiers depuis `source/` et le bootstrapper reste dans `source/main.ts`.
+In this schema, Raiton loads files from `source/` and the bootstrapper stays in `source/main.ts`.
 
-## Vérifier
+## Verify
 
 ```bash
 curl http://localhost:5711/api/users

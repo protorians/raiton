@@ -1,22 +1,22 @@
 # `@RouteInteraction()`
 
-> **Navigation :** [← api-query](api-query.md) | [guard →](guard.md)
+> **Navigation:** [← api-query](api-query.md) | [guard →](guard.md)
 
-`@RouteInteraction()` associe une description textuelle à une route.
+`@RouteInteraction()` associates a textual description with a route.
 
-## Pourquoi utilisé
+## Why use it
 
-- décrire le sens métier d’une route
-- enrichir l’inspection interne et certaines sorties de métadonnées
-- garder une trace lisible du flux applicatif
+- describe the business meaning of a route
+- enrich internal inspection and some metadata outputs
+- keep a readable trace of the application flow
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode de route
-- utilisez des placeholders comme `[user.firstname]`
-- laissez le moteur résoudre la chaîne avec le contexte
+- place the decorator on a route method
+- use placeholders such as `[user.firstname]`
+- let the engine resolve the string with the context
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, RouteInteraction } from "raiton/framework"
@@ -31,16 +31,16 @@ export class AuthController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- description métier explicite
-- utile pour l’inspection
-- très lisible dans les cas d’usage métier
+- explicit business description
+- useful for inspection
+- very readable in business use cases
 
-## Inconvénients
+## Drawbacks
 
-- n’influence pas la logique HTTP
-- surtout utile si vous exploitez ces métadonnées
+- does not influence the HTTP logic
+- mostly useful if you consume this metadata
 
 ---
 

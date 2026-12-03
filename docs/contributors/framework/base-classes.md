@@ -1,15 +1,15 @@
-# Classes de Base
+# Base Classes
 
-**Fichiers :** `source/framework/`
-**Import :** `import { DataTransferObject, ViewModel, DelegateController, DelegateService, DelegateRepository, ParameterBag, Artifacts } from "raiton/framework"`
+**Files:** `source/framework/`
+**Import:** `import { DataTransferObject, ViewModel, DelegateController, DelegateService, DelegateRepository, ParameterBag, Artifacts } from "raiton/framework"`
 
-> **Navigation :** [← env.md](env.md) | [↑ framework/](README.md) | [decorators/ →](decorators/README.md)
+> **Navigation:** [← env.md](env.md) | [↑ framework/](README.md) | [decorators/ →](decorators/README.md)
 
 ## `DataTransferObject` (DTO)
 
-**Fichier :** `source/framework/data-transfer-object.ts`
+**File:** `source/framework/data-transfer-object.ts`
 
-Classe de base pour la validation des données entrantes. Utilise `class-validator`.
+Base class for validating incoming data. Uses `class-validator`.
 
 ```typescript
 import { DataTransferObject } from "raiton/framework"
@@ -37,7 +37,7 @@ class UpdateUserDto extends DataTransferObject {
 }
 ```
 
-### Utilisation dans un contrôleur
+### Usage in a controller
 
 ```typescript
 @Controllable("/users")
@@ -53,9 +53,9 @@ export class UserController {
 
 ## `ViewModel`
 
-**Fichier :** `source/framework/view-model.ts`
+**File:** `source/framework/view-model.ts`
 
-Classe de base pour les modèles de vue (formatage des réponses).
+Base class for view models (response formatting).
 
 ```typescript
 import { ViewModel } from "raiton/framework"
@@ -88,9 +88,9 @@ export class UserController {
 
 ## `DelegateController`
 
-**Fichier :** `source/framework/controllers.ts`
+**File:** `source/framework/controllers.ts`
 
-Classe de base vide pour les contrôleurs. Actuellement sans fonctionnalité ajoutée.
+Empty base class for controllers. Currently has no added functionality.
 
 ```typescript
 import { DelegateController } from "raiton/framework"
@@ -102,9 +102,9 @@ export class HealthController extends DelegateController {
 
 ## `DelegateService`
 
-**Fichier :** `source/framework/services.ts`
+**File:** `source/framework/services.ts`
 
-Classe de base pour les services métier. Fournit `this.repository` pour l'accès aux données.
+Base class for domain services. Provides `this.repository` for data access.
 
 ```typescript
 import { DelegateService, DelegateRepository, Injectable } from "raiton/framework"
@@ -129,9 +129,9 @@ class UserService extends DelegateService {
 
 ## `DelegateRepository`
 
-**Fichier :** `source/framework/repositories.ts`
+**File:** `source/framework/repositories.ts`
 
-Classe de base pour les repositories. Vérifie que le modèle est valide avant les opérations.
+Base class for repositories. Checks that the model is valid before operations.
 
 ```typescript
 import { DelegateRepository } from "raiton/framework"
@@ -141,15 +141,15 @@ class UserRepository extends DelegateRepository {
 }
 ```
 
-Pour un ORM, `raiton generate orm:<orm> <répertoire>` génère un provider, un
-dépôt générique et un service qui étendent ce socle sans modifier le framework.
-Voir [../user-guide/orm.md](../../user-guide/orm.md).
+For an ORM, `raiton generate orm:<orm> <répertoire>` generates a provider, a
+generic repository and a service that extend this foundation without modifying the framework.
+See [../user-guide/orm.md](../../user-guide/orm.md).
 
 ## `ParameterBag`
 
-**Fichier :** `source/framework/parameter-bag.ts`
+**File:** `source/framework/parameter-bag.ts`
 
-Conteneur typé pour des paramètres dynamiques avec accès sécurisé.
+Typed container for dynamic parameters with safe access.
 
 ```typescript
 import { ParameterBag } from "raiton/framework"
@@ -175,9 +175,9 @@ bag.clear()
 
 ## `Artifacts`
 
-**Fichier :** `source/framework/artifacts.ts`
+**File:** `source/framework/artifacts.ts`
 
-Registre des types d'artifacts avec support HMR.
+Registry of artifact types with HMR support.
 
 ```typescript
 import { Artifacts } from "raiton/framework"
@@ -225,7 +225,7 @@ Artifacts.is("README.md")           // false
 Artifacts.reload(importedModule, filename)
 ```
 
-### Fonctions utilitaires associées
+### Related utility functions
 
 ```typescript
 import {

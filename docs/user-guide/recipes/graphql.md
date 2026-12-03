@@ -1,9 +1,9 @@
-# Recette — API GraphQL
+# Recipe — GraphQL API
 
-GraphQL est un plugin isolé : le routeur REST n'est pas modifié. Désactivé, il
-ne monte aucune route, ne charge ni schéma ni introspection.
+GraphQL is an isolated plugin: the REST router is not modified. Disabled, it
+mounts no route and loads neither schema nor introspection.
 
-## Activer l'endpoint
+## Enable the endpoint
 
 ```ts
 // raiton.config.ts
@@ -19,7 +19,7 @@ export default {
 }
 ```
 
-## Déclarer un resolver
+## Declare a resolver
 
 ```ts
 import {t} from "raiton/contracts"
@@ -49,13 +49,13 @@ export class UsersResolver {
 }
 ```
 
-Un argument invalide est rejeté avant le resolver avec
-`extensions.code: "VALIDATION_ERROR"`. Les erreurs partielles portent un `path`
-et les autres champs restent résolus.
+An invalid argument is rejected before the resolver with
+`extensions.code: "VALIDATION_ERROR"`. Partial errors carry a `path`
+and the other fields remain resolved.
 
-## Authentification
+## Authentication
 
-Les guards de la spec 006 s'appliquent aux resolvers :
+The guards from spec 006 apply to resolvers:
 
 ```ts
 @Resolver("User")
@@ -72,9 +72,9 @@ export class UsersResolver {
 }
 ```
 
-`UNAUTHENTICATED` et `FORBIDDEN` sont mappés vers `extensions.code`.
+`UNAUTHENTICATED` and `FORBIDDEN` are mapped to `extensions.code`.
 
-## Opérations et SDL
+## Operations and SDL
 
 ```bash
 raiton graphql schema --json
@@ -82,12 +82,11 @@ raiton graphql operations --json
 raiton graphql check --baseline .raiton/manifest.json --json
 ```
 
-Le manifeste expose le SDL, le hash, les opérations, les resolvers et les
-limites de sécurité. Le rechargement HMR reconstruit le schéma puis l'échange
-atomiquement.
+The manifest exposes the SDL, the hash, the operations, the resolvers and the
+security limits. HMR reload rebuilds the schema then swaps it atomically.
 
-## Abonnements
+## Subscriptions
 
-Un resolver `@Subscription("events", {result: EventType})` peut retourner un
-`AsyncIterable`. Le plugin expose SSE via `Accept: text/event-stream` ; un
-transport WebSocket est annoncé uniquement s'il est disponible sur le runtime.
+A `@Subscription("events", {result: EventType})` resolver can return an
+`AsyncIterable`. The plugin exposes SSE via `Accept: text/event-stream`; a
+WebSocket transport is advertised only if it is available on the runtime.

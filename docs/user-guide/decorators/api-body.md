@@ -1,22 +1,22 @@
 # `@ApiBody()`
 
-> **Navigation :** [← api-response](api-response.md) | [api-param →](api-param.md)
+> **Navigation:** [← api-response](api-response.md) | [api-param →](api-param.md)
 
-`@ApiBody()` décrit le corps d’une requête pour OpenAPI.
+`@ApiBody()` describes a request body for OpenAPI.
 
-## Pourquoi utilisé
+## Why use it
 
-- documenter le payload attendu
-- clarifier les schémas d’entrée
-- compléter la détection automatique quand elle ne suffit pas
+- document the expected payload
+- clarify input schemas
+- complete automatic detection when it is not enough
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode
-- passez le type du body, une description et le statut `required`
-- combinez-le avec `@Body()` dans la signature du handler
+- place the decorator on a method
+- pass the body type, a description and the `required` status
+- combine it with `@Body()` in the handler signature
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiBody, Body, Controllable, Post } from "raiton/framework"
@@ -31,12 +31,12 @@ export class UsersController {
 }
 ```
 
-## DTOs et validation
+## DTOs and validation
 
-Un DTO doit **toujours** hériter de `DataTransferObject` (`raiton/framework`).
-Le routeur instancie le type de l’argument `@Body()` et lui passe le corps
-parsé ; `DataTransferObject` recopie alors ses champs. La validation
-`class-validator` s’exécute automatiquement avant l’appel du handler.
+A DTO must **always** extend `DataTransferObject` (`raiton/framework`).
+The router instantiates the `@Body()` argument type and passes it the parsed
+body; `DataTransferObject` then copies its fields. `class-validator`
+validation runs automatically before the handler is called.
 
 ```typescript
 import { IsNotEmpty, IsString } from "class-validator"
@@ -58,21 +58,21 @@ export class UsersController {
 }
 ```
 
-- **Ne définissez pas de constructeur** dans le DTO : `DataTransferObject` gère
-  déjà la copie du corps et tolère un corps absent (DTO vide). Écrire
-  `constructor(data) { super(data ?? {}) }` est inutile.
-- Le DTO expose `payload.validation()` pour une validation manuelle.
+- **Do not define a constructor** in the DTO: `DataTransferObject` already
+  handles copying the body and tolerates a missing body (empty DTO). Writing
+  `constructor(data) { super(data ?? {}) }` is unnecessary.
+- The DTO exposes `payload.validation()` for manual validation.
 
-## Avantages
+## Advantages
 
-- contrats d’entrée plus clairs
-- utile pour les DTOs
-- améliore la génération OpenAPI
+- clearer input contracts
+- useful for DTOs
+- improves OpenAPI generation
 
-## Inconvénients
+## Drawbacks
 
-- demande de maintenir la doc avec le code
-- peut être redondant si les types sont déjà très explicites
+- requires keeping the docs in sync with the code
+- can be redundant if the types are already very explicit
 
 ---
 

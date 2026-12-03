@@ -1,29 +1,29 @@
 # Hooks
 
-Raiton expose deux familles de hooks :
+Raiton exposes two families of hooks:
 
-| Famille | Déclaration | Portée |
+| Family | Declaration | Scope |
 |---|---|---|
-| Hooks de cycle de vie | `scope.addHook(...)`, plugin, bridge `{hook: phase}` | Requête HTTP entière |
-| Hooks d'artefacts | `@Hookable()` + `@HookFor(Target)` + `@Before/@After/@Around/@OnError` | Méthode de contrôleur ou de service `@Hookable` |
+| Lifecycle hooks | `scope.addHook(...)`, plugin, bridge `{hook: phase}` | Entire HTTP request |
+| Artifact hooks | `@Hookable()` + `@HookFor(Target)` + `@Before/@After/@Around/@OnError` | Controller or `@Hookable` service method |
 
-Les hooks d'artefacts sont **strictement observationnels** : ils ne peuvent pas
-remplacer les arguments ni le résultat d'une méthode. Les valeurs retournées par
-`@Before`, `@After` et `@Around` sont ignorées.
+Artifact hooks are **strictly observational**: they cannot replace a method's
+arguments or result. Values returned by
+`@Before`, `@After` and `@Around` are ignored.
 
-## Hooks de cycle de vie
+## Lifecycle hooks
 
-Six phases sont disponibles et s'exécutent exactement une fois par requête
-lorsqu'au moins un handler est enregistré :
+Six phases are available and run exactly once per request
+when at least one handler is registered:
 
 | Phase | Moment |
 |---|---|
-| `onRequest` | Contexte créé, avant le routage et le parsing |
-| `preParsing` | Après `onRequest`, avant le body parser (même remplacé) |
-| `preHandler` | Route résolue et authentification passée, avant le handler |
-| `onSend` | Statut et corps produits, avant l'écriture |
-| `onResponse` | Après l'écriture, y compris 404, 405 et erreurs |
-| `onError` | Après capture d'une erreur, avant la réponse d'erreur |
+| `onRequest` | Context created, before routing and parsing |
+| `preParsing` | After `onRequest`, before the body parser (even if replaced) |
+| `preHandler` | Route resolved and authentication passed, before the handler |
+| `onSend` | Status and body produced, before writing |
+| `onResponse` | After writing, including 404, 405 and errors |
+| `onError` | After an error is caught, before the error response |
 
 ```ts
 import {Plugin} from "raiton/framework"
@@ -42,13 +42,13 @@ export class AuditPlugin {
 }
 ```
 
-L'ordre est croissant par priorité (défaut `0`), puis stable par ordre
-d'enregistrement. Les hooks de contrôleur et d'artefact ne s'exécutent ni sur un
-cache hit, ni après un rejet d'authentification, de validation, 404 ou 405.
+Order is ascending by priority (default `0`), then stable by registration
+order. Controller and artifact hooks do not run on a
+cache hit, nor after an authentication, validation, 404 or 405 rejection.
 
-## Hooks d'artefacts
+## Artifact hooks
 
-### Contrôleur
+### Controller
 
 ```ts
 import {Controllable, Get, Hookable} from "raiton/framework"
@@ -66,7 +66,7 @@ export class WelcomeController {
 }
 ```
 
-### Classe de hooks
+### Hook class
 
 ```ts
 import {
@@ -109,8 +109,8 @@ export class WelcomeControllerHook {
 }
 ```
 
-`@HookFor` enregistre la classe comme singleton injectable : elle peut injecter
-des services sans créer de cycle au démarrage.
+`@HookFor` registers the class as an injectable singleton: it can inject
+services without creating a startup cycle.
 
 ### Service
 
@@ -127,10 +127,10 @@ export class AuditService {
 }
 ```
 
-Un hook de service reçoit `ctx.request` lorsqu'un HTTP est actif
-(`AsyncLocalStorage`) et `undefined` dans un test ou un job, sans erreur.
+A service hook receives `ctx.request` when an HTTP request is active
+(`AsyncLocalStorage`) and `undefined` in a test or a job, without error.
 
-## Ordre d'exécution
+## Execution order
 
 ```text
 Before (priorité croissante)
@@ -140,24 +140,24 @@ Before (priorité croissante)
 OnError (si erreur, priorité croissante)
 ```
 
-À priorité égale, l'ordre d'enregistrement au démarrage départage. Un `@Around`
-doit appeler `next` exactement une fois ; sinon une erreur stable
-`HOOK_AROUND_INVALID` est produite.
+At equal priority, registration order at startup breaks the tie. An `@Around`
+must call `next` exactly once; otherwise a stable
+`HOOK_AROUND_INVALID` error is produced.
 
-## Politique d'exception
+## Exception policy
 
-Précédence :
+Precedence:
 
 ```text
 phase > classe de hooks (@HookFor) > méthode cible (@Hookable.methods) > classe cible (@Hookable) > propagate
 ```
 
-- `propagate` : une `HttpException` ou `ThrowableResponse` interrompt la méthode.
-- `ignore` : l'exception HTTP est journalisée en debug et l'exécution continue.
-- Une erreur non HTTP est **toujours** propagée.
-- Une exception de `@Around` est **toujours** propagée.
-- Un `@OnError` qui retourne normalement préserve l'erreur d'origine ; lever une
-  nouvelle erreur la remplace.
+- `propagate`: an `HttpException` or `ThrowableResponse` interrupts the method.
+- `ignore`: the HTTP exception is logged at debug level and execution continues.
+- A non-HTTP error is **always** propagated.
+- An exception from `@Around` is **always** propagated.
+- An `@OnError` that returns normally preserves the original error; throwing a
+  new error replaces it.
 
 ```ts
 @HookFor(WelcomeController, {exceptionPolicy: "ignore"})
@@ -169,7 +169,7 @@ export class TolerantHook {
 }
 ```
 
-## Bridge, packages et HMR
+## Bridge, packages and HMR
 
 ```ts
 // artifacts.bridge.ts
@@ -184,37 +184,37 @@ export default defineArtifactBridge({
 })
 ```
 
-- `{hook: phase}` reste réservé aux hooks de cycle de vie.
-- `{artifactHook: Classe}` déclare une classe `@HookFor(Target)`.
-- Un fichier `*.hook.ts` n'est monté comme hook d'artefact que s'il contient
-  `@HookFor`. `*.listener.ts` reste un listener existant.
-- Le HMR remplace atomiquement une classe de hooks : une seule chaîne reste
-  active. Un rechargement de la cible réapplique les hooks existants.
+- `{hook: phase}` remains reserved for lifecycle hooks.
+- `{artifactHook: Class}` declares a `@HookFor(Target)` class.
+- A `*.hook.ts` file is only mounted as an artifact hook if it contains
+  `@HookFor`. `*.listener.ts` remains an existing listener.
+- HMR atomically replaces a hook class: a single chain remains
+  active. Reloading the target reapplies existing hooks.
 
-## CLI et diagnostic
+## CLI and diagnostics
 
 ```bash
 raiton hooks list --json
 raiton hooks check --json
 ```
 
-Codes stables : `HOOK_TARGET_NOT_HOOKABLE`, `HOOK_METHOD_UNKNOWN`,
+Stable codes: `HOOK_TARGET_NOT_HOOKABLE`, `HOOK_METHOD_UNKNOWN`,
 `HOOK_METHOD_UNSUPPORTED`, `HOOK_DUPLICATE`, `HOOK_PRIORITY_INVALID`,
 `HOOK_AROUND_INVALID`.
 
-Le manifeste expose `hooks.lifecycle`, `hooks.artifacts`, `hooks.diagnostics` et
-les capacités du runtime (`AsyncLocalStorage`). Aucun argument ou résultat brut
-n'est journalisé par défaut.
+The manifest exposes `hooks.lifecycle`, `hooks.artifacts`, `hooks.diagnostics` and
+the runtime capabilities (`AsyncLocalStorage`). No raw argument or result
+is logged by default.
 
-## Limites
+## Limitations
 
-- Méthodes statiques, getters, setters, générateurs et méthodes privées `#`
-  exclues.
-- Les méthodes héritées ne sont hookées que si `@Hookable({inherited: true})`.
-- Aucun hook sur les sockets, MCP, GraphQL, schedulers, processors de files ou
-  abonnés dans cette version.
-- Aucun remplacement d'arguments ou de résultat.
-- Une méthode sans hook n'est pas enveloppée : aucun wrapper, aucune allocation
-  de contexte ni lookup de registre.
+- Static methods, getters, setters, generators and private `#` methods
+  are excluded.
+- Inherited methods are only hooked if `@Hookable({inherited: true})`.
+- No hooks on sockets, MCP, GraphQL, schedulers, queue processors or
+  subscribers in this version.
+- No replacement of arguments or result.
+- A method without hooks is not wrapped: no wrapper, no context allocation
+  or registry lookup.
 
-> **Navigation :** [← docs/](../README.md) | [← guide utilisateur](README.md)
+> **Navigation:** [← docs/](../README.md) | [← user guide](README.md)

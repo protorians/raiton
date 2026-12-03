@@ -1,11 +1,11 @@
-# Variables d'Environnement
+# Environment Variables
 
-**Fichier :** `source/framework/env.ts`
-**Import :** `import { env, envGroup } from "raiton/framework"`
+**File:** `source/framework/env.ts`
+**Import:** `import { env, envGroup } from "raiton/framework"`
 
-> **Navigation :** [← encryption.md](encryption.md) | [↑ framework/](README.md) | [base-classes.md →](base-classes.md)
+> **Navigation:** [← encryption.md](encryption.md) | [↑ framework/](README.md) | [base-classes.md →](base-classes.md)
 
-Accès typé aux variables d'environnement avec valeurs par défaut et validation de type.
+Typed access to environment variables with default values and type validation.
 
 ## `env(key, defaultValue?, type?)`
 
@@ -13,7 +13,7 @@ Accès typé aux variables d'environnement avec valeurs par défaut et validatio
 function env<T = string>(key: string, defaultValue?: T, type?: EnvType): T
 ```
 
-### Usage simple
+### Simple usage
 
 ```typescript
 import { env } from "raiton/framework"
@@ -35,7 +35,7 @@ const apiKey = env("API_KEY")
 // → process.env.API_KEY ou undefined
 ```
 
-### Avec typage
+### With typing
 
 ```typescript
 const port: number = env("PORT", 3000, Number)
@@ -45,7 +45,7 @@ const host: string = env("HOST", "localhost")
 
 ## `envGroup(prefix, schema?)`
 
-Regroupe les variables d'environnement par préfixe.
+Groups environment variables by prefix.
 
 ```typescript
 import { env, envGroup } from "raiton/framework"
@@ -59,7 +59,7 @@ const mapped = envGroup("REDIS_")
 // → { REDIS_HOST: "localhost", REDIS_PORT: "6379" }
 ```
 
-## Exemple typique
+## Typical example
 
 ```typescript
 // .env
@@ -81,7 +81,7 @@ const app = new Application({
 })
 ```
 
-**Note :** `dotenv` est inclus dans les dépendances — le chargement du fichier `.env` est géré automatiquement ou via le bootstrapper.
+**Note:** `dotenv` is included in the dependencies — loading the `.env` file is handled automatically or via the bootstrapper.
 
 ---
 

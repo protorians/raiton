@@ -1,10 +1,10 @@
-# Injection et services
+# Dependency injection and services
 
-> **Navigation :** [← api](api/README.md) | [plugins →](plugins.md)
+> **Navigation:** [← api](api/README.md) | [plugins →](plugins.md)
 
-Le schéma recommandé est de laisser le contrôleur orchestrer la requête, puis de déléguer la logique métier au service.
+The recommended pattern is to let the controller orchestrate the request, then delegate the business logic to the service.
 
-Cette couche sert souvent à encapsuler les appels vers une base de données, une API externe ou un système de stockage.
+This layer is often used to encapsulate calls to a database, an external API or a storage system.
 
 ```typescript
 import { Injectable } from "raiton/framework"
@@ -55,25 +55,25 @@ export class UserController {
 }
 ```
 
-Utilisez cette approche pour séparer clairement :
-- les contrôleurs
-- la logique métier
-- la persistance
+Use this approach to clearly separate:
+- controllers
+- business logic
+- persistence
 
-## Pourquoi c’est utile
+## Why it is useful
 
-- les tests ciblent le service sans démarrer tout le serveur
-- les contrôleurs restent minces
-- les règles métier deviennent réutilisables
+- tests target the service without starting the whole server
+- controllers stay thin
+- business rules become reusable
 
-## Convention de nommage
+## Naming convention
 
-Une convention fréquente consiste à nommer les services par domaine et par rôle :
+A common convention is to name services by domain and by role:
 - `UsersService`
 - `UsersRepository`
 - `UsersController`
 
-Cette convention aide à identifier rapidement le domaine et le rôle du service.
+This convention helps quickly identify the domain and the role of the service.
 
 ---
 

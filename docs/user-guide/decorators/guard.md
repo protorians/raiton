@@ -1,22 +1,22 @@
 # `@Guard()`
 
-> **Navigation :** [← route-interaction](route-interaction.md) | [README →](README.md)
+> **Navigation:** [← route-interaction](route-interaction.md) | [README →](README.md)
 
-`@Guard()` branche une garde d’accès sur une route ou un contrôleur via le mécanisme de middleware interne du framework.
+`@Guard()` attaches an access guard to a route or a controller through the framework's internal middleware mechanism.
 
-## Pourquoi utilisé
+## Why use it
 
-- protéger une ressource
-- centraliser une vérification d’accès
-- renvoyer un `403 Forbidden` quand la condition échoue
+- protect a resource
+- centralize an access check
+- return a `403 Forbidden` when the condition fails
 
-## Comment l’utiliser
+## How to use it
 
-- définissez une garde nommée
-- placez le décorateur sur la classe ou la méthode concernée
-- laissez la garde décider si la requête peut continuer
+- define a named guard
+- place the decorator on the relevant class or method
+- let the guard decide whether the request can continue
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Guard } from "raiton/framework"
@@ -41,16 +41,16 @@ export class AdminController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- protection lisible
-- logique d’accès réutilisable
-- s’intègre au flux middleware
+- readable protection
+- reusable access logic
+- integrates with the middleware flow
 
-## Inconvénients
+## Drawbacks
 
-- ajoute une abstraction de plus autour de la sécurité
-- dépend de conventions internes au framework
+- adds one more abstraction around security
+- depends on framework-internal conventions
 
 ---
 

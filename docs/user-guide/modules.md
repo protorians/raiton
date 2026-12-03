@@ -1,10 +1,10 @@
 # Modules
 
-> **Navigation :** [← architecture](architecture.md) | [agents →](agents.md)
+> **Navigation:** [← architecture](architecture.md) | [agents →](agents.md)
 
-Le noyau de modules fournit le contrat commun de l'écosystème Raiton : capabilities activables, adapters, cycle de vie, dépendances, santé et découverte de services.
+The module core provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery.
 
-## Déclarer un module
+## Declaring a module
 
 ```ts
 import {defineModule} from "raiton/framework"
@@ -29,7 +29,7 @@ export const notifications = defineModule({
 })
 ```
 
-Un module peut aussi être une classe DI :
+A module can also be a DI class:
 
 ```ts
 import {Module} from "raiton/framework"
@@ -42,7 +42,7 @@ export class AuditModule {
 }
 ```
 
-Les fichiers `*.module.ts` sont découverts par le scan. Ils sont aussi acceptés par le bridge et les packages auto-descriptifs.
+`*.module.ts` files are discovered by the scan. They are also accepted by the bridge and by self-describing packages.
 
 ## Configuration
 
@@ -64,16 +64,16 @@ export default {
 }
 ```
 
-Une capability est active par défaut uniquement si `default: true`. Une capability requise est activée automatiquement ; une sélection contradictoire échoue au démarrage.
+A capability is enabled by default only if `default: true`. A required capability is enabled automatically; a contradictory selection fails at startup.
 
-## Cycle de vie
+## Lifecycle
 
-1. le scan ou le bridge enregistre le module ;
-2. `RaitonThread` installe les modules après le montage des artefacts ;
-3. l'adapteur est créé, puis `setup(context)` est appelé ;
-4. les tokens `provides` sont exposés au locator ;
-5. `health()` agrège l'état ;
-6. `teardown()` et `adapter.close()` sont appelés à l'arrêt.
+1. the scan or the bridge registers the module;
+2. `RaitonThread` installs the modules after the artifacts are mounted;
+3. the adapter is created, then `setup(context)` is called;
+4. the `provides` tokens are exposed to the locator;
+5. `health()` aggregates the status;
+6. `teardown()` and `adapter.close()` are called on shutdown.
 
 ## CLI
 

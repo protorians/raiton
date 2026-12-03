@@ -1,34 +1,34 @@
 # Body Parser
 
-> **Navigation :** [← plugins](plugins.md) | [security →](security.md)
+> **Navigation:** [← plugins](plugins.md) | [security →](security.md)
 
-Le body parser lit et transforme les données reçues par une requête.
+The body parser reads and transforms the data received by a request.
 
-## Ce qu’il gère
+## What it handles
 
 - JSON
 - form-urlencoded
 - multipart/form-data
-- texte brut
+- plain text
 
-## Pourquoi utilisé
+## Why use it
 
-- accéder facilement à `@Body()`
-- traiter des fichiers envoyés par formulaire
+- easily access `@Body()`
+- process files sent by form
 
-## Comment l’utiliser
+## How to use it
 
-Le plugin est généralement activé automatiquement, mais vous pouvez le documenter comme partie du flux standard.
+The plugin is generally enabled automatically, but you can document it as part of the standard flow.
 
 ```typescript
 app.register(bodyParserPlugin())
 ```
 
-## `@Body()` et DTOs
+## `@Body()` and DTOs
 
-Le body parser remplit `context.req.body` avec la charge utile parsée. Ensuite,
-le routeur instancie le type déclaré sur l’argument `@Body()`. Le DTO doit
-hériter de `DataTransferObject`, qui recopie le corps sur l’instance.
+The body parser fills `context.req.body` with the parsed payload. Then,
+the router instantiates the type declared on the `@Body()` argument. The DTO must
+extend `DataTransferObject`, which copies the body onto the instance.
 
 ```typescript
 import { Body, Controllable, Post, DataTransferObject } from "raiton/framework"
@@ -47,19 +47,19 @@ export class UsersController {
 }
 ```
 
-Un `POST` sans corps produit un DTO vide (`{}`) plutôt qu’une erreur, sans
-constructeur à écrire dans le DTO.
+A `POST` without a body produces an empty DTO (`{}`) rather than an error, with
+no constructor to write in the DTO.
 
-## Avantages
+## Advantages
 
-- rend les payloads utilisables directement dans les contrôleurs
-- gère plusieurs formats courants
-- DTOs `@Body()` hydratés via `DataTransferObject`
+- makes payloads directly usable in controllers
+- handles several common formats
+- `@Body()` DTOs hydrated via `DataTransferObject`
 
-## Inconvénients
+## Limitations
 
-- le parsing multipart ajoute du coût
-- il faut garder la taille des payloads sous contrôle
+- multipart parsing adds cost
+- payload sizes must be kept under control
 
 ---
 

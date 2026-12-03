@@ -1,24 +1,24 @@
 # `@Cache()`
 
-> **Navigation :** [← middleware](middleware.md) | [health-check →](health-check.md)
+> **Navigation:** [← middleware](middleware.md) | [health-check →](health-check.md)
 
-`@Cache()` met en cache la réponse d'une route pendant une durée de vie (`ttl`).
-Tant qu'une entrée est fraîche, le handler **n'est pas re-exécuté** : la réponse
-est servie depuis le cache.
+`@Cache()` caches a route response for a time to live (`ttl`).
+As long as an entry is fresh, the handler **is not re-executed**: the response
+is served from the cache.
 
-## Pourquoi l'utiliser
+## Why use it
 
-- alléger des endpoints coûteux (lectures DB, calculs, appels externes)
-- réduire la latence perçue sur les données peu volatiles
-- économiser les ressources serveur sur les pics de lecture
+- lighten expensive endpoints (DB reads, computations, external calls)
+- reduce perceived latency on low-volatility data
+- save server resources during read peaks
 
-## Comment l'utiliser
+## How to use it
 
-- placez `@Cache(options)` sur la méthode d'un contrôleur, après le décorateur de route
-- définissez un `ttl` adapté à la volatilité de vos données
-- segmentez éventuellement le cache avec `vary`
+- place `@Cache(options)` on a controller method, after the route decorator
+- define a `ttl` suited to the volatility of your data
+- optionally segment the cache with `vary`
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Cache } from "raiton/framework"
@@ -36,15 +36,15 @@ export class ProductController {
 
 ## Options
 
-| Option | Type | défaut | Description |
+| Option | Type | default | Description |
 |--------|------|--------|-------------|
-| `ttl` | `number` | `60000` | durée de validité (ms) |
-| `enabled` | `boolean` | `true` | désactiver le cache de la route |
-| `key` | `(context, route?) => string` | auto | clé personnalisée |
-| `vary` | `string[]` | `[]` | en-têtes participant à la clé |
-| `methods` | `string[]` | `['GET', 'HEAD']` | méthodes mises en cache |
+| `ttl` | `number` | `60000` | validity duration (ms) |
+| `enabled` | `boolean` | `true` | disable caching for the route |
+| `key` | `(context, route?) => string` | auto | custom key |
+| `vary` | `string[]` | `[]` | headers that are part of the key |
+| `methods` | `string[]` | `['GET', 'HEAD']` | cached methods |
 
-### Exemple avec `vary`
+### Example with `vary`
 
 ```typescript
 @Get("/")
@@ -52,9 +52,9 @@ export class ProductController {
 list() { /* ... */ }
 ```
 
-## Configuration globale
+## Global configuration
 
-Utilisez `CacheManager` pour les réglages par défaut ou un store alternatif.
+Use `CacheManager` for default settings or an alternative store.
 
 ```typescript
 import { CacheManager } from "raiton/framework"
@@ -62,17 +62,17 @@ import { CacheManager } from "raiton/framework"
 CacheManager.configure({ ttl: 30_000, maxEntries: 5000 })
 ```
 
-## Avantages
+## Advantages
 
-- simple : un décorateur, aucun code de cache à écrire
-- personnalisable (TTL, clé, vary, store)
-- se combine avec les ETag pour la validation
+- simple: one decorator, no cache code to write
+- customizable (TTL, key, vary, store)
+- combines with ETags for validation
 
-## Inconvénients
+## Drawbacks
 
-- un `ttl` trop long peut servir des données obsolètes
-- le cache est en mémoire par défaut (non partagé entre processus)
-- à n'utiliser que sur des données compatibles avec un léger retard
+- a too long `ttl` can serve stale data
+- the cache is in memory by default (not shared between processes)
+- only use it on data that tolerates a slight delay
 
 ---
 

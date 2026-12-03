@@ -1,36 +1,36 @@
-# Bonnes pratiques
+# Best practices
 
-> **Navigation :** [← cli](cli.md) | [↑ user-guide](README.md)
+> **Navigation:** [← cli](cli.md) | [↑ user-guide](README.md)
 
-Dans un projet Raiton, gardez ces règles simples :
+In a Raiton project, keep these simple rules:
 
-- importez `reflect-metadata` une seule fois au point d’entrée
-- gardez les contrôleurs fins
-- déplacez la logique métier dans des services
-- isolez l’accès aux données dans des repositories
-- préférez des routes stables et explicites
-- activez les plugins de sécurité dès que l’API est exposée publiquement
-- centralisez les conventions par domaine
-- utilisez une structure modulaire quand plusieurs fonctionnalités métier cohabitent
-- importez les interfaces et types avec `import type` (ou `import {type X}` en inline pour un mélange) quand ils ne servent qu’à la compilation : avec Bun et `emitDecoratorMetadata`, un import de valeur d’un symbole type-only lève `SyntaxError: Export named '…' not found` au démarrage — laissez les entités/classes runtime en import de valeur
+- import `reflect-metadata` only once at the entry point
+- keep controllers thin
+- move business logic into services
+- isolate data access in repositories
+- prefer stable and explicit routes
+- enable security plugins as soon as the API is publicly exposed
+- centralize conventions per domain
+- use a modular structure when several business features coexist
+- import interfaces and types with `import type` (or inline `import {type X}` for a mix) when they are only used at compile time: with Bun and `emitDecoratorMetadata`, a value import of a type-only symbol raises `SyntaxError: Export named '…' not found` at startup — leave runtime entities/classes as value imports
 
-## Exemple de découpage
+## Example layering
 
-- `UsersController` reçoit la requête HTTP
-- `UsersService` applique les règles métier
-- `UsersRepository` lit/écrit les données
-- `UsersDto` décrit les entrées attendues
-- `UsersMiddleware` gère les règles transverses
-- `UsersResponses` garde un format de sortie stable
+- `UsersController` receives the HTTP request
+- `UsersService` applies the business rules
+- `UsersRepository` reads/writes the data
+- `UsersDto` describes the expected inputs
+- `UsersMiddleware` handles cross-cutting rules
+- `UsersResponses` keeps a stable output format
 
-Ce découpage garde l’application lisible quand le nombre de routes augmente.
+This layering keeps the application readable as the number of routes grows.
 
-## Ce qu’il faut éviter
+## What to avoid
 
-- un `main.ts` qui contient toute la logique métier
-- des contrôleurs qui parlent directement à la base
-- des routes sans convention de nommage
-- une documentation API séparée du code
+- a `main.ts` that contains all the business logic
+- controllers that talk directly to the database
+- routes without a naming convention
+- API documentation separated from the code
 
 ---
 

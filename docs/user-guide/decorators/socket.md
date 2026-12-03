@@ -1,10 +1,10 @@
-# `@Socket()` et décorateurs socket
+# `@Socket()` and socket decorators
 
-> **Navigation :** [← middleware](middleware.md) | [api-tags →](api-tags.md)
+> **Navigation:** [← middleware](middleware.md) | [api-tags →](api-tags.md)
 
-Les décorateurs socket servent à définir un namespace et des handlers d’événements pour un contrôleur temps réel.
+Socket decorators are used to define a namespace and event handlers for a real-time controller.
 
-## Décorateurs concernés
+## Related decorators
 
 - `@Socket()`
 - `@OnSocketConnect()`
@@ -12,19 +12,19 @@ Les décorateurs socket servent à définir un namespace et des handlers d’év
 - `@OnSocketMessage()`
 - `@OnSocketEvent()`
 
-## Pourquoi utilisé
+## Why use it
 
-- regrouper les événements temps réel dans une classe
-- garder une structure proche des contrôleurs HTTP
-- déclarer un namespace explicite
+- group real-time events in a class
+- keep a structure close to HTTP controllers
+- declare an explicit namespace
 
-## Comment l’utiliser
+## How to use it
 
-- marquez la classe avec `@Socket("/chat")`
-- ajoutez les handlers d’événements sur les méthodes
-- utilisez `@OnSocketEvent("event-name")` pour cibler un événement précis
+- mark the class with `@Socket("/chat")`
+- add the event handlers on the methods
+- use `@OnSocketEvent("event-name")` to target a specific event
 
-## Exemple
+## Example
 
 ```typescript
 import { Socket, OnSocketConnect, OnSocketMessage } from "raiton/framework"
@@ -43,16 +43,16 @@ export class ChatSocket {
 }
 ```
 
-## Avantages
+## Advantages
 
-- API temps réel plus lisible
-- namespace explicite
-- pattern cohérent avec les contrôleurs HTTP
+- more readable real-time API
+- explicit namespace
+- pattern consistent with HTTP controllers
 
-## Inconvénients
+## Drawbacks
 
-- plus difficile à tester qu’un handler classique
-- dépend du cycle socket du runtime
+- harder to test than a classic handler
+- depends on the runtime's socket lifecycle
 
 ---
 

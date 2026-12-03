@@ -1,22 +1,22 @@
-# Réponses d’API
+# API responses
 
-> **Navigation :** [← routes](routes.md) | [example →](example.md)
+> **Navigation:** [← routes](routes.md) | [example →](example.md)
 
-Une route peut retourner un objet simple ou une réponse plus structurée selon votre convention d’API.
+A route can return a simple object or a more structured response, depending on your API convention.
 
-## Pourquoi utilisé
+## Why use it
 
-- rendre les erreurs explicites
-- standardiser la forme des réponses
-- faciliter la consommation côté client
+- make errors explicit
+- standardize the shape of responses
+- make consumption easier on the client side
 
-## Comment l’utiliser
+## How to use it
 
-- retournez un objet cohérent depuis vos handlers
-- incluez un `statusCode` si vous standardisez les sorties
-- utilisez les décorateurs OpenAPI quand vous voulez documenter ces statuts
+- return a consistent object from your handlers
+- include a `statusCode` if you standardize outputs
+- use the OpenAPI decorators when you want to document these statuses
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Param } from "raiton/framework"
@@ -42,16 +42,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- contrat lisible
-- meilleur support des cas d’erreur
-- homogène pour les consommateurs
+- readable contract
+- better support for error cases
+- consistent for consumers
 
-## Inconvénients
+## Drawbacks
 
-- demande de choisir une convention de réponse
-- peut dupliquer des statuts déjà gérés par le framework
+- requires choosing a response convention
+- may duplicate statuses already handled by the framework
 
 ---
 

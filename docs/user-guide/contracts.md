@@ -1,8 +1,8 @@
-# Contrats schema-first
+# Schema-first contracts
 
-Une seule définition alimente la validation runtime, les types TypeScript, OpenAPI et le client généré.
+A single definition feeds runtime validation, TypeScript types, OpenAPI and the generated client.
 
-## Déclarer un contrat
+## Declaring a contract
 
 ```ts
 import {t} from "raiton/contracts"
@@ -16,7 +16,7 @@ export const CreateUser = t.object({
 export type CreateUser = t.infer<typeof CreateUser>
 ```
 
-## Brancher une route
+## Wiring a route
 
 ```ts
 import {Body, Controllable, Post} from "raiton/framework"
@@ -35,9 +35,9 @@ export class UsersController {
 }
 ```
 
-## Erreur stable
+## Stable error
 
-Une entrée invalide n'exécute jamais le handler :
+Invalid input never runs the handler:
 
 ```json
 {
@@ -50,18 +50,18 @@ Une entrée invalide n'exécute jamais le handler :
 }
 ```
 
-## Validation de sortie
+## Output validation
 
-- `validation.responses: "auto"` (défaut) : active en développement, désactive en production.
-- `true` / `false` : force le comportement.
-- En développement, un écart retourne `OUTPUT_VALIDATION_ERROR` avec la route et le champ fautif.
-- En production, aucun coût n'est ajouté.
+- `validation.responses: "auto"` (default): enabled in development, disabled in production.
+- `true` / `false`: forces the behavior.
+- In development, a mismatch returns `OUTPUT_VALIDATION_ERROR` with the route and the faulty field.
+- In production, no cost is added.
 
-## OpenAPI et client
+## OpenAPI and client
 
 ```bash
 raiton openapi export --out openapi.json
 raiton client --out ./sdk
 ```
 
-Les schémas d'entrée/sortie OpenAPI proviennent des mêmes `@Input`/`@Output`. Le client généré n'utilise jamais `any` : les schémas inconnus deviennent `unknown`.
+The OpenAPI input/output schemas come from the same `@Input`/`@Output`. The generated client never uses `any`: unknown schemas become `unknown`.

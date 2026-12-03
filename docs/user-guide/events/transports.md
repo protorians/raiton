@@ -1,6 +1,6 @@
-# Transports d'événements
+# Event transports
 
-L'interface `EventTransportInterface` rend les transports interchangeables. Une capacité déclarée doit être réellement supportée.
+The `EventTransportInterface` makes transports interchangeable. A declared capability must actually be supported.
 
 ```ts
 interface EventTransportCapabilities {
@@ -14,14 +14,14 @@ interface EventTransportCapabilities {
 }
 ```
 
-| Transport | Fan-out | Groupes | Ordre | Délai | Replay | DLQ |
+| Transport | Fan-out | Groups | Ordering | Delay | Replay | DLQ |
 |---|---|---|---|---|---|---|
-| `memory` | oui | non | clé | oui | oui (borné) | oui |
-| `queue` | copies par abonné | backend | none | selon backend | non | selon backend |
-| `redis-streams` | oui | oui | clé | non | oui | oui |
-| `rabbitmq` | oui | oui | clé | oui (republish) | non | oui |
+| `memory` | yes | no | key | yes | yes (bounded) | yes |
+| `queue` | copies per subscriber | backend | none | depends on backend | no | depends on backend |
+| `redis-streams` | yes | yes | key | no | yes | yes |
+| `rabbitmq` | yes | yes | key | yes (republish) | no | yes |
 
-## Mémoire
+## Memory
 
 ```ts
 import {EventBusManager, MemoryEventTransport} from "raiton/core"
@@ -32,11 +32,11 @@ EventBusManager.current.registerTransport(
 )
 ```
 
-Le transport mémoire est destiné au développement, aux tests et au monolithe modulaire. Il n'est pas durable et un avertissement est émis en production.
+The memory transport is intended for development, tests and the modular monolith. It is not durable and a warning is emitted in production.
 
-## Adapter les files du scheduler
+## Adapting scheduler queues
 
-`QueueEventTransport` réutilise `QueueBackendInterface` et les backends existants du scheduler.
+`QueueEventTransport` reuses `QueueBackendInterface` and the scheduler's existing backends.
 
 ```ts
 import {EventBusManager, QueueEventTransport} from "raiton/core"
@@ -48,7 +48,7 @@ EventBusManager.current.registerTransport(
 )
 ```
 
-Une file par abonné, une copie de l'enveloppe par abonné, `ack`/`nack` délégués au backend. C'est le chemin de migration progressif depuis `@Task`.
+One queue per subscriber, one copy of the envelope per subscriber, `ack`/`nack` delegated to the backend. This is the progressive migration path from `@Task`.
 
 ## Redis Streams
 
@@ -68,16 +68,16 @@ export default {
 }
 ```
 
-Topologie :
+Topology:
 
-- un stream par événement (`raiton:events:<name>`) ;
-- un consumer group par abonné (`group`) ;
-- `XADD` à la publication, `XREADGROUP` avec `COUNT`/`BLOCK` ;
-- `XACK` après succès, `XAUTOCLAIM` pour reprendre les pending après un crash ;
-- `XPENDING`/`XLEN` pour le lag ;
-- DLQ applicative par abonné (`events.dlq`).
+- one stream per event (`raiton:events:<name>`);
+- one consumer group per subscriber (`group`);
+- `XADD` on publication, `XREADGROUP` with `COUNT`/`BLOCK`;
+- `XACK` after success, `XAUTOCLAIM` to recover pending messages after a crash;
+- `XPENDING`/`XLEN` for lag;
+- application-level DLQ per subscriber (`events.dlq`).
 
-Le paquet `redis` est importé paresseusement : il reste optionnel. Installez-le avec `bun add redis`.
+The `redis` package is imported lazily: it remains optional. Install it with `bun add redis`.
 
 ## RabbitMQ
 
@@ -96,9 +96,9 @@ export default {
 }
 ```
 
-Topologie : exchange topic durable `raiton.events`, routing key = nom d'événement, une queue durable par abonné, bindings par motif, DLX `raiton.events.dlx`, `prefetch` par consommateur, `ack`/`nack` manuels. Le paquet `amqplib` est importé paresseusement. Installez-le avec `bun add amqplib`.
+Topology: durable topic exchange `raiton.events`, routing key = event name, one durable queue per subscriber, bindings by pattern, DLX `raiton.events.dlx`, `prefetch` per consumer, manual `ack`/`nack`. The `amqplib` package is imported lazily. Install it with `bun add amqplib`.
 
-## Transport custom
+## Custom transport
 
 ```ts
 import type {EventTransportInterface} from "raiton/types"
@@ -119,8 +119,8 @@ export class KafkaEventTransport implements EventTransportInterface {
 EventBusManager.current.registerTransport("kafka", new KafkaEventTransport(/* … */))
 ```
 
-Un abonné choisit son transport avec `@EventSubscriber({transport: "kafka"})`, sinon `events.defaultTransport` s'applique. Un transport inconnu produit `EVENT_TRANSPORT_UNKNOWN`; une capacité manquante produit `EVENT_TRANSPORT_CAPABILITY` ou `EVENT_ORDERING_UNSUPPORTED`.
+A subscriber chooses its transport with `@EventSubscriber({transport: "kafka"})`, otherwise `events.defaultTransport` applies. An unknown transport produces `EVENT_TRANSPORT_UNKNOWN`; a missing capability produces `EVENT_TRANSPORT_CAPABILITY` or `EVENT_ORDERING_UNSUPPORTED`.
 
-## Conformité
+## Compliance
 
-Tout transport doit : accepter une enveloppe valide, respecter `ack`/`nack`, redélivrer un message non acquitté selon sa politique, exposer `connected` dans `stats()`, ne pas perdre un message acquitté, ne pas exécuter deux fois un message acquitté, respecter ses capacités, fermer ses ressources et ne jamais journaliser de payload sensible.
+Every transport must: accept a valid envelope, honor `ack`/`nack`, redeliver an unacknowledged message according to its policy, expose `connected` in `stats()`, not lose an acknowledged message, not execute an acknowledged message twice, honor its capabilities, close its resources, and never log sensitive payloads.

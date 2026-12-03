@@ -1,10 +1,10 @@
-# Exemple complet d’API
+# Complete API example
 
-> **Navigation :** [← responses](responses.md) | [← README](README.md)
+> **Navigation:** [← responses](responses.md) | [← README](README.md)
 
-Ce fichier assemble les briques essentielles pour créer une ressource simple.
+This file assembles the essential building blocks for creating a simple resource.
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Post, Body, Param } from "raiton/framework"
@@ -34,16 +34,16 @@ export class UsersController {
 }
 ```
 
-## Ce que montre cet exemple
+## What this example shows
 
-- une ressource `users`
-- une lecture par identifiant
-- une création simple avec corps JSON
+- a `users` resource
+- a read by identifier
+- a simple creation with a JSON body
 
-## Bon réflexe
+## Good habit
 
-- gardez la logique métier dans un service
-- laissez le contrôleur exposer uniquement l’API
+- keep business logic in a service
+- let the controller expose only the API
 
 ---
 

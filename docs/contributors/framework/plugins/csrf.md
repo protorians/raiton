@@ -1,17 +1,17 @@
-# Plugin CSRF
+# CSRF Plugin
 
-**Fichiers :**
-- `source/framework/plugins/security/csrf.ts` — Plugin middleware principal
-- `source/framework/utilities/csrf.util.ts` — Utilitaire de génération/validation
-- `source/framework/decorators/csrf-guard.decorator.ts` — Decorator route-level
-- `source/framework/decorators/csrf-token.decorator.ts` — Decorator injection token
-- `source/types/csrf.ts` — Types et interfaces
+**Files:**
+- `source/framework/plugins/security/csrf.ts` — Main middleware plugin
+- `source/framework/utilities/csrf.util.ts` — Generation/validation utility
+- `source/framework/decorators/csrf-guard.decorator.ts` — Route-level decorator
+- `source/framework/decorators/csrf-token.decorator.ts` — Token injection decorator
+- `source/types/csrf.ts` — Types and interfaces
 
-**Import :** `import { Security, CsrfGuard, CsrfToken } from "raiton/framework"`
+**Import:** `import { Security, CsrfGuard, CsrfToken } from "raiton/framework"`
 
-> **Navigation :** [← security.md](security.md) | [↑ plugins/](README.md)
+> **Navigation:** [← security.md](security.md) | [↑ plugins/](README.md)
 
-Le plugin CSRF implémente une protection complète contre les attaques Cross-Site Request Forgery avec deux modes opérationnels et une détection automatique du type de client.
+The CSRF plugin implements complete protection against Cross-Site Request Forgery attacks with two operating modes and automatic client-type detection.
 
 ## Architecture
 
@@ -80,64 +80,64 @@ interface CsrfGuardOptions {
 }
 ```
 
-## Utilitaire CSRF
+## CSRF Utility
 
 ### `CsrfUtil.generateDoubleSubmitToken(secret)`
 
-Génère un token HMAC-SHA256 signé.
+Generates an HMAC-SHA256 signed token.
 
 ```
 Format: timestamp.nonce.signature
 Exemple: m1a2b3.c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t1u2v3w4.a1b2c3d4...
 ```
 
-- `timestamp` : Base36 du timestamp actuel
-- `nonce` : 16 bytes aléatoires en hex (32 caractères)
-- `signature` : HMAC-SHA256 du payload avec le secret
+- `timestamp`: Base36 of the current timestamp
+- `nonce`: 16 random bytes in hex (32 characters)
+- `signature`: HMAC-SHA256 of the payload with the secret
 
 ### `CsrfUtil.validateDoubleSubmitToken(secret, token, maxAge?)`
 
-Valide un token double-submit :
-1. Vérifie le format (3 parties séparées par `.`)
-2. Recalcule la signature HMAC
-3. Compare avec `timingSafeEqual` (résistant au timing attack)
-4. Vérifie l'âge si `maxAge` est défini
+Validates a double-submit token:
+1. Checks the format (3 parts separated by `.`)
+2. Recomputes the HMAC signature
+3. Compares with `timingSafeEqual` (timing-attack resistant)
+4. Checks the age if `maxAge` is defined
 
 ### `CsrfUtil.createTokenStore(ttl)`
 
-Crée un store en mémoire pour le mode synchronizer :
-- `create()` : Génère un token aléatoire et le stocke
-- `validate(token)` : Vérifie l'existence et la validité
-- `revoke(token)` : Supprime un token
-- Nettoyage automatique des tokens expirés (interval)
+Creates an in-memory store for synchronizer mode:
+- `create()`: Generates a random token and stores it
+- `validate(token)`: Checks existence and validity
+- `revoke(token)`: Removes a token
+- Automatic cleanup of expired tokens (interval)
 
 ### `CsrfUtil.isBrowserClient(headers, config?)`
 
-Détermine si la requête vient d'un navigateur :
-- Si header `X-Client-Type` est dans `skipClients` → `false`
-- Si header `Authorization` présent ET pas de cookie CSRF → `false`
-- Sinon → `true`
+Determines whether the request comes from a browser:
+- If the `X-Client-Type` header is in `skipClients` → `false`
+- If an `Authorization` header is present AND there is no CSRF cookie → `false`
+- Otherwise → `true`
 
 ### `CsrfUtil.serializeCookie(name, value, options?)`
 
-Sérialise un cookie avec les attributs de sécurité.
+Serializes a cookie with security attributes.
 
 ### `CsrfUtil.extractCookieValue(cookieHeader, name)`
 
-Extrait la valeur d'un cookie spécifique depuis l'en-tête `Cookie`.
-- Retourne `undefined` si le cookie n'est pas trouvé
-- Partagé entre le plugin et le decorator `@CsrfGuard`
+Extracts the value of a specific cookie from the `Cookie` header.
+- Returns `undefined` if the cookie is not found
+- Shared between the plugin and the `@CsrfGuard` decorator
 
 ### `CsrfUtil.timingSafeEqual(a, b)`
 
-Compare deux chaînes de manière résistante aux attaques par timing.
-- Utilise `crypto.timingSafeEqual` de Node.js
-- Retourne `false` immédiatement si les longueurs diffèrent
-- Partagé entre le plugin et le decorator `@CsrfGuard`
+Compares two strings in a timing-attack-resistant way.
+- Uses `crypto.timingSafeEqual` from Node.js
+- Returns `false` immediately if the lengths differ
+- Shared between the plugin and the `@CsrfGuard` decorator
 
-## Plugin Middleware
+## Middleware Plugin
 
-### Pipeline d'exécution
+### Execution pipeline
 
 ```
 1. Request entrante
@@ -166,19 +166,19 @@ Compare deux chaînes de manière résistante aux attaques par timing.
 
 ### Hooks
 
-Le plugin enregistre un hook `onResponse` qui ajoute le token CSRF dans un cookie `Set-Cookie` pour les requêtes state-changing.
+The plugin registers an `onResponse` hook that adds the CSRF token to a `Set-Cookie` cookie for state-changing requests.
 
-### Stockage du token
+### Token storage
 
-Le token est disponible dans `context.state.csrfToken` après le middleware CSRF.
+The token is available in `context.state.csrfToken` after the CSRF middleware.
 
 ## Decorators
 
 ### `@CsrfGuard(options?)`
 
-Decorator qui wrappe le middleware CSRF comme middleware de contrôleur.
+Decorator that wraps the CSRF middleware as a controller middleware.
 
-**Fichier :** `source/framework/decorators/csrf-guard.decorator.ts`
+**File:** `source/framework/decorators/csrf-guard.decorator.ts`
 
 ```typescript
 // Utilisation basique
@@ -195,9 +195,9 @@ export class UserController { ... }
 
 ### `@CsrfToken()`
 
-Decorator qui ajoute un middleware pour injecter le token CSRF dans le header de réponse.
+Decorator that adds a middleware to inject the CSRF token into the response header.
 
-**Fichier :** `source/framework/decorators/csrf-token.decorator.ts`
+**File:** `source/framework/decorators/csrf-token.decorator.ts`
 
 ```typescript
 @CsrfToken()
@@ -207,9 +207,9 @@ getCsrfToken() {
 }
 ```
 
-## Intégration avec le système de plugins
+## Integration with the plugin system
 
-Le plugin suit le pattern `definePlugin` de Raiton :
+The plugin follows Raiton's `definePlugin` pattern:
 
 ```typescript
 // source/framework/plugins/security/csrf.ts
@@ -222,7 +222,7 @@ export const secureCsrf = (opts: CsrfOptions = {}) => {
 }
 ```
 
-## Intégration avec Security
+## Integration with Security
 
 ```typescript
 // source/framework/plugins/security/index.ts
@@ -232,16 +232,16 @@ export class Security {
 }
 ```
 
-## Dépendances
+## Dependencies
 
-| Module | Utilisation |
+| Module | Usage |
 |--------|------------|
 | `node:crypto` | HMAC-SHA256, randomBytes, timingSafeEqual |
-| `definePlugin` | Création du plugin |
-| `RaitonResponses` | Formatage des réponses d'erreur |
-| `HttpStatus` | Codes de statut HTTP |
+| `definePlugin` | Plugin creation |
+| `RaitonResponses` | Error response formatting |
+| `HttpStatus` | HTTP status codes |
 
-## Ordre d'enregistrement recommandé
+## Recommended registration order
 
 ```
 1. Security.cors              → CORS preflight
@@ -254,23 +254,23 @@ export class Security {
 8. Middleware personnalisés
 ```
 
-## Notes d'implémentation
+## Implementation notes
 
 ### Timing-safe comparison
 
-La comparaison des tokens utilise `crypto.timingSafeEqual` pour éviter les attaques par timing. Si les tokens ont des longueurs différentes, la comparaison retourne `false` immédiatement.
+Token comparison uses `crypto.timingSafeEqual` to avoid timing attacks. If the tokens have different lengths, the comparison returns `false` immediately.
 
-### Nettoyage automatique (synchronizer mode)
+### Automatic cleanup (synchronizer mode)
 
-Le `TokenStore` utilise un `setInterval` pour nettoyer les tokens expirés. L'interval est configuré avec `unref()` pour ne pas empêcher la fermeture du processus.
+The `TokenStore` uses a `setInterval` to clean up expired tokens. The interval is configured with `unref()` so it does not prevent the process from shutting down.
 
-### Cookie HttpOnly=false
+### HttpOnly=false cookie
 
-Le cookie CSRF doit être lisible par le JavaScript côté client pour pouvoir être inclus dans le header `X-CSRF-Token`. C'est pourquoi `httpOnly` est `false` par défaut.
+The CSRF cookie must be readable by client-side JavaScript so that it can be included in the `X-CSRF-Token` header. This is why `httpOnly` is `false` by default.
 
-### Secret auto-généré
+### Auto-generated secret
 
-Si aucun secret n'est fourni, un secret aléatoire de 32 bytes est généré. Ceci est déconseillé en production car le secret change à chaque redémarrage, invalidant tous les tokens existants.
+If no secret is provided, a random 32-byte secret is generated. This is not recommended in production because the secret changes on every restart, invalidating all existing tokens.
 
 ---
 

@@ -1,8 +1,8 @@
-# Fiabilité des événements
+# Event reliability
 
-La sémantique par défaut est **at-least-once**. Un handler est considéré réussi uniquement après son retour sans exception ; l'`ack` est alors envoyé. `exactly-once` n'est pas promis : les effets de bord doivent être idempotents ou protégés par le store d'idempotence.
+The default semantics are **at-least-once**. A handler is considered successful only after it returns without an exception; the `ack` is then sent. `exactly-once` is not promised: side effects must be idempotent or protected by the idempotency store.
 
-## Retries et backoff
+## Retries and backoff
 
 ```ts
 @EventSubscriber({
@@ -18,13 +18,13 @@ La sémantique par défaut est **at-least-once**. Un handler est considéré ré
 })
 ```
 
-- `fixed` : `baseDelayMs`
-- `linear` : `baseDelayMs * attempt`
-- `exponential` : `baseDelayMs * 2^(attempt - 1)`
-- `jitter` : délai aléatoire borné par le délai calculé
-- plafond : `maxDelayMs`
+- `fixed`: `baseDelayMs`
+- `linear`: `baseDelayMs * attempt`
+- `exponential`: `baseDelayMs * 2^(attempt - 1)`
+- `jitter`: random delay bounded by the computed delay
+- ceiling: `maxDelayMs`
 
-Un timeout produit un échec traçable et suit le chemin de retry. Le handler reçoit un `AbortSignal` (`ctx.signal`).
+A timeout produces a traceable failure and follows the retry path. The handler receives an `AbortSignal` (`ctx.signal`).
 
 ## DLQ
 
@@ -34,7 +34,7 @@ Un timeout produit un échec traçable et suit le chemin de retry. Le handler re
 @EventSubscriber({name: "user-events", dlq: "user-events.dlq"})
 ```
 
-Après épuisement des tentatives, l'enveloppe originale, l'erreur, l'abonné, les tentatives et l'horodatage sont conservés. `dlq: false` abandonne explicitement le message avec une métrique.
+After attempts are exhausted, the original envelope, the error, the subscriber, the attempts and the timestamp are retained. `dlq: false` explicitly discards the message with a metric.
 
 ```bash
 raiton events dlq list
@@ -43,15 +43,15 @@ raiton events dlq retry <id>
 raiton events dlq purge --subscriber user-events --yes
 ```
 
-Un rejeu republie avec un **nouvel identifiant d'événement** : le consommateur doit donc être idempotent si l'effet de bord a déjà eu lieu.
+A replay republishes with a **new event identifier**: the consumer must therefore be idempotent if the side effect has already occurred.
 
-## Idempotence
+## Idempotency
 
 ```ts
 @EventSubscriber({name: "payments", idempotency: true})
 ```
 
-La clé par défaut est `event.name:event.id:subscriber`. L'interface est ouverte aux stores SQL :
+The default key is `event.name:event.id:subscriber`. The interface is open to SQL stores:
 
 ```ts
 interface IdempotencyStoreInterface {
@@ -61,19 +61,19 @@ interface IdempotencyStoreInterface {
 }
 ```
 
-`MemoryIdempotencyStore` sert aux tests et au mono-processus. `RedisIdempotencyStore` utilise `SET NX PX` et le paquet `redis` optionnel.
+`MemoryIdempotencyStore` is used for tests and single-process setups. `RedisIdempotencyStore` uses `SET NX PX` and the optional `redis` package.
 
-## Ordre par clé
+## Ordering by key
 
 ```ts
 @EventSubscriber({name: "account-events", orderingKey: "tenant-id", concurrency: 4})
 ```
 
-`orderingKey` accepte `"event-id"`, `"correlation-id"`, `"tenant-id"`, un nom d'en-tête personnalisé ou une fonction `(envelope) => string`. Le dispatcher sérialise les messages d'une même clé ; la concurrence reste disponible pour les autres clés. Si le transport ne peut pas garantir l'ordre et que l'option est demandée, la configuration est rejetée avec `EVENT_ORDERING_UNSUPPORTED`.
+`orderingKey` accepts `"event-id"`, `"correlation-id"`, `"tenant-id"`, a custom header name, or a function `(envelope) => string`. The dispatcher serializes messages with the same key; concurrency remains available for other keys. If the transport cannot guarantee ordering and the option is requested, the configuration is rejected with `EVENT_ORDERING_UNSUPPORTED`.
 
-## Backpressure, concurrence et bail
+## Backpressure, concurrency and lease
 
-`concurrency`, `prefetch` et `maxInFlight` sont configurables par abonné et globalement. Le transport ne dépasse pas la capacité configurée. Pour un handler long, `ctx.extendLease(ttlMs)` prolonge le bail lorsque le transport le supporte ; sinon, configurez un timeout inférieur au bail.
+`concurrency`, `prefetch` and `maxInFlight` are configurable per subscriber and globally. The transport does not exceed the configured capacity. For a long handler, `ctx.extendLease(ttlMs)` extends the lease when the transport supports it; otherwise, configure a timeout shorter than the lease.
 
 ## Outbox
 
@@ -82,7 +82,7 @@ EventBusManager.current.registerOutboxStore(new MemoryOutboxStore())
 await bus.publish(InvoicePaid, payload, {outbox: true})
 ```
 
-Le relais (`events.outbox.enabled`) revendique les entrées, publie, puis marque `sent` ou `failed`. Un crash entre publication et marquage peut produire un doublon, neutralisé par l'idempotence côté consommateur. Le framework fournit l'interface et un store mémoire ; un adaptateur SQL/ORM reste à écrire côté application, dans la même transaction que la donnée métier.
+The relay (`events.outbox.enabled`) claims the entries, publishes, then marks them `sent` or `failed`. A crash between publication and marking can produce a duplicate, neutralized by idempotency on the consumer side. The framework provides the interface and a memory store; a SQL/ORM adapter remains to be written on the application side, in the same transaction as the business data.
 
 ```ts
 interface OutboxStoreInterface {
@@ -93,17 +93,17 @@ interface OutboxStoreInterface {
 }
 ```
 
-## Arrêt gracieux
+## Graceful shutdown
 
-`EventBusManager.stop()` arrête les nouvelles livraisons, ferme les abonnements, draine les handlers en vol jusqu'à `events.shutdown.drainTimeoutMs`, puis déconnecte les transports. `RaitonThread.stop()` appelle ce drain avant le drain HTTP. En mode worker, `SIGINT` et `SIGTERM` déclenchent le même chemin.
+`EventBusManager.stop()` stops new deliveries, closes subscriptions, drains in-flight handlers up to `events.shutdown.drainTimeoutMs`, then disconnects the transports. `RaitonThread.stop()` calls this drain before the HTTP drain. In worker mode, `SIGINT` and `SIGTERM` trigger the same path.
 
-## Migration depuis `@Task`
+## Migration from `@Task`
 
-1. Extraire le payload dans un contrat `defineEvent()`.
-2. Remplacer `@Task("name", {consume: true})` par `@EventSubscriber()` + `@OnEvent(contract)`.
-3. Remplacer `SchedulerManager.current.enqueue("name", payload)` par `EventBus.publish(contract, payload)`.
-4. Conserver `@Scheduler` pour les cron et les tâches différées.
-5. Activer l'idempotence pour tout effet de bord.
-6. Activer la DLQ avant la production.
+1. Extract the payload into a `defineEvent()` contract.
+2. Replace `@Task("name", {consume: true})` with `@EventSubscriber()` + `@OnEvent(contract)`.
+3. Replace `SchedulerManager.current.enqueue("name", payload)` with `EventBus.publish(contract, payload)`.
+4. Keep `@Scheduler` for cron and deferred tasks.
+5. Enable idempotency for every side effect.
+6. Enable the DLQ before production.
 
-Aucune migration automatique n'est effectuée : les deux mécanismes coexistent.
+No automatic migration is performed: both mechanisms coexist.

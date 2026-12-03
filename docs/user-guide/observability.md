@@ -1,8 +1,8 @@
-# Observabilité et exploitation
+# Observability and operations
 
-L'observabilité est opt-in. Désactivée, elle n'ajoute aucun travail sur le chemin chaud.
+Observability is opt-in. When disabled, it adds no work on the hot path.
 
-## Activer
+## Enable
 
 ```bash
 RAITON_OBSERVABILITY=off|metrics|traces|all
@@ -13,11 +13,11 @@ RAITON_SHUTDOWN_TIMEOUT_MS=10000
 RAITON_ACCESS_LOG=1
 ```
 
-`RAITON_ACCESS_LOG=1` ajoute une ligne par requête avec l'identifiant de
-corrélation et celui de trace. Les logs d'erreur portent toujours
-l'identifiant.
+`RAITON_ACCESS_LOG=1` adds one line per request with the correlation
+identifier and the trace identifier. Error logs always carry
+the identifier.
 
-Ou dans `raiton.config.ts` :
+Or in `raiton.config.ts`:
 
 ```ts
 export default {
@@ -26,49 +26,49 @@ export default {
 }
 ```
 
-## Corrélation
+## Correlation
 
-Chaque requête reçoit un identifiant :
+Each request receives an identifier:
 
-- repris de `x-request-id` s'il est valide ;
-- sinon généré ;
-- présent dans la réponse, les logs et le contexte (`ctx.state.requestId`).
+- taken from `x-request-id` if it is valid;
+- otherwise generated;
+- present in the response, the logs and the context (`ctx.state.requestId`).
 
-## Métriques
+## Metrics
 
-`GET /metrics` expose le format texte Prometheus :
+`GET /metrics` exposes the Prometheus text format:
 
 - `http_requests_total{method,route,status}`
-- `http_request_duration_seconds` (histogramme)
+- `http_request_duration_seconds` (histogram)
 - `http_errors_total{method,route,status}`
 
-Le chemin est relatif au préfixe de l'application.
+The path is relative to the application prefix.
 
 ## Traces
 
-- Les spans entrants utilisent `traceparent` lorsqu'il est fourni.
-- Les appels sortants doivent utiliser `tracedFetch` (exporté par `raiton/framework`) pour partager la trace.
-- Export OTLP/HTTP JSON vers `RAITON_OTEL_ENDPOINT`.
+- Incoming spans use `traceparent` when it is provided.
+- Outgoing calls must use `tracedFetch` (exported by `raiton/framework`) to share the trace.
+- OTLP/HTTP JSON export to `RAITON_OTEL_ENDPOINT`.
 
-## Erreurs
+## Errors
 
-Toutes les erreurs HTTP publiques suivent le catalogue `code → statut → message → docsUrl`. En production, aucune pile d'appels n'est retournée.
+All public HTTP errors follow the `code → status → message → docsUrl` catalog. In production, no stack trace is returned.
 
-## Arrêt gracieux
+## Graceful shutdown
 
-Sur `SIGINT`/`SIGTERM` :
+On `SIGINT`/`SIGTERM`:
 
-1. readiness passe immédiatement à `false` (`/health` répond 503) ;
-2. les nouvelles connexions sont refusées ;
-3. les requêtes en cours sont drainées jusqu'à `shutdown.timeoutMs` ;
-4. le processus sort en `0`.
+1. readiness immediately switches to `false` (`/health` responds 503);
+2. new connections are refused;
+3. in-flight requests are drained until `shutdown.timeoutMs`;
+4. the process exits with `0`.
 
 ## Budgets
 
-Les budgets de la spec 001 restent la référence :
+The budgets from spec 001 remain the reference:
 
-| Mode | Surcoût cible p50 |
+| Mode | Target p50 overhead |
 |---|---|
-| `off` | 0 mesurable |
+| `off` | 0 measurable |
 | `metrics` | ≤ 5 % |
 | `traces` | ≤ 10 % |

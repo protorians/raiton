@@ -1,18 +1,18 @@
-# Tutoriel complet
+# Full tutorial
 
-> **Navigation :** [← responses](responses.md) | [plugins →](plugins.md)
+> **Navigation:** [← responses](responses.md) | [plugins →](plugins.md)
 
-Ce tutoriel assemble les briques du guide dans un flux concret:
-- configuration du projet
-- bootstrap du serveur
-- contrôleur
+This tutorial assembles the guide's building blocks into a concrete flow:
+- project configuration
+- server bootstrap
+- controller
 - service
 - middleware
-- réponse structurée
+- structured response
 
-## 1. Configuration du projet
+## 1. Project configuration
 
-Créez un fichier `raiton.config.ts` à la racine:
+Create a `raiton.config.ts` file at the root:
 
 ```typescript
 export default {
@@ -23,9 +23,9 @@ export default {
 }
 ```
 
-## 2. Point d’entrée
+## 2. Entry point
 
-Dans `source/main.ts`:
+In `source/main.ts`:
 
 ```typescript
 import "reflect-metadata"
@@ -54,9 +54,9 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-## 3. Service métier
+## 3. Business service
 
-Dans `source/services/users.service.ts`:
+In `source/services/users.service.ts`:
 
 ```typescript
 import { Injectable } from "raiton/framework"
@@ -80,7 +80,7 @@ export class UsersService {
 
 ## 4. Middleware
 
-Dans `source/middleware/auth.middleware.ts`:
+In `source/middleware/auth.middleware.ts`:
 
 ```typescript
 export async function authMiddleware({ context, next }) {
@@ -101,9 +101,9 @@ export async function authMiddleware({ context, next }) {
 }
 ```
 
-## 5. Contrôleur
+## 5. Controller
 
-Dans `source/controllers/users.controller.ts`:
+In `source/controllers/users.controller.ts`:
 
 ```typescript
 import { Controllable, Get, Inject, Param, Middleware } from "raiton/framework"
@@ -150,25 +150,25 @@ export class UsersController {
 }
 ```
 
-## 6. Démarrer le projet
+## 6. Start the project
 
 ```bash
 bun raiton dev
 ```
 
-## 7. Résultat attendu
+## 7. Expected result
 
-- `GET /api/users` renvoie la liste des utilisateurs
-- `GET /api/users/:id` renvoie un utilisateur ou une erreur 404
-- les routes du contrôleur sont protégées par un middleware d’authentification
+- `GET /api/users` returns the list of users
+- `GET /api/users/:id` returns a user or a 404 error
+- the controller's routes are protected by an authentication middleware
 
-## Ce que montre ce flux
+## What this flow shows
 
-- `source/main.ts` initialise le serveur
-- `UsersService` contient la logique métier
-- `UsersController` expose l’API
-- `authMiddleware` applique une règle transversale
-- les réponses restent standardisées
+- `source/main.ts` initializes the server
+- `UsersService` contains the business logic
+- `UsersController` exposes the API
+- `authMiddleware` applies a cross-cutting rule
+- responses stay standardized
 
 ---
 

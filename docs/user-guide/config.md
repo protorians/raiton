@@ -1,16 +1,16 @@
 # Configuration
 
-> **Navigation :** [← getting-started](getting-started.md) | [architecture →](architecture.md)
+> **Navigation:** [← getting-started](getting-started.md) | [architecture →](architecture.md)
 
-Le fichier `raiton.config.ts` décrit la racine du projet et quelques options globales.
+The `raiton.config.ts` file describes the project root and a few global options.
 
-## Pourquoi utilisé
+## Why use it
 
-- définir le `rootDir`
-- centraliser les valeurs de base de l’application
-- garder le bootstrap propre
+- define the `rootDir`
+- centralize the application's base values
+- keep the bootstrap clean
 
-## Exemple
+## Example
 
 ```typescript
 export default {
@@ -41,13 +41,12 @@ export default {
 }
 ```
 
-Voir [debug.md](debug.md) pour les commandes, les transports MCP et les règles
-de sécurité.
+See [debug.md](debug.md) for commands, MCP transports and security rules.
 
 ## ORM
 
-Raiton reste agnostique, mais le projet peut déclarer la couche de persistance
-utilisée. Le CLI, le manifeste et vos propres outils lisent alors le même choix.
+Raiton remains agnostic, but the project can declare the persistence layer it
+uses. The CLI, the manifest and your own tools then read the same choice.
 
 ```typescript
 export default {
@@ -57,7 +56,7 @@ export default {
 }
 ```
 
-Pour préciser le répertoire du kit généré et le pilotage du provider :
+To specify the generated kit directory and the provider wiring:
 
 ```typescript
 export default {
@@ -71,15 +70,15 @@ export default {
 }
 ```
 
-Valeurs supportées : `prisma`, `drizzle`, `typeorm`, `kysely` et `sequelize`.
-Un nom inconnu, un objet sans `type` ou un répertoire absolu/hors projet bloque
-le démarrage. La configuration résolue est accessible avec
+Supported values: `prisma`, `drizzle`, `typeorm`, `kysely` and `sequelize`.
+An unknown name, an object without `type` or an absolute/out-of-project directory
+blocks startup. The resolved configuration is available with
 `RaitonConfig.getOrm()`.
 
-## Authentification
+## Authentication
 
-L'authentification est opt-in. Sans `auth.enabled`, aucune stratégie n'est
-chargée, aucune session n'est créée et aucune route n'est protégée implicitement.
+Authentication is opt-in. Without `auth.enabled`, no strategy is loaded, no
+session is created and no route is implicitly protected.
 
 ```typescript
 export default {
@@ -114,14 +113,14 @@ export default {
 }
 ```
 
-Les secrets sont toujours lus depuis une variable d'environnement
-(`secretEnv`, `jwksUrlEnv`, `clientIdEnv`, `clientSecretEnv`). Une stratégie
-inconnue, non installée ou sans vérificateur fait échouer le démarrage avec un
-code stable. Voir [recipes/authentication.md](recipes/authentication.md).
+Secrets are always read from an environment variable
+(`secretEnv`, `jwksUrlEnv`, `clientIdEnv`, `clientSecretEnv`). An unknown
+strategy, one that is not installed, or one without a verifier makes startup
+fail with a stable code. See [recipes/authentication.md](recipes/authentication.md).
 
 ## GraphQL
 
-GraphQL est un plugin isolé : il ne modifie ni le routeur REST ni les contrats.
+GraphQL is an isolated plugin: it modifies neither the REST router nor the contracts.
 
 ```typescript
 export default {
@@ -137,15 +136,15 @@ export default {
 }
 ```
 
-Les schémas viennent de TypeBox (`defineType`, `@Arg`). Le manifeste expose le
-SDL, le hash, les opérations et les capacités runtime. Voir
+Schemas come from TypeBox (`defineType`, `@Arg`). The manifest exposes the
+SDL, the hash, the operations and the runtime capabilities. See
 [recipes/graphql.md](recipes/graphql.md).
 
-## Files de jobs Bull/BullMQ
+## Bull/BullMQ job queues
 
-Les files sont opt-in. Sans `bull.enabled`, aucun client Redis, worker ou
-connexion ne sont créés. Sans `connection`, le backend mémoire sert au
-développement et aux tests.
+Queues are opt-in. Without `bull.enabled`, no Redis client, worker or
+connection is created. Without `connection`, the in-memory backend is used for
+development and tests.
 
 ```typescript
 export default {
@@ -166,13 +165,13 @@ export default {
 }
 ```
 
-BullMQ et Redis restent des dépendances optionnelles. Voir
+BullMQ and Redis remain optional dependencies. See
 [recipes/queues.md](recipes/queues.md).
 
 ## CQRS
 
-CQRS est opt-in et ne remplace pas `EventBus` : une commande a exactement un
-handler, un événement est diffusé à zéro ou plusieurs abonnés.
+CQRS is opt-in and does not replace `EventBus`: a command has exactly one
+handler, an event is broadcast to zero or more subscribers.
 
 ```typescript
 export default {
@@ -189,37 +188,37 @@ export default {
 }
 ```
 
-Voir [recipes/cqrs.md](recipes/cqrs.md).
+See [recipes/cqrs.md](recipes/cqrs.md).
 
-## Chargement et validation
+## Loading and validation
 
-Ordre de chargement documenté :
+Documented loading order:
 
 ```text
 raiton.config.ts → .mts → .cts → .js → .mjs → .cjs → .json
 ```
 
-La configuration est validée **avant l’ouverture du port**. Une valeur
-invalide produit des erreurs par champ et empêche l’écoute. Le schéma JSON
-publié est disponible dans `docs/generated/config-schema.json` ou via
+Configuration is validated **before the port opens**. An invalid value
+produces per-field errors and prevents listening. The published JSON schema is
+available in `docs/generated/config-schema.json` or via
 `raiton inspect --config-schema`.
 
-## Comment l’utiliser
+## How to use it
 
-- placez le fichier à la racine du projet
-- gardez `source/main.ts` comme point d’entrée applicatif
-- ajustez `rootDir` si votre code source n’est pas dans `source/`
-- utilisez `defineConfigSync` pour le typage et la validation à la définition
+- place the file at the project root
+- keep `source/main.ts` as the application entry point
+- adjust `rootDir` if your source code is not in `source/`
+- use `defineConfigSync` for typing and validation at definition time
 
-## Avantages
+## Advantages
 
-- configuration lisible
-- séparation claire entre code et runtime
+- readable configuration
+- clear separation between code and runtime
 
-## Inconvénients
+## Drawbacks
 
-- le projet doit suivre une convention de chargement
-- les options doivent rester cohérentes avec le bootstrap
+- the project must follow a loading convention
+- options must stay consistent with the bootstrap
 
 ---
 

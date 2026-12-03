@@ -1,26 +1,27 @@
-# Injection de Dépendances
+# Dependency Injection
 
-**Fichier :** `source/core/injection/injection.ts`
-**Import :** `import { Injection } from "raiton/core"`
+**File:** `source/core/injection/injection.ts`
+**Import:** `import { Injection } from "raiton/core"`
 
-> **Navigation :** [← controller.md](controller.md) | [↑ core/](README.md) | [plugin-scope.md →](plugin-scope.md)
+> **Navigation:** [← controller.md](controller.md) | [↑ core/](README.md) | [plugin-scope.md →](plugin-scope.md)
 
-Conteneur DI complet avec support singleton, transient, détection de dépendances circulaires et cycle de vie.
+Complete DI container with singleton and transient support, circular dependency
+detection and lifecycle.
 
 ## Concepts
 
-### Scopes de cycle de vie (`LifetimeEnum` de `@protorians/core`)
+### Lifecycle scopes (`LifetimeEnum` from `@protorians/core`)
 
-| Scope | Comportement |
+| Scope | Behavior |
 |-------|-------------|
-| `SINGLETON` | Une seule instance par scope (`Symbol`). Réutilisée à chaque résolution. |
-| `TRANSIENT` | Nouvelle instance à chaque résolution. |
+| `SINGLETON` | A single instance per scope (`Symbol`). Reused on every resolution. |
+| `TRANSIENT` | A new instance on every resolution. |
 
-## Méthodes statiques
+## Static methods
 
 ### `Injection.registry(name, construct, lifetime?, scope?)`
 
-Enregistrer une classe dans le conteneur :
+Register a class in the container:
 
 ```typescript
 import { Injection } from "raiton/core"
@@ -39,7 +40,7 @@ Injection.registry("config", AppConfig, LifetimeEnum.SINGLETON, adminScope)
 
 ### `Injection.get(name, scope?)`
 
-Résoudre une dépendance :
+Resolve a dependency:
 
 ```typescript
 const db = Injection.get<DatabaseService>("database")
@@ -48,7 +49,7 @@ const config = Injection.get<AppConfig>("config", adminScope)
 
 ### `Injection.has(name)`
 
-Vérifier si une dépendance est enregistrée :
+Check whether a dependency is registered:
 
 ```typescript
 if (Injection.has("database")) {
@@ -58,7 +59,7 @@ if (Injection.has("database")) {
 
 ### `Injection.resolve(construct)`
 
-Résoudre une dépendance à partir du constructeur (utilise les métadonnées `@Injectable`) :
+Resolve a dependency from the constructor (uses `@Injectable` metadata):
 
 ```typescript
 const controller = Injection.resolve(UserController)
@@ -66,7 +67,7 @@ const controller = Injection.resolve(UserController)
 
 ### `Injection.clear()`
 
-Vider le conteneur :
+Clear the container:
 
 ```typescript
 Injection.clear() // Vide classes, instances, dépendants et chemins d'artifacts
@@ -74,17 +75,17 @@ Injection.clear() // Vide classes, instances, dépendants et chemins d'artifacts
 
 ### `Injection.shutdown()`
 
-Arrêter le conteneur : appelle `onUnmount()` sur toutes les instances, puis `clear()`.
+Stop the container: calls `onUnmount()` on all instances, then `clear()`.
 
 ```typescript
 await Injection.shutdown()
 ```
 
-## Décorateurs
+## Decorators
 
 ### `@Injectable(lifetime?, name?, scope?)`
 
-Enregistre automatiquement une classe dans le conteneur DI :
+Automatically registers a class in the DI container:
 
 ```typescript
 import { Injectable } from "raiton/framework"
@@ -99,11 +100,11 @@ class MyService {
 Injection.registry("myService", MyService, LifetimeEnum.SINGLETON)
 ```
 
-Si `name` est omis, le nom de la classe est utilisé (en camelCase).
+If `name` is omitted, the class name is used (in camelCase).
 
 ### `@Inject(token?)`
 
-Injecte une dépendance dans un paramètre du constructeur ou une propriété :
+Injects a dependency into a constructor parameter or a property:
 
 ```typescript
 // Injection dans le constructeur
@@ -120,13 +121,13 @@ class UserController {
 }
 ```
 
-**Comportement :**
-- Sans argument (`@Inject()`) : le type est déduit de `design:paramtypes` (constructeur) ou `design:type` (propriété).
-- Avec argument (`@Inject("name")`) : résout par le nom donné.
+**Behavior:**
+- Without an argument (`@Inject()`): the type is inferred from `design:paramtypes` (constructor) or `design:type` (property).
+- With an argument (`@Inject("name")`): resolves by the given name.
 
-## Résolution des dépendances
+## Dependency resolution
 
-### Ordre de résolution des arguments
+### Argument resolution order
 
 ```typescript
 class MyService {
@@ -138,7 +139,7 @@ class MyService {
 }
 ```
 
-### Détection des dépendances circulaires
+### Circular dependency detection
 
 ```typescript
 class A { constructor(@Inject() private b: B) {} }
@@ -148,15 +149,15 @@ Injection.get("a")
 // → Throwable: "Circular dependency detected: a -> b -> a"
 ```
 
-## Cycle de vie des instances
+## Instance lifecycle
 
-Si une instance possède ces méthodes, elles sont automatiquement appelées :
+If an instance has these methods, they are called automatically:
 
-| Méthode | Moment d'appel |
+| Method | Call timing |
 |---------|---------------|
-| `onInit()` | Après création de l'instance (avant `onMount`) |
-| `onMount()` | Après injection des propriétés |
-| `onUnmount()` | Lors de `Injection.shutdown()` |
+| `onInit()` | After the instance is created (before `onMount`) |
+| `onMount()` | After property injection |
+| `onUnmount()` | During `Injection.shutdown()` |
 
 ```typescript
 @Injectable(LifetimeEnum.SINGLETON)
@@ -178,7 +179,7 @@ class DatabaseService {
 }
 ```
 
-## Exemple complet
+## Complete example
 
 ```typescript
 import "reflect-metadata"
@@ -212,14 +213,14 @@ export class UserController {
 }
 ```
 
-## Méthodes internes avancées
+## Advanced internal methods
 
-| Méthode | Usage |
+| Method | Usage |
 |---------|-------|
-| `updateConstruct(name, construct)` | Met à jour le constructeur d'une entrée (HMR) |
-| `getDependents(name)` | Liste les dépendants directs d'une entrée |
-| `registerArtifactPath(name, path)` | Enregistre le chemin d'un artifact |
-| `getArtifactPath(name)` | Récupère le chemin d'un artifact |
+| `updateConstruct(name, construct)` | Updates the constructor of an entry (HMR) |
+| `getDependents(name)` | Lists the direct dependents of an entry |
+| `registerArtifactPath(name, path)` | Registers an artifact path |
+| `getArtifactPath(name)` | Retrieves an artifact path |
 
 ---
 

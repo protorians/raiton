@@ -1,33 +1,33 @@
-# Scheduler (tâches planifiées et files d’attente)
+# Scheduler (scheduled tasks and queues)
 
-> **Navigation :** [← mcp](mcp.md) | [types →](types.md)
+> **Navigation:** [← mcp](mcp.md) | [types →](types.md)
 
-Raiton fournit un **task scheduler** intégré, décrit par des décorateurs, pour exécuter des tâches à intervalle régulier, à heure fixe (cron) ou via des **files d’attente** (mémoire, Redis, RabbitMQ…).
+Raiton provides a built-in **task scheduler**, described with decorators, to run tasks at a regular interval, at a fixed time (cron), or through **queues** (memory, Redis, RabbitMQ…).
 
-## De quoi s’agit-il
+## What is it
 
-Le scheduler permet de :
+The scheduler lets you:
 
-- planifier des jobs **cron** (`@Cron`), **périodiques** (`@Every`) ou **différés** (`@Timeout`)
-- déclarer des **tâches nommées** (`@Task`) exécutables à la demande
-- distribuer et consommer ces tâches via une **file d’attente** pluggable
-- bénéficier de la même découverte d’artifacts, du HMR et de l’injection de dépendances que le reste du framework
+- schedule **cron** (`@Cron`), **periodic** (`@Every`), or **delayed** (`@Timeout`) jobs
+- declare **named tasks** (`@Task`) that can be run on demand
+- distribute and consume these tasks through a pluggable **queue**
+- benefit from the same artifact discovery, HMR, and dependency injection as the rest of the framework
 
-## Pourquoi utilisé
+## Why use it
 
-- exécuter des travaux récurrents : nettoyage, synchronisation, rapports, agrégation
-- découpler la production d’un travail de son exécution (producteur / consommateur)
-- répartir la charge entre plusieurs instances en branchant Redis ou RabbitMQ
-- garder une API déclarative et typée, sans dépendance externe par défaut
+- run recurring work: cleanup, synchronization, reports, aggregation
+- decouple producing a job from executing it (producer / consumer)
+- spread the load across several instances by plugging in Redis or RabbitMQ
+- keep a declarative, typed API with no external dependency by default
 
-## Comment l’utiliser
+## How to use it
 
-1. Créez un fichier artifact `*.scheduler.ts` (ou `*.task.ts`, `*.cron.ts`, `*.job.ts`)
-2. Déclarez une classe avec `@Scheduler()`
-3. Ajoutez des méthodes avec `@Cron`, `@Every`, `@Timeout` ou `@Task`
-4. Le scheduler démarre automatiquement au lancement de l’application
+1. Create an artifact file `*.scheduler.ts` (or `*.task.ts`, `*.cron.ts`, `*.job.ts`)
+2. Declare a class with `@Scheduler()`
+3. Add methods with `@Cron`, `@Every`, `@Timeout`, or `@Task`
+4. The scheduler starts automatically when the application starts
 
-## Exemple
+## Example
 
 ```typescript
 import { Scheduler, Cron, Every, Task } from "raiton/framework"
@@ -57,13 +57,13 @@ export class MaintenanceScheduler {
 }
 ```
 
-Aucun enregistrement supplémentaire n’est nécessaire : le scanner détecte l’artifact, compile la classe et enregistre les jobs dans le `SchedulerManager`.
+No additional registration is required: the scanner detects the artifact, compiles the class, and registers the jobs in the `SchedulerManager`.
 
-## Les tâches nommées
+## Named tasks
 
-Une méthode `@Task("name")` est une tâche que vous pouvez déclencher de plusieurs façons :
+A `@Task("name")` method is a task you can trigger in several ways:
 
-### Exécution immédiate (in-process)
+### Immediate execution (in-process)
 
 ```typescript
 import { SchedulerManager } from "raiton/core"
@@ -71,42 +71,42 @@ import { SchedulerManager } from "raiton/core"
 const result = await SchedulerManager.current.dispatch("email:welcome", { to: "a@b.c" })
 ```
 
-### Mise en file d’attente
+### Enqueueing
 
 ```typescript
 await SchedulerManager.current.enqueue("email:welcome", { to: "a@b.c" }, { priority: "high" })
 ```
 
-Le message est poussé sur la file associée (ici `"emails"`). Si la tâche a `consume: true`, un worker la récupère automatiquement dans le processus ; sinon, n’importe quel autre processus branché sur le même backend la traitera.
+The message is pushed onto the associated queue (here `"emails"`). If the task has `consume: true`, a worker picks it up automatically in the process; otherwise, any other process connected to the same backend will process it.
 
 ### Alias
 
-- `trigger(name, payload)` équivaut à `dispatch(name, payload)`
+- `trigger(name, payload)` is equivalent to `dispatch(name, payload)`
 
-## Options des tâches
+## Task options
 
-Toutes les options sont optionnelles et disponibles sur `@Cron`, `@Every`, `@Timeout` et `@Task` :
+All options are optional and available on `@Cron`, `@Every`, `@Timeout`, and `@Task`:
 
-| Option | Défaut | Description |
+| Option | Default | Description |
 |---|---|---|
-| `name` | dérivé | Nom unique du job |
-| `queue` | `"default"` | File d’attente cible |
-| `timezone` | `"UTC"` | Fuseau horaire des expressions cron |
-| `singleton` | `true` | Empêche deux exécutions simultanées du même job |
-| `concurrency` | `1` | Nombre de messages consommés en parallèle (workers) |
-| `retries` | `0` | Nombre de nouvelles tentatives après échec |
-| `retryDelay` | `0` | Délai entre tentatives (ms ou `(attempt) => ms`) |
-| `timeout` | — | Délai max (ms) avant échec de l’exécution |
-| `catchUp` | `false` | Rejoue un tick manqué après une exécution en cours |
-| `enabled` | `true` | Active ou désactive le job |
-| `consume` | `false` | Consomme la file en tant que worker |
-| `immediate` | `false` | (`@Every` uniquement) exécute une fois au démarrage |
-| `priority` | `"normal"` | Priorité du message (`lowest` à `highest`) |
-| `data` | — | Données statiques transmises au contexte |
+| `name` | derived | Unique job name |
+| `queue` | `"default"` | Target queue |
+| `timezone` | `"UTC"` | Time zone for cron expressions |
+| `singleton` | `true` | Prevents two simultaneous runs of the same job |
+| `concurrency` | `1` | Number of messages consumed in parallel (workers) |
+| `retries` | `0` | Number of retries after a failure |
+| `retryDelay` | `0` | Delay between attempts (ms or `(attempt) => ms`) |
+| `timeout` | — | Max delay (ms) before the run fails |
+| `catchUp` | `false` | Replays a missed tick after a run in progress |
+| `enabled` | `true` | Enables or disables the job |
+| `consume` | `false` | Consumes the queue as a worker |
+| `immediate` | `false` | (`@Every` only) runs once at startup |
+| `priority` | `"normal"` | Message priority (`lowest` to `highest`) |
+| `data` | — | Static data passed to the context |
 
-## Le contexte d’exécution
+## Execution context
 
-Chaque handler reçoit un `TaskContextInterface` :
+Each handler receives a `TaskContextInterface`:
 
 ```typescript
 interface TaskContextInterface<T = any> {
@@ -123,24 +123,24 @@ interface TaskContextInterface<T = any> {
 }
 ```
 
-## Expressions cron
+## Cron expressions
 
-Le parseur supporte le format **5 champs** (`minute heure jour mois jour-de-semaine`) et **6 champs** (`seconde minute heure jour mois jour-de-semaine`) :
+The parser supports the **5-field** format (`minute hour day month day-of-week`) and the **6-field** format (`second minute hour day month day-of-week`):
 
-- `*` (tout), `?` (tout, pour jour/`dow`)
-- listes `1,15,45`, plages `1-5`, pas `*/5` ou `1-5/2`
-- noms de mois `JAN`–`DEC` et de jours `SUN`–`SAT`
+- `*` (any), `?` (any, for day/`dow`)
+- lists `1,15,45`, ranges `1-5`, steps `*/5` or `1-5/2`
+- month names `JAN`–`DEC` and day names `SUN`–`SAT`
 - macros `@yearly`, `@monthly`, `@weekly`, `@daily`, `@hourly`, `@minutely`, `@secondly`
 
-Exemples :
+Examples:
 
-- `"0 3 * * *"` — chaque jour à 03:00
-- `"*/5 * * * * *"` — toutes les 5 secondes
-- `"30 9 * * 1-5"` — du lundi au vendredi à 09:30
+- `"0 3 * * *"` — every day at 03:00
+- `"*/5 * * * * *"` — every 5 seconds
+- `"30 9 * * 1-5"` — Monday to Friday at 09:30
 
-## Files d’attente et backends
+## Queues and backends
 
-Le backend par défaut est une **file en mémoire**. Pour utiliser un broker externe, enregistrez un backend :
+The default backend is an **in-memory queue**. To use an external broker, register a backend:
 
 ```typescript
 import { SchedulerManager, RedisQueueBackend, RabbitMqQueueBackend } from "raiton/core"
@@ -154,11 +154,11 @@ SchedulerManager.current.registerBackend("rabbitmq", new RabbitMqQueueBackend({ 
 SchedulerManager.current.mapQueue("emails", "redis")
 ```
 
-Les paquets `redis` et `amqplib` ne sont chargés qu’à la première connexion : le framework reste utilisable sans eux.
+The `redis` and `amqplib` packages are loaded only on the first connection: the framework remains usable without them.
 
-### Backend personnalisé
+### Custom backend
 
-Implémentez l’interface `QueueBackendInterface` et enregistrez votre backend :
+Implement the `QueueBackendInterface` interface and register your backend:
 
 ```typescript
 import { SchedulerManager } from "raiton/core"
@@ -180,7 +180,7 @@ SchedulerManager.current.mapQueue("jobs", "my-broker")
 SchedulerManager.current.registerBackend("my-broker", new MyBackend())
 ```
 
-## Contrôle du scheduler
+## Scheduler control
 
 ```typescript
 import { SchedulerManager } from "raiton/core"
@@ -195,7 +195,7 @@ const jobs = mgr.getJobs()     // état détaillé de tous les jobs
 const info = mgr.getJob("daily-cleanup") // { nextRun, lastRun, runCount, failCount, running, ... }
 ```
 
-## Configuration globale
+## Global configuration
 
 ```typescript
 SchedulerManager.current.configure({
@@ -209,20 +209,20 @@ SchedulerManager.current.configure({
 
 ## HMR
 
-Les artifacts `*.scheduler.ts` (et variantes) bénéficient du **hot reload** : une modification recharge les jobs sans redémarrer le process.
+`*.scheduler.ts` artifacts (and variants) support **hot reload**: a change reloads the jobs without restarting the process.
 
-## Avantages
+## Advantages
 
-- API déclarative, typée et sans dépendance externe par défaut
-- backends interchangeables (mémoire, Redis, RabbitMQ, sur mesure)
-- réutilise l’injection de dépendances et le cycle de vie du framework
-- HMR et découverte d’artifacts homogènes avec le reste de Raiton
+- declarative, typed API with no external dependency by default
+- interchangeable backends (memory, Redis, RabbitMQ, custom)
+- reuses the framework's dependency injection and lifecycle
+- HMR and artifact discovery consistent with the rest of Raiton
 
-## Inconvénients
+## Drawbacks
 
-- la file en mémoire est locale au processus (pas de persistance)
-- le support Redis/RabbitMQ exige d’installer le paquet correspondant
-- pas de file « dead-letter » dédiée : un échec définitif est simplement abandonné
+- the in-memory queue is local to the process (no persistence)
+- Redis/RabbitMQ support requires installing the corresponding package
+- no dedicated dead-letter queue: a permanent failure is simply dropped
 
 ---
 

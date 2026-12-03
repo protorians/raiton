@@ -1,13 +1,13 @@
-# Décorateurs
+# Decorators
 
-**Fichiers :** `source/framework/decorators/`
-**Import :** `import { ... } from "raiton/framework"`
+**Files:** `source/framework/decorators/`
+**Import:** `import { ... } from "raiton/framework"`
 
-> **Navigation :** [← framework/](../README.md) | [↑ framework/](../README.md) | [controllable.md →](controllable.md)
+> **Navigation:** [← framework/](../README.md) | [↑ framework/](../README.md) | [controllable.md →](controllable.md)
 
-## Table des matières
+## Table of contents
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
 | [controllable.md](controllable.md) | `@Controllable`, `@Get`, `@Post`, `@Put`, `@Delete`... |
 | [parametrable.md](parametrable.md) | `@Param`, `@Query`, `@Body`, `@Headers`, `@Req`... |
@@ -17,53 +17,53 @@
 | [openapi.md](openapi.md) | `@ApiTags`, `@ApiOperation`, `@ApiResponse`... |
 | [scheduler.md](scheduler.md) | `@Scheduler`, `@Cron`, `@Every`, `@Timeout`, `@Task` |
 | [event.md](event.md) | `@EventSubscriber`, `@OnEvent` |
-| `plugin.decorator.ts` | `@Plugin` (classe) — plugin par artifact `.plugin.ts` |
+| `plugin.decorator.ts` | `@Plugin` (class) — plugin via the `.plugin.ts` artifact |
 
-Les décorateurs utilisent `reflect-metadata` et `experimentalDecorators: true` + `emitDecoratorMetadata: true` dans `tsconfig.json`.
+The decorators rely on `reflect-metadata` and on `experimentalDecorators: true` + `emitDecoratorMetadata: true` in `tsconfig.json`.
 
-## Tableau récapitulatif
+## Summary table
 
-| Décorateur | Cible | Description | Détails |
+| Decorator | Target | Description | Details |
 |-----------|-------|-------------|---------|
-| `@Controllable` | Classe | Déclare un contrôleur REST | [Voir](controllable.md) |
-| `@Get`/`@Post`/... | Méthode | Route HTTP | [Voir](controllable.md) |
-| `@Param`/`@Query`/`@Body`... | Paramètre | Injection de paramètre | [Voir](parametrable.md) |
-| `@Injectable` | Classe | Enregistrement DI | [Voir](injection.md) |
-| `@Inject` | Constructeur/propriété | Injection de dépendance | [Voir](injection.md) |
-| `@Middleware` | Classe/méthode | Middleware sur contrôleur/route | [Voir](middleware.md) |
-| `@Cache` | Méthode | Cache de réponse de route | [Voir](../cache/cache.md) |
-| `@Socket` | Classe | Handler socket | [Voir](socket.md) |
-| `@OnSocket*` | Méthode | Événement socket | [Voir](socket.md) |
-| `@ApiTags` | Classe/méthode | Tag OpenAPI | [Voir](openapi.md) |
-| `@ApiOperation` | Méthode | Description d'opération | [Voir](openapi.md) |
-| `@ApiParam`/`@ApiQuery` | Méthode | Paramètre OpenAPI | [Voir](openapi.md) |
-| `@ApiBody` | Méthode | Corps OpenAPI | [Voir](openapi.md) |
-| `@ApiSecurity` | Classe/méthode | Sécurité OpenAPI | [Voir](openapi.md) |
-| `@ApiResponse` | Méthode | Réponse OpenAPI | [Voir](openapi.md) |
-| `@ApiOkResponse` | Méthode | Raccourci 200 | [Voir](openapi.md) |
-| `@ApiCreatedResponse` | Méthode | Raccourci 201 | [Voir](openapi.md) |
-| `@ApiBadRequestResponse` | Méthode | Raccourci 400 | [Voir](openapi.md) |
-| `@ApiUnauthorizedResponse` | Méthode | Raccourci 401 | [Voir](openapi.md) |
-| `@ApiForbiddenResponse` | Méthode | Raccourci 403 | [Voir](openapi.md) |
-| `@ApiNotFoundResponse` | Méthode | Raccourci 404 | [Voir](openapi.md) |
-| `@ApiInternalServerErrorResponse` | Méthode | Raccourci 500 | [Voir](openapi.md) |
-| `@RouteInteraction` | Méthode | Description d'interaction | [Voir](openapi.md) |
-| `@Scheduler` | Classe | Conteneur de jobs planifiés | [Voir](scheduler.md) |
-| `@Cron`/`@Every`/`@Timeout` | Méthode | Planification de job | [Voir](scheduler.md) |
-| `@Task` | Méthode | Tâche nommée (dispatch/enqueue) | [Voir](scheduler.md) |
-| `@EventSubscriber` | Classe | Abonné événementiel (singleton DI) | [Voir](event.md) |
-| `@OnEvent` | Méthode | Handler d’un contrat/nom d’événement | [Voir](event.md) |
-| `@Plugin` | Classe | Plugin injectable découvert via `.plugin.ts` | [Voir](../../user-guide/decorators/plugin.md) |
+| `@Controllable` | Class | Declares a REST controller | [View](controllable.md) |
+| `@Get`/`@Post`/... | Method | HTTP route | [View](controllable.md) |
+| `@Param`/`@Query`/`@Body`... | Parameter | Parameter injection | [View](parametrable.md) |
+| `@Injectable` | Class | DI registration | [View](injection.md) |
+| `@Inject` | Constructor/property | Dependency injection | [View](injection.md) |
+| `@Middleware` | Class/method | Middleware on controller/route | [View](middleware.md) |
+| `@Cache` | Method | Route response cache | [View](../cache/cache.md) |
+| `@Socket` | Class | Socket handler | [View](socket.md) |
+| `@OnSocket*` | Method | Socket event | [View](socket.md) |
+| `@ApiTags` | Class/method | OpenAPI tag | [View](openapi.md) |
+| `@ApiOperation` | Method | Operation description | [View](openapi.md) |
+| `@ApiParam`/`@ApiQuery` | Method | OpenAPI parameter | [View](openapi.md) |
+| `@ApiBody` | Method | OpenAPI body | [View](openapi.md) |
+| `@ApiSecurity` | Class/method | OpenAPI security | [View](openapi.md) |
+| `@ApiResponse` | Method | OpenAPI response | [View](openapi.md) |
+| `@ApiOkResponse` | Method | 200 shortcut | [View](openapi.md) |
+| `@ApiCreatedResponse` | Method | 201 shortcut | [View](openapi.md) |
+| `@ApiBadRequestResponse` | Method | 400 shortcut | [View](openapi.md) |
+| `@ApiUnauthorizedResponse` | Method | 401 shortcut | [View](openapi.md) |
+| `@ApiForbiddenResponse` | Method | 403 shortcut | [View](openapi.md) |
+| `@ApiNotFoundResponse` | Method | 404 shortcut | [View](openapi.md) |
+| `@ApiInternalServerErrorResponse` | Method | 500 shortcut | [View](openapi.md) |
+| `@RouteInteraction` | Method | Interaction description | [View](openapi.md) |
+| `@Scheduler` | Class | Scheduled jobs container | [View](scheduler.md) |
+| `@Cron`/`@Every`/`@Timeout` | Method | Job scheduling | [View](scheduler.md) |
+| `@Task` | Method | Named task (dispatch/enqueue) | [View](scheduler.md) |
+| `@EventSubscriber` | Class | Event subscriber (DI singleton) | [View](event.md) |
+| `@OnEvent` | Method | Handler for an event contract/name | [View](event.md) |
+| `@Plugin` | Class | Injectable plugin discovered via `.plugin.ts` | [View](../../../user-guide/decorators/plugin.md) |
 
-## Règles générales
+## General rules
 
-1. **`experimentalDecorators` et `emitDecoratorMetadata`** doivent être activés dans `tsconfig.json`
-2. **`reflect-metadata`** doit être importé une fois au point d'entrée :
+1. **`experimentalDecorators` and `emitDecoratorMetadata`** must be enabled in `tsconfig.json`
+2. **`reflect-metadata`** must be imported once at the entry point:
    ```typescript
    import "reflect-metadata"
    ```
-3. Les décorateurs de paramètres (`@Param`, `@Query`...) doivent être utilisés **après** le décorateur de route (`@Get`, `@Post`...)
-4. L'ordre des décorateurs sur une méthode n'a pas d'importance
+3. Parameter decorators (`@Param`, `@Query`...) must be used **after** the route decorator (`@Get`, `@Post`...)
+4. The order of decorators on a method does not matter
 
 ---
 

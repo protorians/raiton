@@ -1,10 +1,10 @@
-# Recette — Files de jobs Bull/BullMQ
+# Recipe — Bull/BullMQ job queues
 
-Les files sont opt-in. Sans `bull.enabled`, aucun client Redis, aucun worker et
-aucune connexion ne sont créés. En développement, un backend mémoire implémente
-le même contrat que BullMQ.
+Queues are opt-in. Without `bull.enabled`, no Redis client, no worker and
+no connection are created. In development, an in-memory backend implements
+the same contract as BullMQ.
 
-## Activer BullMQ
+## Enable BullMQ
 
 ```ts
 // raiton.config.ts
@@ -23,10 +23,10 @@ export default {
 }
 ```
 
-Sans `connection`, le backend mémoire est utilisé : les tests et le
-développement ne nécessitent pas Redis.
+Without `connection`, the in-memory backend is used: tests and
+development do not require Redis.
 
-## Déclarer un processor
+## Declare a processor
 
 ```ts
 import {Processor, Process, OnWorkerEvent, InjectQueue} from "raiton/queues"
@@ -48,7 +48,7 @@ export class EmailProcessor {
 }
 ```
 
-## Enfiler un job
+## Enqueue a job
 
 ```ts
 @Injectable()
@@ -66,9 +66,9 @@ export class SignupService {
 }
 ```
 
-La charge est validée et bornée (`maxPayloadBytes`) avant sérialisation.
+The payload is validated and bounded (`maxPayloadBytes`) before serialization.
 
-## Exploitation
+## Operations
 
 ```bash
 raiton queue list --json
@@ -81,14 +81,14 @@ raiton queue drain emails --yes --json
 raiton queue work --json
 ```
 
-Toute commande destructive exige `--yes`. Les codes de sortie restent stables
-(0 succès, 1 usage, 2 prérequis, 4 diagnostic).
+Any destructive command requires `--yes`. Exit codes remain stable
+(0 success, 1 usage, 2 prerequisite, 4 diagnostic).
 
-## Santé et Bull Board
+## Health and Bull Board
 
-`health.enabled` alimente la readiness via les compteurs Redis/workers.
-`bull.board.enabled` monte un tableau de bord opt-in, protégé par une stratégie
-d'authentification, jamais monté en production par défaut :
+`health.enabled` feeds readiness via the Redis/worker counters.
+`bull.board.enabled` mounts an opt-in dashboard, protected by an authentication
+strategy, never mounted in production by default:
 
 ```ts
 bull: {
@@ -97,5 +97,5 @@ bull: {
 }
 ```
 
-Le manifeste expose files, processors, jobs et options sans secret, et le HMR
-arrête l'ancien worker avant d'enregistrer le nouveau (aucun worker fantôme).
+The manifest exposes queues, processors, jobs and options without secrets, and HMR
+stops the old worker before registering the new one (no ghost worker).

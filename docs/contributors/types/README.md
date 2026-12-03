@@ -1,14 +1,14 @@
-# Système de Types
+# Type System
 
-**Dossier :** `source/types/`
-**Import :** `import { ... } from "raiton/types"` ou `import type { ... } from "raiton/types"`
+**Folder:** `source/types/`
+**Import:** `import { ... } from "raiton/types"` or `import type { ... } from "raiton/types"`
 
-> **Navigation :** [← docs contributeur](../README.md) | [↑ Index](../README.md)
+> **Navigation:** [← contributor docs](../README.md) | [↑ Index](../README.md)
 
-## Table des matières
+## Table of contents
 
-- [Liste complète des fichiers de types](#liste-complète)
-- [Interfaces clés](#interfaces-clés)
+- [Complete list of type files](#complete-list)
+- [Key interfaces](#key-interfaces)
   - [ApplicationConfigInterface](#applicationconfiginterface)
   - [ThreadInterface](#threadinterface)
   - [ContextInterface](#contextinterface)
@@ -19,42 +19,42 @@
   - [ConfigurableInterface](#configurableinterface)
 - [Export map](#export-map)
 
-29 fichiers de types dans `source/types/`, tous réexportés via `source/types/index.ts`.
+29 type files in `source/types/`, all re-exported via `source/types/index.ts`.
 
-## Liste complète
+## Complete list
 
-| Fichier | Interface(s) principale(s) |
+| File | Main interface(s) |
 |---------|---------------------------|
 | `application.ts` | `ApplicationInterface`, `ApplicationConfigInterface` |
-| `artifact.ts` | Types d'artifacts |
+| `artifact.ts` | Artifact types |
 | `builder.ts` | `BuilderInterface`, `BuilderConfigInterface` |
 | `config.ts` | `ConfigurableInterface` |
 | `contruct.ts` | `ConstructorType<T>` |
 | `controller.ts` | `ControllerMetaInterface`, `RouteMetaInterface`, `RouteDecoratorCallable` |
 | `core.ts` | `ContextInterface`, `RaitonCoreInterface` |
-| `directory.ts` | Types de répertoires |
+| `directory.ts` | Directory types |
 | `encryption.ts` | `EncryptionResultType`, `DerivationOptionsInterface`, `ScryptOptionsInterface` |
-| `generic.ts` | Types génériques |
-| `guard.ts` | Types de guards |
-| `http-responses.ts` | Types de réponses HTTP |
+| `generic.ts` | Generic types |
+| `guard.ts` | Guard types |
+| `http-responses.ts` | HTTP response types |
 | `injection.ts` | `ContainerDefinitionInterface` |
-| `lifecycle.ts` | Types de cycle de vie |
+| `lifecycle.ts` | Lifecycle types |
 | `middleware.ts` | `MiddlewareType`, `MiddlewareCallable`, `MiddlewareParametersInterface` |
-| `parseable.ts` | Types de parsing |
+| `parseable.ts` | Parsing types |
 | `plugin.ts` | `PluginInterface` |
-| `raiton.ts` | Types statiques |
-| `responses.ts` | Types de réponses |
-| `router.ts` | Types de routage |
+| `raiton.ts` | Static types |
+| `responses.ts` | Response types |
+| `router.ts` | Routing types |
 | `runtime.ts` | `RuntimeAdapterInterface`, `RuntimeServerInterface`, `RuntimeHandlerCallable` |
-| `scheme.ts` | Types de schémas |
-| `server.ts` | Types serveur |
+| `scheme.ts` | Schema types |
+| `server.ts` | Server types |
 | `socket.ts` | `SocketEventType` |
 | `thread.ts` | `ThreadInterface`, `ThreadOptionsInterface`, `ThreadSetupOptionsInterface` |
-| `utilities.ts` | Types utilitaires |
-| `values.ts` | Types de valeurs |
-| *(autres fichiers)* | |
+| `utilities.ts` | Utility types |
+| `values.ts` | Value types |
+| *(other files)* | |
 
-## Interfaces clés
+## Key interfaces
 
 ### `ApplicationConfigInterface`
 

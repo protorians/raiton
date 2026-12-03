@@ -1,13 +1,13 @@
 # Configuration
 
-**Fichiers :** `source/core/config/`
-**Import :** `import { RaitonConfig, defineConfig } from "raiton/core"`
+**Files:** `source/core/config/`
+**Import:** `import { RaitonConfig, defineConfig } from "raiton/core"`
 
-> **Navigation :** [← plugin-scope.md](plugin-scope.md) | [↑ core/](README.md) | [builder-thread.md →](builder-thread.md)
+> **Navigation:** [← plugin-scope.md](plugin-scope.md) | [↑ core/](README.md) | [builder-thread.md →](builder-thread.md)
 
 ## `RaitonConfig`
 
-Charge la configuration depuis un fichier `raiton.config.*` situé à la racine du projet.
+Loads the configuration from a `raiton.config.*` file located at the project root.
 
 ```typescript
 class RaitonConfig {
@@ -20,15 +20,15 @@ class RaitonConfig {
 
 ### `RaitonConfig.sync(workdir)`
 
-Charge la configuration de manière asynchrone. Appelée automatiquement par le bootstrapper.
+Loads the configuration asynchronously. Called automatically by the bootstrapper.
 
-**Ordre de chargement :**
+**Load order:**
 
-1. Cherche `raiton.config.json` dans le répertoire de travail
-2. Si non trouvé, cherche `raiton.config.js` puis `raiton.config.mjs`
-3. Fusionne avec la configuration par défaut
+1. Looks for `raiton.config.json` in the working directory
+2. If not found, looks for `raiton.config.js` then `raiton.config.mjs`
+3. Merges with the default configuration
 
-**Configuration par défaut :**
+**Default configuration:**
 
 ```typescript
 {
@@ -52,12 +52,12 @@ const orm = RaitonConfig.getOrm()
 // {type: "prisma", directory: "source/database", token: "prisma", connectionStringEnv: "DATABASE_URL"}
 ```
 
-`orm` accepte un nom (`"prisma"`, `"drizzle"`, `"typeorm"`, `"kysely"`,
-`"sequelize"`) ou un objet `{type, directory, token, connectionStringEnv}`. La
-validation bloque un ORM inconnu, un objet sans `type` et un répertoire
-absolu ou hors projet.
+`orm` accepts a name (`"prisma"`, `"drizzle"`, `"typeorm"`, `"kysely"`,
+`"sequelize"`) or an object `{type, directory, token, connectionStringEnv}`. Validation
+rejects an unknown ORM, an object without `type`, and an absolute or out-of-project
+directory.
 
-### Fichier JSON (`raiton.config.json`)
+### JSON file (`raiton.config.json`)
 
 ```json
 {
@@ -73,7 +73,7 @@ absolu ou hors projet.
 }
 ```
 
-### Fichier JS (`raiton.config.js`)
+### JS file (`raiton.config.js`)
 
 ```javascript
 export default {
@@ -88,7 +88,7 @@ export default {
 
 ## `defineConfig`
 
-Utilitaire pour construire la configuration à partir de `package.json` :
+Utility to build the configuration from `package.json`:
 
 ```typescript
 import { defineConfig } from "raiton/core"
@@ -99,7 +99,7 @@ defineConfig({
 })
 ```
 
-## Interface `ConfigurableInterface`
+## `ConfigurableInterface` interface
 
 ```typescript
 interface ConfigurableInterface {
@@ -121,7 +121,7 @@ interface ConfigurableInterface {
 }
 ```
 
-## Utilisation typique
+## Typical usage
 
 ```bash
 .

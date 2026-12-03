@@ -1,13 +1,13 @@
-# Décorateurs d'Injection
+# Injection Decorators
 
-**Fichier :** `source/framework/decorators/injection.decorator.ts`
-**Import :** `import { Injectable, Inject } from "raiton/framework"`
+**File:** `source/framework/decorators/injection.decorator.ts`
+**Import:** `import { Injectable, Inject } from "raiton/framework"`
 
-> **Navigation :** [← parametrable.md](parametrable.md) | [↑ decorators/](README.md) | [middleware.md →](middleware.md)
+> **Navigation:** [← parametrable.md](parametrable.md) | [↑ decorators/](README.md) | [middleware.md →](middleware.md)
 
 ## `@Injectable(lifetime?, name?, scope?)`
 
-Enregistre une classe dans le conteneur DI.
+Registers a class in the DI container.
 
 ```typescript
 import { Injectable } from "raiton/framework"
@@ -39,7 +39,7 @@ class AdminConfig {
 }
 ```
 
-**Fonctionnement interne :**
+**How it works internally:**
 
 ```typescript
 // Ce que @Injectable(LifetimeEnum.SINGLETON, "db") produit :
@@ -55,9 +55,9 @@ Injection.registry("db", DatabaseService, LifetimeEnum.SINGLETON)
 
 ## `@Inject(token?)`
 
-Injecte une dépendance dans un paramètre du constructeur ou une propriété.
+Injects a dependency into a constructor parameter or a property.
 
-### Injection dans le constructeur
+### Constructor injection
 
 ```typescript
 @Injectable(LifetimeEnum.TRANSIENT)
@@ -70,7 +70,7 @@ class UserService {
 }
 ```
 
-### Injection dans une propriété
+### Property injection
 
 ```typescript
 @Injectable(LifetimeEnum.TRANSIENT)
@@ -82,12 +82,12 @@ class UserController {
 }
 ```
 
-### Résolution sans argument
+### Resolution without arguments
 
-Quand `@Inject()` est utilisé sans argument, le type est déduit automatiquement :
+When `@Inject()` is used without an argument, the type is inferred automatically:
 
-- **Constructeur** : via `design:paramtypes` (TypeScript émet le type natif)
-- **Propriété** : via `design:type` (nécessite `emitDecoratorMetadata: true`)
+- **Constructor**: via `design:paramtypes` (TypeScript emits the native type)
+- **Property**: via `design:type` (requires `emitDecoratorMetadata: true`)
 
 ```typescript
 // Avec emitDecoratorMetadata: true
@@ -101,7 +101,7 @@ class UserController {
 }
 ```
 
-## Cycle de vie complet
+## Full lifecycle
 
 ```typescript
 @Injectable(LifetimeEnum.SINGLETON)
@@ -136,7 +136,7 @@ class UserService {
 }
 ```
 
-## Exemple : service + contrôleur
+## Example: service + controller
 
 ```typescript
 import { Injectable, Inject, Controllable, Get, Param } from "raiton/framework"
@@ -173,13 +173,13 @@ export class TodoController {
 }
 ```
 
-## Règles importantes
+## Important rules
 
-1. **Toujours importer `reflect-metadata`** au point d'entrée de l'application
-2. **`emitDecoratorMetadata: true`** requis dans `tsconfig.json` pour l'inférence de type automatique
-3. Si l'inférence échoue, utilisez le token explicite : `@Inject("nomDuService")`
-4. Le nom par défaut est le nom de la classe en **camelCase** : `DatabaseService` → `databaseService`
-5. Les dépendances circulaires sont détectées et lèvent une `Throwable`
+1. **Always import `reflect-metadata`** at the application entry point
+2. **`emitDecoratorMetadata: true`** required in `tsconfig.json` for automatic type inference
+3. If inference fails, use the explicit token: `@Inject("nomDuService")`
+4. The default name is the class name in **camelCase**: `DatabaseService` → `databaseService`
+5. Circular dependencies are detected and raise a `Throwable`
 
 ---
 

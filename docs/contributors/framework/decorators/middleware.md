@@ -1,17 +1,17 @@
-# Décorateur `@Middleware`
+# `@Middleware` Decorator
 
-**Fichier :** `source/framework/decorators/middleware.decorator.ts`
-**Import :** `import { Middleware } from "raiton/framework"`
+**File:** `source/framework/decorators/middleware.decorator.ts`
+**Import:** `import { Middleware } from "raiton/framework"`
 
-> **Navigation :** [← injection.md](injection.md) | [↑ decorators/](README.md) | [socket.md →](socket.md)
+> **Navigation:** [← injection.md](injection.md) | [↑ decorators/](README.md) | [socket.md →](socket.md)
 
-Attache un middleware à un contrôleur (toutes ses routes) ou à une route spécifique.
+Attaches a middleware to a controller (all its routes) or to a specific route.
 
 ```typescript
 function Middleware(middleware: MiddlewareCallable)
 ```
 
-## Signature du middleware
+## Middleware signature
 
 ```typescript
 type MiddlewareCallable = (params: MiddlewareParametersInterface) => any
@@ -22,7 +22,7 @@ interface MiddlewareParametersInterface {
 }
 ```
 
-## `@Middleware` sur une méthode (route spécifique)
+## `@Middleware` on a method (specific route)
 
 ```typescript
 import { Controllable, Get, Middleware, Param } from "raiton/framework"
@@ -48,7 +48,7 @@ export class UserController {
 }
 ```
 
-## `@Middleware` sur une classe (tout le contrôleur)
+## `@Middleware` on a class (whole controller)
 
 ```typescript
 import { Controllable, Get, Post, Middleware, Body } from "raiton/framework"
@@ -78,9 +78,9 @@ export class AdminController {
 }
 ```
 
-## Combinaison classe + méthode
+## Combining class + method
 
-Les middlewares de classe s'exécutent avant ceux de méthode.
+Class middlewares run before method ones.
 
 ```typescript
 const auth = async ({ context, next }) => {
@@ -110,7 +110,7 @@ export class AdminController {
 }
 ```
 
-## Ordre d'exécution
+## Execution order
 
 ```
 1. Middlewares globaux (app.use())
@@ -119,7 +119,7 @@ export class AdminController {
 4. Handler de la route
 ```
 
-## Utilisation avec `@Injectable` et injection de dépendances
+## Usage with `@Injectable` and dependency injection
 
 ```typescript
 @Injectable(LifetimeEnum.SINGLETON)
@@ -151,7 +151,7 @@ export class ProtectedController {
 
 ## `createMiddlewareDecoration`
 
-Fonction utilitaire pour créer des décorateurs de middleware personnalisés :
+Utility function to create custom middleware decorators:
 
 ```typescript
 import { createMiddlewareDecoration } from "raiton/framework"

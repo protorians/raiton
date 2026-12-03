@@ -1,9 +1,9 @@
-# Recette — Authentification Passport
+# Recipe — Passport authentication
 
-Toutes les fonctionnalités sont **opt-in**. Sans `auth.enabled`, aucune stratégie
-n'est chargée et aucune route n'est protégée.
+All features are **opt-in**. Without `auth.enabled`, no strategy
+is loaded and no route is protected.
 
-## Configurer une stratégie JWT
+## Configure a JWT strategy
 
 ```ts
 // raiton.config.ts
@@ -39,11 +39,11 @@ export class UsersController {
 }
 ```
 
-Une requête sans token renvoie `401` avec `code: "UNAUTHENTICATED"` et
-`WWW-Authenticate: Bearer`. Un token expiré, mal signé ou destiné à une autre
-audience est rejeté avant le handler.
+A request without a token returns `401` with `code: "UNAUTHENTICATED"` and
+`WWW-Authenticate: Bearer`. An expired, badly signed or wrong-audience token is
+rejected before the handler.
 
-## Clé API
+## API key
 
 ```ts
 auth: {
@@ -70,7 +70,7 @@ export class ApiKeyVerifier {
 }
 ```
 
-## Session serveur
+## Server session
 
 ```ts
 auth: {
@@ -85,8 +85,8 @@ auth: {
 }
 ```
 
-Le cookie est signé, `HttpOnly`, `Secure` en production. Après un logout,
-l'ancien cookie est rejeté. La rotation d'identifiant invalide l'ancien id.
+The cookie is signed, `HttpOnly`, `Secure` in production. After a logout,
+the old cookie is rejected. Identifier rotation invalidates the old id.
 
 ## OAuth2 / OIDC
 
@@ -109,10 +109,10 @@ auth: {
 }
 ```
 
-`state` et PKCE sont générés, conservés et vérifiés au callback. Un `state`
-absent, expiré ou rejoué est rejeté.
+`state` and PKCE are generated, stored and verified at the callback. A missing,
+expired or replayed `state` is rejected.
 
-## Rôles et scopes
+## Roles and scopes
 
 ```ts
 @Get("/admin")
@@ -121,10 +121,10 @@ absent, expiré ou rejoué est rejeté.
 adminOnly() {}
 ```
 
-Un principal authentifié sans le rôle ou le scope reçoit `403` `FORBIDDEN` ;
-une requête sans credential reçoit `401` `UNAUTHENTICATED`.
+An authenticated principal without the role or scope receives `403` `FORBIDDEN`;
+a request without credentials receives `401` `UNAUTHENTICATED`.
 
-## Routes publiques
+## Public routes
 
 ```ts
 @Get("/health")
@@ -134,10 +134,10 @@ health() {
 }
 ```
 
-Une route `@Public()` dans un contrôleur protégé reste accessible et
-`@CurrentUser()` y retourne `null`.
+A `@Public()` route in a protected controller remains accessible and
+`@CurrentUser()` returns `null` there.
 
-## Diagnostic
+## Diagnostics
 
 ```bash
 raiton auth strategies --json
@@ -145,6 +145,6 @@ raiton auth routes --json
 raiton auth check --json
 ```
 
-Les erreurs CLI exposent un code stable, la stratégie, le champ, la remédiation
-et un lien de documentation. Les logs, le manifeste et les réponses publiques
-n'exposent jamais `Authorization`, `Cookie`, un token ou un mot de passe.
+CLI errors expose a stable code, the strategy, the field, the remediation
+and a documentation link. Logs, the manifest and public responses
+never expose `Authorization`, `Cookie`, a token or a password.

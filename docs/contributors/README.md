@@ -1,8 +1,8 @@
-# Raiton — Documentation Contributeur
+# Raiton — Contributor documentation
 
-Documentation orientée contribution au framework: architecture interne, noyau, runtime, décorateurs, plugins, CLI et types.
+Documentation focused on contributing to the framework: internal architecture, core, runtime, decorators, plugins, CLI and types.
 
-Pour l’usage applicatif, voir [../user-guide/README.md](../user-guide/README.md).
+For application usage, see [../user-guide/README.md](../user-guide/README.md).
 
 ```
 Version: 5.9.4-beta.15  |  Runtime: Bun (recommandé), Node.js, Deno  |  Licence: MIT
@@ -12,12 +12,12 @@ Version: 5.9.4-beta.15  |  Runtime: Bun (recommandé), Node.js, Deno  |  Licence
 
 | Section | Description |
 |---------|-------------|
-| [core/](core/README.md) | Noyau : Application, Router, Middleware, DI, Plugins, Config |
-| [framework/](framework/README.md) | Décorateurs, Runtime, Réponses, Encryption, Plugins intégrés |
-| [cli/](cli/README.md) | CLI, commandes develop/build/start, HMR |
-| [types/](types/README.md) | Système de types et interfaces |
+| [core/](core/README.md) | Core: Application, Router, Middleware, DI, Plugins, Config |
+| [framework/](framework/README.md) | Decorators, Runtime, Responses, Encryption, built-in plugins |
+| [cli/](cli/README.md) | CLI, develop/build/start commands, HMR |
+| [types/](types/README.md) | Type system and interfaces |
 
-## Structure de la documentation
+## Documentation structure
 
 ```
 docs/
@@ -61,17 +61,17 @@ docs/
     └── README.md              ← 29 fichiers de types
 ```
 
-## Table des matières
+## Table of contents
 
-- [Structure de la documentation](#structure-de-la-documentation)
-- [Points d'entrée (package.json exports)](#points-dentrée-packagejson-exports)
-- [Conventions de commits](#conventions-de-commits)
+- [Documentation structure](#documentation-structure)
+- [Entry points (package.json exports)](#entry-points-packagejson-exports)
+- [Commit conventions](#commit-conventions)
 
-## Points d'entrée (package.json exports)
+## Entry points (package.json exports)
 
-| Import | Chemin |
+| Import | Path |
 |--------|--------|
-| `raiton` ou `raiton/core` | `source/core/index.ts` |
+| `raiton` or `raiton/core` | `source/core/index.ts` |
 | `raiton/core/*` | `source/core/*.ts` |
 | `raiton/framework` | `source/framework/index.ts` |
 | `raiton/framework/*` | `source/framework/*.ts` |
@@ -79,33 +79,33 @@ docs/
 | `raiton/types/*` | `source/types/*.ts` |
 | `raiton/commands/*` | `source/commands/*.ts` |
 
-### Fonctionnalités
-Il faut toujours prioriser sur l'existant des fonctionnalités existantes avant de créer de nouvelles fonctionnalités.
+### Features
+Always prioritize existing functionality over creating new features.
 
-### Commits
-Les commits doivent être des commits logiques séparés par domaine, par fonctionnalité ou par objectif dans l'ordre de modifications des fichiers. 
-Utiliser les préfixes suivants :
+### Commit conventions
+Commits must be logical commits separated by domain, feature or objective, in the order in which files were modified.
+Use the following prefixes:
 
-| Préfixe          | Usage |
+| Prefix           | Usage |
 |------------------|-------|
-| `feat`           | Nouvelle fonctionnalité |
-| `fix`            | Correction de bug |
-| `breaking change`| Changement cassant (rétro-incompatible) |
-| `release`        | Préparation de release |
-| `upgrade`        | Mise à jour de dépendances |
-| `update`         | Mise à jour de code existant (sans ajout de fonctionnalité) |
-| `add`            | Ajout de code mineur (logs, helpers, fichiers de config) |
-| `refactor`       | Refactoring sans changement de comportement |
-| `chore`          | Tâches internes (build, config, CI, workspace) |
-| `docs`           | Documentation uniquement |
-| `remove`         | Suppression de code ou de fichiers |
-| `deprecate`      | Marquage d'une fonctionnalité comme dépréciée |
+| `feat`           | New feature |
+| `fix`            | Bug fix |
+| `breaking change`| Breaking change (backward-incompatible) |
+| `release`        | Release preparation |
+| `upgrade`        | Dependency update |
+| `update`         | Update existing code (without adding features) |
+| `add`            | Minor code addition (logs, helpers, config files) |
+| `refactor`       | Refactoring without behavior change |
+| `chore`          | Internal tasks (build, config, CI, workspace) |
+| `docs`           | Documentation only |
+| `remove`         | Remove code or files |
+| `deprecate`      | Mark a feature as deprecated |
 
-Executer ```bun run version``` pour mettre à jour la version de l'application automatiquement.
+Run ```bun run version``` to update the application version automatically.
 
-Ce script :
-- détecte la base de comparaison la plus pertinente (dernier tag de release, sinon branche amont, sinon historique complet) ;
-- déduit le type d'incrément (major / minor / patch) à partir des commits depuis cette base ;
-- met à jour `package.json`, **crée le tag git `v<version>`** et **synchronise `CHANGELOG.md`** sur chaque nouvelle version, afin que les versions publiées sur npm soient toujours traçables.
+This script:
+- detects the most relevant comparison base (latest release tag, otherwise upstream branch, otherwise full history);
+- infers the increment type (major / minor / patch) from the commits since that base;
+- updates `package.json`, **creates the git tag `v<version>`** and **syncs `CHANGELOG.md`** on every new version, so that versions published to npm are always traceable.
 
-Utiliser `--dry-run` pour prévisualiser sans rien modifier, `--no-tag` pour ne pas créer de tag, et `--base <ref>` pour forcer la base de comparaison.
+Use `--dry-run` to preview without changing anything, `--no-tag` to skip creating a tag, and `--base <ref>` to force the comparison base.

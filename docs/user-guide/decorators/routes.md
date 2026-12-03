@@ -1,10 +1,10 @@
-# Décorateurs de route
+# Route decorators
 
-> **Navigation :** [← controllable](controllable.md) | [parameters →](parameters.md)
+> **Navigation:** [← controllable](controllable.md) | [parameters →](parameters.md)
 
-Les décorateurs de route définissent les verbes HTTP et le chemin associé à une méthode.
+Route decorators define the HTTP verbs and the path associated with a method.
 
-## Décorateurs concernés
+## Related decorators
 
 - `@Get()`
 - `@Post()`
@@ -15,19 +15,19 @@ Les décorateurs de route définissent les verbes HTTP et le chemin associé à 
 - `@Head()`
 - `@Trace()`
 
-## Pourquoi utilisé
+## Why use it
 
-- garder le code proche du comportement HTTP
-- expliciter les verbes supportés
-- éviter de configurer les routes à la main
+- keep the code close to the HTTP behavior
+- make the supported verbs explicit
+- avoid configuring routes by hand
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode publique
-- donnez un chemin relatif, par exemple `"/:id"`
-- combinez-le avec `@Controllable("/users")`
+- place the decorator on a public method
+- give a relative path, for example `"/:id"`
+- combine it with `@Controllable("/users")`
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Post } from "raiton/framework"
@@ -46,16 +46,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- lisible
-- très proche du HTTP
-- simple à maintenir
+- readable
+- very close to HTTP
+- simple to maintain
 
-## Inconvénients
+## Drawbacks
 
-- multiplie les méthodes sur un même contrôleur
-- dépend d’une bonne convention de nommage
+- multiplies methods on a single controller
+- depends on a good naming convention
 
 ---
 

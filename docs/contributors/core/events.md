@@ -1,28 +1,28 @@
-# Runtime événementiel (contributeurs)
+# Event runtime (contributors)
 
-Le runtime vit dans `source/core/events/`. Il est opt-in, distinct du scheduler et sans dépendance broker obligatoire.
+The runtime lives in `source/core/events/`. It is opt-in, separate from the scheduler, and requires no mandatory broker dependency.
 
-## Vue des fichiers
+## File overview
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `registry.ts` | Registre global des contrats (`name@version`) et métadonnées de source |
-| `metadata.ts` | Métadonnées d'abonné, validation, registre global |
-| `builder.ts` | `compileEventSubscriber`, découverte des contrats |
-| `bus.ts` | Façade injectable `EventBus` |
-| `manager.ts` | Transports, abonnements, cycle de vie, catalogue, santé |
-| `dispatcher.ts` | Validation, middlewares, retries, idempotence, ordre, ack/nack, DLQ |
-| `context.ts` | Enveloppe, corrélation, taille, `EventContext` |
-| `pipeline.ts` | Pipeline de middlewares déterministe |
-| `retry.ts` | Politiques et backoff (horloge injectable pour les tests) |
-| `idempotency.ts` | Stores mémoire et Redis |
-| `dlq.ts` | DLQ mémoire bornée et globale |
-| `outbox.ts` | Store mémoire, relais |
-| `correlation.ts` | `AsyncLocalStorage` HTTP → événement → descendant |
-| `health.ts` | Check `/health` |
-| `transports/*` | Interface, mémoire, queue, Redis Streams, RabbitMQ |
+| `registry.ts` | Global contract registry (`name@version`) and source metadata |
+| `metadata.ts` | Subscriber metadata, validation, global registry |
+| `builder.ts` | `compileEventSubscriber`, contract discovery |
+| `bus.ts` | Injectable `EventBus` facade |
+| `manager.ts` | Transports, subscriptions, lifecycle, catalog, health |
+| `dispatcher.ts` | Validation, middlewares, retries, idempotency, ordering, ack/nack, DLQ |
+| `context.ts` | Envelope, correlation, size, `EventContext` |
+| `pipeline.ts` | Deterministic middleware pipeline |
+| `retry.ts` | Policies and backoff (injectable clock for tests) |
+| `idempotency.ts` | In-memory and Redis stores |
+| `dlq.ts` | Bounded, global in-memory DLQ |
+| `outbox.ts` | In-memory store, relay |
+| `correlation.ts` | `AsyncLocalStorage` HTTP → event → descendant |
+| `health.ts` | `/health` check |
+| `transports/*` | Interface, memory, queue, Redis Streams, RabbitMQ |
 
-## Cycle de vie
+## Lifecycle
 
 ```text
 RaitonThread.run()
@@ -37,21 +37,21 @@ RaitonThread.run()
   └─ Readiness.markReady()
 ```
 
-En introspection (`serve: false`, `events` non demandé), `EventBusManager.start()` n'est pas appelé : aucun broker n'est contacté. En mode worker (`serve: false, events: true`), les consommateurs maintiennent le processus vivant et les signaux sont enregistrés.
+In introspection mode (`serve: false`, `events` not requested), `EventBusManager.start()` is not called: no broker is contacted. In worker mode (`serve: false, events: true`), consumers keep the process alive and signals are registered.
 
-`RaitonThread.stop()` appelle `EventBusManager.stop()` avant le drain HTTP, puis arrête le scheduler et la DI.
+`RaitonThread.stop()` calls `EventBusManager.stop()` before the HTTP drain, then stops the scheduler and the DI.
 
-## Scan, bridge et HMR
+## Scan, bridge and HMR
 
-- `source/framework/artifacts.ts` ajoute `hmr:event` et `hmr:event-contract`. Le suffixe `event` a été retiré de `hmr:hook` : `*.event.ts` est un contrat.
-- `ArtifactKind` inclut `"event"` ; `classifyConstruct()` teste `EVENT_SUBSCRIBER` avant `CONTAINER`.
-- `mountArtifact(kind: "event")` appelle `compileEventSubscriber`.
-- `BridgeLoader.unmountArtifact` ferme l'abonnement et invalide la DI.
-- `Artifacts.reloadEvent` recompile l'abonné ; `reloadEventContract` met à jour le registre et invalide le manifeste via le watcher.
+- `source/framework/artifacts.ts` adds `hmr:event` and `hmr:event-contract`. The `event` suffix was removed from `hmr:hook`: `*.event.ts` is a contract.
+- `ArtifactKind` includes `"event"`; `classifyConstruct()` tests `EVENT_SUBSCRIBER` before `CONTAINER`.
+- `mountArtifact(kind: "event")` calls `compileEventSubscriber`.
+- `BridgeLoader.unmountArtifact` closes the subscription and invalidates the DI.
+- `Artifacts.reloadEvent` recompiles the subscriber; `reloadEventContract` updates the registry and invalidates the manifest through the watcher.
 
-## Métadonnées
+## Metadata
 
-Les clés sont `Symbol.for` pour rester lisibles entre copies du framework et packages compilés séparément :
+Keys are `Symbol.for` so they stay readable across framework copies and separately compiled packages:
 
 ```ts
 EVENT_CONTRACT: Symbol.for("raiton:event:contract")
@@ -59,7 +59,7 @@ EVENT_SUBSCRIBER: Symbol.for("raiton:event:subscriber")
 EVENT_HANDLERS: Symbol.for("raiton:event:handlers")
 ```
 
-Les registres (contrats, abonnés, DLQ) sont également stockés sur `globalThis` sous des symboles, afin qu'un package et l'application hôte partagent le même état.
+The registries (contracts, subscribers, DLQ) are also stored on `globalThis` under symbols, so that a package and the host application share the same state.
 
 ## Tests
 
@@ -72,12 +72,12 @@ bun test tests/events-multiruntime.test.ts
 bun run bench:events --check
 ```
 
-Les tests de parité exécutent le même scénario sur Bun, Node.js et Deno ; un runtime absent est ignoré localement, la CI installe les trois. Les tests Redis/RabbitMQ sont conditionnels : `RAITON_TEST_REDIS_URL` et `RAITON_TEST_AMQP_URL`, avec les paquets optionnels `redis` et `amqplib` installés. Sans ces variables, ils sont explicitement ignorés.
+Parity tests run the same scenario on Bun, Node.js and Deno; a missing runtime is skipped locally, while CI installs all three. Redis/RabbitMQ tests are conditional: `RAITON_TEST_REDIS_URL` and `RAITON_TEST_AMQP_URL`, with the optional `redis` and `amqplib` packages installed. Without these variables, they are explicitly skipped.
 
-## Garde-fous
+## Guardrails
 
-- Aucun import statique de `redis`, `amqplib` ou d'un autre broker.
-- Le chemin « désactivé » ne doit instancier aucun transport ni abonnement.
-- Le payload n'est jamais journalisé par défaut ; les erreurs exposent code, champ et action.
-- Le bus interne `@protorians/events-bus` reste réservé aux erreurs serveur.
-- Aucun export public existant n'est supprimé.
+- No static import of `redis`, `amqplib` or any other broker.
+- The "disabled" path must not instantiate any transport or subscription.
+- The payload is never logged by default; errors expose code, field and action.
+- The internal `@protorians/events-bus` bus remains reserved for server errors.
+- No existing public export is removed.

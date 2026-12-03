@@ -1,41 +1,41 @@
 # Plugins
 
-> **Navigation :** [← injection](injection.md) | [cli →](cli.md)
+> **Navigation:** [← injection](injection.md) | [cli →](cli.md)
 
-Les plugins servent à brancher des fonctionnalités réutilisables à l’échelle de l’application.
+Plugins are used to attach reusable features at application scale.
 
-## Fonctionnalités couvertes
+## Covered features
 
 - [body-parser.md](body-parser.md)
 - [security.md](security.md)
 - [openapi/README.md](openapi/README.md)
-- [mcp.md](mcp.md) (plugin optionnel `mcpPlugin()`)
+- [mcp.md](mcp.md) (optional `mcpPlugin()` plugin)
 
-## Vue d’ensemble
+## Overview
 
-Le plus souvent, un projet active :
-- le body parser pour lire les requêtes
-- les sécurités HTTP de base
-- OpenAPI pour documenter l’API
+Most often, a project enables:
+- the body parser to read requests
+- basic HTTP security
+- OpenAPI to document the API
 
-Les plugins sont utiles quand vous voulez :
-- centraliser une configuration
-- activer une brique une seule fois au bootstrap
-- éviter de répéter la même initialisation dans plusieurs contrôleurs
+Plugins are useful when you want to:
+- centralize a configuration
+- enable a building block only once at bootstrap
+- avoid repeating the same initialization across several controllers
 
-## Pourquoi utilisé
+## Why use them
 
-- brancher des comportements transverses sans surcharger les contrôleurs
-- garder le bootstrap lisible
-- réutiliser une configuration entre plusieurs applications
+- attach cross-cutting behaviors without overloading controllers
+- keep the bootstrap readable
+- reuse a configuration across several applications
 
-## Comment l’utiliser
+## How to use them
 
-- installez d’abord le plugin concerné
-- enregistrez-le au démarrage de l’application
-- gardez les effets de bord au plus près du bootstrap
+- install the relevant plugin first
+- register it at application startup
+- keep side effects as close to the bootstrap as possible
 
-## Exemple
+## Example
 
 ```typescript
 import { Security, bodyParserPlugin, openApiPlugin } from "raiton/framework"
@@ -49,11 +49,11 @@ app.register(openApiPlugin({
 }))
 ```
 
-## Plugins par décorateur
+## Decorator-based plugins
 
-Un plugin peut être une classe décorée avec `@Plugin()`. La classe devient un
-singleton injectable : elle reçoit ses dépendances comme un service et expose sa
-logique de montage dans `setup(scope)`.
+A plugin can be a class decorated with `@Plugin()`. The class becomes an
+injectable singleton: it receives its dependencies like a service and exposes its
+mounting logic in `setup(scope)`.
 
 ```typescript
 // source/plugins/audit.plugin.ts
@@ -76,9 +76,9 @@ export class AuditPlugin {
 }
 ```
 
-Le suffixe **`.plugin.ts`** est un artifact dédié : le scan le découvre et monte
-le plugin automatiquement, sans entrée dans `main.ts`. Le même plugin peut être
-consommé explicitement :
+The **`.plugin.ts`** suffix is a dedicated artifact: the scan discovers it and mounts
+the plugin automatically, with no entry in `main.ts`. The same plugin can be
+consumed explicitly:
 
 ```typescript
 import { AuditPlugin } from "./plugins/audit.plugin.ts"
@@ -86,8 +86,8 @@ import { AuditPlugin } from "./plugins/audit.plugin.ts"
 app.register(AuditPlugin)
 ```
 
-Il peut aussi être déclaré dans `artifacts.bridge.ts`, ou exporté par un package
-auto-descriptif :
+It can also be declared in `artifacts.bridge.ts`, or exported by a
+self-describing package:
 
 ```typescript
 export default defineArtifactBridge({
@@ -99,21 +99,21 @@ export default defineArtifactBridge({
 })
 ```
 
-Le nom passé à `@Plugin({ name })` sert d’identité unique. Un plugin déjà monté
-n’est pas réinstallé ; le manifeste, `raiton artifact` et les surfaces de debug
-exposent son origine (`scan`, `bridge` ou `package`).
+The name passed to `@Plugin({ name })` serves as a unique identity. A plugin that is already mounted
+is not reinstalled; the manifest, `raiton artifact` and the debug surfaces
+expose its origin (`scan`, `bridge` or `package`).
 
-## Avantages
+## Advantages
 
-- réutilisable
-- lisible
-- facile à brancher au démarrage
-- limite les répétitions
+- reusable
+- readable
+- easy to attach at startup
+- limits repetition
 
-## Inconvénients
+## Drawbacks
 
-- une mauvaise composition peut rendre le bootstrap trop chargé
-- trop de plugins peut masquer la logique réelle du démarrage
+- poor composition can make the bootstrap too heavy
+- too many plugins can mask the real startup logic
 
 ---
 

@@ -1,14 +1,14 @@
-# Runtime événementiel
+# Event runtime
 
-Raiton fournit un runtime événementiel opt-in pour découpler les modules, distribuer des événements entre processus et fiabiliser les traitements. Il est distinct du [scheduler](../scheduler.md) : le scheduler gère le temps (cron, délais, jobs), le runtime événementiel gère les événements métier.
+Raiton provides an opt-in event runtime to decouple modules, distribute events between processes, and make processing reliable. It is distinct from the [scheduler](../scheduler.md): the scheduler manages time (cron, delays, jobs), while the event runtime manages business events.
 
-- **Sans broker** : le transport mémoire suffit en développement, en test et dans un monolithe modulaire.
-- **Sans abonné, sans contrat** : aucun transport n'est connecté, aucune allocation n'est faite sur le chemin chaud.
-- **At-least-once** : les handlers doivent être idempotents ou utiliser le store d'idempotence. `exactly-once` n'est pas promis.
-- **Multi-runtime** : le même scénario (publication, dérivation, idempotence, DLQ) est testé sur Bun, Node.js et Deno.
-- **Schema-first** : un contrat TypeBox alimente la validation runtime, les types TypeScript, le manifeste et AsyncAPI.
+- **Without a broker**: the memory transport is enough in development, in tests, and in a modular monolith.
+- **Without a subscriber, without a contract**: no transport is connected, no allocation is made on the hot path.
+- **At-least-once**: handlers must be idempotent or use the idempotency store. `exactly-once` is not promised.
+- **Multi-runtime**: the same scenario (publication, derivation, idempotency, DLQ) is tested on Bun, Node.js and Deno.
+- **Schema-first**: a TypeBox contract feeds runtime validation, TypeScript types, the manifest and AsyncAPI.
 
-## Démarrage rapide
+## Quick start
 
 ```ts
 // source/events/user-created.event.ts
@@ -57,11 +57,11 @@ async create(input: CreateUser) {
 }
 ```
 
-Un abonné est un singleton DI. Les fichiers `*.event.ts` sont des contrats, `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts` et `*.projector.ts` sont des abonnés. Ils sont découverts par le scan, montés par `artifacts.bridge.ts` et rechargés à chaud en développement.
+A subscriber is a DI singleton. `*.event.ts` files are contracts; `*.subscriber.ts`, `*.consumer.ts`, `*.event-handler.ts` and `*.projector.ts` files are subscribers. They are discovered by the scan, mounted by `artifacts.bridge.ts`, and hot-reloaded in development.
 
 ## Configuration
 
-Toutes les options sont optionnelles. Le runtime ne s'active réellement que si un abonné existe.
+All options are optional. The runtime only really activates when a subscriber exists.
 
 ```ts
 // raiton.config.ts
@@ -85,9 +85,9 @@ export default {
 }
 ```
 
-Variables d'environnement : `RAITON_EVENTS_ENABLED`, `RAITON_EVENTS_TRANSPORT`, `RAITON_EVENTS_CONCURRENCY`, `RAITON_EVENTS_PAYLOAD_LIMIT`, `RAITON_EVENTS_DLQ`, `RAITON_REDIS_URL`, `RAITON_AMQP_URL`. Les URLs ne sont jamais publiées dans le manifeste.
+Environment variables: `RAITON_EVENTS_ENABLED`, `RAITON_EVENTS_TRANSPORT`, `RAITON_EVENTS_CONCURRENCY`, `RAITON_EVENTS_PAYLOAD_LIMIT`, `RAITON_EVENTS_DLQ`, `RAITON_REDIS_URL`, `RAITON_AMQP_URL`. URLs are never published in the manifest.
 
-## Publication
+## Publishing
 
 ```ts
 const bus = EventBus.current // façade injectable
@@ -100,19 +100,19 @@ await bus.publishLater(UserCreated, payload, 5_000) // transport mémoire ou Rab
 await bus.publishLocal(UserCreated, payload)       // strictement in-process
 ```
 
-- Le payload est validé **avant** le transport.
-- Une publication sans abonné est acceptée et comptée.
-- Depuis HTTP, `requestId` devient le `correlationId` par défaut.
-- Depuis un handler, `correlationId` est conservé et `causationId` référence l'événement parent.
-- `publish({outbox: true})` écrit dans l'outbox configuré au lieu de publier immédiatement.
+- The payload is validated **before** the transport.
+- A publication without a subscriber is accepted and counted.
+- From HTTP, `requestId` becomes the default `correlationId`.
+- From a handler, `correlationId` is preserved and `causationId` references the parent event.
+- `publish({outbox: true})` writes to the configured outbox instead of publishing immediately.
 
-## Worker sans HTTP
+## Worker without HTTP
 
 ```bash
 raiton start --worker
 ```
 
-Le runtime démarre après le scan et le montage, se déclare ready, écoute `SIGINT`/`SIGTERM` et s'arrête proprement sans serveur HTTP. L'introspection (`raiton inspect`, `raiton events list`) ne démarre aucun consommateur et ne contacte aucun broker.
+The runtime starts after the scan and mounting, declares itself ready, listens for `SIGINT`/`SIGTERM`, and shuts down cleanly without an HTTP server. Introspection (`raiton inspect`, `raiton events list`) starts no consumer and contacts no broker.
 
 ## CLI
 
@@ -129,11 +129,11 @@ raiton events check --baseline raiton.manifest.json
 raiton events asyncapi --out asyncapi.json
 ```
 
-Toutes les commandes acceptent `--json` : un seul document JSON sur stdout, les logs restent sur stderr, les codes de sortie sont stables.
+All commands accept `--json`: a single JSON document on stdout, logs stay on stderr, exit codes are stable.
 
-## Pages liées
+## Related pages
 
-- [contracts.md](contracts.md) — contrats, enveloppe, versioning.
-- [transports.md](transports.md) — mémoire, queue, Redis Streams, RabbitMQ, transports custom.
-- [reliability.md](reliability.md) — retries, DLQ, idempotence, ordre, outbox, shutdown.
-- [../decorators/event.md](../decorators/event.md) — `@EventSubscriber` et `@OnEvent`.
+- [contracts.md](contracts.md) — contracts, envelope, versioning.
+- [transports.md](transports.md) — memory, queue, Redis Streams, RabbitMQ, custom transports.
+- [reliability.md](reliability.md) — retries, DLQ, idempotency, ordering, outbox, shutdown.
+- [../decorators/event.md](../decorators/event.md) — `@EventSubscriber` and `@OnEvent`.

@@ -1,16 +1,16 @@
 # Artifact Bridge
 
-Le bridge d'artefacts permet de monter du code que le scan par suffixe ne peut
-pas découvrir : artefacts fournis par des packages npm, fichiers locaux hors
-convention, middleware et hooks applicatifs.
+The artifact bridge lets you mount code that suffix-based scanning cannot
+discover: artifacts provided by npm packages, local files outside the
+convention, middleware and application hooks.
 
-> Le bridge est **optionnel**. Sans `artifacts.bridge.ts`, le comportement de
-> l'application est strictement identique au scan par suffixe.
+> The bridge is **optional**. Without `artifacts.bridge.ts`, the application
+> behavior is strictly identical to suffix-based scanning.
 
-## Fichier
+## File
 
-Par défaut, Raiton découvre `artifacts.bridge.ts` dans le `rootDir` du projet
-(`source/` par défaut).
+By default, Raiton discovers `artifacts.bridge.ts` in the project's `rootDir`
+(`source/` by default).
 
 ```ts
 // source/artifacts.bridge.ts
@@ -42,8 +42,8 @@ export default defineArtifactBridge({
 });
 ```
 
-Le bridge ne remplace pas `main.ts` : le bootstrap, la configuration et les
-plugins restent dans `main.ts`.
+The bridge does not replace `main.ts`: the bootstrap, configuration and
+plugins stay in `main.ts`.
 
 ## Configuration
 
@@ -63,23 +63,23 @@ export default {
 };
 ```
 
-## Types d'entrées
+## Entry types
 
-| Entrée | Résultat |
+| Entry | Result |
 |---|---|
-| `UsersController` | Classification par métadonnées de décorateurs |
-| `"@acme/users"` | Import du module, inspection de tous les exports nommés et `default` |
-| `"./legacy/handlers.ts"` | Fichier local hors convention |
-| `{middleware, name?, order?}` | Middleware global, après les middleware intégrés |
-| `{hook, handler, name?}` | Hook global (`onRequest`, `preParsing`, `preHandler`, `onSend`, `onResponse`) |
-| `{plugin}` | Délégation à `application.register(plugin)` ; accepte aussi une classe `@Plugin()` |
+| `UsersController` | Classification by decorator metadata |
+| `"@acme/users"` | Module import, inspection of all named and `default` exports |
+| `"./legacy/handlers.ts"` | Local file outside the convention |
+| `{middleware, name?, order?}` | Global middleware, after the built-in middleware |
+| `{hook, handler, name?}` | Global hook (`onRequest`, `preParsing`, `preHandler`, `onSend`, `onResponse`) |
+| `{plugin}` | Delegation to `application.register(plugin)`; also accepts a `@Plugin()` class |
 
-Une fonction sans métadonnée et sans descripteur est ambiguë : elle est rejetée
-avec `BRIDGE_ARTIFACT_AMBIGUOUS`.
+A function without metadata and without a descriptor is ambiguous: it is rejected
+with `BRIDGE_ARTIFACT_AMBIGUOUS`.
 
-## Packages auto-descriptifs
+## Self-describing packages
 
-Une dépendance **directe** peut déclarer ses artefacts :
+A **direct** dependency can declare its artifacts:
 
 ```json
 {
@@ -94,7 +94,7 @@ Une dépendance **directe** peut déclarer ses artefacts :
 }
 ```
 
-Ou exposer un module bridge :
+Or expose a bridge module:
 
 ```json
 {
@@ -104,15 +104,15 @@ Ou exposer un module bridge :
 }
 ```
 
-Contrat de package :
+Package contract:
 
-- déclarer `raiton` en `peerDependency`, jamais l'embarquer ;
-- ne pas livrer une copie imbriquée de Raiton ;
-- livrer du JavaScript exécutable par le runtime cible ;
-- importer `reflect-metadata` une seule fois au niveau de l'application.
+- declare `raiton` as a `peerDependency`, never bundle it;
+- do not ship a nested copy of Raiton;
+- ship JavaScript executable by the target runtime;
+- import `reflect-metadata` only once at the application level.
 
-Les dépendances transitives ne sont pas découvertes. Il n'y a aucun scan
-récursif de `node_modules`.
+Transitive dependencies are not discovered. There is no recursive scan of
+`node_modules`.
 
 ## CLI
 
@@ -123,56 +123,55 @@ raiton why GET /users           # origine, package et module de la route
 raiton doctor                   # diagnostics du bridge
 ```
 
-Pendant l'exécution, les surfaces de debug exposent le même inventaire :
+At runtime, the debug surfaces expose the same inventory:
 `/__raiton/ecosystem`, `/__raiton/packages`, `/__raiton/plugins`,
-`/__raiton/modules` et `/__raiton/artifacts` (outils MCP `ecosystem.get`,
-`packages.list`, `plugins.list`, `modules.list`, `artifacts.list`). Voir
-[debug.md](debug.md#packages-plugins-et-modules).
+`/__raiton/modules` and `/__raiton/artifacts` (MCP tools `ecosystem.get`,
+`packages.list`, `plugins.list`, `modules.list`, `artifacts.list`). See
+[debug.md](debug.md#packages-plugins-and-modules).
 
-`build`, `dev` et `start` chargent le bridge automatiquement. Sur Node.js, le
-bridge est compilé dans `.raiton/server/artifacts.bridge.mjs`. `raiton build` est
-recommandé avant `raiton start` (typecheck + validation du bridge) ; si le
-fichier compilé manque, `start` compile à la volée. Un bridge compilé obsolète
-est exécuté tel quel après un avertissement sur la fraîcheur du build.
+`build`, `dev` and `start` load the bridge automatically. On Node.js, the
+bridge is compiled to `.raiton/server/artifacts.bridge.mjs`. `raiton build` is
+recommended before `raiton start` (typecheck + bridge validation); if the
+compiled file is missing, `start` compiles on the fly. A stale compiled bridge
+is executed as-is after a warning about build freshness.
 
-## Rechargement à chaud
+## Hot reload
 
-- Bun et Deno : le fichier bridge est surveillé ; ajouts, retraits et
-  modifications sont réconciliés sans redémarrage complet.
-- Node.js : le redémarrage contrôlé existant est utilisé.
-- Les modules de packages externes ne sont pas surveillés : redémarrez après
-  leur mise à jour.
+- Bun and Deno: the bridge file is watched; additions, removals and
+  modifications are reconciled without a full restart.
+- Node.js: the existing controlled restart is used.
+- External package modules are not watched: restart after
+  updating them.
 
-Le rechargement ne retire que les artefacts possédés par le bridge. Les routes,
-instances, middleware et hooks découverts par le scan local restent intacts.
+Reloading only removes artifacts owned by the bridge. Routes,
+instances, middleware and hooks discovered by the local scan remain intact.
 
 ## Diagnostics
 
-Tous les codes sont stables et pointent vers ce guide :
+All codes are stable and point to this guide:
 
 | Code | Cause |
 |---|---|
-| `BRIDGE_FILE_NOT_FOUND` | Chemin configuré introuvable |
-| `BRIDGE_FILE_INVALID_EXPORT` | Export par défaut absent ou invalide |
-| `BRIDGE_IMPORT_FAILED` | Exception à l'import |
-| `BRIDGE_MODULE_NOT_FOUND` | Spécificateur non résolvable |
-| `BRIDGE_ENTRY_INVALID` | Entrée non supportée |
-| `BRIDGE_ARTIFACT_NOT_FOUND` | Module sans artefact décoré |
-| `BRIDGE_ARTIFACT_AMBIGUOUS` | Fonction sans métadonnée ni descripteur |
-| `BRIDGE_NAME_COLLISION` | Deux classes partagent le même nom DI |
-| `BRIDGE_ABI_MISMATCH` | Copie de Raiton incompatible dans un package |
-| `BRIDGE_RUNTIME_UNSUPPORTED` | Entrée TypeScript sur un runtime qui ne la lit pas |
-| `BRIDGE_NOT_BUNDLED` | Bridge non compilé pour Node.js |
-| `BRIDGE_PACKAGE_FIELD_INVALID` | `package.json#raiton.artifacts` invalide |
-| `BRIDGE_HOOK_UNKNOWN` | Hook non supporté |
+| `BRIDGE_FILE_NOT_FOUND` | Configured path not found |
+| `BRIDGE_FILE_INVALID_EXPORT` | Default export missing or invalid |
+| `BRIDGE_IMPORT_FAILED` | Exception during import |
+| `BRIDGE_MODULE_NOT_FOUND` | Unresolvable specifier |
+| `BRIDGE_ENTRY_INVALID` | Unsupported entry |
+| `BRIDGE_ARTIFACT_NOT_FOUND` | Module without a decorated artifact |
+| `BRIDGE_ARTIFACT_AMBIGUOUS` | Function without metadata or descriptor |
+| `BRIDGE_NAME_COLLISION` | Two classes share the same DI name |
+| `BRIDGE_ABI_MISMATCH` | Incompatible Raiton copy in a package |
+| `BRIDGE_RUNTIME_UNSUPPORTED` | TypeScript entry on a runtime that does not read it |
+| `BRIDGE_NOT_BUNDLED` | Bridge not compiled for Node.js |
+| `BRIDGE_PACKAGE_FIELD_INVALID` | Invalid `package.json#raiton.artifacts` |
+| `BRIDGE_HOOK_UNKNOWN` | Unsupported hook |
 
-Les codes `BRIDGE_ARTIFACT_DUPLICATE` et `BRIDGE_DUPLICATE_MOUNT` sont
-informatifs : le premier artefact rencontré est conservé.
+The `BRIDGE_ARTIFACT_DUPLICATE` and `BRIDGE_DUPLICATE_MOUNT` codes are
+informative: the first artifact encountered is kept.
 
 ## Performance
 
-Le bridge absent ne coûte que quelques vérifications d'existence. Les entrées
-constituent une allowlist explicite ; aucun glob non borné ni scan récursif de
-`node_modules` n'est exécuté. Le chargement d'un bridge de 50 entrées doit rester
-sous le budget de démarrage documenté par la spec 001, hors import des modules
-externes.
+An absent bridge only costs a few existence checks. Entries form an explicit
+allowlist; no unbounded glob or recursive scan of `node_modules` is run. Loading
+a bridge with 50 entries must stay within the startup budget documented by
+spec 001, excluding external module imports.

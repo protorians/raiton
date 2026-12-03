@@ -1,13 +1,13 @@
-# Recette — générer une ressource
+# Recipe — generate a resource
 
-**Objectif** : produire des fichiers qui compilent et dont le test passe.
+**Goal**: produce files that compile and whose test passes.
 
 ```bash
 raiton generate resource users
 raiton generate mcp-tool refund
 ```
 
-**Fichiers produits**
+**Generated files**
 
 ```text
 source/dtos/users.dto.ts
@@ -17,17 +17,17 @@ source/controllers/users.controller.ts
 tests/users.test.ts
 ```
 
-**Simulation et conflits**
+**Dry run and conflicts**
 
 ```bash
 raiton generate resource users --dry-run
 raiton generate resource users --force
 ```
 
-**Attendu** : sans `--force`, un fichier existant n'est jamais écrasé (code de sortie `3`).
-Avec `--dry-run`, aucun fichier n'est écrit.
+**Expected**: without `--force`, an existing file is never overwritten (exit code `3`).
+With `--dry-run`, no file is written.
 
-## Générer un kit ORM
+## Generate an ORM kit
 
 ```bash
 raiton generate orm:prisma source/database
@@ -37,7 +37,7 @@ raiton generate orm:kysely source/database
 raiton generate orm:sequelize source/database
 ```
 
-**Fichiers produits** pour `orm:prisma` :
+**Generated files** for `orm:prisma`:
 
 ```text
 source/database/prisma.provider.ts
@@ -46,6 +46,6 @@ source/database/prisma.service.ts
 source/database/index.ts
 ```
 
-La cible doit être un répertoire relatif, sans `..` ni chemin absolu. Le
-générateur ne modifie pas `package.json` : installez l'ORM et son driver
-séparément. Voir [../orm.md](../orm.md).
+The target must be a relative directory, without `..` or an absolute path. The
+generator does not modify `package.json`: install the ORM and its driver
+separately. See [../orm.md](../orm.md).

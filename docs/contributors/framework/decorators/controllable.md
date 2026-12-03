@@ -1,13 +1,13 @@
-# Décorateurs de Contrôleurs et Routes
+# Controller and Route Decorators
 
-**Fichier :** `source/framework/decorators/controllable.decorator.ts`, `routable.decorator.ts`
-**Import :** `import { Controllable, Get, Post, Put, Patch, Delete, Options, Head, Trace } from "raiton/framework"`
+**File:** `source/framework/decorators/controllable.decorator.ts`, `routable.decorator.ts`
+**Import:** `import { Controllable, Get, Post, Put, Patch, Delete, Options, Head, Trace } from "raiton/framework"`
 
-> **Navigation :** [← decorators/](README.md) | [↑ decorators/](README.md) | [parametrable.md →](parametrable.md)
+> **Navigation:** [← decorators/](README.md) | [↑ decorators/](README.md) | [parametrable.md →](parametrable.md)
 
 ## `@Controllable(prefix?)`
 
-Marque une classe comme contrôleur REST. Le préfixe est optionnel.
+Marks a class as a REST controller. The prefix is optional.
 
 ```typescript
 @Controllable("/users")
@@ -16,11 +16,11 @@ export class UserController {
 }
 ```
 
-**Fonctionnement interne :**
-1. Appelle `@Injectable(LifetimeEnum.TRANSIENT, className)` → enregistre le contrôleur dans le DI
-2. Crée les métadonnées via `getControllerMetadata(target.prototype)` et définit le préfixe
+**How it works internally:**
+1. Calls `@Injectable(LifetimeEnum.TRANSIENT, className)` → registers the controller in the DI
+2. Creates the metadata via `getControllerMetadata(target.prototype)` and sets the prefix
 
-**Sans préfixe :**
+**Without a prefix:**
 
 ```typescript
 @Controllable()
@@ -32,7 +32,7 @@ export class HealthController {
 
 ## `@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`, `@Options`, `@Head`, `@Trace`
 
-Déclarent une route HTTP sur une méthode de contrôleur.
+Declare an HTTP route on a controller method.
 
 ```typescript
 @Controllable("/users")
@@ -66,9 +66,9 @@ export class UserController {
 }
 ```
 
-## Chemins et paramètres d'URL
+## Paths and URL parameters
 
-Les segments `:param` dans le chemin extraient automatiquement la valeur de l'URL :
+The `:param` segments in the path automatically extract the value from the URL:
 
 ```typescript
 @Controllable("/api")
@@ -83,9 +83,9 @@ export class ApiController {
 }
 ```
 
-## Routes avec version
+## Versioned routes
 
-Le paramètre `version` est supporté via `compileController` → `app.route()` mais pas directement dans les décorateurs de route. Pour versionner :
+The `version` parameter is supported via `compileController` → `app.route()` but not directly in route decorators. To version:
 
 ```typescript
 @Controllable("/v1/users")
@@ -95,7 +95,7 @@ export class UserV1Controller { /* ... */ }
 export class UserV2Controller { /* ... */ }
 ```
 
-## Exemple complet
+## Complete example
 
 ```typescript
 import { Controllable, Get, Post, Put, Delete, Param, Body } from "raiton/framework"

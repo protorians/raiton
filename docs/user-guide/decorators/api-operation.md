@@ -1,22 +1,22 @@
 # `@ApiOperation()`
 
-> **Navigation :** [← api-tags](api-tags.md) | [api-response →](api-response.md)
+> **Navigation:** [← api-tags](api-tags.md) | [api-response →](api-response.md)
 
-`@ApiOperation()` décrit une opération OpenAPI sur une méthode.
+`@ApiOperation()` describes an OpenAPI operation on a method.
 
-## Pourquoi utilisé
+## Why use it
 
-- résumer l’intention d’une route
-- enrichir la documentation générée
-- donner un libellé lisible aux consommateurs de l’API
+- summarize the intent of a route
+- enrich the generated documentation
+- give a readable label to API consumers
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode
-- renseignez `summary`, `description` ou `operationId`
-- restez cohérent avec le nom métier de la route
+- place the decorator on a method
+- fill in `summary`, `description` or `operationId`
+- stay consistent with the business name of the route
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiOperation, Controllable, Get } from "raiton/framework"
@@ -31,16 +31,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- API plus facile à comprendre
-- documentation plus propre
-- simple à maintenir
+- easier to understand API
+- cleaner documentation
+- simple to maintain
 
-## Inconvénients
+## Drawbacks
 
-- purement documentaire
-- peut être redondant si le nom de méthode est déjà clair
+- purely documentary
+- can be redundant if the method name is already clear
 
 ---
 

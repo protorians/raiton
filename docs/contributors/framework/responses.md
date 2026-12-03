@@ -1,15 +1,15 @@
-# Réponses et Exceptions
+# Responses and Exceptions
 
-**Fichiers :** `source/framework/responses/`, `source/framework/exceptions/`
-**Import :** `import { HttpResponse, HttpErrorResponse, ThrowableResponse, RaitonResponses, HttpException, Throwable, throwError, throwException, throwWarning, throwCritical } from "raiton/framework"`
+**Files:** `source/framework/responses/`, `source/framework/exceptions/`
+**Import:** `import { HttpResponse, HttpErrorResponse, ThrowableResponse, RaitonResponses, HttpException, Throwable, throwError, throwException, throwWarning, throwCritical } from "raiton/framework"`
 
-> **Navigation :** [← runtime.md](runtime.md) | [↑ framework/](README.md) | [encryption.md →](encryption.md)
+> **Navigation:** [← runtime.md](runtime.md) | [↑ framework/](README.md) | [encryption.md →](encryption.md)
 
-## Réponses
+## Responses
 
 ### `HttpResponse`
 
-Réponse HTTP standard avec code statut et en-têtes.
+Standard HTTP response with status code and headers.
 
 ```typescript
 import { HttpResponse } from "raiton/framework"
@@ -20,7 +20,7 @@ new HttpResponse(200, { data: "ok" })
 
 ### `HttpErrorResponse`
 
-Réponse d'erreur avec gestion de pile d'erreurs.
+Error response with error stack handling.
 
 ```typescript
 import { HttpErrorResponse } from "raiton/framework"
@@ -33,7 +33,7 @@ const error = new HttpErrorResponse("Erreur de validation", {
 
 ### `ThrowableResponse`
 
-Réponse d'exception. Utilisée en interne par le handler pour détecter les réponses d'erreur.
+Exception response. Used internally by the handler to detect error responses.
 
 ```typescript
 import { ThrowableResponse } from "raiton/framework"
@@ -50,7 +50,7 @@ if (responses instanceof ThrowableResponse) {
 
 ### `RaitonResponses`
 
-Builder de réponses.
+Response builder.
 
 ```typescript
 import { RaitonResponses } from "raiton/framework"
@@ -69,7 +69,7 @@ RaitonResponses.paginated(items, total, page, limit)
 
 ### `HttpException`
 
-Exception avec code HTTP. Attrapée par `Application.handle()` pour générer une réponse appropriée.
+Exception with an HTTP code. Caught by `Application.handle()` to generate an appropriate response.
 
 ```typescript
 import { HttpException } from "raiton/framework"
@@ -98,7 +98,7 @@ export class UserController {
 
 ### `Throwable`
 
-Exception de base avec helpers statiques.
+Base exception with static helpers.
 
 ```typescript
 import { Throwable, throwError, throwException, throwWarning, throwCritical } from "raiton/framework"
@@ -116,12 +116,12 @@ throwWarning("Attention", { detail: "valeur" })
 throwCritical("Erreur fatale", { code: "FATAL_001" })
 ```
 
-### Propagation dans le pipeline
+### Propagation in the pipeline
 
-Les exceptions sont attrapées à deux niveaux :
+Exceptions are caught at two levels:
 
-1. **Dans le handler de route** — `Application.handle()` → `try/catch` → `reply.send()`
-2. **Dans le middleware** — `this.root.middleware.run()` → `try/catch` → `ctx.reply.send()`
+1. **In the route handler** — `Application.handle()` → `try/catch` → `reply.send()`
+2. **In the middleware** — `this.root.middleware.run()` → `try/catch` → `ctx.reply.send()`
 
 ```typescript
 // Application.handle() extrait :
@@ -141,12 +141,12 @@ try {
 }
 ```
 
-## Renvoyer une réponse depuis un contrôleur
+## Returning a response from a controller
 
-Le handler de route peut retourner :
-- Un **objet** → automatiquement sérialisé en JSON
-- Un **ThrowableResponse** → code statut personnalisé
-- Une **instance de classe** → envoyée telle quelle
+The route handler can return:
+- An **object** → automatically serialized to JSON
+- A **ThrowableResponse** → custom status code
+- A **class instance** → sent as-is
 
 ```typescript
 @Controllable("/example")

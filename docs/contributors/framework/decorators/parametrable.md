@@ -1,15 +1,15 @@
-# Décorateurs de Paramètres
+# Parameter Decorators
 
-**Fichier :** `source/framework/decorators/parametrable.decorator.ts`
-**Import :** `import { Param, Query, Body, Headers, Cookie, Req, Reply, UploadedFile, Parametrable } from "raiton/framework"`
+**File:** `source/framework/decorators/parametrable.decorator.ts`
+**Import:** `import { Param, Query, Body, Headers, Cookie, Req, Reply, UploadedFile, Parametrable } from "raiton/framework"`
 
-> **Navigation :** [← controllable.md](controllable.md) | [↑ decorators/](README.md) | [injection.md →](injection.md)
+> **Navigation:** [← controllable.md](controllable.md) | [↑ decorators/](README.md) | [injection.md →](injection.md)
 
-Ces décorateurs injectent des parties de la requête dans les paramètres de la méthode du contrôleur.
+These decorators inject parts of the request into the controller method parameters.
 
 ## `@Param(name?)`
 
-Extrait un paramètre d'URL (segment dynamique dans le chemin) :
+Extracts a URL parameter (dynamic segment in the path):
 
 ```typescript
 @Controllable("/users")
@@ -31,7 +31,7 @@ export class UserController {
 
 ## `@Query(name?)`
 
-Extrait un paramètre de la query string (`?key=value`) :
+Extracts a query string parameter (`?key=value`):
 
 ```typescript
 @Controllable("/users")
@@ -49,7 +49,7 @@ export class UserController {
 }
 ```
 
-**Sans nom explicite** — reçoit l'objet complet :
+**Without an explicit name** — receives the complete object:
 
 ```typescript
 @Controllable("/search")
@@ -65,7 +65,7 @@ export class SearchController {
 
 ## `@Body()`
 
-Injecte le corps de la requête. Dépend du `bodyParserPlugin` (activé automatiquement).
+Injects the request body. Depends on `bodyParserPlugin` (enabled automatically).
 
 ```typescript
 @Controllable("/users")
@@ -79,7 +79,7 @@ export class UserController {
 }
 ```
 
-Avec DTO pour validation automatique :
+With a DTO for automatic validation:
 
 ```typescript
 import { DataTransferObject } from "raiton/framework"
@@ -105,7 +105,7 @@ export class UserController {
 
 ## `@Headers(name?)`
 
-Extrait un en-tête HTTP :
+Extracts an HTTP header:
 
 ```typescript
 @Controllable("/auth")
@@ -119,7 +119,7 @@ export class AuthController {
 }
 ```
 
-**Sans nom explicite** — reçoit tous les en-têtes :
+**Without an explicit name** — receives all headers:
 
 ```typescript
 @Controllable("/debug")
@@ -133,7 +133,7 @@ export class DebugController {
 
 ## `@Cookie(name?)`
 
-Extrait un cookie spécifique :
+Extracts a specific cookie:
 
 ```typescript
 @Controllable("/session")
@@ -147,7 +147,7 @@ export class SessionController {
 
 ## `@Req()`
 
-Injecte l'objet requête brut (wrapper natif) :
+Injects the raw request object (native wrapper):
 
 ```typescript
 import type { RequestInterface } from "raiton/types"
@@ -167,7 +167,7 @@ export class DebugController {
 
 ## `@Reply()`
 
-Injecte l'objet réponse brut (wrapper natif) :
+Injects the raw response object (native wrapper):
 
 ```typescript
 import type { ReplyInterface } from "raiton/types"
@@ -185,7 +185,7 @@ export class CustomController {
 
 ## `@UploadedFile(name?)`
 
-Extrait un fichier uploadé (via `multipart/form-data`) :
+Extracts an uploaded file (via `multipart/form-data`):
 
 ```typescript
 @Controllable("/files")
@@ -208,7 +208,7 @@ export class FileController {
 }
 ```
 
-## Utilisation combinée
+## Combined usage
 
 ```typescript
 @Controllable("/posts")
@@ -226,7 +226,7 @@ export class PostController {
 }
 ```
 
-## Enum `Parametrable`
+## `Parametrable` enum
 
 ```typescript
 enum Parametrable {
@@ -240,8 +240,9 @@ enum Parametrable {
   UPLOAD_FILE = "upload_file",
   CUSTOM = "custom",
 }
+```
 
-Utilisé en interne par les décorateurs pour stocker les métadonnées.
+Used internally by the decorators to store metadata.
 
 ---
 

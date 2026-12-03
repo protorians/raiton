@@ -1,21 +1,21 @@
-# Module Cache & ETag
+# Cache & ETag Module
 
-**Fichiers :** `source/framework/cache/`
-**Import :** `import { Cache, etag, Etagger, CacheManager } from "raiton/framework"`
+**Files:** `source/framework/cache/`
+**Import:** `import { Cache, etag, Etagger, CacheManager } from "raiton/framework"`
 
-> **Navigation :** [← framework/](../README.md) | [↑ framework/](../README.md) | [etag.md →](etag.md)
+> **Navigation:** [← framework/](../README.md) | [↑ framework/](../README.md) | [etag.md →](etag.md)
 
-Le module `cache/` regroupe deux mécanismes complémentaires de performance HTTP :
-les **ETag** (validation) et le **cache de routes** (expiration).
+The `cache/` module groups two complementary HTTP performance mechanisms:
+**ETags** (validation) and **route cache** (expiration).
 
-## Table des matières
+## Table of contents
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
-| [etag.md](etag.md) | Gestion complète et personnalisable des ETag |
-| [cache.md](cache.md) | Cache de réponses sur les routes via décorateur |
+| [etag.md](etag.md) | Complete and customizable ETag management |
+| [cache.md](cache.md) | Response caching on routes via decorator |
 
-## Vue d'ensemble des exports
+## Exports overview
 
 ```text
 cache/
@@ -26,21 +26,21 @@ cache/
 └── cache.decorator.ts  → @Cache (décorateur de route)
 ```
 
-## Les deux stratégies
+## The two strategies
 
-| Mécanisme | Objectif | Déclencheur | Coût du handler |
+| Mechanism | Goal | Trigger | Handler cost |
 |-----------|----------|-------------|-----------------|
-| `etag()` / `Etagger` | Validation (`304 Not Modified`) | En-tête `If-None-Match` | Exécuté |
-| `@Cache()` | Expiration (« fresh », pas d'exécution) | TTL | Évité |
+| `etag()` / `Etagger` | Validation (`304 Not Modified`) | `If-None-Match` header | Executed |
+| `@Cache()` | Expiration ("fresh", no execution) | TTL | Skipped |
 
-Les deux mécanismes s'empilent : un `@Cache()` réduit le travail du handler,
-tandis qu'un `etag()` en amont (global) permet au client de valider sa copie.
+Both mechanisms stack: a `@Cache()` reduces the handler's work,
+while an upstream (global) `etag()` lets the client validate its copy.
 
-## Activation
+## Enabling
 
-L'ETag et le cache **ne sont pas activés par défaut** — contrairement aux
-en-têtes de sécurité — afin de ne pas modifier le comportement des applications
-existantes. Le développeur les branche explicitement.
+ETag and cache **are not enabled by default** — unlike security
+headers — so as not to change the behavior of existing applications.
+The developer wires them explicitly.
 
 ```typescript
 import { etag } from "raiton/framework"

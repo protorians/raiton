@@ -1,28 +1,28 @@
 # Types
 
-> **Navigation :** [← sockets](sockets.md) | [tutorial →](tutorial.md)
+> **Navigation:** [← sockets](sockets.md) | [tutorial →](tutorial.md)
 
-Le package `raiton/types` regroupe les interfaces qui servent à typer le bootstrap, les contrôleurs, le contexte de requête, les middlewares et les plugins.
+The `raiton/types` package groups the interfaces used to type the bootstrap, controllers, request context, middlewares and plugins.
 
-Cette page ne liste pas tous les types internes du framework. Elle met en avant ceux que vous utiliserez le plus souvent pour construire un serveur d’API typé.
+This page does not list all the framework's internal types. It highlights the ones you will most often use to build a typed API server.
 
-## Pourquoi utilisé
+## Why use them
 
-- éviter les objets `any` dans le point d’entrée et les couches métier
-- rendre les signatures explicites
-- faciliter l’autocomplétion dans l’éditeur
-- sécuriser les contrats entre `source/main.ts`, les middlewares et les plugins
+- avoid `any` objects in the entry point and business layers
+- make signatures explicit
+- improve autocompletion in the editor
+- secure the contracts between `source/main.ts`, middlewares and plugins
 
-## Types principaux
+## Main types
 
-- `ThreadInterface` : orchestration du serveur et démarrage de l’application
-- `ApplicationInterface` : instance applicative configurée avec `port`, `prefix` et les routes
-- `ContextInterface` : contexte de requête disponible dans les handlers et certains middlewares
-- `MiddlewareParametersInterface` : contrat d’entrée d’un middleware fonctionnel
-- `PluginInterface` : forme minimale d’un plugin Raiton
-- `RouteHandlerCallable` : signature d’un handler de route
+- `ThreadInterface`: server orchestration and application startup
+- `ApplicationInterface`: application instance configured with `port`, `prefix` and routes
+- `ContextInterface`: request context available in handlers and some middlewares
+- `MiddlewareParametersInterface`: input contract of a functional middleware
+- `PluginInterface`: minimal shape of a Raiton plugin
+- `RouteHandlerCallable`: signature of a route handler
 
-## Exemple d’usage
+## Usage example
 
 ```typescript
 import { Application } from "raiton/core"
@@ -87,31 +87,31 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-## Comment l’utiliser
+## How to use them
 
-- importez les types avec `import type` quand ils ne servent qu’à la compilation
-- utilisez `ThreadInterface` dans `source/main.ts` pour typer le bootstrap
-- utilisez `ContextInterface` dans les handlers si vous voulez typer explicitement le contexte
-- utilisez `MiddlewareParametersInterface` pour écrire des middlewares fonctionnels
-- utilisez `PluginInterface` pour décrire un plugin réutilisable
+- import types with `import type` when they are only needed for compilation
+- use `ThreadInterface` in `source/main.ts` to type the bootstrap
+- use `ContextInterface` in handlers if you want to explicitly type the context
+- use `MiddlewareParametersInterface` to write functional middlewares
+- use `PluginInterface` to describe a reusable plugin
 
-## Avantages
+## Advantages
 
-- code plus lisible
-- moins d’ambiguïté sur les objets manipulés
-- meilleure détection d’erreurs au moment du développement
-- intégration naturelle avec TypeScript
+- more readable code
+- less ambiguity about the objects being handled
+- better error detection during development
+- natural integration with TypeScript
 
-## Inconvénients
+## Drawbacks
 
-- exposition de plusieurs interfaces peut sembler plus verbeuse au début
-- certains types sont internes et ne sont utiles qu’à des cas avancés
-- un typage explicite demande un peu plus de discipline dans les signatures
+- exposing several interfaces can seem more verbose at first
+- some types are internal and only useful for advanced cases
+- explicit typing requires a bit more discipline in signatures
 
-## À retenir
+## Key takeaways
 
-Si vous ne devez retenir que quelques types, partez de `ThreadInterface`, `ApplicationInterface`, `ContextInterface`, `MiddlewareParametersInterface` et `PluginInterface`.
-Ils couvrent la plupart des points d’entrée d’une application Raiton.
+If you only remember a few types, start with `ThreadInterface`, `ApplicationInterface`, `ContextInterface`, `MiddlewareParametersInterface` and `PluginInterface`.
+They cover most of a Raiton application's entry points.
 
 ---
 

@@ -1,22 +1,22 @@
 # `@ApiQuery()`
 
-> **Navigation :** [← api-property](api-property.md) | [route-interaction →](route-interaction.md)
+> **Navigation:** [← api-property](api-property.md) | [route-interaction →](route-interaction.md)
 
-`@ApiQuery()` est un raccourci OpenAPI pour décrire un paramètre de query string.
+`@ApiQuery()` is an OpenAPI shortcut for describing a query string parameter.
 
-## Pourquoi utilisé
+## Why use it
 
-- documenter les filtres et options de recherche
-- rendre les requêtes GET plus explicites
-- éviter de redécrire manuellement un paramètre `query`
+- document filters and search options
+- make GET requests more explicit
+- avoid re-describing a `query` parameter by hand
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode
-- indiquez le nom du paramètre et les options attendues
-- associez-le à `@Query()` dans la signature
+- place the decorator on a method
+- give the parameter name and the expected options
+- pair it with `@Query()` in the signature
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiQuery, Controllable, Get, Query } from "raiton/framework"
@@ -31,16 +31,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- documentation concise
-- bon complément à `@Query()`
-- utile pour les filtres d’API
+- concise documentation
+- a good complement to `@Query()`
+- useful for API filters
 
-## Inconvénients
+## Drawbacks
 
-- purement documentaire
-- demande une synchronisation avec le handler
+- purely documentary
+- requires synchronization with the handler
 
 ---
 

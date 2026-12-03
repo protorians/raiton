@@ -1,13 +1,13 @@
 # Runtime
 
-> **Navigation :** [← api](api/README.md) | [env →](env.md)
+> **Navigation:** [← api](api/README.md) | [env →](env.md)
 
-Raiton peut s’exécuter sur plusieurs runtimes.
-Le runtime choisi détermine la manière dont le serveur HTTP est créé et géré.
+Raiton can run on several runtimes.
+The chosen runtime determines how the HTTP server is created and managed.
 
-## Runtime recommandé
+## Recommended runtime
 
-Le runtime principal du projet est Bun.
+The project's primary runtime is Bun.
 
 ```typescript
 import { RuntimeType } from "raiton/framework"
@@ -18,27 +18,27 @@ return await thread.setup({
 }).run()
 ```
 
-## Pourquoi utilisé
+## Why use it
 
-- choisir explicitement l’environnement d’exécution
-- garder un point d’entrée unique pour Bun, Node et Deno
+- explicitly choose the execution environment
+- keep a single entry point for Bun, Node and Deno
 
-## Comment l’utiliser
+## How to use it
 
-- laissez Raiton détecter le runtime si vous ne souhaitez rien imposer
-- forcez `RuntimeType.Bun` si vous ciblez Bun en priorité
-- utilisez `RuntimeType.Node` si vous visez un exécutable Node
-- utilisez `RuntimeType.Deno` si vous exécutez l’application avec Deno
+- let Raiton detect the runtime if you do not want to impose one
+- force `RuntimeType.Bun` if you target Bun first
+- use `RuntimeType.Node` if you target a Node executable
+- use `RuntimeType.Deno` if you run the application with Deno
 
-## Avantages
+## Advantages
 
-- abstraction claire
-- intégration cohérente dans le bootstrap
+- clear abstraction
+- consistent integration in the bootstrap
 
-## Inconvénients
+## Limitations
 
-- tous les runtimes n’ont pas le même niveau de maturité
-- Bun est généralement le plus complet
+- not all runtimes have the same level of maturity
+- Bun is generally the most complete
 
 ---
 

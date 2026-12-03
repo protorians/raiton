@@ -1,20 +1,20 @@
 # ETag — `Etagger`, `etag()`
 
-**Fichiers :** `source/framework/cache/etag.ts`
-**Import :** `import { Etagger, etag, defaultEtagger } from "raiton/framework"`
+**Files:** `source/framework/cache/etag.ts`
+**Import:** `import { Etagger, etag, defaultEtagger } from "raiton/framework"`
 
-> **Navigation :** [← README](README.md) | [↑ README](README.md) | [cache.md →](cache.md)
+> **Navigation:** [← README](README.md) | [↑ README](README.md) | [cache.md →](cache.md)
 
-Système **complet et personnalisable** de gestion des ETag. Il permet de :
+**Complete and customizable** ETag management system. It lets you:
 
-- calculer un ETag stable depuis le corps sérialisé de la réponse (hachage FNV-1a par défaut) ;
-- répondre `304 Not Modified` quand le client déclare posséder la représentation (`If-None-Match`) ;
-- choisir un ETag **fort** ou **faible** (`W/"..."`) ;
-- remplacer l'algorithme de hachage par un algorithme **personnalisé** ;
-- piloter l'en-tête `Cache-Control` automatiquement ;
-- exclure certaines requêtes/réponses du calcul.
+- compute a stable ETag from the serialized response body (FNV-1a hashing by default);
+- respond `304 Not Modified` when the client declares it holds the representation (`If-None-Match`);
+- choose a **strong** or **weak** ETag (`W/"..."`);
+- replace the hashing algorithm with a **custom** algorithm;
+- drive the `Cache-Control` header automatically;
+- exclude certain requests/responses from the computation.
 
-## `etag(options?)` — middleware prêt à l'emploi
+## `etag(options?)` — ready-to-use middleware
 
 ```typescript
 app.use(etag({
@@ -23,20 +23,20 @@ app.use(etag({
 }))
 ```
 
-Le middleware intercepte `context.reply.send`, calcule l'ETag du corps,
-pose l'en-tête `ETag`, applique `Cache-Control` et, si `If-None-Match` matche,
-répond `304` sans corps.
+The middleware intercepts `context.reply.send`, computes the body's ETag,
+sets the `ETag` header, applies `Cache-Control` and, if `If-None-Match` matches,
+responds `304` with no body.
 
 ## `ETagOptions`
 
-| Option | Type | défaut | Description |
+| Option | Type | Default | Description |
 |--------|------|--------|-------------|
-| `enabled` | `boolean` | `true` | active la génération |
-| `weak` | `boolean` | `false` | ETag faible (`W/"..."`) |
-| `algorithm` | `(body: string) => string \| Promise<string>` | FNV-1a | hasher personnalisé |
-| `cacheControl` | `boolean \| { ... }` | `false` | en-têtes `Cache-Control` automatiques |
-| `headerName` | `string` | `'ETag'` | nom de l'en-tête de réponse |
-| `skip` | `(context, body) => boolean` | – | exclure une requête/réponse |
+| `enabled` | `boolean` | `true` | enables generation |
+| `weak` | `boolean` | `false` | weak ETag (`W/"..."`) |
+| `algorithm` | `(body: string) => string \| Promise<string>` | FNV-1a | custom hasher |
+| `cacheControl` | `boolean \| { ... }` | `false` | automatic `Cache-Control` headers |
+| `headerName` | `string` | `'ETag'` | name of the response header |
+| `skip` | `(context, body) => boolean` | – | exclude a request/response |
 
 ### `cacheControl`
 
@@ -44,7 +44,7 @@ répond `304` sans corps.
 - `{ public: true, maxAge: 60 }` → `public, max-age=60`
 - `{ noStore: true }` → `private, no-store`
 
-## `Etagger` — utilisation programmatique
+## `Etagger` — programmatic usage
 
 ```typescript
 const etagger = new Etagger({ weak: true, cacheControl: { maxAge: 300 } })
@@ -58,16 +58,16 @@ if (notModified) {
 }
 ```
 
-### API de `Etagger`
+### `Etagger` API
 
-| Méthode | Description |
+| Method | Description |
 |---------|-------------|
-| `generate(body)` | calcule la valeur d'ETag (`"..."` ou `W/"..."`) |
-| `matches(clientTags, tag)` | teste `If-None-Match` (`*` accepté) |
-| `evaluate(context, body)` | applique en-têtes + décision 304, renvoie `{ tag, body, notModified }` |
-| `static apply(context, body, options?)` | raccourci un seul appel |
+| `generate(body)` | computes the ETag value (`"..."` or `W/"..."`) |
+| `matches(clientTags, tag)` | tests `If-None-Match` (`*` accepted) |
+| `evaluate(context, body)` | applies headers + 304 decision, returns `{ tag, body, notModified }` |
+| `static apply(context, body, options?)` | single-call shortcut |
 
-## Exemple — hachage personnalisé
+## Example — custom hashing
 
 ```typescript
 app.use(etag({ algorithm: async (body) => {

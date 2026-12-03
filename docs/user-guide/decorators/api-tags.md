@@ -1,22 +1,22 @@
 # `@ApiTags()`
 
-> **Navigation :** [← socket](socket.md) | [api-operation →](api-operation.md)
+> **Navigation:** [← socket](socket.md) | [api-operation →](api-operation.md)
 
-`@ApiTags()` regroupe un contrôleur ou une route sous un ou plusieurs tags OpenAPI.
+`@ApiTags()` groups a controller or a route under one or more OpenAPI tags.
 
-## Pourquoi utilisé
+## Why use it
 
-- classer les routes dans la documentation
-- rendre la lecture de l’API plus rapide
-- ajouter une description métier aux groupes de routes
+- classify routes in the documentation
+- make reading the API faster
+- add a business description to route groups
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une classe ou une méthode
-- passez un ou plusieurs tags
-- combinez-le avec `@ApiOperation()` et `@ApiResponse()`
+- place the decorator on a class or a method
+- pass one or more tags
+- combine it with `@ApiOperation()` and `@ApiResponse()`
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiTags, Controllable, Get } from "raiton/framework"
@@ -31,16 +31,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- documentation mieux organisée
-- classification simple
-- compatible avec les générateurs OpenAPI
+- better organized documentation
+- simple classification
+- compatible with OpenAPI generators
 
-## Inconvénients
+## Drawbacks
 
-- n’a pas d’effet runtime direct
-- peut être oublié si vous documentez après coup
+- has no direct runtime effect
+- can be forgotten if you document afterwards
 
 ---
 

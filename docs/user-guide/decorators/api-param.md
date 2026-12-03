@@ -1,22 +1,22 @@
 # `@ApiParam()`
 
-> **Navigation :** [← api-body](api-body.md) | [api-property →](api-property.md)
+> **Navigation:** [← api-body](api-body.md) | [api-property →](api-property.md)
 
-`@ApiParam()` ajoute des métadonnées de paramètre supplémentaires à la documentation OpenAPI.
+`@ApiParam()` adds extra parameter metadata to the OpenAPI documentation.
 
-## Pourquoi utilisé
+## Why use it
 
-- décrire précisément un paramètre
-- documenter les paramètres de path, query, header ou cookie
-- compléter les décorateurs de paramètres applicatifs
+- describe a parameter precisely
+- document path, query, header or cookie parameters
+- complement the application parameter decorators
 
-## Comment l’utiliser
+## How to use it
 
-- placez le décorateur sur une méthode
-- donnez le nom du paramètre et sa localisation
-- associez-le aux décorateurs `@Param()`, `@Query()` ou `@Headers()`
+- place the decorator on a method
+- give the parameter name and its location
+- pair it with the `@Param()`, `@Query()` or `@Headers()` decorators
 
-## Exemple
+## Example
 
 ```typescript
 import { ApiParam, Controllable, Get, Param } from "raiton/framework"
@@ -31,16 +31,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- documentation plus précise
-- utile pour les valeurs de route
-- améliore la génération de schéma
+- more precise documentation
+- useful for route values
+- improves schema generation
 
-## Inconvénients
+## Drawbacks
 
-- ajoute une couche de metadata
-- peut faire doublon avec le typage TypeScript
+- adds a metadata layer
+- can duplicate TypeScript typing
 
 ---
 

@@ -1,27 +1,27 @@
 # OpenAPI
 
-> **Navigation :** [← security](../security.md) | [plugin →](plugin.md)
+> **Navigation:** [← security](../security.md) | [plugin →](plugin.md)
 
-OpenAPI permet de produire un contrat de documentation à partir des routes et des métadonnées déclarées dans votre serveur.
+OpenAPI produces a documentation contract from the routes and metadata declared in your server.
 
 ## Pages
 
-- [plugin.md](plugin.md) : enregistrer et configurer le plugin OpenAPI
-- [../decorators/README.md](../decorators/README.md) : décrire les routes, paramètres, corps et réponses
+- [plugin.md](plugin.md): register and configure the OpenAPI plugin
+- [../decorators/README.md](../decorators/README.md): describe routes, parameters, bodies and responses
 
-## Pourquoi utilisé
+## Why use it
 
-- fournir une documentation lisible de l’API
-- partager un contrat avec les consommateurs et les outils clients
-- garder la documentation proche du code qui définit le comportement réel
+- provide readable API documentation
+- share a contract with consumers and client tools
+- keep documentation close to the code that defines the actual behavior
 
-## Comment l’utiliser
+## How to use it
 
-1. enregistrer le plugin OpenAPI au démarrage de l’application
-2. ajouter les décorateurs OpenAPI aux contrôleurs et aux routes importantes
-3. exposer l’interface et le JSON de documentation aux équipes concernées
+1. register the OpenAPI plugin at application startup
+2. add the OpenAPI decorators to controllers and important routes
+3. expose the interface and the documentation JSON to the relevant teams
 
-## Exemple complet
+## Complete example
 
 ```typescript
 import {
@@ -53,17 +53,17 @@ app.register(openApiPlugin({
 }))
 ```
 
-## Avantages
+## Advantages
 
-- documentation générée automatiquement
-- contrat d’API partageable
-- cohérence entre implémentation et documentation
+- automatically generated documentation
+- shareable API contract
+- consistency between implementation and documentation
 
-## Inconvénients
+## Drawbacks
 
-- les métadonnées doivent être maintenues avec les routes
-- une description incomplète produit une documentation incomplète
-- l’exposition publique de la documentation doit être contrôlée
+- metadata must be maintained alongside routes
+- an incomplete description produces incomplete documentation
+- public exposure of the documentation must be controlled
 
 ---
 

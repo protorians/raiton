@@ -1,22 +1,22 @@
 # `@Middleware()`
 
-> **Navigation :** [← injection](injection.md) | [socket →](socket.md)
+> **Navigation:** [← injection](injection.md) | [socket →](socket.md)
 
-`@Middleware()` associe un middleware à un contrôleur ou à une route.
+`@Middleware()` associates a middleware with a controller or a route.
 
-## Pourquoi utilisé
+## Why use it
 
-- appliquer une règle transversale sur un ensemble de routes
-- protéger un contrôleur sans répéter la même logique
-- exécuter un traitement avant le handler principal
+- apply a cross-cutting rule to a set of routes
+- protect a controller without repeating the same logic
+- run processing before the main handler
 
-## Comment l’utiliser
+## How to use it
 
-- passez une fonction middleware à `@Middleware()`
-- utilisez-le au niveau de la classe pour couvrir tout le contrôleur
-- utilisez-le au niveau d’une méthode pour un cas ciblé
+- pass a middleware function to `@Middleware()`
+- use it at class level to cover the entire controller
+- use it at method level for a targeted case
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Middleware } from "raiton/framework"
@@ -40,16 +40,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- réutilisable
-- centralise les règles d’accès ou de log
-- garde les handlers centrés sur le métier
+- reusable
+- centralizes access or log rules
+- keeps handlers focused on the business logic
 
-## Inconvénients
+## Drawbacks
 
-- peut masquer le flux réel si trop de couches sont empilées
-- demande de bien comprendre l’ordre d’exécution
+- can hide the actual flow if too many layers are stacked
+- requires a good understanding of the execution order
 
 ---
 

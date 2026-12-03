@@ -1,13 +1,13 @@
 # Hot Module Replacement (HMR)
 
-**Fichier :** `source/core/builder.ts`
-**Mécanisme :** Watcher `fs.watch()` + signaux + rechargement dynamique
+**File:** `source/core/builder.ts`
+**Mechanism:** `fs.watch()` watcher + signals + dynamic reload
 
-> **Navigation :** [← commands.md](commands.md) | [↑ cli/](README.md)
+> **Navigation:** [← commands.md](commands.md) | [↑ cli/](README.md)
 
-Le HMR permet de modifier le code source sans redémarrer le serveur. Activé uniquement en mode `develop`.
+HMR lets you modify source code without restarting the server. Enabled only in `develop` mode.
 
-## Fonctionnement
+## How it works
 
 ```
 Modification d'un fichier .ts
@@ -38,9 +38,9 @@ protected watching(): this {
 }
 ```
 
-Le watcher utilise `fs.watch()` de Node.js avec l'option `recursive: true`.
+The watcher uses Node.js `fs.watch()` with the `recursive: true` option.
 
-## Signal HMR
+## HMR signal
 
 ```typescript
 // Réception du signal (dans builder.prepare())
@@ -57,11 +57,11 @@ if (this.options.hmr && this.options.serve) {
 }
 ```
 
-Le signal `hmr:artifact` est le seul point d'entrée du HMR côté runtime. Le type de fichier est résolu localement.
+The `hmr:artifact` signal is the only HMR entry point on the runtime side. The file type is resolved locally.
 
-## Rechargement avec cache busting
+## Reload with cache busting
 
-Pour éviter le cache des modules ES, un paramètre de version et timestamp est ajouté à l'URL d'import :
+To avoid the ES module cache, a version and timestamp parameter is added to the import URL:
 
 ```typescript
 protected async parse(filename: string) {
@@ -78,19 +78,19 @@ protected async parse(filename: string) {
 }
 ```
 
-**Versionning :** `this._compiledVersionNumber` est incrémenté à chaque modification.
+**Versioning:** `this._compiledVersionNumber` is incremented on each modification.
 
-## Ce qui est rechargé à chaud
+## What is hot-reloaded
 
-| Type de fichier | Comportement |
+| File type | Behavior |
 |----------------|-------------|
-| `*.controller.ts` / `*.controller.js` | Recompilation du contrôleur via `ControllerBuilder.build()` |
-| `*.socket.ts` / `*.socket.js` | Recompilation du socket via `ControllerBuilder.build()` |
-| `*.plugin.ts` / `*.plugin.js` | Mise à jour DI puis montage des nouveaux plugins via `Artifacts.reloadPlugin()` |
-| Tous les artifacts listés dans `Artifacts.defaultTypes` | Rechargement du module dans le registre |
-| Autres fichiers | Ignorés (ne déclenchent pas de rechargement) |
+| `*.controller.ts` / `*.controller.js` | Controller recompilation via `ControllerBuilder.build()` |
+| `*.socket.ts` / `*.socket.js` | Socket recompilation via `ControllerBuilder.build()` |
+| `*.plugin.ts` / `*.plugin.js` | DI update then mounting of new plugins via `Artifacts.reloadPlugin()` |
+| All artifacts listed in `Artifacts.defaultTypes` | Module reload in the registry |
+| Other files | Ignored (do not trigger a reload) |
 
-## Exemple
+## Example
 
 ```bash
 # Terminal 1 : démarrage en mode dev
@@ -108,11 +108,11 @@ $ echo "  @Get('/new') newRoute() { return 'ajouté à chaud' }" >> source/contr
 
 ## Limitations
 
-- Le HMR ne passe que par `hmr:artifact`
-- Les contrôleurs et sockets sont rechargés via le même signal, mais traités selon leur suffixe
-- Les modifications de **configuration** (`raiton.config.json`) nécessitent un redémarrage
-- Les modifications de **middlewares globaux** (`app.use()`) nécessitent un redémarrage
-- Le HMR dépend de `fs.watch` — peut ne pas fonctionner sur certains systèmes de fichiers distants (NFS, Docker volumes sur macOS)
+- HMR only goes through `hmr:artifact`
+- Controllers and sockets are reloaded via the same signal, but handled according to their suffix
+- Changes to **configuration** (`raiton.config.json`) require a restart
+- Changes to **global middlewares** (`app.use()`) require a restart
+- HMR depends on `fs.watch` — may not work on some remote file systems (NFS, Docker volumes on macOS)
 
 ---
 

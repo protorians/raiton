@@ -1,22 +1,22 @@
-# `@Injectable()` et `@Inject()`
+# `@Injectable()` and `@Inject()`
 
-> **Navigation :** [← parameters](parameters.md) | [middleware →](middleware.md)
+> **Navigation:** [← parameters](parameters.md) | [middleware →](middleware.md)
 
-Ces deux décorateurs gèrent l’injection de dépendances dans Raiton.
+These two decorators handle dependency injection in Raiton.
 
-## Pourquoi utilisé
+## Why use it
 
-- séparer la logique métier du transport HTTP
-- réutiliser des services dans plusieurs contrôleurs
-- déclarer clairement ce qui doit être instancié par le conteneur
+- separate business logic from the HTTP transport
+- reuse services across multiple controllers
+- clearly declare what must be instantiated by the container
 
-## Comment l’utiliser
+## How to use it
 
-- marquez une classe avec `@Injectable()`
-- injectez-la dans un constructeur ou une propriété avec `@Inject()`
-- privilégiez l’injection par constructeur pour les dépendances obligatoires
+- mark a class with `@Injectable()`
+- inject it into a constructor or a property with `@Inject()`
+- prefer constructor injection for required dependencies
 
-## Exemple
+## Example
 
 ```typescript
 import { Controllable, Get, Injectable, Inject } from "raiton/framework"
@@ -39,16 +39,16 @@ export class UsersController {
 }
 ```
 
-## Avantages
+## Advantages
 
-- architecture plus nette
-- testabilité améliorée
-- découplage entre couches
+- cleaner architecture
+- improved testability
+- decoupling between layers
 
-## Inconvénients
+## Drawbacks
 
-- demande une discipline sur les tokens et les classes
-- peut devenir opaque si trop de dépendances sont injectées
+- requires discipline around tokens and classes
+- can become opaque if too many dependencies are injected
 
 ---
 

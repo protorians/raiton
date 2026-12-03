@@ -1,24 +1,24 @@
-# Module Core (`source/core/`)
+# Core module (`source/core/`)
 
-Le noyau de Raiton gère le cycle de vie de l'application, le routage, le middleware, l'injection de dépendances, les plugins et la configuration.
+Raiton's core handles the application lifecycle, routing, middleware, dependency injection, plugins and configuration.
 
-> **Navigation :** [← docs contributeur](../README.md) | [↑ Index](../README.md) | [application.md →](application.md)
+> **Navigation:** [← contributor docs](../README.md) | [↑ Index](../README.md) | [application.md →](application.md)
 
-## Table des matières
+## Table of contents
 
-| Fichier | Description |
+| File | Description |
 |---------|-------------|
-| [application.md](application.md) | Classe `Application` — configuration, routes, middleware |
-| [router.md](router.md) | Système de routage — `Router`, `RouteMatcher` |
-| [middleware.md](middleware.md) | Pipeline middleware — `MiddlewarePipeline` |
-| [controller.md](controller.md) | Contrôleurs — `ControllerBuilder`, compilation |
-| [injection.md](injection.md) | Injection de dépendances — `Injection`, scopes |
-| [scheduler.md](scheduler.md) | Task scheduler — `SchedulerManager`, cron, files d'attente |
-| [events.md](events.md) | Runtime événementiel — bus, dispatcher, transports, DLQ, outbox |
-| [plugin-scope.md](plugin-scope.md) | Système de plugins — `PluginScope` |
-| [hooks.md](hooks.md) | Hooks de cycle de vie et hooks d'artefacts — registre, chaînes, wrappers, HMR |
+| [application.md](application.md) | `Application` class — configuration, routes, middleware |
+| [router.md](router.md) | Routing system — `Router`, `RouteMatcher` |
+| [middleware.md](middleware.md) | Middleware pipeline — `MiddlewarePipeline` |
+| [controller.md](controller.md) | Controllers — `ControllerBuilder`, compilation |
+| [injection.md](injection.md) | Dependency injection — `Injection`, scopes |
+| [scheduler.md](scheduler.md) | Task scheduler — `SchedulerManager`, cron, queues |
+| [events.md](events.md) | Event runtime — bus, dispatcher, transports, DLQ, outbox |
+| [plugin-scope.md](plugin-scope.md) | Plugin system — `PluginScope` |
+| [hooks.md](hooks.md) | Lifecycle hooks and artifact hooks — registry, chains, wrappers, HMR |
 | [config.md](config.md) | Configuration — `RaitonConfig` |
-| [builder-thread.md](builder-thread.md) | Build et thread — `RaitonBuilder`, `RaitonThread` |
+| [builder-thread.md](builder-thread.md) | Build and thread — `RaitonBuilder`, `RaitonThread` |
 
 ```
 core/

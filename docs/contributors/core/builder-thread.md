@@ -1,13 +1,13 @@
-# Builder et Thread
+# Builder and Thread
 
-**Fichiers :** `source/core/builder.ts`, `source/core/thread.ts`
-**Import :** `import { RaitonBuilder, RaitonThread } from "raiton/core"`
+**Files:** `source/core/builder.ts`, `source/core/thread.ts`
+**Import:** `import { RaitonBuilder, RaitonThread } from "raiton/core"`
 
-> **Navigation :** [← config.md](config.md) | [↑ core/](README.md)
+> **Navigation:** [← config.md](config.md) | [↑ core/](README.md)
 
 ## `RaitonBuilder`
 
-Orchestre le build et le serve de l'application.
+Orchestrates the build and serve of the application.
 
 ```typescript
 class RaitonBuilder {
@@ -24,7 +24,7 @@ class RaitonBuilder {
 
 ### `builder.prepare()`
 
-Initialise les chemins et active le HMR si demandé :
+Initializes the paths and enables HMR if requested:
 
 ```
 async prepare(): Promise<this> {
@@ -35,7 +35,7 @@ async prepare(): Promise<this> {
 }
 ```
 
-**Résolution des chemins :**
+**Path resolution:**
 
 ```typescript
 source  = path.resolve(workdir, RaitonConfig.get('rootDir') || './')
@@ -45,7 +45,7 @@ bootstrapper = path.join(source, RaitonDirectories.bootstrapFile)    // main.ts
 
 ### `builder.boot()`
 
-Point d'entrée principal. Importe le bootstrapper et exécute :
+Main entry point. Imports the bootstrapper and runs:
 
 ```typescript
 async boot(): Promise<any> {
@@ -58,15 +58,15 @@ async boot(): Promise<any> {
 
 ### `builder.build(thread)`
 
-Compile l'application avec TypeScript :
+Compiles the application with TypeScript:
 
 ```typescript
 execSync(`npx tsc -p tsconfig.json --outDir ${out} --noEmit`)
 ```
 
-Note : utilise `--noEmit` — la compilation réelle est faite par le script npm `build`.
+Note: uses `--noEmit` — the actual compilation is done by the `build` npm script.
 
-### Watcher HMR
+### HMR watcher
 
 ```typescript
 protected watching(): this {
@@ -84,7 +84,7 @@ protected async parse(filename: string) {
 }
 ```
 
-### Utilisation typique
+### Typical usage
 
 ```typescript
 // Mode développement
@@ -102,7 +102,7 @@ await builder.boot()  // compile sans démarrer le serveur
 
 ## `RaitonThread`
 
-Gère le cycle de vie du serveur HTTP.
+Manages the HTTP server lifecycle.
 
 ```typescript
 class RaitonThread {
@@ -116,7 +116,7 @@ class RaitonThread {
 
 ### `thread.setup({application, runtime})`
 
-Configure le thread avant le démarrage :
+Configures the thread before startup:
 
 ```typescript
 thread.setup({
@@ -128,14 +128,14 @@ thread.setup({
 const defaultRuntime = typeof Bun !== 'undefined' ? RuntimeType.Bun : RuntimeType.Node
 ```
 
-**Effets :**
-1. Crée l'adaptateur runtime (`Bun.serve` ou `node:http`)
-2. Enregistre `bodyParserPlugin()` dans l'application
-3. Sauvegarde la référence de l'application
+**Effects:**
+1. Creates the runtime adapter (`Bun.serve` or `node:http`)
+2. Registers `bodyParserPlugin()` in the application
+3. Saves the application reference
 
 ### `thread.run()`
 
-Démarre l'application :
+Starts the application:
 
 ```typescript
 async run(): Promise<this> {
@@ -150,7 +150,7 @@ async run(): Promise<this> {
 
 ### `thread.stop()`
 
-Arrête proprement l'application :
+Stops the application cleanly:
 
 ```typescript
 async stop(): Promise<void> {
@@ -161,7 +161,7 @@ async stop(): Promise<void> {
 
 ### `thread.restart()`
 
-Envoie un signal de redémarrage au processus parent :
+Sends a restart signal to the parent process:
 
 ```typescript
 restart(): void {
@@ -171,14 +171,14 @@ restart(): void {
 
 ### `thread.sleep(ms)` / `thread.wait(condition)`
 
-Utilitaires d'attente :
+Waiting utilities:
 
 ```typescript
 await thread.sleep(1000)  // Attend 1 seconde
 await thread.wait(() => fileExists)  // Attend qu'une condition soit vraie
 ```
 
-### Accès statique
+### Static access
 
 ```typescript
 if (RaitonThread.current) {
@@ -186,7 +186,7 @@ if (RaitonThread.current) {
 }
 ```
 
-## Exemple complet : cycle de vie
+## Complete example: lifecycle
 
 ```typescript
 import "reflect-metadata"

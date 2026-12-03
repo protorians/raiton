@@ -1,11 +1,11 @@
 # HTTPS
 
-> **Navigation :** [← security](security.md) | [openapi →](openapi/README.md)
+> **Navigation:** [← security](security.md) | [openapi →](openapi/README.md)
 
-Le module HTTPS permet d'activer le protocole TLS sur le serveur Raiton.
-Il prend en charge l'auto-génération de certificats (openssl ou mkcert), le cumul de configurations et la gestion des environnements dev/prod.
+The HTTPS module enables the TLS protocol on the Raiton server.
+It supports automatic certificate generation (openssl or mkcert), configuration merging, and dev/prod environment handling.
 
-## Exemple rapide
+## Quick example
 
 ```typescript
 import "reflect-metadata"
@@ -28,13 +28,13 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-`defineHttps()` sans argument active HTTPS en mode `localhost` avec un certificat auto-signé via openssl.
-Les certificats sont générés dans `.raiton/certs/` et réutilisés entre les relances.
+`defineHttps()` with no argument enables HTTPS in `localhost` mode with a self-signed certificate via openssl.
+Certificates are generated in `.raiton/certs/` and reused across restarts.
 
-## Cumuler des configurations
+## Combining configurations
 
-Le champ `https` accepte un tableau de configurations qui sont fusionnées de gauche à droite.
-La dernière configuration non-undefined l'emporte.
+The `https` field accepts an array of configurations that are merged from left to right.
+The last non-undefined configuration wins.
 
 ```typescript
 import { defineHttps, httpsLan } from "raiton/framework"
@@ -48,15 +48,15 @@ const app = new Application({
 })
 ```
 
-Cela est utile pour superposer des configs :
+This is useful for layering configs:
 
-| Cas | Syntaxe |
+| Case | Syntax |
 |---|---|
-| Config de base + override LAN | `[defineHttps(), httpsLan()]` |
-| Config de base + certificats custom | `[defineHttps(), defineHttps({cert, key})]` |
-| Dev avec mkcert, prod avec openssl | Conditional array |
+| Base config + LAN override | `[defineHttps(), httpsLan()]` |
+| Base config + custom certificates | `[defineHttps(), defineHttps({cert, key})]` |
+| Dev with mkcert, prod with openssl | Conditional array |
 
-La fonction `mergeHttps()` est aussi disponible si vous voulez fusionner manuellement :
+The `mergeHttps()` function is also available if you want to merge manually:
 
 ```typescript
 import { defineHttps, httpsLan, mergeHttps } from "raiton/framework"
@@ -68,13 +68,13 @@ const config = mergeHttps(
 )
 ```
 
-## Les 3 environnements
+## The 3 environments
 
-| Environnement | Usage | Certificat |
+| Environment | Usage | Certificate |
 |---|---|---|
-| `localhost` | Développement local | Auto-signé, généré automatiquement |
-| `lan` | Accès depuis un autre appareil du réseau local | Auto-signé avec l'IP LAN comme domaine |
-| `production` | Serveur en ligne | Doit être fourni explicitement |
+| `localhost` | Local development | Self-signed, generated automatically |
+| `lan` | Access from another device on the local network | Self-signed with the LAN IP as domain |
+| `production` | Online server | Must be provided explicitly |
 
 ```typescript
 import { defineHttps, HttpsEnvironment } from "raiton/framework"
@@ -88,9 +88,9 @@ const prod = defineHttps({
 })
 ```
 
-## Les 3 presets
+## The 3 presets
 
-Des raccourcis pour les cas courants :
+Shortcuts for common cases:
 
 ```typescript
 import { httpsLocalhost, httpsLan, httpsProduction } from "raiton/framework"
@@ -104,9 +104,9 @@ httpsProduction({
 })
 ```
 
-## Générateur de certificats : openssl ou mkcert
+## Certificate generator: openssl or mkcert
 
-Par défaut, Raiton utilise `openssl`. Vous pouvez basculer sur `mkcert` pour des certificats approuvés par le navigateur.
+By default, Raiton uses `openssl`. You can switch to `mkcert` for browser-trusted certificates.
 
 ```typescript
 import { defineHttps, HttpsGenerator } from "raiton/framework"
@@ -122,13 +122,13 @@ defineHttps({ generator: HttpsGenerator.Mkcert })
 
 | | openssl | mkcert |
 |---|---|---|
-| Installation | Inclus dans la plupart des OS | `brew install mkcert` / `choco install mkcert` |
-| Certificat de confiance | Non (avertissement navigateur) | Oui (racine locale installée) |
-| Usage | Dev rapide, CI/CD | Dev local, démo clients |
+| Installation | Included in most OSes | `brew install mkcert` / `choco install mkcert` |
+| Trusted certificate | No (browser warning) | Yes (local root installed) |
+| Usage | Quick dev, CI/CD | Local dev, client demos |
 
-### mkcert : certificats de confiance
+### mkcert: trusted certificates
 
-`mkcert` installe une autorité de certification locale. Les certificats générés sont approuvés par Chrome, Firefox, Safari, etc. sans avertissement.
+`mkcert` installs a local certificate authority. Generated certificates are trusted by Chrome, Firefox, Safari, etc. without warning.
 
 ```bash
 # Installation
@@ -148,10 +148,10 @@ const app = new Application({
 })
 ```
 
-## Contrôle de l'auto-génération
+## Controlling auto-generation
 
-Le paramètre `autoGenerate` permet de désactiver la génération automatique de certificats.
-Utile si vous voulez que le serveur démarre uniquement avec des certificats fournis.
+The `autoGenerate` parameter lets you disable automatic certificate generation.
+Useful when you want the server to start only with provided certificates.
 
 ```typescript
 // Ne génère rien, échoue si aucun certificat n'est fourni
@@ -168,20 +168,20 @@ defineHttps({
 })
 ```
 
-| autoGenerate | generator | Comportement |
+| autoGenerate | generator | Behavior |
 |---|---|---|
-| `true` (défaut) | `openssl` | Génère via openssl si aucun certificat fourni |
-| `true` (défaut) | `mkcert` | Génère via mkcert si aucun certificat fourni |
-| `false` | `*` | Ne génère rien, erreur si pas de certificat |
-| `true` | `none` | Erreur : pas de générateur sélectionné |
+| `true` (default) | `openssl` | Generates via openssl if no certificate is provided |
+| `true` (default) | `mkcert` | Generates via mkcert if no certificate is provided |
+| `false` | `*` | Generates nothing, error if no certificate |
+| `true` | `none` | Error: no generator selected |
 
-## Fournir des certificats
+## Providing certificates
 
-### Auto-signé (dev/lan)
+### Self-signed (dev/lan)
 
-Aucune configuration nécessaire. Raiton génère le certificat et le stocke dans `.raiton/certs/`.
+No configuration needed. Raiton generates the certificate and stores it in `.raiton/certs/`.
 
-### Par contenu (string)
+### By content (string)
 
 ```typescript
 defineHttps({
@@ -191,7 +191,7 @@ defineHttps({
 })
 ```
 
-### Par chemin de fichier
+### By file path
 
 ```typescript
 defineHttps({
@@ -201,7 +201,7 @@ defineHttps({
 })
 ```
 
-## Pattern `.env` pour switch dev/prod
+## `.env` pattern for switching dev/prod
 
 ```env
 # .env
@@ -230,7 +230,7 @@ const app = new Application({
 })
 ```
 
-## Bootstrap complet
+## Full bootstrap
 
 ```typescript
 import "reflect-metadata"
@@ -259,7 +259,7 @@ export default async (thread: ThreadInterface) => {
 }
 ```
 
-Lors du démarrage, les logs affichent :
+At startup, the logs show:
 
 ```
 [info] Local access: https://localhost:5711/api
@@ -267,12 +267,12 @@ Lors du démarrage, les logs affichent :
 [info] HTTPS: enabled (lan)
 ```
 
-## Compatibilité Bun / Node
+## Bun / Node compatibility
 
-Le support HTTPS fonctionne avec les deux runtimes principaux :
+HTTPS support works with both main runtimes:
 
-- **Bun** — utilise `Bun.serve({ tls: { cert, key } })`
-- **Node** — utilise `https.createServer({ cert, key })`
+- **Bun** — uses `Bun.serve({ tls: { cert, key } })`
+- **Node** — uses `https.createServer({ cert, key })`
 
 ```typescript
 // Bun
@@ -282,55 +282,55 @@ return await thread.setup({ application: app, runtime: RuntimeType.Bun }).run()
 return await thread.setup({ application: app, runtime: RuntimeType.Node }).run()
 ```
 
-## Référence API
+## API reference
 
 ### `defineHttps(options?)`
 
-| Paramètre | Type | Défaut | Description |
+| Parameter | Type | Default | Description |
 |---|---|---|---|
-| `environment` | `HttpsEnvironment` | `localhost` | `localhost`, `lan`, ou `production` |
-| `generator` | `HttpsGenerator` | `openssl` | `openssl`, `mkcert`, ou `none` |
-| `autoGenerate` | `boolean` | `true` | Générer les certificats automatiquement |
-| `cert` | `string` | — | Contenu PEM du certificat |
-| `key` | `string` | — | Contenu PEM de la clé privée |
-| `ca` | `string` | — | Contenu PEM du certificat CA |
-| `certPath` | `string` | — | Chemin vers le fichier certificat |
-| `keyPath` | `string` | — | Chemin vers le fichier clé |
-| `caPath` | `string` | — | Chemin vers le fichier CA |
-| `certDir` | `string` | `.raiton/certs/` | Dossier de stockage des certificats générés |
-| `port` | `number` | — | Port HTTPS (optionnel) |
+| `environment` | `HttpsEnvironment` | `localhost` | `localhost`, `lan`, or `production` |
+| `generator` | `HttpsGenerator` | `openssl` | `openssl`, `mkcert`, or `none` |
+| `autoGenerate` | `boolean` | `true` | Generate certificates automatically |
+| `cert` | `string` | — | PEM content of the certificate |
+| `key` | `string` | — | PEM content of the private key |
+| `ca` | `string` | — | PEM content of the CA certificate |
+| `certPath` | `string` | — | Path to the certificate file |
+| `keyPath` | `string` | — | Path to the key file |
+| `caPath` | `string` | — | Path to the CA file |
+| `certDir` | `string` | `.raiton/certs/` | Folder where generated certificates are stored |
+| `port` | `number` | — | HTTPS port (optional) |
 
 ### `mergeHttps(...configs)`
 
-Fusionne plusieurs `HttpsConfigInterface` de gauche à droite. La dernière valeur définie l'emporte.
+Merges several `HttpsConfigInterface` from left to right. The last defined value wins.
 
 ### `resolveHttpsConfig(input)`
 
-Résout `HttpsConfigInterface | HttpsConfigInterface[]` en une seule config. Utile pour normaliser le champ `https` de l'application.
+Resolves `HttpsConfigInterface | HttpsConfigInterface[]` into a single config. Useful for normalizing the `https` field of the application.
 
-## Pourquoi utilisé
+## Why use it
 
-- sécuriser les échanges entre client et serveur
-- respecter les best practices même en développement
-- tester en HTTPS localement avant la mise en production
-- accès LAN pour tester sur appareils physiques
-- mkcert pour des certificats de confiance sans avertissement
+- secure client-server exchanges
+- follow best practices even in development
+- test over HTTPS locally before deploying to production
+- LAN access to test on physical devices
+- mkcert for trusted certificates without warnings
 
-## Avantages
+## Advantages
 
-- une seule ligne pour activer en dev (`defineHttps()`)
-- cumul de configurations via tableau
-- choix entre openssl et mkcert
-- auto-génération désactivable
-- compatible Bun et Node
-- granulaire : la configuration peut varier selon l'environnement
+- a single line to enable in dev (`defineHttps()`)
+- configuration merging via an array
+- choice between openssl and mkcert
+- auto-generation can be disabled
+- compatible with Bun and Node
+- granular: the configuration can vary by environment
 
-## Inconvénients
+## Drawbacks
 
-- `openssl` ou `mkcert` doit être installé pour la génération automatique
-- en production, les certificats doivent être fournis explicitement
-- les certificats auto-signés (openssl) génèrent un avertissement dans le navigateur
-- mkcert nécessite `mkcert -install` pour installer la CA locale
+- `openssl` or `mkcert` must be installed for automatic generation
+- in production, certificates must be provided explicitly
+- self-signed certificates (openssl) trigger a browser warning
+- mkcert requires `mkcert -install` to install the local CA
 
 ---
 

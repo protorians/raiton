@@ -1,10 +1,10 @@
 # Sockets
 
-> **Navigation :** [← openapi](openapi/README.md) | [tutorial →](tutorial.md)
+> **Navigation:** [← openapi](openapi/README.md) | [tutorial →](tutorial.md)
 
-Les sockets servent à créer des échanges temps réel.
+Sockets are used to create real-time exchanges.
 
-## Exemple
+## Example
 
 ```typescript
 import { Socket, OnSocketConnect, OnSocketMessage } from "raiton/framework"
@@ -23,26 +23,26 @@ export class ChatSocket {
 }
 ```
 
-## Pourquoi utilisé
+## Why use it
 
-- notifications temps réel
+- real-time notifications
 - chat
-- synchronisation instantanée
+- instant synchronization
 
-## Comment l’utiliser
+## How to use it
 
-- déclarez une classe socket
-- ajoutez des handlers avec `@OnSocketConnect()` et `@OnSocketMessage()`
+- declare a socket class
+- add handlers with `@OnSocketConnect()` and `@OnSocketMessage()`
 
-## Avantages
+## Advantages
 
-- intégration naturelle avec le runtime Bun
-- API simple à déclarer
+- natural integration with the Bun runtime
+- simple declaration API
 
-## Inconvénients
+## Limitations
 
-- support plus limité que le HTTP
-- dépend du runtime choisi
+- more limited support than HTTP
+- depends on the chosen runtime
 
 ---
 

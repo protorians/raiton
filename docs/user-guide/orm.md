@@ -1,15 +1,15 @@
-# ORM et couche de persistance
+# ORM and persistence layer
 
-> **Navigation :** [← injection](injection.md) | [cli →](cli.md)
+> **Navigation:** [← injection](injection.md) | [cli →](cli.md)
 
-Raiton ne fournit pas d'ORM embarqué : le framework reste agnostique et délègue
-la persistance à l'outil choisi par l'application. Pour éviter de réécrire le
-même câblage, le CLI génère un **kit d'intégration** prêt à adapter.
+Raiton does not ship a built-in ORM: the framework remains agnostic and delegates
+persistence to the tool chosen by the application. To avoid rewriting the
+same wiring, the CLI generates a ready-to-adapt **integration kit**.
 
-## Déclarer l'ORM du projet
+## Declare the project's ORM
 
-Le fichier `raiton.config.ts` peut porter le choix de persistance pour que le
-CLI, le manifeste et les outils du projet partagent la même valeur :
+The `raiton.config.ts` file can carry the persistence choice so that the
+CLI, the manifest and the project's tools share the same value:
 
 ```typescript
 export default {
@@ -18,7 +18,7 @@ export default {
 }
 ```
 
-La forme détaillée documente aussi le répertoire et le pilotage de la connexion :
+The detailed form also documents the directory and the connection wiring:
 
 ```typescript
 export default {
@@ -32,12 +32,12 @@ export default {
 }
 ```
 
-`RaitonConfig.getOrm()` renvoie la configuration résolue (`type`, `directory`,
-`token`, `connectionStringEnv`) avec les valeurs par défaut. Le framework ne
-charge pas l'ORM à votre place : la génération reste explicite avec
+`RaitonConfig.getOrm()` returns the resolved configuration (`type`, `directory`,
+`token`, `connectionStringEnv`) with the default values. The framework does not
+load the ORM for you: generation remains explicit with
 `raiton generate orm:<orm> <répertoire>`.
 
-## Générer un kit ORM
+## Generate an ORM kit
 
 ```bash
 bun raiton generate orm:prisma source/database
@@ -47,16 +47,16 @@ bun raiton generate orm:kysely source/database
 bun raiton generate orm:sequelize source/database
 ```
 
-Le second argument est un **chemin de répertoire relatif** au projet. Il ne peut
-pas être absolu, remonter avec `..` ni sortir de la racine du projet.
+The second argument is a **relative directory path** from the project. It cannot
+be absolute, go up with `..` or leave the project root.
 
-Options communes :
+Common options:
 
-| Option | Effet |
+| Option | Effect |
 |---|---|
-| `--dry-run` | Affiche le plan de fichiers sans rien écrire |
-| `--force` | Autorise l'écrasement explicite de fichiers existants |
-| `--json` | Émet un document JSON unique sur `stdout` |
+| `--dry-run` | Prints the file plan without writing anything |
+| `--force` | Allows explicit overwriting of existing files |
+| `--json` | Emits a single JSON document on `stdout` |
 
 ```bash
 bun raiton generate orm:prisma source/database --dry-run
@@ -64,9 +64,9 @@ bun raiton generate orm:prisma source/database --force
 bun raiton generate orm:drizzle source/database --json
 ```
 
-## Fichiers générés
+## Generated files
 
-Pour `raiton generate orm:prisma source/database` :
+For `raiton generate orm:prisma source/database`:
 
 ```text
 source/database/
@@ -76,38 +76,38 @@ source/database/
 └── index.ts               # réexports
 ```
 
-Le fichier `index.ts` permet d'importer l'ensemble du kit :
+The `index.ts` file lets you import the whole kit:
 
 ```typescript
 import {PrismaProvider, PrismaRepository, PrismaService} from "../database"
 ```
 
-Si `rootDir` est configuré, un chemin commençant par `source/` est déplacé sous
-la racine effective, comme les autres générateurs Raiton.
+If `rootDir` is configured, a path starting with `source/` is moved under
+the effective root, like the other Raiton generators.
 
-## ORM supportés
+## Supported ORMs
 
-| Générateur | Paquet à installer | Connexion générée |
+| Generator | Package to install | Generated connection |
 |---|---|---|
-| `orm:prisma` | `@prisma/client` | `PrismaClient` sous le token `prisma` |
-| `orm:drizzle` | `drizzle-orm`, `drizzle-kit` | Driver Bun SQL sous le token `drizzle` |
-| `orm:typeorm` | `typeorm`, driver SQL | `DataSource` sous le token `typeorm` |
-| `orm:kysely` | `kysely`, `pg` | `Kysely` PostgreSQL sous le token `kysely` |
-| `orm:sequelize` | `sequelize`, driver SQL | `Sequelize` sous le token `sequelize` |
+| `orm:prisma` | `@prisma/client` | `PrismaClient` under the `prisma` token |
+| `orm:drizzle` | `drizzle-orm`, `drizzle-kit` | Bun SQL driver under the `drizzle` token |
+| `orm:typeorm` | `typeorm`, SQL driver | `DataSource` under the `typeorm` token |
+| `orm:kysely` | `kysely`, `pg` | PostgreSQL `Kysely` under the `kysely` token |
+| `orm:sequelize` | `sequelize`, SQL driver | `Sequelize` under the `sequelize` token |
 
-Le provider Drizzle généré cible Bun (`bun:sql`). Pour Node.js, remplacez le
-driver par `drizzle-orm/node-postgres` ou un autre driver en conservant le token
-`drizzle`.
+The generated Drizzle provider targets Bun (`bun:sql`). For Node.js, replace the
+driver with `drizzle-orm/node-postgres` or another driver while keeping the
+`drizzle` token.
 
-## Utiliser le kit
+## Using the kit
 
-Chaque kit expose trois briques :
+Each kit exposes three building blocks:
 
-1. **Provider** : connexion singleton enregistrée dans le conteneur Raiton.
-2. **Repository** : classe abstraite générique (`DelegateRepository`) avec
-   `list`, `find`, `create`, `update`, `remove` et `count`.
-3. **Service** : accès au client, `ping()` pour le health-check et helper de
-   transaction.
+1. **Provider**: singleton connection registered in the Raiton container.
+2. **Repository**: generic abstract class (`DelegateRepository`) with
+   `list`, `find`, `create`, `update`, `remove` and `count`.
+3. **Service**: client access, `ping()` for the health check and transaction
+   helper.
 
 ### Prisma
 
@@ -193,9 +193,9 @@ export class UsersRepository extends SequelizeRepository<User> {
 }
 ```
 
-## Transactions et health-check
+## Transactions and health check
 
-Les services générés exposent une transaction et un test de connexion :
+The generated services expose a transaction and a connection test:
 
 ```typescript
 import {Injectable, Inject} from "raiton/framework"
@@ -232,19 +232,19 @@ HealthCheckManager.configure({
 })
 ```
 
-## Ce que le générateur ne fait pas
+## What the generator does not do
 
-- il ne crée ni modèles, ni entités, ni migrations : ces artefacts restent
-  propres à l'ORM ;
-- il ne génère pas de dépôt concret par domaine, seulement la classe de base à
-  étendre ;
-- il n'ajoute pas d'adaptateur d'outbox : `OutboxStoreInterface` reste
-  générique et l'implémentation SQL/ORM est à écrire dans la même transaction
-  que la donnée métier ;
-- il n'installe aucune dépendance et ne modifie pas `package.json`.
+- it creates neither models, entities nor migrations: these artifacts remain
+  specific to the ORM;
+- it does not generate a concrete repository per domain, only the base class to
+  extend;
+- it does not add an outbox adapter: `OutboxStoreInterface` remains
+  generic and the SQL/ORM implementation must be written in the same transaction
+  as the business data;
+- it installs no dependency and does not modify `package.json`.
 
-Voir aussi [events/reliability.md](events/reliability.md) pour l'outbox et
-[health-check.md](health-check.md) pour les vérifications de santé.
+See also [events/reliability.md](events/reliability.md) for the outbox and
+[health-check.md](health-check.md) for health checks.
 
 ---
 

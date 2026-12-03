@@ -1,26 +1,26 @@
-# Recettes exécutables
+# Runnable recipes
 
-Chaque fonctionnalité publique dispose d'une recette : objectif, fichier complet, commande, sortie attendue.
-Une recette qui ne s'exécute pas en CI est considérée comme cassée.
+Each public feature has a recipe: goal, complete file, command, expected output.
+A recipe that does not run in CI is considered broken.
 
-| Fonctionnalité | Recette | Commande |
+| Feature | Recipe | Command |
 |---|---|---|
-| Création de projet | [new-project.md](new-project.md) | `raiton new demo --template api --yes` |
-| Génération d'artifacts | [generate.md](generate.md) | `raiton generate resource users` |
-| Intégration ORM | [generate.md](generate.md), [../orm.md](../orm.md) | `raiton generate orm:prisma source/database` |
-| Contrats schema-first | [contracts.md](contracts.md) | `raiton contract check --baseline baseline.json` |
+| Project creation | [new-project.md](new-project.md) | `raiton new demo --template api --yes` |
+| Artifact generation | [generate.md](generate.md) | `raiton generate resource users` |
+| ORM integration | [generate.md](generate.md), [../orm.md](../orm.md) | `raiton generate orm:prisma source/database` |
+| Schema-first contracts | [contracts.md](contracts.md) | `raiton contract check --baseline baseline.json` |
 | MCP HTTP + stdio | [mcp-stdio.md](mcp-stdio.md) | `raiton mcp conformance --json` |
-| Manifeste et découverte | [manifest.md](manifest.md) | `raiton inspect --json` |
-| Observabilité | [observability.md](observability.md) | `RAITON_OBSERVABILITY=all raiton dev` |
-| Authentification Passport | [authentication.md](authentication.md) | `raiton auth check --json` |
-| API GraphQL | [graphql.md](graphql.md) | `raiton graphql schema --json` |
-| Files Bull/BullMQ | [queues.md](queues.md) | `raiton queue list --json` |
+| Manifest and discovery | [manifest.md](manifest.md) | `raiton inspect --json` |
+| Observability | [observability.md](observability.md) | `RAITON_OBSERVABILITY=all raiton dev` |
+| Passport authentication | [authentication.md](authentication.md) | `raiton auth check --json` |
+| GraphQL API | [graphql.md](graphql.md) | `raiton graphql schema --json` |
+| Bull/BullMQ queues | [queues.md](queues.md) | `raiton queue list --json` |
 | CQRS | [cqrs.md](cqrs.md) | `raiton cqrs list --json` |
-| Diagnostic | [doctor.md](doctor.md) | `raiton doctor --json` |
+| Diagnostics | [doctor.md](doctor.md) | `raiton doctor --json` |
 
-## Couverture des décorateurs
+## Decorator coverage
 
-| Décorateur | Documentation |
+| Decorator | Documentation |
 |---|---|
 | `@Controllable` | [../decorators/controllable.md](../decorators/controllable.md) |
 | `@Get/@Post/@Put/@Patch/@Delete` | [../decorators/routes.md](../decorators/routes.md) |

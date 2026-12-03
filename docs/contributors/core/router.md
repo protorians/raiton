@@ -1,13 +1,13 @@
-# Système de Routage
+# Routing System
 
-**Fichiers :** `source/core/router/`
-**Import :** `import { Router, Route, RouteMatcher, createHandler } from "raiton/core"`
+**Files:** `source/core/router/`
+**Import:** `import { Router, Route, RouteMatcher, createHandler } from "raiton/core"`
 
-> **Navigation :** [← application.md](application.md) | [↑ core/](README.md) | [middleware.md →](middleware.md)
+> **Navigation:** [← application.md](application.md) | [↑ core/](README.md) | [middleware.md →](middleware.md)
 
 ## `Router`
 
-Enregistre et recherche des routes. Utilisé en interne par `PluginScope`.
+Registers and looks up routes. Used internally by `PluginScope`.
 
 ```typescript
 const router = new Router()
@@ -20,17 +20,17 @@ const match = router.match("GET", "/users/42")
 // → { route, parameters: { id: "42" } } ou null
 ```
 
-### Méthodes
+### Methods
 
-| Méthode | Description |
+| Method | Description |
 |---------|-------------|
-| `add(method, path, handler, version?)` | Ajoute et retourne une `Route` |
-| `match(method, path)` | Cherche une route, retourne `{ route, parameters }` ou `null` |
-| `getRoutes()` | Retourne toutes les routes enregistrées (utilisé par OpenAPI) |
+| `add(method, path, handler, version?)` | Adds and returns a `Route` |
+| `match(method, path)` | Looks up a route, returns `{ route, parameters }` or `null` |
+| `getRoutes()` | Returns all registered routes (used by OpenAPI) |
 
 ## `Route`
 
-Représente une route individuelle.
+Represents an individual route.
 
 ```typescript
 class Route {
@@ -43,7 +43,7 @@ class Route {
 
 ## `RouteMatcher`
 
-Moteur de matching avec support des paramètres d'URL.
+Matching engine with URL parameter support.
 
 ```typescript
 const matcher = new RouteMatcher()
@@ -53,16 +53,16 @@ const result = matcher.lookup("GET", "/users/42")
 // result === { route: Route, parameters: { "0": "42" } } | null
 ```
 
-**Règles de matching :**
+**Matching rules:**
 
-- Segments statiques : `/users/list` → match exact
-- Paramètres nommés : `/users/:id` → capture `{ "0": "42" }`
-- La priorité va aux routes statiques puis aux routes avec paramètres
-- Les paramètres sont indexés par position (`"0"`, `"1"`, ...) et mappés au handler via `handler.utils.ts`
+- Static segments: `/users/list` → exact match
+- Named parameters: `/users/:id` → captures `{ "0": "42" }`
+- Static routes take priority, then routes with parameters
+- Parameters are indexed by position (`"0"`, `"1"`, ...) and mapped to the handler via `handler.utils.ts`
 
 ## `createHandler`
 
-Wrapper qui prépare un handler de contrôleur pour l'exécution :
+Wrapper that prepares a controller handler for execution:
 
 ```typescript
 const wrappedHandler = createHandler(instance, routeMeta, controllerMeta)
@@ -73,9 +73,9 @@ const wrappedHandler = createHandler(instance, routeMeta, controllerMeta)
 // 4. Valide la réponse (ViewModel)
 ```
 
-### Collecte des arguments (`handler.utils.ts`)
+### Argument collection (`handler.utils.ts`)
 
-Le système lit les métadonnées `@Param`, `@Query`, `@Body`, etc. pour injecter automatiquement les bons paramètres dans la méthode du contrôleur.
+The system reads `@Param`, `@Query`, `@Body`, etc. metadata to automatically inject the right arguments into the controller method.
 
 ```typescript
 // Exemple de ce que createHandler produit en interne :
@@ -86,18 +86,18 @@ async function handler(context: any) {
 }
 ```
 
-#### DTO de corps
+#### Body DTOs
 
-Pour un argument `@Body()` typé par une classe, `collectRouteArguments` fait
-`new metatype(ctx.req.body)`. Le DTO doit hériter de `DataTransferObject`, dont
-le constructeur recopie le corps sur l’instance et tolère un corps absent
-(`{}` par défaut) — inutile d’écrire `constructor(data) { super(data ?? {}) }`.
+For a `@Body()` argument typed by a class, `collectRouteArguments` calls
+`new metatype(ctx.req.body)`. The DTO must extend `DataTransferObject`, whose
+constructor copies the body onto the instance and tolerates a missing body
+(`{}` by default) — no need to write `constructor(data) { super(data ?? {}) }`.
 
-`validateDtoArguments` valide ensuite les arguments `instanceof
-DataTransferObject` (via `validation(false)`). Les autres arguments injectés
-(`req`, `params`, `query`, en-têtes…) ne sont pas validés.
+`validateDtoArguments` then validates the arguments that are `instanceof
+DataTransferObject` (via `validation(false)`). The other injected arguments
+(`req`, `params`, `query`, headers…) are not validated.
 
-## Exemple de routage manuel
+## Manual routing example
 
 ```typescript
 import { Application, Router, RouteMatcher } from "raiton/core"
@@ -116,12 +116,12 @@ const router = new Router()
 const route = router.add("GET", "/custom", handler)
 ```
 
-## Matching avec préfixe et pathname
+## Matching with prefix and pathname
 
-L'`Application.handle()` applique ces transformations avant le matching :
+`Application.handle()` applies these transformations before matching:
 
-1. Si `config.pathname` est défini (ex: `/app`), il est retiré du début du path.
-2. Si `config.prefix` est défini (ex: `/api`), il est ajouté automatiquement dans `Application.route()`.
+1. If `config.pathname` is set (e.g. `/app`), it is removed from the start of the path.
+2. If `config.prefix` is set (e.g. `/api`), it is added automatically in `Application.route()`.
 
 ```typescript
 new Application({ prefix: "/api", pathname: "/app" })

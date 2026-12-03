@@ -1,10 +1,10 @@
-# `@Scheduler()` et décorateurs de tâches
+# `@Scheduler()` and task decorators
 
-> **Navigation :** [← mcp](mcp.md) | [README →](README.md)
+> **Navigation:** [← mcp](mcp.md) | [README →](README.md)
 
-Les décorateurs de scheduler servent à déclarer des jobs planifiés et des tâches nommées, exécutés par le `SchedulerManager`.
+The scheduler decorators are used to declare scheduled jobs and named tasks, executed by the `SchedulerManager`.
 
-## Décorateurs concernés
+## Related decorators
 
 - `@Scheduler()`
 - `@Cron()`
@@ -12,20 +12,20 @@ Les décorateurs de scheduler servent à déclarer des jobs planifiés et des t�
 - `@Timeout()`
 - `@Task()`
 
-## Pourquoi utilisé
+## Why use it
 
-- planifier des travaux récurrents ou différés de façon déclarative
-- déclarer des tâches exécutables à la demande ou via une file d’attente
-- garder une structure proche des contrôleurs et réutiliser l’injection
+- schedule recurring or deferred work declaratively
+- declare tasks that can be run on demand or through a queue
+- keep a structure close to controllers and reuse injection
 
-## Comment l’utiliser
+## How to use it
 
-- marquez la classe avec `@Scheduler({ name, queue })`
-- planifiez une méthode avec `@Cron("0 3 * * *")`, `@Every("5m")` ou `@Timeout("30s")`
-- déclarez une tâche nommée avec `@Task("name", { consume: true })`
-- le scheduler démarre automatiquement au lancement de l’application
+- mark the class with `@Scheduler({ name, queue })`
+- schedule a method with `@Cron("0 3 * * *")`, `@Every("5m")` or `@Timeout("30s")`
+- declare a named task with `@Task("name", { consume: true })`
+- the scheduler starts automatically when the application starts
 
-## Exemple
+## Example
 
 ```typescript
 import { Scheduler, Cron, Every, Task } from "raiton/framework"
@@ -52,23 +52,23 @@ export class JobsScheduler {
 
 ## Options
 
-Toutes les décorateurs de méthode acceptent `name`, `queue`, `timezone`, `singleton`, `concurrency`, `retries`, `retryDelay`, `timeout`, `catchUp`, `enabled`, `consume`, `priority` et `data`.
+All method decorators accept `name`, `queue`, `timezone`, `singleton`, `concurrency`, `retries`, `retryDelay`, `timeout`, `catchUp`, `enabled`, `consume`, `priority` and `data`.
 
-- `@Cron(expression, options)` — `expression` est une expression cron 5 ou 6 champs (ou une macro `@daily`, `@hourly`…)
-- `@Every(interval, options)` — `interval` est un nombre (ms) ou une durée `"5s"`, `"1m30s"`, `"2h"`
-- `@Timeout(delay, options)` — `delay` est un nombre (ms) ou une durée `"30s"`
-- `@Task(name, options)` — `name` est le nom unique de la tâche
+- `@Cron(expression, options)` — `expression` is a 5- or 6-field cron expression (or a macro such as `@daily`, `@hourly`…)
+- `@Every(interval, options)` — `interval` is a number (ms) or a duration `"5s"`, `"1m30s"`, `"2h"`
+- `@Timeout(delay, options)` — `delay` is a number (ms) or a duration `"30s"`
+- `@Task(name, options)` — `name` is the unique name of the task
 
-## Avantages
+## Advantages
 
-- API déclarative et lisible
-- options riches (retries, timeout, concurrence, singleton)
-- cohérente avec les contrôleurs, sockets et serveurs MCP
+- declarative, readable API
+- rich options (retries, timeout, concurrency, singleton)
+- consistent with controllers, sockets and MCP servers
 
-## Inconvénients
+## Drawbacks
 
-- l’exécution planifiée dépend du processus en cours (pas de persistance sans backend externe)
-- les retries et le timeout s’appliquent par exécution, pas par file
+- scheduled execution depends on the running process (no persistence without an external backend)
+- retries and timeout apply per execution, not per queue
 
 ---
 

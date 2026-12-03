@@ -1,13 +1,13 @@
-# Système de Plugins
+# Plugin System
 
-**Fichiers :** `source/core/plugins/`
-**Import :** `import { definePlugin, PluginScope } from "raiton/core"`
+**Files:** `source/core/plugins/`
+**Import:** `import { definePlugin, PluginScope } from "raiton/core"`
 
-> **Navigation :** [← injection.md](injection.md) | [↑ core/](README.md) | [config.md →](config.md)
+> **Navigation:** [← injection.md](injection.md) | [↑ core/](README.md) | [config.md →](config.md)
 
 ## `PluginScope`
 
-Chaque plugin reçoit un `PluginScope` qui lui donne accès isolé au routeur, au middleware et aux hooks. Les scopes enfants partagent leur parent. Voir `source/core/plugins/scope.ts`.
+Each plugin receives a `PluginScope` that gives it isolated access to the router, middleware and hooks. Child scopes share their parent. See `source/core/plugins/scope.ts`.
 
 ```typescript
 class PluginScope {
@@ -17,17 +17,17 @@ class PluginScope {
 }
 ```
 
-### Méthodes
+### Methods
 
-| Méthode | Description |
+| Method | Description |
 |---------|-------------|
-| `use(mw)` | Ajoute un middleware. Si l'objet a une méthode `setup` avec 1 paramètre, il est traité comme un plugin. |
-| `route(method, path, handler, version?)` | Ajoute une route |
-| `get/post/put/patch/delete/options/head/trace(path, handler, version?)` | Raccourcis de routage |
-| `register(plugin)` | Enregistre un sous-plugin dans un scope enfant |
-| `addHook(name, fn)` | Ajoute un hook de cycle de vie |
+| `use(mw)` | Adds a middleware. If the object has a `setup` method with 1 parameter, it is treated as a plugin. |
+| `route(method, path, handler, version?)` | Adds a route |
+| `get/post/put/patch/delete/options/head/trace(path, handler, version?)` | Routing shortcuts |
+| `register(plugin)` | Registers a sub-plugin in a child scope |
+| `addHook(name, fn)` | Adds a lifecycle hook |
 
-### Fonctionnement de `register()` et `use()`
+### How `register()` and `use()` work
 
 ```typescript
 // Dans PluginScope :
@@ -49,20 +49,20 @@ use(mw) {
 }
 ```
 
-**Règle :** un plugin a `setup(scope: PluginScope)` avec **1 paramètre**. Un middleware standard reçoit `({context, next})`.
+**Rule:** a plugin has `setup(scope: PluginScope)` with **1 parameter**. A standard middleware receives `({context, next})`.
 
-### Propagation parent-enfant
+### Parent-child propagation
 
 ```typescript
 const parent = new PluginScope()        // hooks, middleware, router → nouveaux
 const child = new PluginScope(parent)   // hooks, middleware, router → ceux du parent
 ```
 
-Les scopes enfants **partagent** les mêmes références que le parent. Un middleware ajouté dans l'enfant est aussi visible du parent et vice-versa.
+Child scopes **share** the same references as the parent. A middleware added in the child is also visible to the parent and vice versa.
 
 ## `definePlugin`
 
-Fonction utilitaire pour créer un plugin :
+Utility function to create a plugin:
 
 ```typescript
 import { definePlugin } from "raiton/core"
@@ -72,12 +72,11 @@ const monPlugin = definePlugin((scope) => {
 }, "status-plugin")
 ```
 
-## `@Plugin` et artifact `.plugin.ts`
+## `@Plugin` and the `.plugin.ts` artifact
 
-Une classe décorée avec `@Plugin()` est un plugin injectable. Elle est
-enregistrée comme singleton, puis son `setup(scope)` est appelé au montage.
-Les fichiers `*.plugin.ts` sont classés sur le canal HMR `hmr:plugin` et
-découverts par le scan (ou par `artifacts.bridge.ts`) :
+A class decorated with `@Plugin()` is an injectable plugin. It is registered as a singleton, then its `setup(scope)` is called on mount.
+`*.plugin.ts` files are classified on the `hmr:plugin` HMR channel and
+discovered by the scan (or by `artifacts.bridge.ts`):
 
 ```typescript
 import { Inject, Plugin } from "raiton/framework"
@@ -93,14 +92,14 @@ export class TelemetryPlugin {
 }
 ```
 
-`app.register(TelemetryPlugin)` consomme la même classe sans passer par le
-scan. `pluginFromConstruct()` et `resolvePlugin()` (exportés par
-`raiton/core`) adaptent une classe décorée à l'interface historique
-`{name, setup}`.
+`app.register(TelemetryPlugin)` consumes the same class without going through the
+scan. `pluginFromConstruct()` and `resolvePlugin()` (exported by
+`raiton/core`) adapt a decorated class to the historical `{name, setup}`
+interface.
 
-## Exemples
+## Examples
 
-### Plugin de télémétrie
+### Telemetry plugin
 
 ```typescript
 const telemetryPlugin = {
@@ -118,7 +117,7 @@ const telemetryPlugin = {
 app.register(telemetryPlugin)
 ```
 
-### Plugin avec routes
+### Plugin with routes
 
 ```typescript
 const healthPlugin = {
@@ -135,7 +134,7 @@ const healthPlugin = {
 app.register(healthPlugin)
 ```
 
-### Plugin avec hooks
+### Plugin with hooks
 
 ```typescript
 const maintenancePlugin = {
@@ -152,7 +151,7 @@ const maintenancePlugin = {
 }
 ```
 
-### Sous-plugin dans un scope enfant
+### Sub-plugin in a child scope
 
 ```typescript
 const parentPlugin = {
@@ -171,7 +170,7 @@ const parentPlugin = {
 }
 ```
 
-### Composition de plusieurs plugins
+### Composing multiple plugins
 
 ```typescript
 app
@@ -184,13 +183,13 @@ app
   .use(monMiddleware)                // Middleware global
 ```
 
-## Différence entre `register()` et `use()`
+## Difference between `register()` and `use()`
 
-| Méthode | Usage | Comportement |
+| Method | Usage | Behavior |
 |---------|-------|-------------|
-| `register(plugin)` | Plugin avec `setup(scope)` | Crée un scope enfant isolé |
-| `use(plugin)` | Plugin avec `setup(scope)` (à 1 paramètre) | Utilise le scope courant |
-| `use(mw)` | Middleware standard `({context, next})` | Ajoute à la pile |
+| `register(plugin)` | Plugin with `setup(scope)` | Creates an isolated child scope |
+| `use(plugin)` | Plugin with `setup(scope)` (1 parameter) | Uses the current scope |
+| `use(mw)` | Standard middleware `({context, next})` | Adds to the stack |
 
 ---
 
