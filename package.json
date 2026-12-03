@@ -139,7 +139,8 @@
     "version": "bun run scripts/update-version.ts",
     "postinstall": "node scripts/postinstall.mjs",
     "prepublishOnly": "npm run build",
-    "bench:events": "bun run scripts/bench-events.ts"
+    "bench:events": "bun run scripts/bench-events.ts",
+    "bench:hooks": "bun run scripts/bench-hooks.ts"
   },
   "dependencies": {
     "@protorians/core": "^0.6.13",
