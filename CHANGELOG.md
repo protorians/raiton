@@ -1,3 +1,10 @@
+## [6.20.1-beta.42](https://github.com/protorians/raiton/compare/v6.20.0-beta.41...v6.20.1-beta.42) (2026-12-03)
+
+### Bug Fixes
+
+* chore: déclarer la page d'accueil du paquet ([47c8151](https://github.com/protorians/raiton/commit/47c815137958c14d3d2b763d62488b2f598ed17e))
+* docs: publier la documentation officielle en anglais ([73a2ed2](https://github.com/protorians/raiton/commit/73a2ed2c163386810cdf53da85fac5726ba6785a))
+
 ## [6.20.0-beta.41](https://github.com/protorians/raiton/compare/v6.19.1-beta.40...v6.20.0-beta.41) (2026-12-03)
 
 ### Features
