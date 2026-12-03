@@ -76,6 +76,11 @@ export function createHandler(
     };
     const debugWorkdir = getDebugRuntime()?.workdir ?? process.cwd();
     const redactKeys = getDebugRuntime()?.config.journal.redact ?? [];
+    // Resolved once per compiled handler. When no hook is declared this stays
+    // `undefined` and the method is invoked directly: no wrapper, no lookup
+    // and no context allocation on the hot path.
+    const artifactHooks = (Raiton.thread?.application as any)?.artifactHooks
+    const hookChain = artifactHooks?.chainFor?.(instance.constructor, routeMeta.propertyKey)
 
     const locationOf = (location?: string): string | undefined => {
         if (!development || !location) return undefined;
@@ -173,8 +178,25 @@ export function createHandler(
             await validateDtoArguments(args);
             if (collector) collector.markHandler(ctx, true);
             const startedHandler = performance.now();
-            let responses = instance[routeMeta.propertyKey](...args);
-            if (responses instanceof Promise) responses = await responses;
+            let responses: any;
+            if (hookChain?.hasHooks) {
+                responses = await hookChain.invoke({
+                    targetClass: instance.constructor,
+                    targetName: instance.constructor.name,
+                    instance,
+                    method: String(routeMeta.propertyKey),
+                    // A copy protects the invocation from array reindexing by a
+                    // hook; element identity is preserved so DTO instances are
+                    // still the exact validated values.
+                    args: [...args],
+                    request: ctx,
+                    invoke: () => instance[routeMeta.propertyKey](...args),
+                });
+            } else {
+                // Hot path: no artifact hook for this method.
+                responses = instance[routeMeta.propertyKey](...args);
+                if (responses instanceof Promise) responses = await responses;
+            }
             if (collector) collector.step(ctx, "handler", "ok", performance.now() - startedHandler);
 
             if (contract?.output && responseValidator) {
@@ -203,7 +225,9 @@ export function createHandler(
 
             return responses;
         } catch (err: any) {
-
+            // Signals the lifecycle `onError` phase in the application response
+            // writer. The controller error envelope is still rendered here.
+            ctx.state.__raitonError = err
             const requestId = ctx.state?.requestId
             Logger.info(`${ctx.req?.method} ${ctx.req?.url}${requestId ? ` request_id=${requestId}` : ''}`)
 

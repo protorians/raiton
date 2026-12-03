@@ -33,6 +33,8 @@ import {defaultMiddlewares} from "../framework/cqrs/middleware/index.ts";
 import {queueBoardPlugin} from "../framework/queues/board.plugin.ts";
 import {firstUserFrame, stackLines} from "../debug/source.ts";
 import {enterRequestCorrelation} from "./events/correlation.ts";
+import {ArtifactHookRegistry} from "./artifact-hooks/registry.ts";
+import {enterRequestHookContext} from "./artifact-hooks/context.ts";
 
 export class Application implements ApplicationInterface {
     private root: PluginScope
@@ -41,6 +43,9 @@ export class Application implements ApplicationInterface {
     private readonly _plugins = new Set<string>()
     private readonly _pluginRecords = new Map<string, RegisteredPluginInterface>()
     private _debug?: DebugRuntimeState
+
+    /** Artifact hooks owned by this application (never shared across apps). */
+    readonly artifactHooks: ArtifactHookRegistry
 
     readonly version: string = RaitonConfig.get('version') || '0.0.1'
 
@@ -52,6 +57,7 @@ export class Application implements ApplicationInterface {
         readonly config: ApplicationConfigInterface
     ) {
         this.root = new PluginScope()
+        this.artifactHooks = new ArtifactHookRegistry(this)
         this._resolvedHttps = resolveHttpsConfig(this.config.https)
         if (this.config.workdir) {
             process.chdir(this.config.workdir)
@@ -308,6 +314,100 @@ export class Application implements ApplicationInterface {
                 }
             }
 
+            // Artifact hooks in injectable services read the current request
+            // through AsyncLocalStorage. `enterWith` keeps the cost at one call
+            // per request and degrades silently when the runtime has no store.
+            enterRequestHookContext(ctx)
+
+            // Single response authority: every path writes through this
+            // wrapper, so `onSend` and `onResponse` run exactly once even for
+            // 404, 405, middleware rejections and errors. Errors thrown by the
+            // response phases are logged but never write a second response.
+            const originalSend = typeof reply.send === "function" ? reply.send.bind(reply) : undefined
+            let responseSent = false
+            let lifecycleErrorRan = false
+
+            const renderLifecycleError = (error: any): any => {
+                const status = typeof error?.statusCode === "number"
+                    ? error.statusCode
+                    : HttpStatus.INTERNAL_SERVER_ERROR
+                ctx.state.responseStatus = status
+                if (typeof reply.status === "function") {
+                    try {
+                        reply.status(status)
+                    } catch {
+                        // Mock replies may not implement status.
+                    }
+                }
+                if (error instanceof HttpException || error instanceof ThrowableResponse) {
+                    return enrichErrorPayload(error.render(), status, requestId, {
+                        hint: hintFor("INTERNAL_SERVER_ERROR"),
+                        redact: this._debug?.config.journal.redact ?? [],
+                    })
+                }
+                return errorPayload('INTERNAL_SERVER_ERROR', {
+                    requestId,
+                    hint: hintFor('INTERNAL_SERVER_ERROR'),
+                    ...(this.development ? {
+                        details: {message: String(error?.message ?? error)},
+                    } : {}),
+                })
+            }
+
+            const writeResponse = async (body: any): Promise<any> => {
+                if (responseSent) return
+                responseSent = true
+
+                let outgoing = body
+
+                if (ctx.state.__raitonError && !lifecycleErrorRan) {
+                    lifecycleErrorRan = true
+                    try {
+                        if (this.root.hooks.has('onError')) {
+                            await this.root.hooks.run('onError', ctx)
+                        }
+                    } catch (replacement: any) {
+                        Logger.error(
+                            `onError hook failed request_id=${requestId}`,
+                            replacement?.message ?? replacement,
+                        )
+                        outgoing = renderLifecycleError(replacement)
+                    }
+                }
+
+                try {
+                    if (this.root.hooks.has('onSend')) {
+                        await this.root.hooks.run('onSend', ctx)
+                    }
+                } catch (error: any) {
+                    // The response is already decided: log and keep writing it.
+                    Logger.error(`onSend hook failed request_id=${requestId}`, error?.message ?? error)
+                }
+
+                let result: any
+                try {
+                    result = originalSend ? originalSend(outgoing) : undefined
+                    if (result && typeof result.then === 'function') await result
+                } catch (error: any) {
+                    // Client disconnected or transport rejected the write. Do
+                    // not attempt a second response.
+                    Logger.debug(`Response write failed request_id=${requestId}`, error?.message ?? error)
+                } finally {
+                    try {
+                        if (this.root.hooks.has('onResponse')) {
+                            await this.root.hooks.run('onResponse', ctx)
+                        }
+                    } catch (error: any) {
+                        Logger.error(`onResponse hook failed request_id=${requestId}`, error?.message ?? error)
+                    }
+                }
+                return result
+            }
+
+            if (originalSend) {
+                reply.send = (body: any) => writeResponse(body)
+            }
+
             // During graceful shutdown, new requests are rejected immediately
             // while already-tracked requests are allowed to finish.
             if (shutdown.isDraining) {
@@ -336,6 +436,11 @@ export class Application implements ApplicationInterface {
 
             if (this.root.hooks.has('onRequest')) {
                 await this.root.hooks.run('onRequest', ctx)
+            }
+            // Runs before the middlewares, including the body parser, whether
+            // the parser is enabled, disabled or replaced by the application.
+            if (this.root.hooks.has('preParsing')) {
+                await this.root.hooks.run('preParsing', ctx)
             }
             const notFound = (pathname: string) => {
                 if (this.config.verbose) {
@@ -431,7 +536,19 @@ export class Application implements ApplicationInterface {
                     if (!allowed) return
                     enterCqrsActor(context.state.principal ?? null)
                 }
+                context.state.route = {
+                    method: route.method,
+                    path: route.path,
+                    version: route.version,
+                    pattern: context.state.matchedRoutePath,
+                }
                 debug?.step(ctx, "route", "resolved", undefined, `${req.method} ${pathname}`)
+
+                // Route is resolved and authentication passed: run `preHandler`
+                // immediately before the controller handler.
+                if (this.root.hooks.has('preHandler')) {
+                    await this.root.hooks.run('preHandler', context)
+                }
 
                 try {
                     // Parameters are request-scoped: never read them from the
@@ -458,9 +575,10 @@ export class Application implements ApplicationInterface {
                         }
                     }
 
-                    context.reply.send(responses)
                     debug?.setResponseBody(context, responses)
+                    return context.reply.send(responses)
                 } catch (e: any) {
+                    ctx.state.__raitonError = e
                     Logger.info(`${req.method} ${req.url} request_id=${requestId}`)
                     Logger.error(`Failed to execute handle request_id=${requestId}`, e.message ?? e)
                     if (this.development) {
@@ -485,18 +603,16 @@ export class Application implements ApplicationInterface {
                         } : {}),
                     })
                     context.reply.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    context.reply.send(body)
                     debug?.setResponseBody(context, body)
+                    return context.reply.send(body)
                 }
             }
 
             try {
                 await this.root.middleware.run(ctx, handler)
-                if (this.root.hooks.has('onResponse')) {
-                    await this.root.hooks.run('onResponse', ctx)
-                }
             } catch (err: any) {
                 Logger.info(`${req.method} ${req.url} request_id=${requestId}`)
+                ctx.state.__raitonError = err
                 if (err instanceof HttpException || err instanceof ThrowableResponse) {
                     Logger.error(`Server error request_id=${requestId}`, err.message ?? err);
                     const status = err.statusCode ?? 500;
@@ -519,6 +635,7 @@ export class Application implements ApplicationInterface {
                     return ctx.reply.send(body)
                 }
                 const location = this.development ? firstUserFrame(err?.stack) : undefined
+                ctx.state.__raitonError = err
                 const body = errorPayload('INTERNAL_SERVER_ERROR', {
                     requestId,
                     hint: hintFor('INTERNAL_SERVER_ERROR'),
@@ -540,6 +657,53 @@ export class Application implements ApplicationInterface {
                 debug?.setResponseBody(ctx, body)
                 return ctx.reply.send(body)
             }
+        } catch (err: any) {
+            if (!ctx) throw err
+            ctx.state.__raitonError = err
+
+            if (err instanceof HttpException || err instanceof ThrowableResponse) {
+                Logger.error(`Server error request_id=${requestId}`, err.message ?? err)
+                const status = err.statusCode ?? 500
+                const location = this.development ? firstUserFrame(err.stack) : undefined
+                this._debug?.collector?.setError(ctx, {
+                    code: typeof (err as any).code === "string" ? (err as any).code : "INTERNAL_SERVER_ERROR",
+                    message: String(err.message ?? err),
+                    statusCode: status,
+                    ...(this.development ? {stack: stackLines(err)} : {}),
+                    ...(location ? {location} : {}),
+                })
+                recordDebugLog("error", `server: ${err.message ?? err}`)
+                ctx.reply.status(status)
+                const body = enrichErrorPayload(err.render(), status, requestId, {
+                    hint: hintFor("INTERNAL_SERVER_ERROR"),
+                    location,
+                    stack: this.development ? stackLines(err) : undefined,
+                })
+                this._debug?.collector?.setResponseBody(ctx, body)
+                return ctx.reply.send(body)
+            }
+
+            const location = this.development ? firstUserFrame(err?.stack) : undefined
+            const body = errorPayload('INTERNAL_SERVER_ERROR', {
+                requestId,
+                hint: hintFor('INTERNAL_SERVER_ERROR'),
+                ...(this.development ? {
+                    details: {message: String(err?.message ?? err)},
+                    location,
+                    stack: stackLines(err),
+                } : {}),
+            })
+            this._debug?.collector?.setError(ctx, {
+                code: "INTERNAL_SERVER_ERROR",
+                message: String(err?.message ?? err),
+                statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+                ...(this.development ? {stack: stackLines(err)} : {}),
+                ...(location ? {location} : {}),
+            })
+            recordDebugLog("error", `server: ${err?.message ?? err}`)
+            ctx.reply.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            this._debug?.collector?.setResponseBody(ctx, body)
+            return ctx.reply.send(body)
         } finally {
             this._debug?.collector?.finish(ctx)
             release()

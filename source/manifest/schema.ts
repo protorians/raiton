@@ -241,6 +241,51 @@ export const CqrsManifestSchema = t.object({
     versions: t.record(t.string(), t.array(t.number())),
 }, {additionalProperties: true});
 
+export const LifecycleHookManifestSchema = t.object({
+    phase: t.string(),
+    priority: t.number(),
+    order: t.number(),
+    origin: t.optional(t.union([t.literal("scan"), t.literal("bridge"), t.literal("package")])),
+    name: t.optional(t.string()),
+}, {additionalProperties: true});
+
+export const ArtifactHookManifestSchema = t.object({
+    hook: t.string(),
+    target: t.string(),
+    method: t.string(),
+    phase: t.string(),
+    priority: t.number(),
+    exceptionPolicy: t.union([t.literal("propagate"), t.literal("ignore")]),
+    origin: t.union([t.literal("scan"), t.literal("bridge"), t.literal("package")]),
+    file: t.optional(t.string()),
+    package: t.optional(t.string()),
+    module: t.optional(t.string()),
+}, {additionalProperties: true});
+
+export const HookDiagnosticManifestSchema = t.object({
+    code: t.string(),
+    severity: t.union([t.literal("error"), t.literal("warning"), t.literal("info")]),
+    message: t.string(),
+    action: t.string(),
+    docsUrl: t.string(),
+    target: t.optional(t.string()),
+    method: t.optional(t.string()),
+    phase: t.optional(t.string()),
+    origin: t.optional(t.union([t.literal("scan"), t.literal("bridge"), t.literal("package")])),
+    location: t.optional(t.string()),
+}, {additionalProperties: true});
+
+export const HooksManifestSchema = t.object({
+    lifecycle: t.array(LifecycleHookManifestSchema),
+    artifacts: t.array(ArtifactHookManifestSchema),
+    diagnostics: t.array(HookDiagnosticManifestSchema),
+    capabilities: t.object({
+        lifecycle: t.array(t.string()),
+        artifactPhases: t.array(t.string()),
+        asyncLocalStorage: t.boolean(),
+    }, {additionalProperties: true}),
+}, {additionalProperties: true});
+
 export const ProjectManifestSchema = t.object({
     schemaVersion: t.string(),
     generatedAt: t.string(),
@@ -266,6 +311,35 @@ export const ProjectManifestSchema = t.object({
     graphql: t.optional(GraphQLManifestSchema),
     queues: t.optional(QueuesManifestSchema),
     cqrs: t.optional(CqrsManifestSchema),
+    hooks: t.optional(HooksManifestSchema),
+    modules: t.optional(t.array(t.object({
+        name: t.string(),
+        status: t.string(),
+        version: t.optional(t.string()),
+        description: t.optional(t.string()),
+        capabilities: t.array(t.string()),
+        requires: t.optional(t.array(t.string())),
+        optionalRequires: t.optional(t.array(t.string())),
+        provides: t.optional(t.array(t.string())),
+        error: t.optional(t.string()),
+    }, {additionalProperties: true}))),
+    agents: t.optional(t.array(t.object({
+        name: t.string(),
+        description: t.optional(t.string()),
+        model: t.optional(t.string()),
+        provider: t.optional(t.string()),
+        maxSteps: t.optional(t.number()),
+        tools: t.array(t.string()),
+        guardrails: t.array(t.string()),
+    }, {additionalProperties: true}))),
+    kits: t.optional(t.array(t.object({
+        name: t.string(),
+        version: t.optional(t.string()),
+        description: t.optional(t.string()),
+        requires: t.array(t.string()),
+        resources: t.number(),
+        compliance: t.array(t.string()),
+    }, {additionalProperties: true}))),
 }, {additionalProperties: true});
 
 export interface McpToolAnnotationsManifest {
@@ -501,6 +575,86 @@ export interface ProjectManifest {
     graphql?: GraphQLManifest;
     queues?: QueuesManifest;
     cqrs?: CqrsManifest;
+    hooks?: HooksManifest;
+    modules?: ModuleManifest[];
+    agents?: AgentManifest[];
+    kits?: KitManifest[];
+}
+
+export interface ModuleManifest {
+    name: string;
+    status: string;
+    version?: string;
+    description?: string;
+    capabilities: string[];
+    requires?: string[];
+    optionalRequires?: string[];
+    provides?: string[];
+    error?: string;
+}
+
+export interface AgentManifest {
+    name: string;
+    description?: string;
+    model?: string;
+    provider?: string;
+    maxSteps?: number;
+    tools: string[];
+    guardrails: string[];
+}
+
+export interface KitManifest {
+    name: string;
+    version?: string;
+    description?: string;
+    requires: string[];
+    resources: number;
+    compliance: string[];
+}
+
+export interface LifecycleHookManifest {
+    phase: string;
+    priority: number;
+    order: number;
+    origin?: "scan" | "bridge" | "package";
+    name?: string;
+}
+
+export interface ArtifactHookManifest {
+    hook: string;
+    target: string;
+    method: string;
+    phase: string;
+    priority: number;
+    exceptionPolicy: "propagate" | "ignore";
+    origin: "scan" | "bridge" | "package";
+    file?: string;
+    package?: string;
+    module?: string;
+}
+
+export interface HookDiagnosticManifest {
+    code: string;
+    severity: "error" | "warning" | "info";
+    message: string;
+    action: string;
+    docsUrl: string;
+    target?: string;
+    method?: string;
+    phase?: string;
+    origin?: "scan" | "bridge" | "package";
+    location?: string;
+}
+
+export interface HooksManifest {
+    lifecycle: LifecycleHookManifest[];
+    artifacts: ArtifactHookManifest[];
+    diagnostics: HookDiagnosticManifest[];
+    capabilities: {
+        lifecycle: string[];
+        artifactPhases: string[];
+        asyncLocalStorage: boolean;
+    };
 }
 
 export interface ManifestValidationResult {

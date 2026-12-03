@@ -36,6 +36,20 @@ export const METADATA_KEYS = {
     MCP_ARGUMENTS: Symbol.for('raiton:mcp:arguments'),
     // Plugin metadata keys
     PLUGIN: Symbol.for('raiton:plugin:meta'),
+    // Module kernel metadata
+    MODULE: Symbol.for('raiton:module:meta'),
+    // Agent runtime metadata
+    AGENT: Symbol.for('raiton:agent:meta'),
+    AGENT_TOOLS: Symbol.for('raiton:agent:tools'),
+    AGENT_GUARDRAILS: Symbol.for('raiton:agent:guardrails'),
+    // Domain kit metadata
+    KIT: Symbol.for('raiton:kit:meta'),
+    // Vault field-encryption metadata
+    ENCRYPTED: Symbol.for('raiton:vault:encrypted'),
+    // Artifact hook metadata keys (kept distinct from the lifecycle `{hook}`)
+    HOOKABLE: Symbol.for('raiton:hookable:meta'),
+    HOOK_FOR: Symbol.for('raiton:artifact-hook:meta'),
+    ARTIFACT_HOOKS: Symbol.for('raiton:artifact-hook:methods'),
     // Scheduler metadata keys
     SCHEDULER: Symbol.for('raiton:scheduler:meta'),
     // Event-driven runtime metadata keys

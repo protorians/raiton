@@ -1,3 +1,4 @@
+import AgentCommand from "../commands/agent.command.ts";
 import ArtifactCommand from "../commands/artifact.command.ts";
 import AuthCommand from "../commands/auth.command.ts";
 import BuildCommand from "../commands/build.command.ts";
@@ -12,8 +13,11 @@ import EventsCommand from "../commands/events.command.ts";
 import ExplainCommand from "../commands/explain.command.ts";
 import GenerateCommand from "../commands/generate.command.ts";
 import GraphQLCommand from "../commands/graphql.command.ts";
+import HooksCommand from "../commands/hooks.command.ts";
 import InspectCommand from "../commands/inspect.command.ts";
+import KitCommand from "../commands/kit.command.ts";
 import McpCommand from "../commands/mcp.command.ts";
+import ModuleCommand from "../commands/module.command.ts";
 import NewCommand from "../commands/new.command.ts";
 import OpenApiCommand from "../commands/openapi.command.ts";
 import QueueCommand from "../commands/queue.command.ts";
@@ -21,6 +25,7 @@ import RequestsCommand from "../commands/requests.command.ts";
 import RoutesCommand from "../commands/routes.command.ts";
 import StartCommand from "../commands/start.command.ts";
 import UpdateCommand from "../commands/update.command.ts";
+import VaultCommand from "../commands/vault.command.ts";
 import VerifyCommand from "../commands/verify.command.ts";
 import WhyCommand from "../commands/why.command.ts";
 import type {Command} from "commander";
@@ -34,12 +39,17 @@ export const RaitonCommandsRegistry: RaitonCommandConstructor[] = [
     ArtifactCommand,
     RoutesCommand,
     InspectCommand,
+    ModuleCommand,
+    AgentCommand,
+    VaultCommand,
+    KitCommand,
     WhyCommand,
     CallCommand,
     RequestsCommand,
     EventsCommand,
     AuthCommand,
     GraphQLCommand,
+    HooksCommand,
     QueueCommand,
     CqrsCommand,
     ExplainCommand,

@@ -11,6 +11,7 @@ import {ArtifactRegistry} from "../bridge/registry.ts";
 import {isMountableClassification, kindForClassification, mountArtifact} from "../artifact-mount.ts";
 import {compileController} from "./compiler.ts";
 import {discoverEventContracts} from "../events/builder.ts";
+import {isHookForConstruct} from "../artifact-hooks/metadata.ts";
 
 export class ControllerBuilder {
 
@@ -43,6 +44,27 @@ export class ControllerBuilder {
             if (classification?.channel !== 'hmr:event-contract') continue;
             const imported = await import(`${filename}?v=1&t=${timestamp}`)
             discoverEventContracts(imported, filename, 'scan')
+        }
+
+        // Artifact hooks must be registered before any controller compiles so
+        // the compiled handler can capture its chain once. `*.listener.ts`
+        // files also classify as `hmr:hook` but are ignored here unless they
+        // explicitly carry @HookFor: they remain lifecycle listeners.
+        const application = RaitonThread.current?.application;
+        if (application) {
+            for (const {filename, classification} of entries) {
+                if (classification?.channel !== 'hmr:hook') continue;
+                if (classification.artifactType !== 'hook') continue;
+                const imported = await import(`${filename}?v=1&t=${timestamp}`)
+                for (const mod of Object.values(imported)) {
+                    if (typeof mod !== 'function' || !isHookForConstruct(mod)) continue;
+                    await mountArtifact(mod as any, 'artifact-hook', application, {
+                        origin: 'scan',
+                        file: filename,
+                    });
+                }
+            }
+            (application as any).artifactHooks?.apply?.();
         }
 
         for (const {filename, classification} of entries) {
@@ -89,6 +111,9 @@ export class ControllerBuilder {
             isScheduler: resolvedClassification.channel === 'hmr:scheduler',
             isEvent: resolvedClassification.channel === 'hmr:event',
             isPlugin: resolvedClassification.channel === 'hmr:plugin',
+            isModule: resolvedClassification.channel === 'hmr:module',
+            isAgent: resolvedClassification.channel === 'hmr:agent',
+            isKit: resolvedClassification.channel === 'hmr:kit',
         });
 
         if (!artifact) return undefined;
@@ -154,6 +179,9 @@ export class ControllerBuilder {
                 }
                 Injection.updateConstruct(name, mod as any)
                 if (filename) Injection.registerArtifactPath(name, filename)
+                // Reapply hooks declared for the previous class object to the
+                // freshly compiled target without manual re-registration.
+                ;(app as any).artifactHooks?.rebindTargetName?.(name, mod)
                 compileController(mod, app)
             }
         }
@@ -167,6 +195,9 @@ interface ArtifactKinds {
     isScheduler: boolean;
     isEvent: boolean;
     isPlugin: boolean;
+    isModule?: boolean;
+    isAgent?: boolean;
+    isKit?: boolean;
 }
 /**
  * Sélectionne la classe réellement décorée parmi les exports d'un fichier
@@ -188,11 +219,53 @@ export function resolveArtifact(imported: any, kinds: ArtifactKinds): any {
     if (kinds.isScheduler) keys.push(METADATA_KEYS.SCHEDULER);
     if (kinds.isEvent) keys.push(METADATA_KEYS.EVENT_SUBSCRIBER);
     if (kinds.isPlugin) keys.push(METADATA_KEYS.PLUGIN);
+    if (kinds.isModule) keys.push(METADATA_KEYS.MODULE);
+    if (kinds.isAgent) keys.push(METADATA_KEYS.AGENT);
+    if (kinds.isKit) keys.push(METADATA_KEYS.KIT);
 
     const decorated = Object.values(imported)
         .find((candidate) => isDecoratedArtifact(candidate, keys));
+    if (decorated) return decorated;
 
-    return decorated ?? imported.default ?? imported;
+    // Declarative artifacts (`defineModule`, `defineAgent`) are plain objects.
+    if (kinds.isModule) {
+        const definition = findDefinition(imported, importedValue =>
+            typeof importedValue?.setup === "function"
+            || Array.isArray(importedValue?.capabilities)
+            || Array.isArray(importedValue?.requires),
+        );
+        if (definition) return definition;
+    }
+    if (kinds.isAgent) {
+        const definition = findDefinition(imported, importedValue =>
+            Boolean(importedValue?.instructions)
+            || Array.isArray(importedValue?.tools)
+            || Array.isArray(importedValue?.guardrails)
+            || typeof importedValue?.provider === "string"
+            || typeof importedValue?.model === "string",
+        );
+        if (definition) return definition;
+    }
+    if (kinds.isKit) {
+        const definition = findDefinition(imported, importedValue =>
+            Array.isArray(importedValue?.capabilities)
+            || Array.isArray(importedValue?.resources)
+            || Array.isArray(importedValue?.compliance),
+        );
+        if (definition) return definition;
+    }
+
+    return imported.default ?? imported;
+}
+
+function findDefinition(imported: any, predicate: (value: any) => boolean): any | undefined {
+    const candidates = [...Object.values(imported), imported.default];
+    return candidates.find(candidate =>
+        candidate
+        && typeof candidate === "object"
+        && typeof candidate.name === "string"
+        && predicate(candidate),
+    );
 }
 
 function isDecoratedArtifact(candidate: any, keys: symbol[]): boolean {

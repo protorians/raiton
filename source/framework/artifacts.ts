@@ -6,6 +6,8 @@ import {compileScheduler} from "../core/scheduler/builder.ts";
 import {compileMcp} from "../core/mcp/builder.ts";
 import {METADATA_KEYS} from "./constants/decorators.constant.ts";
 import {isPluginConstruct, pluginFromConstruct} from "../core/plugins/metadata.ts";
+import {isHookForConstruct} from "../core/artifact-hooks/metadata.ts";
+import {mountArtifact} from "../core/artifact-mount.ts";
 
 /**
  * Un artefact middleware/hook peut être exporté sous deux formes : une classe
@@ -60,6 +62,9 @@ export type HmrChannel =
     | 'hmr:scheduler'
     | 'hmr:event'
     | 'hmr:event-contract'
+    | 'hmr:module'
+    | 'hmr:agent'
+    | 'hmr:kit'
 
 export interface ArtifactClassification {
     channel: HmrChannel
@@ -105,6 +110,9 @@ export const HMR_CHANNELS: Record<HmrChannel, readonly string[]> = {
     'hmr:scheduler': ['scheduler', 'task', 'cron', 'job'],
     'hmr:event': ['subscriber', 'consumer', 'event-handler', 'projector'],
     'hmr:event-contract': ['event', 'event-contract'],
+    'hmr:module': ['module'],
+    'hmr:agent': ['agent'],
+    'hmr:kit': ['kit'],
 }
 
 const ARTIFACT_EXTENSIONS = ['.ts', '.js', '.mjs', '.cjs'] as const
@@ -194,6 +202,9 @@ export class Artifacts {
         'event-handler',
         'projector',
         'event-contract',
+        'module',
+        'agent',
+        'kit',
     ]
 
     static register(type: string) {
@@ -266,6 +277,8 @@ export class Artifacts {
                 if (filename) Injection.registerArtifactPath(name, filename);
                 Injection.updateConstruct(name, mod as ConstructorType)
                 Injection.invalidateCascade(name)
+                const app = Raiton.thread?.application as any
+                app?.artifactHooks?.rebindTargetName?.(name, mod)
                 void this.reloadRuntimeRegistries(name)
             }
         }
@@ -326,7 +339,7 @@ export class Artifacts {
         }
     }
 
-    static reloadHook(modulo: any, filename?: string) {
+    static async reloadHook(modulo: any, filename?: string) {
 
         if (Raiton.thread?.builder.options.serve === false)
             return Logger.warn(
@@ -337,9 +350,25 @@ export class Artifacts {
         if (!app) return
 
         const rootScope = (app as any).root
-        if (!rootScope?.hooks) return
+        const registry = (app as any).artifactHooks
 
         for (const mod of Object.values(modulo)) {
+            if (typeof mod === 'function' && isHookForConstruct(mod)) {
+                const name = (mod as any).name
+                if (name && filename) Injection.registerArtifactPath(name, filename)
+                // Replace the whole hook class atomically: a phase removed from
+                // the source must disappear, not survive as a stale entry.
+                registry?.removeByHookName?.(name)
+                await mountArtifact(mod as any, 'artifact-hook', app, {
+                    origin: 'scan',
+                    ...(filename ? {file: filename} : {}),
+                })
+                registry?.apply?.()
+                continue
+            }
+
+            if (!rootScope?.hooks) continue
+
             const name = (mod && typeof mod === 'object' && 'name' in mod) ? mod.name : (
                 typeof mod === 'function' ? mod.name ?? mod.constructor.name : undefined
             );
@@ -353,6 +382,17 @@ export class Artifacts {
                 }
             }
         }
+    }
+
+    /** Remove every artifact hook discovered in a deleted file. */
+    static unloadHookFile(filename: string): void {
+        const app = Raiton.thread?.application as any
+        if (!app?.artifactHooks) return
+        app.artifactHooks.removeByFile(filename)
+        for (const name of Injection.getArtifactNames(filename)) {
+            Injection.invalidateCascade(name)
+        }
+        app.artifactHooks.apply()
     }
 
     static reloadPlugin(modulo: any, filename?: string) {
@@ -455,5 +495,66 @@ export class Artifacts {
             return Logger.warn('Artifact reload is only available in development mode')
         const {discoverEventContracts} = await import("../core/events/builder.ts")
         return discoverEventContracts(modulo, filename, 'scan')
+    }
+
+    static async reloadModule(modulo: any, filename?: string) {
+        if (Raiton.thread?.builder.options.serve === false)
+            return Logger.warn('Artifact reload is only available in development mode')
+        const [{ModuleRegistry}, {isModuleConstruct, registerModuleConstruct}] = await Promise.all([
+            import("../core/modules/registry.ts"),
+            import("./modules/decorators.ts"),
+        ])
+        for (const mod of Object.values(modulo)) {
+            if (typeof mod === 'function' && isModuleConstruct(mod)) {
+                if (filename) Injection.registerArtifactPath(mod.name, filename)
+                Injection.invalidateCascade(mod.name)
+                registerModuleConstruct(mod)
+                continue
+            }
+            if (mod && typeof mod === 'object' && typeof (mod as any).name === 'string') {
+                ModuleRegistry.register(mod as any)
+            }
+        }
+    }
+
+    static async reloadKit(modulo: any, filename?: string) {
+        if (Raiton.thread?.builder.options.serve === false)
+            return Logger.warn('Artifact reload is only available in development mode')
+        const [{KitRegistry}, {isKitConstruct, kitFromConstruct}] = await Promise.all([
+            import("../core/kits/registry.ts"),
+            import("./kits/decorators.ts"),
+        ])
+        for (const mod of Object.values(modulo)) {
+            if (typeof mod === 'function' && isKitConstruct(mod)) {
+                if (filename) Injection.registerArtifactPath(mod.name, filename)
+                Injection.invalidateCascade(mod.name)
+                KitRegistry.register(kitFromConstruct(mod))
+                continue
+            }
+            if (mod && typeof mod === 'object' && typeof (mod as any).name === 'string') {
+                KitRegistry.register(mod as any)
+            }
+        }
+    }
+
+    static async reloadAgent(modulo: any, filename?: string) {
+        if (Raiton.thread?.builder.options.serve === false)
+            return Logger.warn('Artifact reload is only available in development mode')
+        const [{AgentRegistry}, {isAgentConstruct}, {registerAgentConstruct}] = await Promise.all([
+            import("../core/agents/store.ts"),
+            import("../core/agents/builder.ts"),
+            import("./agents/decorators.ts"),
+        ])
+        for (const mod of Object.values(modulo)) {
+            if (typeof mod === 'function' && isAgentConstruct(mod)) {
+                if (filename) Injection.registerArtifactPath(mod.name, filename)
+                Injection.invalidateCascade(mod.name)
+                registerAgentConstruct(mod)
+                continue
+            }
+            if (mod && typeof mod === 'object' && typeof (mod as any).name === 'string') {
+                AgentRegistry.register(mod as any)
+            }
+        }
     }
 }

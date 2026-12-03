@@ -19,8 +19,8 @@ export class PluginScope {
         this.router = parent ? parent.router : new Router()
     }
 
-    addHook(name: any, fn: any): this {
-        this.hooks.add(name, fn)
+    addHook(name: any, fn: any, options?: any): this {
+        this.hooks.add(name, fn, options)
         return this;
     }
 

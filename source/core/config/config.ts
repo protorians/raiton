@@ -59,6 +59,11 @@ export class RaitonConfig {
         shutdown: {timeoutMs: 10_000},
         mcp: {exposeDestructive: false},
         debug: {},
+        modules: {enabled: true, strict: false},
+        ai: {enabled: false},
+        agents: {enabled: true, maxSteps: 8},
+        vault: {enabled: false, provider: 'local', masterKeyEnv: 'RAITON_VAULT_MASTER_KEY'},
+        kits: {enabled: true},
     }
 
     static reset(): void {
@@ -188,6 +193,31 @@ export class RaitonConfig {
                 };
             }
             if (loaded.mcp) merged.mcp = {...this.defaultConfig.mcp, ...loaded.mcp};
+            if (loaded.modules) {
+                merged.modules = {
+                    ...this.defaultConfig.modules,
+                    ...loaded.modules,
+                    modules: {...(this.defaultConfig.modules?.modules ?? {}), ...(loaded.modules.modules ?? {})},
+                };
+            }
+            if (loaded.ai) {
+                merged.ai = {
+                    ...this.defaultConfig.ai,
+                    ...loaded.ai,
+                    providers: {...(this.defaultConfig.ai?.providers ?? {}), ...(loaded.ai.providers ?? {})},
+                    defaults: {...(this.defaultConfig.ai?.defaults ?? {}), ...(loaded.ai.defaults ?? {})},
+                    usage: {...(this.defaultConfig.ai?.usage ?? {}), ...(loaded.ai.usage ?? {})},
+                };
+            }
+            if (loaded.agents) merged.agents = {...this.defaultConfig.agents, ...loaded.agents};
+            if (loaded.vault) merged.vault = {...this.defaultConfig.vault, ...loaded.vault};
+            if (loaded.kits) {
+                merged.kits = {
+                    ...this.defaultConfig.kits,
+                    ...loaded.kits,
+                    kits: {...(this.defaultConfig.kits?.kits ?? {}), ...(loaded.kits.kits ?? {})},
+                };
+            }
             if (loaded.debug) {
                 merged.debug = {
                     ...this.defaultConfig.debug,

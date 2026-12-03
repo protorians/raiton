@@ -39,6 +39,14 @@ const COMMANDS = [
     ["events dlq list|retry|purge", "Operate the dead-letter queue"],
     ["events check", "Detect breaking event schema changes"],
     ["events asyncapi", "Generate an AsyncAPI 3 document"],
+    ["module list", "List capability-based modules"],
+    ["module inspect <name>", "Describe one module"],
+    ["agent list", "List AI agents"],
+    ["agent inspect <name>", "Describe one AI agent"],
+    ["vault doctor", "Check the cryptographic vault"],
+    ["vault keys", "List vault keys and versions"],
+    ["kit list", "List domain kits"],
+    ["kit new <name>", "Generate a domain kit scaffold"],
     ["mcp list", "List MCP servers"],
     ["mcp inspect [server]", "Inspect MCP schemas and safety annotations"],
     ["mcp test [target]", "Call an MCP tool"],
@@ -63,6 +71,8 @@ const COMMANDS = [
     ["cqrs list", "List commands, queries and handlers"],
     ["cqrs graph", "Emit the command/query handler graph"],
     ["cqrs check", "Validate handler coverage and duplicates"],
+    ["hooks list", "List lifecycle and artifact hooks"],
+    ["hooks check", "Validate artifact hook targets, methods and priorities"],
     ["update", "Check GitHub releases, install an update and audit compatibility"],
     ["update check", "Check GitHub releases for the current channel without installing"],
     ["update audit", "Run the compatibility audit against the installed version"],
@@ -76,6 +86,10 @@ const COMMANDS = [
 const GUIDE_FILES = [
     "user-guide/getting-started.md",
     "user-guide/architecture.md",
+    "user-guide/modules.md",
+    "user-guide/agents.md",
+    "user-guide/vault.md",
+    "user-guide/kits.md",
     "user-guide/cli.md",
     "user-guide/config.md",
     "user-guide/api/routes.md",
@@ -83,6 +97,7 @@ const GUIDE_FILES = [
     "user-guide/injection.md",
     "user-guide/orm.md",
     "user-guide/artifact-bridge.md",
+    "user-guide/hooks.md",
     "user-guide/contracts.md",
     "user-guide/mcp.md",
     "user-guide/observability.md",
@@ -183,6 +198,8 @@ raiton auth check --json  # authentication strategies and protected routes
 raiton graphql schema --json # generated GraphQL SDL and hash
 raiton queue list --json  # queues, processors and backend
 raiton cqrs list --json   # commands, queries and handlers
+raiton hooks list --json  # lifecycle and artifact hooks
+raiton hooks check --json # hook target/method/priority diagnostics
 \`\`\`
 
 Machine-readable commands write a single JSON document on stdout and logs on stderr.

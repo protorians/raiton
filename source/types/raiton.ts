@@ -14,4 +14,7 @@ export interface RaitonSignalMapInterface {
     'hmr:scheduler': BuilderHMRDeclarationInterface;
     'hmr:event': BuilderHMRDeclarationInterface;
     'hmr:event-contract': BuilderHMRDeclarationInterface;
+    'hmr:module': BuilderHMRDeclarationInterface;
+    'hmr:agent': BuilderHMRDeclarationInterface;
+    'hmr:kit': BuilderHMRDeclarationInterface;
 }

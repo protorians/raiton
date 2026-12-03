@@ -9,6 +9,7 @@ import {errorDocsUrl} from "../framework/errors/catalog.ts";
 import {loadProject} from "../bin/project-utils.ts";
 import {isBunUsed, isDenoUsed} from "../bin/constants.ts";
 import {BridgeLoader} from "../core/bridge/loader.ts";
+import {RaitonThread} from "../core/thread.ts";
 import type {BridgeDiagnostic} from "../types/bridge.ts";
 
 type Severity = "error" | "warning" | "info";
@@ -144,6 +145,18 @@ export default class DoctorCommand extends RaitonCommand {
                 action: diagnostic.action,
                 docsUrl: diagnostic.docsUrl,
                 location: diagnostic.location,
+            });
+        }
+
+        const hookDiagnostics = (RaitonThread.current?.application as any)?.artifactHooks?.diagnosticsList?.() ?? [];
+        for (const diagnostic of hookDiagnostics) {
+            issues.push({
+                code: diagnostic.code,
+                severity: diagnostic.severity,
+                message: diagnostic.message,
+                action: diagnostic.action,
+                docsUrl: diagnostic.docsUrl,
+                ...(diagnostic.location ? {location: diagnostic.location} : {}),
             });
         }
 

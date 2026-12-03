@@ -25,6 +25,11 @@ import {CqrsRegistry} from "../core/cqrs/registry.ts";
 import {AUTH_CAPABILITIES} from "../framework/auth/capabilities.ts";
 import {QUEUE_CAPABILITIES} from "../framework/queues/capabilities.ts";
 import {CQRS_CAPABILITIES} from "../framework/cqrs/capabilities.ts";
+import {hasAsyncLocalStorage} from "../core/artifact-hooks/context.ts";
+import {ModuleManager} from "../core/modules/manager.ts";
+import {AgentRegistry} from "../core/agents/store.ts";
+import {KitRegistry} from "../core/kits/registry.ts";
+import type {AgentManifest, KitManifest, ModuleManifest} from "./schema.ts";
 
 import pkg from "../../package.json" with {type: "json"};
 
@@ -468,6 +473,41 @@ function buildCqrs(): ProjectManifest["cqrs"] {
     };
 }
 
+function buildHooks(workdir: string): ProjectManifest["hooks"] {
+    const application: any = RaitonThread.current?.application;
+    const hooks: any = application?.root?.hooks;
+    const registry: any = application?.artifactHooks;
+
+    const lifecycle = (hooks?.entries?.() ?? []).map((entry: any) => ({
+        phase: String(entry.phase),
+        priority: Number(entry.priority ?? 0),
+        order: Number(entry.order ?? 0),
+        ...(entry.origin ? {origin: entry.origin} : {}),
+        ...(entry.name ? {name: entry.name} : {}),
+    }));
+
+    const artifacts = (registry?.manifest?.() ?? []).map((entry: any) => ({
+        ...entry,
+        ...(entry.file ? {file: relative(workdir, entry.file)} : {}),
+    }));
+
+    const diagnostics = (registry?.diagnosticsList?.() ?? []).map((diagnostic: any) => ({
+        ...diagnostic,
+        ...(diagnostic.location ? {location: relative(workdir, diagnostic.location)} : {}),
+    }));
+
+    return {
+        lifecycle,
+        artifacts,
+        diagnostics,
+        capabilities: {
+            lifecycle: ["onRequest", "preParsing", "preHandler", "onSend", "onResponse", "onError"],
+            artifactPhases: ["before", "after", "around", "error"],
+            asyncLocalStorage: hasAsyncLocalStorage(),
+        },
+    };
+}
+
 function buildConfig(): Record<string, string> {
     const output: Record<string, string> = {};
     for (const [key, value] of RaitonConfig.current.entries()) {
@@ -526,6 +566,43 @@ function buildBridge(workdir: string): BridgeManifestSection | undefined {
  * called on a request hot path: it is used by CLI commands and, in
  * development, by the dev page endpoint.
  */
+function buildModules(): ModuleManifest[] {
+    return ModuleManager.current.list().map(state => ({
+        name: state.name,
+        status: state.status,
+        version: state.definition.version,
+        description: state.definition.description,
+        capabilities: state.capabilities,
+        requires: state.definition.requires,
+        optionalRequires: state.definition.optionalRequires,
+        provides: state.definition.provides,
+        error: state.error,
+    }));
+}
+
+function buildAgents(): AgentManifest[] {
+    return AgentRegistry.list().map(agent => ({
+        name: agent.name,
+        description: agent.description,
+        model: agent.model,
+        provider: agent.provider,
+        maxSteps: agent.maxSteps,
+        tools: (agent.tools ?? []).map(tool => typeof tool === "string" ? tool : tool.name),
+        guardrails: (agent.guardrails ?? []).map(guardrail => guardrail.name),
+    }));
+}
+
+function buildKits(): KitManifest[] {
+    return KitRegistry.list().map(kit => ({
+        name: kit.name,
+        version: kit.version,
+        description: kit.description,
+        requires: kit.requires ?? [],
+        resources: kit.resources?.length ?? 0,
+        compliance: kit.compliance ?? [],
+    }));
+}
+
 export function generateManifest(options: GenerateManifestOptions = {}): ProjectManifest {
     const workdir = options.workdir ?? process.cwd();
 
@@ -562,6 +639,10 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
         graphql: buildGraphql(),
         queues: buildQueues(),
         cqrs: buildCqrs(),
+        hooks: buildHooks(workdir),
+        modules: buildModules(),
+        agents: buildAgents(),
+        kits: buildKits(),
         ...(bridge ? {bridge} : {}),
     };
 

@@ -9,6 +9,7 @@ export type HookNameType =
     | 'preHandler'
     | 'onSend'
     | 'onResponse'
+    | 'onError'
 
 export type HookHandlerCallable = (ctx: ContextInterface) => Promise<void> | void
 

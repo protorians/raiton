@@ -1,4 +1,5 @@
 import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
+import {isHookForConstruct} from "../artifact-hooks/metadata.ts";
 import type {ArtifactKind, ArtifactBridgeDefinition} from "../../types/bridge.ts";
 import type {ConstructorType} from "../../types/contruct.ts";
 
@@ -41,6 +42,9 @@ export function classifyConstruct(construct: unknown): ClassifiedConstruct | nul
     const name = (construct as any).name || (construct as any).constructor?.name;
     if (!name) return null;
 
+    if (isHookForConstruct(construct)) {
+        return {construct: construct as ConstructorType, name, kind: "artifact-hook"};
+    }
     if (metadataOf(METADATA_KEYS.EVENT_SUBSCRIBER, construct)) {
         return {construct: construct as ConstructorType, name, kind: "event"};
     }
@@ -58,6 +62,15 @@ export function classifyConstruct(construct: unknown): ClassifiedConstruct | nul
     }
     if (metadataOf(METADATA_KEYS.SCHEDULER, construct)) {
         return {construct: construct as ConstructorType, name, kind: "scheduler"};
+    }
+    if (metadataOf(METADATA_KEYS.MODULE, construct)) {
+        return {construct: construct as ConstructorType, name, kind: "module"};
+    }
+    if (metadataOf(METADATA_KEYS.AGENT, construct)) {
+        return {construct: construct as ConstructorType, name, kind: "agent"};
+    }
+    if (metadataOf(METADATA_KEYS.KIT, construct)) {
+        return {construct: construct as ConstructorType, name, kind: "kit"};
     }
     if (metadataOf(METADATA_KEYS.CONTAINER, construct)) {
         return {construct: construct as ConstructorType, name, kind: "di"};

@@ -83,7 +83,18 @@ export class RaitonBuilder implements BuilderInterface {
             return await BridgeLoader.reload({workdir: this.workdir, development: true})
         }
 
-        if (!fs.existsSync(filename)) return;
+        if (!fs.existsSync(filename)) {
+            const missingClassification = Artifacts.classify(filename)
+            if (missingClassification?.channel === 'hmr:hook') {
+                invalidateManifest()
+                if (isNodeUsed) {
+                    Raiton.thread?.restart()
+                    return
+                }
+                Artifacts.unloadHookFile(filename)
+            }
+            return;
+        }
 
         const bridge = resolveBridgeSource(this.workdir)
         if (bridge.file && isSameFile(filename, bridge.file)) {
@@ -202,6 +213,9 @@ export class RaitonBuilder implements BuilderInterface {
             this.listenHmrScheduler()
             this.listenHmrEvent()
             this.listenHmrEventContract()
+            this.listenHmrModule()
+            this.listenHmrAgent()
+            this.listenHmrKit()
             this.watching();
         }
 
@@ -257,7 +271,7 @@ export class RaitonBuilder implements BuilderInterface {
             'hmr:hook',
             async ({filename, version, timestamp}) => {
                 const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
-                Artifacts.reloadHook(imported, filename)
+                await Artifacts.reloadHook(imported, filename)
                 Logger.log(LBadge.debug('HMR'), `[hook] ${path.relative(this.workdir, filename)}`)
             }
         )
@@ -314,6 +328,39 @@ export class RaitonBuilder implements BuilderInterface {
                 const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
                 await Artifacts.reloadEventContract(imported, filename)
                 Logger.log(LBadge.debug('HMR'), `[event-contract] ${path.relative(this.workdir, filename)}`)
+            }
+        )
+    }
+
+    protected listenHmrModule(): void {
+        Raiton.signals.listen(
+            'hmr:module',
+            async ({filename, version, timestamp}) => {
+                const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+                await Artifacts.reloadModule(imported, filename)
+                Logger.log(LBadge.debug('HMR'), `[module] ${path.relative(this.workdir, filename)}`)
+            }
+        )
+    }
+
+    protected listenHmrAgent(): void {
+        Raiton.signals.listen(
+            'hmr:agent',
+            async ({filename, version, timestamp}) => {
+                const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+                await Artifacts.reloadAgent(imported, filename)
+                Logger.log(LBadge.debug('HMR'), `[agent] ${path.relative(this.workdir, filename)}`)
+            }
+        )
+    }
+
+    protected listenHmrKit(): void {
+        Raiton.signals.listen(
+            'hmr:kit',
+            async ({filename, version, timestamp}) => {
+                const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+                await Artifacts.reloadKit(imported, filename)
+                Logger.log(LBadge.debug('HMR'), `[kit] ${path.relative(this.workdir, filename)}`)
             }
         )
     }

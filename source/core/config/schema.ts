@@ -683,6 +683,97 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
+    if (config.modules !== undefined) {
+        if (typeof config.modules !== "object" || config.modules === null) {
+            errors.push({field: "modules", message: "modules must be an object"});
+        } else {
+            checkBoolean(errors, config.modules, "enabled");
+            checkBoolean(errors, config.modules, "strict");
+            if (config.modules.install !== undefined
+                && (!Array.isArray(config.modules.install)
+                    || config.modules.install.some((name: any) => typeof name !== "string" || !name.trim()))) {
+                errors.push({
+                    field: "modules.install",
+                    message: "modules.install must be an array of non-empty strings",
+                    expected: "string[]",
+                });
+            }
+            if (config.modules.modules !== undefined
+                && (typeof config.modules.modules !== "object" || config.modules.modules === null)) {
+                errors.push({field: "modules.modules", message: "modules.modules must be an object"});
+            }
+        }
+    }
+
+    if (config.ai !== undefined) {
+        if (typeof config.ai !== "object" || config.ai === null) {
+            errors.push({field: "ai", message: "ai must be an object"});
+        } else {
+            checkBoolean(errors, config.ai, "enabled");
+            checkNonEmptyString(errors, config.ai, "provider", "ai.provider");
+            checkNonEmptyString(errors, config.ai, "model", "ai.model");
+            if (config.ai.providers !== undefined
+                && (typeof config.ai.providers !== "object" || config.ai.providers === null)) {
+                errors.push({field: "ai.providers", message: "ai.providers must be an object"});
+            }
+        }
+    }
+
+    if (config.agents !== undefined) {
+        if (typeof config.agents !== "object" || config.agents === null) {
+            errors.push({field: "agents", message: "agents must be an object"});
+        } else {
+            checkBoolean(errors, config.agents, "enabled");
+            for (const key of ["maxSteps", "timeoutMs"]) {
+                const value = (config.agents as any)[key];
+                if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
+                    errors.push({
+                        field: `agents.${key}`,
+                        message: `agents.${key} must be a non-negative integer`,
+                        expected: "integer >= 0",
+                        received: String(value),
+                    });
+                }
+            }
+        }
+    }
+
+    if (config.vault !== undefined) {
+        if (typeof config.vault !== "object" || config.vault === null) {
+            errors.push({field: "vault", message: "vault must be an object"});
+        } else {
+            checkBoolean(errors, config.vault, "enabled");
+            checkNonEmptyString(errors, config.vault, "provider", "vault.provider");
+            checkNonEmptyString(errors, config.vault, "masterKeyEnv", "vault.masterKeyEnv");
+            checkNonEmptyString(errors, config.vault, "defaultKeyId", "vault.defaultKeyId");
+            const rotationDays = config.vault.rotationDays;
+            if (rotationDays !== undefined && (!Number.isInteger(rotationDays) || rotationDays < 0)) {
+                errors.push({
+                    field: "vault.rotationDays",
+                    message: "vault.rotationDays must be a non-negative integer",
+                    expected: "integer >= 0",
+                });
+            }
+        }
+    }
+
+    if (config.kits !== undefined) {
+        if (typeof config.kits !== "object" || config.kits === null) {
+            errors.push({field: "kits", message: "kits must be an object"});
+        } else {
+            checkBoolean(errors, config.kits, "enabled");
+            if (config.kits.install !== undefined
+                && (!Array.isArray(config.kits.install)
+                    || config.kits.install.some((name: any) => typeof name !== "string" || !name.trim()))) {
+                errors.push({
+                    field: "kits.install",
+                    message: "kits.install must be an array of non-empty strings",
+                    expected: "string[]",
+                });
+            }
+        }
+    }
+
     return {valid: errors.length === 0, errors};
 }
 
@@ -1101,6 +1192,122 @@ export function getConfigJsonSchema(): Record<string, any> {
                         properties: {
                             enabled: {type: "boolean", default: true},
                             outbox: {type: "boolean", default: false},
+                        },
+                    },
+                },
+            },
+            modules: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: true},
+                    install: {type: "array", items: {type: "string", minLength: 1}, uniqueItems: true},
+                    strict: {type: "boolean", default: false},
+                    modules: {
+                        type: "object",
+                        additionalProperties: {
+                            oneOf: [
+                                {type: "boolean"},
+                                {
+                                    type: "object",
+                                    properties: {
+                                        enabled: {type: "boolean"},
+                                        capabilities: {
+                                            oneOf: [
+                                                {type: "array", items: {type: "string"}, uniqueItems: true},
+                                                {type: "object", additionalProperties: {type: "boolean"}},
+                                            ],
+                                        },
+                                        adapter: {type: "string"},
+                                        options: {type: "object"},
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+            ai: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    provider: {type: "string"},
+                    model: {type: "string"},
+                    providers: {
+                        type: "object",
+                        additionalProperties: {
+                            type: "object",
+                            properties: {
+                                type: {type: "string"},
+                                apiKeyEnv: {type: "string"},
+                                baseUrl: {type: "string", format: "uri"},
+                                model: {type: "string"},
+                                options: {type: "object"},
+                            },
+                        },
+                    },
+                    defaults: {
+                        type: "object",
+                        properties: {
+                            temperature: {type: "number", minimum: 0},
+                            maxTokens: {type: "integer", minimum: 1},
+                            timeoutMs: {type: "integer", minimum: 0},
+                        },
+                    },
+                    usage: {
+                        type: "object",
+                        properties: {
+                            enabled: {type: "boolean", default: true},
+                            currency: {type: "string"},
+                        },
+                    },
+                },
+            },
+            agents: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: true},
+                    maxSteps: {type: "integer", minimum: 1, default: 8},
+                    timeoutMs: {type: "integer", minimum: 0},
+                    defaultProvider: {type: "string"},
+                    defaultModel: {type: "string"},
+                    expose: {
+                        type: "object",
+                        properties: {
+                            http: {type: "boolean", default: false},
+                            mcp: {type: "boolean", default: false},
+                        },
+                    },
+                },
+            },
+            vault: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    provider: {type: "string", default: "local"},
+                    masterKeyEnv: {type: "string", default: "RAITON_VAULT_MASTER_KEY"},
+                    defaultKeyId: {type: "string"},
+                    rotationDays: {type: "integer", minimum: 0},
+                    keyPrefix: {type: "string"},
+                },
+            },
+            kits: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: true},
+                    install: {type: "array", items: {type: "string", minLength: 1}, uniqueItems: true},
+                    kits: {
+                        type: "object",
+                        additionalProperties: {
+                            type: "object",
+                            properties: {
+                                enabled: {type: "boolean"},
+                                capabilities: {
+                                    oneOf: [
+                                        {type: "array", items: {type: "string"}, uniqueItems: true},
+                                        {type: "object", additionalProperties: {type: "boolean"}},
+                                    ],
+                                },
+                            },
                         },
                     },
                 },

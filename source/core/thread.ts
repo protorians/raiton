@@ -32,6 +32,8 @@ import {ArtifactRegistry} from "./bridge/registry.ts";
 import {BridgeLoader} from "./bridge/loader.ts";
 import {AuthManager} from "./auth/manager.ts";
 import {QueueManager} from "./queues/manager.ts";
+import {ModuleManager} from "./modules/manager.ts";
+import {VaultRuntime} from "../framework/vault/runtime.ts";
 
 
 export class RaitonThread implements ThreadInterface {
@@ -93,6 +95,7 @@ export class RaitonThread implements ThreadInterface {
 
         await SchedulerManager.current.stop();
         await QueueManager.current.stop();
+        await ModuleManager.current.stopAll();
         await Injection.shutdown();
         if (isDenoUsed) {
             (globalThis as any).Deno.exit(0)
@@ -147,6 +150,7 @@ export class RaitonThread implements ThreadInterface {
         // Artifact identity is per application instance: reset it before the
         // bridge and the scan register what they mount.
         ArtifactRegistry.clear();
+        (this.application as any).artifactHooks?.clear?.();
 
         // Import the bridge before the suffix scan so external services are
         // available to local controllers, then mount bridge artifacts after the
@@ -156,12 +160,40 @@ export class RaitonThread implements ThreadInterface {
             development: (this.application as any).development,
         });
 
+        // Artifact hooks are mounted first: controller handlers capture their
+        // chain once at compile time, whether they come from the scan or the
+        // bridge.
+        await BridgeLoader.mountHooks(this.application)
+
         if (scanRoot) {
             await ControllerBuilder.scan(scanRoot)
         }
 
         if (BridgeLoader.state.loaded) {
             await BridgeLoader.mount(this.application)
+        }
+
+        (this.application as any).artifactHooks?.apply?.()
+
+        // Capability-based modules are installed once the scan and the bridge
+        // have registered their definitions. The module manager owns adapter
+        // creation, dependency ordering and health.
+        const modulesConfig = RaitonConfig.get("modules");
+        if (modulesConfig?.enabled !== false) {
+            try {
+                await ModuleManager.current.installFromProject();
+            } catch (error: any) {
+                if (modulesConfig?.strict) throw error;
+                Logger.warn(`Module installation failed: ${error?.message ?? error}`);
+            }
+        }
+
+        if (RaitonConfig.get("vault")?.enabled) {
+            try {
+                await VaultRuntime.configureFromProject();
+            } catch (error: any) {
+                Logger.warn(`Vault initialization failed: ${error?.message ?? error}`);
+            }
         }
 
         EventBusManager.current.configureFromProject();

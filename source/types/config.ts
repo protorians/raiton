@@ -6,6 +6,8 @@ import type {AuthConfigInterface} from "./auth.ts";
 import type {GraphQLConfigInterface} from "./graphql.ts";
 import type {QueuesConfigInterface} from "./queues.ts";
 import type {CqrsConfigInterface} from "./cqrs.ts";
+import type {ModuleConfig} from "./module.ts";
+import type {AiUsageStore} from "./ai.ts";
 
 export type ObservabilityMode = "off" | "metrics" | "traces" | "all";
 
@@ -118,6 +120,77 @@ export interface OrmConfigInterface {
     connectionStringEnv?: string;
 }
 
+export interface ModulesConfigInterface {
+    /** Install module artifacts discovered by the scan and the bridge. */
+    enabled?: boolean;
+    /** Optional allowlist of module names. */
+    install?: string[];
+    /** Per-module configuration, keyed by module name. */
+    modules?: Record<string, ModuleConfig | boolean>;
+    /** Fail startup when a required module cannot be installed. */
+    strict?: boolean;
+}
+
+export interface AiProviderConfigInterface {
+    /** Provider implementation name understood by the installed provider module. */
+    type?: string;
+    /** Environment variable holding the API key. */
+    apiKeyEnv?: string;
+    /** Base URL for self-hosted or compatible providers. */
+    baseUrl?: string;
+    /** Default model for this provider. */
+    model?: string;
+    /** Provider-specific options. */
+    options?: Record<string, unknown>;
+}
+
+export interface AiConfigInterface {
+    enabled?: boolean;
+    /** Default provider name. */
+    provider?: string;
+    /** Default model. */
+    model?: string;
+    providers?: Record<string, AiProviderConfigInterface>;
+    defaults?: {
+        temperature?: number;
+        maxTokens?: number;
+        timeoutMs?: number;
+    };
+    usage?: {
+        enabled?: boolean;
+        currency?: string;
+    };
+    /** Optional custom usage store. */
+    store?: AiUsageStore;
+}
+
+export interface AgentsConfigInterface {
+    enabled?: boolean;
+    maxSteps?: number;
+    timeoutMs?: number;
+    defaultProvider?: string;
+    defaultModel?: string;
+    expose?: {
+        http?: boolean;
+        mcp?: boolean;
+    };
+}
+
+export interface VaultConfigInterface {
+    enabled?: boolean;
+    provider?: string;
+    masterKeyEnv?: string;
+    defaultKeyId?: string;
+    rotationDays?: number;
+    keyPrefix?: string;
+}
+
+export interface KitsConfigInterface {
+    enabled?: boolean;
+    install?: string[];
+    kits?: Record<string, {enabled?: boolean; capabilities?: string[] | Record<string, boolean>}>;
+}
+
 export interface ConfigurableInterface {
     rootDir: string;
     version: string;
@@ -152,6 +225,16 @@ export interface ConfigurableInterface {
     cqrs?: CqrsConfigInterface;
     /** AI-assisted runtime debug surfaces. Opt-in outside development. */
     debug?: DebugConfigInterface;
+    /** Capability-based module kernel. */
+    modules?: ModulesConfigInterface;
+    /** AI gateway (providers, usage, guardrails). */
+    ai?: AiConfigInterface;
+    /** Agent runtime defaults. */
+    agents?: AgentsConfigInterface;
+    /** Cryptographic vault and key lifecycle. */
+    vault?: VaultConfigInterface;
+    /** Domain kit registry and installation. */
+    kits?: KitsConfigInterface;
     /** Documentation generation options. */
     docs?: {
         dir?: string;

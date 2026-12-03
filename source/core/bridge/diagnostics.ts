@@ -83,7 +83,7 @@ export const BRIDGE_DIAGNOSTICS: Record<string, BridgeDiagnosticDefinition> = {
     BRIDGE_HOOK_UNKNOWN: {
         severity: "error",
         message: "A bridge hook name is not supported",
-        action: "Use one of: onRequest, preParsing, preHandler, onSend, onResponse.",
+        action: "Use one of: onRequest, preParsing, preHandler, onSend, onResponse, onError.",
     },
     BRIDGE_DUPLICATE_MOUNT: {
         severity: "info",
@@ -98,6 +98,7 @@ export const SUPPORTED_HOOK_NAMES = [
     "preHandler",
     "onSend",
     "onResponse",
+    "onError",
 ] as const;
 
 // Bridge diagnostics are part of the stable public error catalogue so HTTP

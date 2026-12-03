@@ -19,7 +19,11 @@ export type ArtifactKind =
     | "di"
     | "middleware"
     | "hook"
-    | "plugin";
+    | "artifact-hook"
+    | "plugin"
+    | "module"
+    | "agent"
+    | "kit";
 
 /** Where an artifact came from. */
 export type ArtifactOrigin = "scan" | "bridge" | "package";
@@ -40,6 +44,17 @@ export interface HookBridgeDescriptor {
     hook: HookNameType;
     handler: HookHandlerCallable;
     name?: string;
+    /** Optional lifecycle priority. Lower runs first. */
+    priority?: number;
+}
+
+/**
+ * Artifact hook descriptor. `{hook: phase}` remains reserved for lifecycle
+ * hooks; `{artifactHook: Class}` declares a `@HookFor(Target)` class.
+ */
+export interface ArtifactHookBridgeDescriptor {
+    artifactHook: ConstructorType;
+    name?: string;
 }
 
 export interface PluginBridgeDescriptor {
@@ -57,6 +72,7 @@ export type ArtifactBridgeEntry =
     | string
     | MiddlewareBridgeDescriptor
     | HookBridgeDescriptor
+    | ArtifactHookBridgeDescriptor
     | PluginBridgeDescriptor;
 
 export interface ArtifactBridgeDefinition {
@@ -79,6 +95,7 @@ export interface ResolvedBridgeArtifact {
     middlewareName?: string;
     hook?: HookNameType;
     handler?: HookHandlerCallable;
+    priority?: number;
     plugin?: PluginInterface;
     routes?: Route[];
 }

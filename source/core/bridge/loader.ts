@@ -10,6 +10,7 @@ import type {
     ArtifactBridgeDefinition,
     ArtifactBridgeDescriptor,
     ArtifactBridgeEntry,
+    ArtifactHookBridgeDescriptor,
     BridgeDiagnostic,
     HookBridgeDescriptor,
     MiddlewareBridgeDescriptor,
@@ -41,6 +42,9 @@ import {unregisterMcpServer} from "../mcp/metadata.ts";
 import {unregisterScheduler, getSchedulerMetadata} from "../scheduler/metadata.ts";
 import {SchedulerManager} from "../scheduler/manager.ts";
 import {EventBusManager} from "../events/manager.ts";
+import {ModuleRegistry} from "../modules/registry.ts";
+import {AgentRegistry} from "../agents/store.ts";
+import {KitRegistry} from "../kits/registry.ts";
 import {MiddlewarePipeline} from "../middleware/pipeline.ts";
 import {HookStore} from "../hooks.ts";
 
@@ -105,7 +109,7 @@ function describeEntry(entry: unknown): string {
     if (typeof entry === "string") return entry;
     if (typeof entry === "function") return entry.name || "anonymous function";
     if (entry && typeof entry === "object") {
-        const kind = ["middleware", "hook", "plugin"].find(key => key in (entry as any));
+        const kind = ["middleware", "hook", "artifactHook", "plugin"].find(key => key in (entry as any));
         if (kind) return `${kind}(${(entry as any)[kind]?.name ?? "anonymous"})`;
         return Object.keys(entry as object).join(",") || "object";
     }
@@ -115,7 +119,7 @@ function describeEntry(entry: unknown): string {
 function isDescriptor(value: unknown): boolean {
     return Boolean(value)
         && typeof value === "object"
-        && ["middleware", "hook", "plugin"].some(key => key in (value as any));
+        && ["middleware", "hook", "artifactHook", "plugin"].some(key => key in (value as any));
 }
 
 export class BridgeLoader {
@@ -351,6 +355,21 @@ export class BridgeLoader {
     }
 
     /**
+     * Mount only artifact hooks. Called before controllers compile so a
+     * `@HookFor` class exposed by the bridge is visible to every handler,
+     * including controllers compiled by the local suffix scan.
+     */
+    static async mountHooks(application: ApplicationInterface): Promise<BridgeLoader> {
+        if (!this._state.loaded) return this;
+        this.adoptAll(this._state.artifacts);
+        for (const artifact of this._state.artifacts) {
+            if (artifact.kind !== "artifact-hook") continue;
+            await this.mountArtifact(artifact, application, true);
+        }
+        return this;
+    }
+
+    /**
      * Development hot reload: load the new manifest, diff by stable key and
      * reconcile bridge-owned routes/middleware/hooks only.
      */
@@ -418,12 +437,18 @@ export class BridgeLoader {
         this.adoptAll(nextState.artifacts);
 
         const updatedKeys = new Set(updated.map(artifact => this.stableKey(artifact)));
-        for (const artifact of nextState.artifacts) {
+        const changedArtifacts = nextState.artifacts.filter(artifact => {
             const key = this.stableKey(artifact);
             const previousArtifact = previousByKey.get(key);
-            const changed = !previousArtifact || updatedKeys.has(key)
+            return !previousArtifact || updatedKeys.has(key)
                 || this.identityOf(previousArtifact) !== this.identityOf(artifact);
-            if (changed) await this.mountArtifact(artifact, application, true);
+        });
+        // Artifact hooks first: controllers compiled below capture their chain.
+        for (const artifact of changedArtifacts) {
+            if (artifact.kind === "artifact-hook") await this.mountArtifact(artifact, application, true);
+        }
+        for (const artifact of changedArtifacts) {
+            if (artifact.kind !== "artifact-hook") await this.mountArtifact(artifact, application, true);
         }
 
         if (RaitonConfig.get("verbose")) {
@@ -643,11 +668,11 @@ export class BridgeLoader {
         entry: MiddlewareBridgeDescriptor | HookBridgeDescriptor | PluginBridgeDescriptor | Record<string, any>,
         context: EntryContext,
     ): ResolvedBridgeArtifact {
-        const keys = ["plugin", "middleware", "hook"].filter(key => key in entry);
+        const keys = ["plugin", "middleware", "hook", "artifactHook"].filter(key => key in entry);
         if (keys.length !== 1) {
             throw new BridgeError("BRIDGE_ENTRY_INVALID", {
-                message: `Ambiguous bridge descriptor: expected exactly one of middleware, hook or plugin (${describeEntry(entry)})`,
-                action: "Declare `{ middleware }`, `{ hook, handler }` or `{ plugin }`.",
+                message: `Ambiguous bridge descriptor: expected exactly one of middleware, hook, artifactHook or plugin (${describeEntry(entry)})`,
+                action: "Declare `{ middleware }`, `{ hook, handler }`, `{ artifactHook: Class }` or `{ plugin }`.",
                 location: context.location,
                 entry: describeEntry(entry),
             });
@@ -714,9 +739,42 @@ export class BridgeLoader {
                 kind: "hook",
                 hook: descriptor.hook,
                 handler: descriptor.handler,
+                ...(typeof descriptor.priority === "number" ? {priority: descriptor.priority} : {}),
                 origin: context.origin,
                 ...(context.package ? {package: context.package} : {}),
                 ...(context.module ? {module: context.module} : {}),
+            };
+        }
+
+        if (keys[0] === "artifactHook") {
+            const descriptor = entry as ArtifactHookBridgeDescriptor;
+            if (typeof descriptor.artifactHook !== "function") {
+                throw new BridgeError("BRIDGE_ENTRY_INVALID", {
+                    message: "An artifactHook descriptor requires a class decorated with @HookFor(Target)",
+                    action: "Pass `{ artifactHook: MyHookClass }`.",
+                    location: context.location,
+                    entry: "artifactHook",
+                });
+            }
+            const classified = classifyConstruct(descriptor.artifactHook);
+            if (classified?.kind !== "artifact-hook") {
+                throw new BridgeError("BRIDGE_ARTIFACT_AMBIGUOUS", {
+                    message: `Bridge entry "${descriptor.artifactHook.name}" is not decorated with @HookFor(Target)`,
+                    action: "Decorate the hook class with @HookFor(Target) or use `{ hook, handler }` for lifecycle hooks.",
+                    location: context.location,
+                    entry: descriptor.artifactHook.name || "artifactHook",
+                });
+            }
+            return {
+                name: descriptor.name || classified.name,
+                kind: "artifact-hook",
+                construct: descriptor.artifactHook,
+                origin: context.origin,
+                ...(context.package ? {package: context.package} : {}),
+                ...(context.module ? {module: context.module} : {}),
+                ...(this.fileForConstruct(descriptor.artifactHook)
+                    ? {file: this.fileForConstruct(descriptor.artifactHook)!}
+                    : {}),
             };
         }
 
@@ -837,7 +895,11 @@ export class BridgeLoader {
                 }));
                 return;
             }
-            hooks.add(artifact.hook, artifact.handler);
+            hooks.add(artifact.hook, artifact.handler, {
+                ...(typeof artifact.priority === "number" ? {priority: artifact.priority} : {}),
+                name: artifact.name,
+                origin: artifact.origin,
+            });
             ArtifactRegistry.add({
                 key: artifactKey({kind: "hook", name: artifact.name, file: artifact.file, package: artifact.package}),
                 name: artifact.name,
@@ -848,6 +910,26 @@ export class BridgeLoader {
                 ...(artifact.file ? {file: artifact.file} : {}),
                 ...(artifact.package ? {package: artifact.package} : {}),
                 ...(artifact.module ? {module: artifact.module} : {}),
+            });
+            return;
+        }
+
+        if (artifact.kind === "artifact-hook") {
+            const construct = artifact.construct;
+            if (typeof construct !== "function") {
+                throw new BridgeError("BRIDGE_ARTIFACT_NOT_FOUND", {
+                    message: `Bridge artifact hook "${artifact.name}" has no hook class`,
+                    entry: artifact.name,
+                    location: artifact.file,
+                });
+            }
+            if (ArtifactRegistry.hasConstruct(construct)) return;
+            await mountArtifact(construct as any, "artifact-hook", application, {
+                origin: artifact.origin,
+                file: artifact.file,
+                package: artifact.package,
+                module: artifact.module,
+                strictInjectables: strict,
             });
             return;
         }
@@ -901,6 +983,15 @@ export class BridgeLoader {
             Injection.invalidateCascade(record.name);
         } else if (record.kind === "plugin") {
             (application as any).unregister?.(record.pluginName ?? record.name);
+        } else if (record.kind === "module") {
+            ModuleRegistry.unregister(record.name);
+            Injection.invalidateCascade(record.name);
+        } else if (record.kind === "agent") {
+            AgentRegistry.unregister(record.name);
+            Injection.invalidateCascade(record.name);
+        } else if (record.kind === "kit") {
+            KitRegistry.unregister(record.name);
+            Injection.invalidateCascade(record.name);
         } else if (record.kind === "scheduler") {
             unregisterScheduler(record.name);
             const metadata = record.construct
@@ -918,6 +1009,9 @@ export class BridgeLoader {
             }
         } else if (record.kind === "hook") {
             if (record.hookName && record.handler) root?.hooks?.remove(record.hookName, record.handler);
+        } else if (record.kind === "artifact-hook") {
+            (application as any).artifactHooks?.removeByHookName?.(record.name);
+            Injection.invalidateCascade(record.name);
         } else if (record.kind === "di") {
             const definition = Injection.definition(record.name);
             if (definition?.construct === record.construct) {

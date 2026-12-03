@@ -27,7 +27,7 @@ export class RequestContext {
     throw new Error(`Context value "${key}" not found`)
   }
 
-  send(body: any) {
-    this.reply.send(body)
+  send(body: any): any {
+    return this.reply.send(body)
   }
 }

@@ -91,6 +91,36 @@
       "types": "./build/types/framework/cqrs/index.d.ts",
       "import": "./source/framework/cqrs/index.ts",
       "default": "./source/framework/cqrs/index.ts"
+    },
+    "./modules": {
+      "types": "./build/types/framework/modules/index.d.ts",
+      "import": "./source/framework/modules/index.ts",
+      "default": "./source/framework/modules/index.ts"
+    },
+    "./agents": {
+      "types": "./build/types/framework/agents/index.d.ts",
+      "import": "./source/framework/agents/index.ts",
+      "default": "./source/framework/agents/index.ts"
+    },
+    "./ai": {
+      "types": "./build/types/framework/ai/index.d.ts",
+      "import": "./source/framework/ai/index.ts",
+      "default": "./source/framework/ai/index.ts"
+    },
+    "./vault": {
+      "types": "./build/types/framework/vault/index.d.ts",
+      "import": "./source/framework/vault/index.ts",
+      "default": "./source/framework/vault/index.ts"
+    },
+    "./kits": {
+      "types": "./build/types/framework/kits/index.d.ts",
+      "import": "./source/framework/kits/index.ts",
+      "default": "./source/framework/kits/index.ts"
+    },
+    "./ports": {
+      "types": "./build/types/framework/ports/index.d.ts",
+      "import": "./source/framework/ports/index.ts",
+      "default": "./source/framework/ports/index.ts"
     }
   },
   "scripts": {

@@ -20,6 +20,7 @@ export class Injection {
         parameters: any[];
         designParameters: any[];
     }> = new WeakMap();
+    protected static _instanceHooks: Set<(instance: any, construct: Function) => void> = new Set();
 
     static get classes(): Map<string, ContainerDefinitionInterface> {
         return this._classes;
@@ -130,6 +131,31 @@ export class Injection {
         this._normalizedNames.clear();
         this._resolutionStack.clear();
         this._parameterMetadata = new WeakMap();
+        this._instanceHooks.clear();
+    }
+
+    /**
+     * Register a callback applied to every newly constructed injectable. Used
+     * by artifact hooks to patch instance arrow functions without a Proxy.
+     */
+    static onInstance(hook: (instance: any, construct: Function) => void): typeof this {
+        this._instanceHooks.add(hook);
+        return this;
+    }
+
+    static offInstance(hook: (instance: any, construct: Function) => void): typeof this {
+        this._instanceHooks.delete(hook);
+        return this;
+    }
+
+    protected static applyInstanceHooks(instance: any, construct: Function): void {
+        for (const hook of this._instanceHooks) {
+            try {
+                hook(instance, construct);
+            } catch (error: any) {
+                Logger.debug('Instance hook failed', error?.message ?? error);
+            }
+        }
     }
 
     protected static normalizeName(name: string): string {
@@ -304,6 +330,7 @@ export class Injection {
                     instance = new cls.construct(...this.resolveArguments(cls, effectiveScope));
                     scopeInstances.set(effectiveScope, instance);
                     this.injectProperties(instance, cls, effectiveScope);
+                    this.applyInstanceHooks(instance, cls.construct);
                     this.triggerLifecycle(instance);
                 }
                 return scopeInstances.get(effectiveScope);
@@ -312,6 +339,7 @@ export class Injection {
             if (cls.lifetime === LifetimeEnum.TRANSIENT) {
                 instance = new cls.construct(...this.resolveArguments(cls, effectiveScope));
                 this.injectProperties(instance, cls, effectiveScope);
+                this.applyInstanceHooks(instance, cls.construct);
                 this.triggerLifecycle(instance);
                 return instance as any;
             }
