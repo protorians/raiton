@@ -1,3 +1,18 @@
+## [6.20.0-beta.41](https://github.com/protorians/raiton/compare/v6.19.1-beta.40...v6.20.0-beta.41) (2026-12-03)
+
+### Features
+
+* feat: livrer les modules, l'IA, le vault, les kits et les hooks ([ce673f8](https://github.com/protorians/raiton/commit/ce673f888c8de711f5e7b28855c615de856ea7a4))
+
+### Bug Fixes
+
+* docs: documenter les modules, l'IA, le vault, les kits et les hooks ([7a4ad12](https://github.com/protorians/raiton/commit/7a4ad12d412b6b7adfba58ab5c60b2a3815708f3))
+* perf(hooks): mesurer le coût d'un hook d'artefact ([4bf9b28](https://github.com/protorians/raiton/commit/4bf9b281cfe13b9271e9a1252ab70eef1b26305f))
+
+### Other Changes
+
+* test: couvrir les modules, les agents, le vault, les kits et les hooks ([2428b2e](https://github.com/protorians/raiton/commit/2428b2e8859e1d4765c86e8a5a5e0faa493dfbe7))
+
 ## [6.19.1-beta.40](https://github.com/protorians/raiton/compare/v6.19.0-beta.39...v6.19.1-beta.40) (2026-12-02)
 
 ### Bug Fixes
