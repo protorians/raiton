@@ -1,3 +1,10 @@
+## [6.20.2-beta.43](https://github.com/protorians/raiton/compare/v6.20.1-beta.42...v6.20.2-beta.43) (2026-12-05)
+
+### Bug Fixes
+
+* chore(docs): aligner la documentation sur v6.20.1-beta.42 ([12f08f8](https://github.com/protorians/raiton/commit/12f08f85851660e4795b7eca0da0fd44ebd52600))
+* docs(branding): nommer les modules horizontaux « Bolts » ([e50e272](https://github.com/protorians/raiton/commit/e50e272564b4d8d3cae1952fe98bec17cf1905b2))
+
 ## [6.20.1-beta.42](https://github.com/protorians/raiton/compare/v6.20.0-beta.41...v6.20.1-beta.42) (2026-12-03)
 
 ### Bug Fixes
