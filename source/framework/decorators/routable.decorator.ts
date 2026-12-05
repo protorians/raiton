@@ -1,27 +1,77 @@
 import {getControllerMetadata} from "../../core/controller/metadata.ts";
+import {parseVersionOptions} from "../../core/controller/versioning.ts";
 import {HttpMethod} from "../enums/http-method.enum.ts";
-import type {ControllerMetaInterface, RouteDecoratorCallable, RouteMetaInterface} from "../../types/controller.ts";
-
+import type {
+    ControllerMetaInterface,
+    RouteDecoratorCallable,
+    RouteDecoratorOptions,
+    RouteMetaInterface,
+    RouteVersionInput,
+    VersionOptionsInterface,
+} from "../../types/controller.ts";
 
 function stabilizeRoute(meta: ControllerMetaInterface, {path, method, propertyKey}: Partial<RouteMetaInterface>) {
+    const existing = meta.routes.find(route =>
+        (route.propertyKey === propertyKey)
+        || (path !== undefined && method !== undefined && route.path === path && route.method === method)
+    );
+
+    if (existing) {
+        if (method !== undefined) existing.method = method;
+        if (path !== undefined) existing.path = path;
+        if (propertyKey !== undefined) existing.propertyKey = propertyKey;
+        return existing;
+    }
+
     return {
-        ...meta.routes.filter(route => (route.path === path && route.method === method) || (route.propertyKey === propertyKey))[0] || {},
-        method,
-        path,
-        propertyKey,
+        ...(method !== undefined ? {method} : {}),
+        ...(path !== undefined ? {path} : {}),
+        ...(propertyKey !== undefined ? {propertyKey} : {}),
     } as RouteMetaInterface;
 }
 
+function parseRouteArguments(
+    pathOrOptions?: string | RouteDecoratorOptions,
+    options?: RouteDecoratorOptions,
+): {
+    path: string;
+    versions: string[];
+    legacyRedirect?: boolean;
+    redirects?: Record<string, string>;
+} {
+    let path = "";
+    let resolved = options;
+
+    if (typeof pathOrOptions === "string") {
+        path = pathOrOptions;
+    } else if (pathOrOptions !== undefined) {
+        resolved = pathOrOptions;
+    }
+
+    const parsed = parseVersionOptions(resolved as RouteVersionInput | VersionOptionsInterface | undefined);
+    return {
+        path,
+        versions: parsed.versions,
+        ...(parsed.legacyRedirect !== undefined ? {legacyRedirect: parsed.legacyRedirect} : {}),
+        ...(parsed.redirects ? {redirects: parsed.redirects} : {}),
+    };
+}
+
 export function createRoutableDecorator(method: HttpMethod) {
-    return (path = '') =>
+    return (pathOrOptions?: string | RouteDecoratorOptions, options?: RouteDecoratorOptions) =>
         (target: any, propertyKey: string) => {
+            const {path, versions, legacyRedirect, redirects} = parseRouteArguments(pathOrOptions, options);
             const meta: ControllerMetaInterface = getControllerMetadata(target);
             const route = stabilizeRoute(meta, {
                 method,
                 path,
                 propertyKey,
             });
-            meta.routes.push(route)
+
+            if (versions.length) route.versions = versions;
+            if (legacyRedirect !== undefined) route.legacyRedirect = legacyRedirect;
+            if (redirects) route.redirects = {...route.redirects, ...redirects};
+            if (!meta.routes.includes(route)) meta.routes.push(route);
         }
 }
 

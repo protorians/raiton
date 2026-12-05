@@ -1,6 +1,8 @@
 import "reflect-metadata";
 import {METADATA_KEYS} from "../constants/decorators.constant.ts";
 import {getControllerMetadata} from "../../core/controller/metadata.ts";
+import {resolveRouteVersions, versionedRoutePath} from "../../core/controller/versioning.ts";
+import {getRouteVersionMetadata} from "./version.decorator.ts";
 import type {RouteInteractionsSubscriber} from "../../types/router.ts";
 import { Raiton } from "../../core/raiton.ts";
 
@@ -149,14 +151,23 @@ export class RouteInteractions {
             const description = interactions[subscriber.propertyKey]?.description ?? undefined;
             if (!description) continue;
 
-            const appPrefix = Raiton.thread?.application?.config.prefix
-            const fullPath = appPrefix + (controller.prefix || '') + route.path;
+            const appPrefix = Raiton.thread?.application?.config.prefix ?? ''
+            const versions = resolveRouteVersions(
+                controller,
+                route,
+                getRouteVersionMetadata(subscriber.target, subscriber.propertyKey),
+            );
+            const routePath = `${controller.prefix || ''}${route.path}`;
+            const paths = versions.length
+                ? versions.map(version => `${appPrefix}${versionedRoutePath(routePath, version)}`)
+                : [`${appPrefix}${versionedRoutePath(routePath)}`];
 
-            if(fullPath !== pathname) continue;
+            if (!paths.includes(pathname)) continue;
 
             const descriptor = new RouteInteractionDescriptor(description);
-            RouteInteractionsRegistry.register(fullPath, descriptor);
-
+            for (const fullPath of paths) {
+                RouteInteractionsRegistry.register(fullPath, descriptor);
+            }
 
             return descriptor;
         }

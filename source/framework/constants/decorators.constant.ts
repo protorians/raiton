@@ -26,6 +26,8 @@ export const METADATA_KEYS = {
     API_PROPERTY: Symbol.for('raiton:api:property'),
     // Route interaction metadata key
     ROUTE_INTERACTION: Symbol.for('raiton:route:interaction'),
+    // Per-method route version metadata key (`@Version` on a route)
+    ROUTE_VERSION: Symbol.for('raiton:route:version'),
     // Route cache metadata key
     CACHE: Symbol.for('raiton:route:cache'),
     // Health check metadata key

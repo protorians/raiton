@@ -1,4 +1,5 @@
 import type {RouteDefinitionInterface} from '../../types/router.ts'
+import {VERSION_NEUTRAL} from '../../framework/constants/versioning.constant.ts'
 
 /**
  * Normalise un chemin de route : slash initial, pas de slashs doublés, pas de
@@ -53,11 +54,19 @@ export class Route {
     constructor(def: RouteDefinitionInterface, order = 0) {
         this.method = def.method
         this.path = def.path
-        this.version = def.version
+        const normalizedVersion = def.version
+            ? def.version.trim().replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '')
+            : ''
+        this.version = !normalizedVersion || normalizedVersion === VERSION_NEUTRAL
+            ? undefined
+            : normalizedVersion
         this.handler = def.handler
         this.order = order
 
-        const fullPath = normalizeRoutePath(this.version ? `/${this.version}${this.path}` : this.path)
+        const versioned = this.version
+            ? `/${this.version}/${this.path.replace(/^\/+/, '')}`
+            : this.path
+        const fullPath = normalizeRoutePath(versioned)
         this.fullPath = fullPath
         this.segments = fullPath === '/' ? [] : fullPath.slice(1).split('/')
 

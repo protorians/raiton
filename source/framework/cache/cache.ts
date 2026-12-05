@@ -127,6 +127,8 @@ const DEFAULT_METHODS = ['GET', 'HEAD'];
  */
 export function defaultCacheKey(context: RequestContext, route: string): string {
     const parts = [context.req.method, route];
+    const version = (context.state as any)?.route?.version;
+    if (version) parts.push(`version:${version}`);
     const params = (context as any).params ?? context.req.params;
     if (params) {
         for (const value of Object.values(params)) {
