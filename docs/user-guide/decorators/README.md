@@ -8,6 +8,7 @@ This section gathers the decorators you use to define your controllers, routes, 
 
 - [controllable.md](controllable.md)
 - [routes.md](routes.md)
+- [versioning.md](versioning.md)
 - [parameters.md](parameters.md)
 - [injection.md](injection.md)
 - [middleware.md](middleware.md)

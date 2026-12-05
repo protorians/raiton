@@ -111,6 +111,7 @@ const GUIDE_FILES = [
     "user-guide/recipes/queues.md",
     "user-guide/recipes/cqrs.md",
     "user-guide/decorators/README.md",
+    "user-guide/decorators/versioning.md",
     "user-guide/decorators/event.md",
     "user-guide/recipes/README.md",
     "user-guide/best-practices.md",

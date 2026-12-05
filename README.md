@@ -12,7 +12,7 @@ it also provides complete support for **Node.js** and **Deno**.
 
 - **Bun-optimized**: Uses `Bun.serve` natively for maximum performance.
 - **Multi-runtime**: Compatible with Bun (recommended), Node.js and web environments.
-- **Decorator architecture**: Uses TypeScript decorators to define controllers, routes and injections.
+- **Decorator architecture**: Uses TypeScript decorators to define controllers, routes, injections and API versions (`@Version`, `@VersionRedirect`, neutral paths and controller-level versions).
 - **Modular**: flexible plugin and middleware system, `@Plugin()` decorated plugins discovered through `*.plugin.ts` artifacts.
 - **Powerful CLI**: Project creation, generators, inventory, diagnostics, OpenAPI, typed client, contracts and custom commands versioned in `.raiton/cli/commands`.
 - **Schema-first**: a single TypeBox definition feeds runtime validation, types, OpenAPI and the client.

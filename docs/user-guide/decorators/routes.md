@@ -14,6 +14,7 @@ Route decorators define the HTTP verbs and the path associated with a method.
 - `@Options()`
 - `@Head()`
 - `@Trace()`
+- `@Version()` — see [versioning.md](versioning.md)
 
 ## Why use it
 
@@ -45,6 +46,31 @@ export class UsersController {
   }
 }
 ```
+
+## Versioned route
+
+A route decorator accepts an optional version as its second argument. The
+version is prepended to the path, while the neutral (unversioned) path is kept
+by default:
+
+```typescript
+@Controllable("/users")
+export class UsersController {
+  @Get("/", "v1")
+  list() {
+    return []
+  }
+
+  @Get("/", { version: "v2" })
+  listV2() {
+    return []
+  }
+}
+// GET /v1/users, GET /v2/users and GET /users
+```
+
+See [versioning.md](versioning.md) for controller-level versions, neutral
+paths, automatic `v1` redirects and custom redirects.
 
 ## Advantages
 

@@ -1,7 +1,7 @@
 # Controller and Route Decorators
 
 **File:** `source/framework/decorators/controllable.decorator.ts`, `routable.decorator.ts`
-**Import:** `import { Controllable, Get, Post, Put, Patch, Delete, Options, Head, Trace } from "raiton/framework"`
+**Import:** `import { Controllable, Get, Post, Put, Patch, Delete, Options, Head, Trace, Version, VersionRedirect } from "raiton/framework"`
 
 > **Navigation:** [← decorators/](README.md) | [↑ decorators/](README.md) | [parametrable.md →](parametrable.md)
 
@@ -85,15 +85,38 @@ export class ApiController {
 
 ## Versioned routes
 
-The `version` parameter is supported via `compileController` → `app.route()` but not directly in route decorators. To version:
+The `version` can be declared directly with decorators. The version becomes the
+first URL segment (`/v1/users`) and the neutral (unversioned) path is kept by
+default:
 
 ```typescript
-@Controllable("/v1/users")
-export class UserV1Controller { /* ... */ }
+import { Controllable, Get, Version } from "raiton/framework"
 
-@Controllable("/v2/users")
-export class UserV2Controller { /* ... */ }
+@Controllable("/users", "v1")
+export class UserController {
+  @Get("/")
+  list() { return [] }
+
+  @Version("v2")
+  @Get("/legacy")
+  legacy() { return [] }
+}
 ```
+
+Several forms are supported:
+
+- `@Controllable(prefix, version)` / `@Controllable({ prefix, version })`
+- `@Version(version)` on the class or on a method
+- `@Get(path, version)` / `@Get(path, { version })`
+- `@VersionRedirect(from, to)` for explicit redirects
+
+Precedence: method `@Version` > route decorator option > controller version.
+Passing an array exposes the route under each version. The neutral version
+(`VERSION_NEUTRAL`, `"neutral"`) is added automatically unless `neutral: false`
+is passed. When `v1` is not explicitly declared, it redirects to the neutral
+path unless `legacyRedirect: false` is passed. `compileController` registers one
+`Route` per effective version plus the redirect routes, and the HMR tracker
+removes them all on recompilation.
 
 ## Complete example
 

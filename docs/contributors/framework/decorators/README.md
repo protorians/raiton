@@ -27,6 +27,8 @@ The decorators rely on `reflect-metadata` and on `experimentalDecorators: true` 
 |-----------|-------|-------------|---------|
 | `@Controllable` | Class | Declares a REST controller | [View](controllable.md) |
 | `@Get`/`@Post`/... | Method | HTTP route | [View](controllable.md) |
+| `@Version` | Class/method | API version for a controller or route | [View](controllable.md) |
+| `@VersionRedirect` | Class/method | Redirect one version to another | [View](controllable.md) |
 | `@Param`/`@Query`/`@Body`... | Parameter | Parameter injection | [View](parametrable.md) |
 | `@Injectable` | Class | DI registration | [View](injection.md) |
 | `@Inject` | Constructor/property | Dependency injection | [View](injection.md) |

@@ -14,6 +14,7 @@
 
 - place the decorator on a controller class
 - pass a prefix, for example `"/users"`
+- optionally pass a version as second argument, for example `@Controllable("/users", "v1")`
 - combine it with `@Get()`, `@Post()` and the parameter decorators
 
 ## Example
@@ -29,6 +30,24 @@ export class UsersController {
   }
 }
 ```
+
+## Versioned controller
+
+```typescript
+@Controllable("/users", "v1")
+export class UsersController {
+  @Get("/")
+  list() {
+    return []
+  }
+}
+// GET /v1/users and GET /users (neutral)
+```
+
+The options form is also supported:
+`@Controllable({ prefix: "/users", version: ["v1", "v2"] })`.
+The neutral path is kept by default; set `neutral: false` to expose only the
+versioned paths, and see [versioning.md](versioning.md) for redirects.
 
 ## Advantages
 
