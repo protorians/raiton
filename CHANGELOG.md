@@ -1,3 +1,9 @@
+## [6.21.1-beta.45](https://github.com/protorians/raiton/compare/v6.21.0-beta.44...v6.21.1-beta.45) (2026-12-05)
+
+### Bug Fixes
+
+* docs: add repository agent conventions ([23b3bbb](https://github.com/protorians/raiton/commit/23b3bbb6f0adae0e4a2a3bcf6a35243438f3c1aa))
+
 ## [6.21.0-beta.44](https://github.com/protorians/raiton/compare/v6.20.2-beta.43...v6.21.0-beta.44) (2026-12-05)
 
 ### Features
