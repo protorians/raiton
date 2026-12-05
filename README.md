@@ -20,10 +20,24 @@ it also provides complete support for **Node.js** and **Deno**.
 - **AI-friendly**: versioned manifest, `llms.txt`, `AGENTS.md`, MCP over HTTP **and** stdio.
 - **Opt-in observability**: correlation, Prometheus metrics, OTLP traces, graceful shutdown.
 - **Opt-in event-driven**: typed contracts, `@EventSubscriber`/`@OnEvent`, in-memory, Redis Streams and RabbitMQ transports, retry/DLQ/idempotency/outbox.
-- **Module kernel**: enableable capabilities, adapters, dependencies, health, `*.module.ts` and `module` commands.
+- **Bolt kernel**: enableable capabilities, adapters, dependencies, health, `*.module.ts` and `module` commands.
 - **AI & agents**: `AiProvider` contracts, `*.agent.ts`, tools, memory, guardrails, usage and `AgentRuntime`.
 - **Vault**: envelope encryption, `@Encrypted()` fields, rotation, signing and crypto-shredding.
 - **Domain kits**: `defineKit`, resources, compliance and `kit new` scaffold.
+
+## Branding
+
+Raiton uses a small public vocabulary:
+
+| Term | Meaning |
+|---|---|
+| **Bolt** | A horizontal, reusable Raiton module. |
+| **Kit** | A vertical, domain-specific assembly of Bolts. |
+
+The code keeps the `module` terminology for compatibility: `defineModule`,
+`@Module`, `*.module.ts`, `ModuleManager`, `MODULE_*` and `raiton module`.
+In product documentation, these units are called **Bolts**. See the
+[branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/) page.
 
 ## Documentation
 
@@ -42,7 +56,7 @@ Each feature has a guided walkthrough, a complete example and the CLI commands t
 | Add a GraphQL API | [GraphQL](https://protorians.github.io/raiton.docs/en/docs/6.20/graphql/) |
 | Process background jobs | [Queues](https://protorians.github.io/raiton.docs/en/docs/6.20/queues/) |
 | Separate commands and queries | [CQRS](https://protorians.github.io/raiton.docs/en/docs/6.20/cqrs/) |
-| Enable capabilities | [Modules](https://protorians.github.io/raiton.docs/en/docs/6.20/modules/) |
+| Enable capabilities | [Bolts (modules)](https://protorians.github.io/raiton.docs/en/docs/6.20/modules/) |
 | Decouple infrastructure | [Application ports](https://protorians.github.io/raiton.docs/en/docs/6.20/ports/) |
 | Build AI agents | [Agents and AI](https://protorians.github.io/raiton.docs/en/docs/6.20/agents/) |
 | Encrypt sensitive data | [Cryptographic vault](https://protorians.github.io/raiton.docs/en/docs/6.20/vault/) |
@@ -128,7 +142,7 @@ bun raiton update                        # update + compatibility audit
 bun raiton openapi export --out openapi.json
 bun raiton client --out ./sdk
 bun raiton mcp conformance --json
-bun raiton module list --json
+bun raiton module list --json      # lists Bolts (modules)
 bun raiton agent list --json
 bun raiton vault doctor --json
 bun raiton kit new commerce --dry-run

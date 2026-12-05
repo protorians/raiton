@@ -11,7 +11,7 @@ This folder describes how to use Raiton to create an API server.
 | [getting-started.md](getting-started.md) | Start a server with `source/main.ts` and `raiton.config.ts` |
 | [config.md](config.md) | Configure `raiton.config.ts` and the project root |
 | [architecture.md](architecture.md) | Structure the project by domain |
-| [modules.md](modules.md) | Module core: capabilities, adapters, lifecycle |
+| [modules.md](modules.md) | Bolt (module) core: capabilities, adapters, lifecycle |
 | [agents.md](agents.md) | AI providers, agents, tools, memory, guardrails |
 | [vault.md](vault.md) | Encryption, key rotation and crypto-shredding |
 | [kits.md](kits.md) | Domain kits, compliance and scaffold |

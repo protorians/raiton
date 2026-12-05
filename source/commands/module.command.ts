@@ -9,18 +9,18 @@ interface CommonOptions {
 
 export default class ModuleCommand extends RaitonCommand {
     public readonly name = "module";
-    public readonly description = "Inspect capability-based Raiton modules";
+    public readonly description = "Inspect capability-based Raiton Bolts (modules)";
 
     public register(): void {
         const root = this.cli.command("module").description(this.description);
 
         root.command("list")
-            .description("List registered modules and their capabilities")
+            .description("List registered Bolts (modules) and their capabilities")
             .option("--json", "Emit a machine-readable list on stdout")
             .action((options: CommonOptions) => this.list(options).catch(error => fail(error, options.json)));
 
         root.command("inspect <name>")
-            .description("Describe one module")
+            .description("Describe one Bolt (module)")
             .option("--json", "Emit a machine-readable document on stdout")
             .action((name: string, options: CommonOptions) => this.inspect(name, options).catch(error => fail(error, options.json)));
     }

@@ -42,8 +42,8 @@
 - `raiton events dlq list|retry|purge`: Operate the dead-letter queue
 - `raiton events check`: Detect breaking event schema changes
 - `raiton events asyncapi`: Generate an AsyncAPI 3 document
-- `raiton module list`: List capability-based modules
-- `raiton module inspect <name>`: Describe one module
+- `raiton module list`: List capability-based Bolts (modules)
+- `raiton module inspect <name>`: Describe one Bolt (module)
 - `raiton agent list`: List AI agents
 - `raiton agent inspect <name>`: Describe one AI agent
 - `raiton vault doctor`: Check the cryptographic vault
@@ -87,7 +87,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.20.0-beta.41
+- Framework: raiton 6.20.1-beta.42
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
@@ -286,20 +286,20 @@ This organization reduces scattered files and makes reading by domain easier.
 
 <!-- user-guide/modules.md -->
 
-# Modules
+# Bolts (modules)
 
 > **Navigation:** [← architecture](architecture.md) | [agents →](agents.md)
 
-The module core provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery.
+The Bolt kernel provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery. A **Bolt** is the public name for a horizontal Raiton module. The code keeps the `module` terminology for compatibility: `defineModule`, `@Module`, `*.module.ts`, `ModuleManager` and `raiton module`. See [branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/).
 
-## Declaring a module
+## Declaring a Bolt
 
 ```ts
 import {defineModule} from "raiton/framework"
 
 export const notifications = defineModule({
   name: "notifications",
-  // `requires` lists other modules, not framework features (auth, events, …).
+  // `requires` lists other Bolts, not framework features (auth, events, …).
   capabilities: [
     {name: "email", default: true},
     {name: "sms", requires: ["email"]},
@@ -317,7 +317,7 @@ export const notifications = defineModule({
 })
 ```
 
-A module can also be a DI class:
+A Bolt can also be a DI class:
 
 ```ts
 import {Module} from "raiton/framework"
@@ -331,6 +331,11 @@ export class AuditModule {
 ```
 
 `*.module.ts` files are discovered by the scan. They are also accepted by the bridge and by self-describing packages.
+
+## Bolt or kit?
+
+- A **Bolt** is horizontal: it provides a reusable capability (`@raiton/ai`, `@raiton/auth`, `@raiton/storage`, …).
+- A **Kit** is vertical: it assembles Bolts for one domain (`@raiton/kit-commerce`, …).
 
 ## Configuration
 
@@ -352,12 +357,12 @@ export default {
 }
 ```
 
-A capability is enabled by default only if `default: true`. A required capability is enabled automatically; a contradictory selection fails at startup.
+A capability is enabled by default only if `default: true`. A required capability is enabled automatically; a contradictory selection fails at startup. The configuration key stays `modules`.
 
 ## Lifecycle
 
-1. the scan or the bridge registers the module;
-2. `RaitonThread` installs the modules after the artifacts are mounted;
+1. the scan or the bridge registers the Bolt;
+2. `RaitonThread` installs the Bolts after the artifacts are mounted;
 3. the adapter is created, then `setup(context)` is called;
 4. the `provides` tokens are exposed to the locator;
 5. `health()` aggregates the status;
@@ -369,6 +374,8 @@ A capability is enabled by default only if `default: true`. A required capabilit
 bun raiton module list --json
 bun raiton module inspect notifications
 ```
+
+The `module` command remains the technical entry point and lists Bolts.
 
 ## Tests
 
@@ -385,7 +392,7 @@ expect(harness.services.has("test")).toBe(true)
 
 # Agents & AI
 
-> **Navigation:** [← modules](modules.md) | [vault →](vault.md)
+> **Navigation:** [← Bolts](modules.md) | [vault →](vault.md)
 
 Raiton provides the contracts and the runtime, not an LLM provider. An `@raiton/ai` package implements `AiProvider`; applications then declare agents and tools.
 
@@ -563,7 +570,7 @@ bun raiton vault keys --json
 
 > **Navigation:** [← vault](vault.md) | [CLI →](cli.md)
 
-A domain kit assembles generic modules (`auth`, `notify`, `storage`, `payments`, `workflow`, …) and adds the domain's model, rules, compliance, seeds, admin and tests. A kit does not fork the modules it uses.
+A domain kit assembles generic **Bolts** (`auth`, `notify`, `storage`, `payments`, `workflow`, …) and adds the domain's model, rules, compliance, seeds, admin and tests. A kit does not fork the Bolts it uses.
 
 ## Declaring a kit
 
@@ -3882,7 +3889,7 @@ This layering keeps the application readable as the number of routes grows.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.20.0-beta.41"
+    "version": "6.20.1-beta.42"
   },
   "runtime": "unknown",
   "project": {

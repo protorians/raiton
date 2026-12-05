@@ -2,7 +2,7 @@
 
 > **Navigation:** [← vault](vault.md) | [CLI →](cli.md)
 
-A domain kit assembles generic modules (`auth`, `notify`, `storage`, `payments`, `workflow`, …) and adds the domain's model, rules, compliance, seeds, admin and tests. A kit does not fork the modules it uses.
+A domain kit assembles generic **Bolts** (`auth`, `notify`, `storage`, `payments`, `workflow`, …) and adds the domain's model, rules, compliance, seeds, admin and tests. A kit does not fork the Bolts it uses.
 
 ## Declaring a kit
 

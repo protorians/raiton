@@ -1,6 +1,6 @@
 # Agents & AI
 
-> **Navigation:** [← modules](modules.md) | [vault →](vault.md)
+> **Navigation:** [← Bolts](modules.md) | [vault →](vault.md)
 
 Raiton provides the contracts and the runtime, not an LLM provider. An `@raiton/ai` package implements `AiProvider`; applications then declare agents and tools.
 

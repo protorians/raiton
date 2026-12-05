@@ -1,17 +1,17 @@
-# Modules
+# Bolts (modules)
 
 > **Navigation:** [← architecture](architecture.md) | [agents →](agents.md)
 
-The module core provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery.
+The Bolt kernel provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery. A **Bolt** is the public name for a horizontal Raiton module. The code keeps the `module` terminology for compatibility: `defineModule`, `@Module`, `*.module.ts`, `ModuleManager` and `raiton module`. See [branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/).
 
-## Declaring a module
+## Declaring a Bolt
 
 ```ts
 import {defineModule} from "raiton/framework"
 
 export const notifications = defineModule({
   name: "notifications",
-  // `requires` lists other modules, not framework features (auth, events, …).
+  // `requires` lists other Bolts, not framework features (auth, events, …).
   capabilities: [
     {name: "email", default: true},
     {name: "sms", requires: ["email"]},
@@ -29,7 +29,7 @@ export const notifications = defineModule({
 })
 ```
 
-A module can also be a DI class:
+A Bolt can also be a DI class:
 
 ```ts
 import {Module} from "raiton/framework"
@@ -43,6 +43,11 @@ export class AuditModule {
 ```
 
 `*.module.ts` files are discovered by the scan. They are also accepted by the bridge and by self-describing packages.
+
+## Bolt or kit?
+
+- A **Bolt** is horizontal: it provides a reusable capability (`@raiton/ai`, `@raiton/auth`, `@raiton/storage`, …).
+- A **Kit** is vertical: it assembles Bolts for one domain (`@raiton/kit-commerce`, …).
 
 ## Configuration
 
@@ -64,12 +69,12 @@ export default {
 }
 ```
 
-A capability is enabled by default only if `default: true`. A required capability is enabled automatically; a contradictory selection fails at startup.
+A capability is enabled by default only if `default: true`. A required capability is enabled automatically; a contradictory selection fails at startup. The configuration key stays `modules`.
 
 ## Lifecycle
 
-1. the scan or the bridge registers the module;
-2. `RaitonThread` installs the modules after the artifacts are mounted;
+1. the scan or the bridge registers the Bolt;
+2. `RaitonThread` installs the Bolts after the artifacts are mounted;
 3. the adapter is created, then `setup(context)` is called;
 4. the `provides` tokens are exposed to the locator;
 5. `health()` aggregates the status;
@@ -81,6 +86,8 @@ A capability is enabled by default only if `default: true`. A required capabilit
 bun raiton module list --json
 bun raiton module inspect notifications
 ```
+
+The `module` command remains the technical entry point and lists Bolts.
 
 ## Tests
 

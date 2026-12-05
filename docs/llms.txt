@@ -42,8 +42,8 @@
 - `raiton events dlq list|retry|purge`: Operate the dead-letter queue
 - `raiton events check`: Detect breaking event schema changes
 - `raiton events asyncapi`: Generate an AsyncAPI 3 document
-- `raiton module list`: List capability-based modules
-- `raiton module inspect <name>`: Describe one module
+- `raiton module list`: List capability-based Bolts (modules)
+- `raiton module inspect <name>`: Describe one Bolt (module)
 - `raiton agent list`: List AI agents
 - `raiton agent inspect <name>`: Describe one AI agent
 - `raiton vault doctor`: Check the cryptographic vault
@@ -87,7 +87,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.20.0-beta.41
+- Framework: raiton 6.20.1-beta.42
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0

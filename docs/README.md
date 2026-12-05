@@ -2,6 +2,11 @@
 
 > **Official documentation:** [protorians.github.io/raiton.docs](https://protorians.github.io/raiton.docs) — guided feature walkthroughs, runnable examples and the complete online reference.
 
+> **Vocabulary:** the public name for a horizontal module is **Bolt**; a **Kit**
+> assembles Bolts. The code keeps `defineModule`, `@Module` and `*.module.ts`
+> for compatibility. See the
+> [branding page](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/).
+
 The `docs/` folder is split into two tracks:
 
 - [contributors/](contributors/README.md) for documentation aimed at contributors
@@ -35,7 +40,7 @@ commands that verify it:
 | GraphQL | [graphql](https://protorians.github.io/raiton.docs/en/docs/6.20/graphql/) |
 | Queues | [queues](https://protorians.github.io/raiton.docs/en/docs/6.20/queues/) |
 | CQRS | [cqrs](https://protorians.github.io/raiton.docs/en/docs/6.20/cqrs/) |
-| Modules | [modules](https://protorians.github.io/raiton.docs/en/docs/6.20/modules/) |
+| Bolts (modules) | [modules](https://protorians.github.io/raiton.docs/en/docs/6.20/modules/) |
 | Application ports | [ports](https://protorians.github.io/raiton.docs/en/docs/6.20/ports/) |
 | Agents and AI | [agents](https://protorians.github.io/raiton.docs/en/docs/6.20/agents/) |
 | Cryptographic vault | [vault](https://protorians.github.io/raiton.docs/en/docs/6.20/vault/) |
