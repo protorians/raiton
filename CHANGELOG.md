@@ -1,3 +1,17 @@
+## [6.21.0-beta.44](https://github.com/protorians/raiton/compare/v6.20.2-beta.43...v6.21.0-beta.44) (2026-12-05)
+
+### Features
+
+* feat(controller): versionner les contrôleurs et les routes par décorateur ([81ef0fb](https://github.com/protorians/raiton/commit/81ef0fb528e43ec186f8a6d2d5105341f3167065))
+
+### Bug Fixes
+
+* docs(controller): documenter les décorateurs de versionnement ([c2caf7e](https://github.com/protorians/raiton/commit/c2caf7e77eb02db4657dfc6d582e641d47d819ad))
+
+### Other Changes
+
+* test(controller): couvrir le versionnement des routes ([2025363](https://github.com/protorians/raiton/commit/20253632fc208ebc2708278e9344e2a8172c5539))
+
 ## [6.20.2-beta.43](https://github.com/protorians/raiton/compare/v6.20.1-beta.42...v6.20.2-beta.43) (2026-12-05)
 
 ### Bug Fixes
