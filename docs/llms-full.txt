@@ -290,7 +290,7 @@ This organization reduces scattered files and makes reading by domain easier.
 
 > **Navigation:** [← architecture](architecture.md) | [agents →](agents.md)
 
-The Bolt kernel provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery. A **Bolt** is the public name for a horizontal Raiton module. The code keeps the `module` terminology for compatibility: `defineModule`, `@Module`, `*.module.ts`, `ModuleManager` and `raiton module`. See [branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/).
+The Bolt kernel provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery. A **Bolt** is the public name for a horizontal Raiton module. The code keeps the `module` terminology for compatibility: `defineModule`, `@Module`, `*.module.ts`, `ModuleManager` and `raiton module`. See [branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.x/branding/).
 
 ## Declaring a Bolt
 
@@ -2228,7 +2228,7 @@ Invalid input never runs the handler:
   "message": "Invalid request",
   "statusCode": 400,
   "details": [{"path": "email", "code": "invalid_format", "message": "Expected string to match 'email' format"}],
-  "docsUrl": "https://github.com/protorians/raiton/blob/main/docs/user-guide/recipes/contracts.md"
+  "docsUrl": "https://protorians.github.io/raiton.docs/en/docs/6.x/contracts/"
 }
 ```
 

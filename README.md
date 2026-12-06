@@ -37,7 +37,7 @@ Raiton uses a small public vocabulary:
 The code keeps the `module` terminology for compatibility: `defineModule`,
 `@Module`, `*.module.ts`, `ModuleManager`, `MODULE_*` and `raiton module`.
 In product documentation, these units are called **Bolts**. See the
-[branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/) page.
+[branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.x/branding/) page.
 
 ## Documentation
 
@@ -46,25 +46,25 @@ Each feature has a guided walkthrough, a complete example and the CLI commands t
 
 | I want to… | Official guide |
 |---|---|
-| Start a project | [Quick start](https://protorians.github.io/raiton.docs/en/docs/6.20/quickstart/) |
-| Structure my application | [Application and lifecycle](https://protorians.github.io/raiton.docs/en/docs/6.20/application/) |
-| Validate inputs and generate OpenAPI | [Contracts](https://protorians.github.io/raiton.docs/en/docs/6.20/contracts/) |
-| Browse decorators and APIs | [Decorator reference](https://protorians.github.io/raiton.docs/en/docs/6.20/decorators/) |
-| Expose MCP tools | [MCP](https://protorians.github.io/raiton.docs/en/docs/6.20/mcp/) |
-| Publish and consume events | [Events](https://protorians.github.io/raiton.docs/en/docs/6.20/events/) |
-| Protect routes | [Authentication](https://protorians.github.io/raiton.docs/en/docs/6.20/authentication/) |
-| Add a GraphQL API | [GraphQL](https://protorians.github.io/raiton.docs/en/docs/6.20/graphql/) |
-| Process background jobs | [Queues](https://protorians.github.io/raiton.docs/en/docs/6.20/queues/) |
-| Separate commands and queries | [CQRS](https://protorians.github.io/raiton.docs/en/docs/6.20/cqrs/) |
-| Enable capabilities | [Bolts (modules)](https://protorians.github.io/raiton.docs/en/docs/6.20/modules/) |
-| Decouple infrastructure | [Application ports](https://protorians.github.io/raiton.docs/en/docs/6.20/ports/) |
-| Build AI agents | [Agents and AI](https://protorians.github.io/raiton.docs/en/docs/6.20/agents/) |
-| Encrypt sensitive data | [Cryptographic vault](https://protorians.github.io/raiton.docs/en/docs/6.20/vault/) |
-| Package a business domain | [Domain kits](https://protorians.github.io/raiton.docs/en/docs/6.20/kits/) |
-| Observe lifecycle events | [Hooks](https://protorians.github.io/raiton.docs/en/docs/6.20/hooks/) |
-| Monitor production | [Observability](https://protorians.github.io/raiton.docs/en/docs/6.20/observability/) |
-| Generate database wiring | [ORM kits](https://protorians.github.io/raiton.docs/en/docs/6.20/orm/) |
-| Automate with the CLI | [CLI reference](https://protorians.github.io/raiton.docs/en/docs/6.20/cli/) |
+| Start a project | [Quick start](https://protorians.github.io/raiton.docs/en/docs/6.x/quickstart/) |
+| Structure my application | [Application and lifecycle](https://protorians.github.io/raiton.docs/en/docs/6.x/application/) |
+| Validate inputs and generate OpenAPI | [Contracts](https://protorians.github.io/raiton.docs/en/docs/6.x/contracts/) |
+| Browse decorators and APIs | [Decorator reference](https://protorians.github.io/raiton.docs/en/docs/6.x/decorators/) |
+| Expose MCP tools | [MCP](https://protorians.github.io/raiton.docs/en/docs/6.x/mcp/) |
+| Publish and consume events | [Events](https://protorians.github.io/raiton.docs/en/docs/6.x/events/) |
+| Protect routes | [Authentication](https://protorians.github.io/raiton.docs/en/docs/6.x/authentication/) |
+| Add a GraphQL API | [GraphQL](https://protorians.github.io/raiton.docs/en/docs/6.x/graphql/) |
+| Process background jobs | [Queues](https://protorians.github.io/raiton.docs/en/docs/6.x/queues/) |
+| Separate commands and queries | [CQRS](https://protorians.github.io/raiton.docs/en/docs/6.x/cqrs/) |
+| Enable capabilities | [Bolts (modules)](https://protorians.github.io/raiton.docs/en/docs/6.x/modules/) |
+| Decouple infrastructure | [Application ports](https://protorians.github.io/raiton.docs/en/docs/6.x/ports/) |
+| Build AI agents | [Agents and AI](https://protorians.github.io/raiton.docs/en/docs/6.x/agents/) |
+| Encrypt sensitive data | [Cryptographic vault](https://protorians.github.io/raiton.docs/en/docs/6.x/vault/) |
+| Package a business domain | [Domain kits](https://protorians.github.io/raiton.docs/en/docs/6.x/kits/) |
+| Observe lifecycle events | [Hooks](https://protorians.github.io/raiton.docs/en/docs/6.x/hooks/) |
+| Monitor production | [Observability](https://protorians.github.io/raiton.docs/en/docs/6.x/observability/) |
+| Generate database wiring | [ORM kits](https://protorians.github.io/raiton.docs/en/docs/6.x/orm/) |
+| Automate with the CLI | [CLI reference](https://protorians.github.io/raiton.docs/en/docs/6.x/cli/) |
 
 The offline reference lives in [`docs/`](docs/README.md) and remains the source for `llms.txt`,
 `llms-full.txt` and `AGENTS.md`.

@@ -1,4 +1,5 @@
 import {Logger} from "@protorians/logger";
+import {docsUrl} from "../docs.ts";
 
 /** Version of the stable CLI JSON envelope. */
 export const CLI_JSON_SCHEMA_VERSION = "1.0.0";
@@ -37,7 +38,7 @@ export class CliError extends Error {
         this.name = "CliError";
         this.code = options.code ?? "COMMAND_FAILED";
         this.hint = options.hint ?? "Run `raiton --help` to inspect available commands.";
-        this.docsUrl = options.docsUrl ?? "https://github.com/protorians/raiton/blob/main/docs/user-guide/cli.md";
+        this.docsUrl = options.docsUrl ?? docsUrl("user-guide/cli.md");
         this.location = options.location;
         this.details = options.details;
         this.exitCode = options.exitCode ?? ExitCode.USAGE;

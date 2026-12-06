@@ -1,11 +1,8 @@
 import type {ContractIssue} from "./schema.ts";
 import {isSensitiveKey, redactionKeys} from "../debug/redaction.ts";
+import {DOCS_BASE_URL, docsUrl} from "../docs.ts";
 
-export const DOCS_BASE_URL = "https://github.com/protorians/raiton/blob/main/docs";
-
-export function docsUrl(path = "user-guide/README.md"): string {
-    return `${DOCS_BASE_URL}/${path.replace(/^\//, "")}`;
-}
+export {DOCS_BASE_URL, docsUrl};
 
 export interface ErrorRenderOptions {
     requestId?: string;

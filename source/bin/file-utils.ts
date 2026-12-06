@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {CliError, ExitCode} from "./cli-output.ts";
+import {docsUrl} from "../docs.ts";
 
 export interface GeneratedFile {
     path: string;
@@ -39,7 +40,7 @@ export function writeFiles(baseDir: string, files: GeneratedFile[], options: Wri
             {
                 code: "FILE_CONFLICT",
                 hint: "Choose another target, or pass --force to overwrite explicitly.",
-                docsUrl: "https://github.com/protorians/raiton/blob/main/docs/user-guide/cli.md",
+                docsUrl: docsUrl("user-guide/cli.md"),
                 exitCode: ExitCode.FILE_CONFLICT,
             },
         );

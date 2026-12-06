@@ -1,5 +1,6 @@
 import {HttpStatus} from "../enums/index.ts";
 import {redactValue} from "../../debug/redaction.ts";
+import {docsUrl} from "../../docs.ts";
 
 export interface ErrorCatalogEntry {
     code: string;
@@ -9,13 +10,12 @@ export interface ErrorCatalogEntry {
     hint?: string;
 }
 
-const DOCS_BASE = "https://github.com/protorians/raiton/blob/main/docs";
-
 /** Version of the stable error envelope. */
 export const ERROR_SCHEMA_VERSION = "1.0.0";
 
+/** Resolve a guide path to its published online documentation URL. */
 export function errorDocsUrl(path: string): string {
-    return `${DOCS_BASE}/${path.replace(/^\//, "")}`;
+    return docsUrl(path);
 }
 
 /**

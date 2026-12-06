@@ -46,7 +46,7 @@ Invalid input never runs the handler:
   "message": "Invalid request",
   "statusCode": 400,
   "details": [{"path": "email", "code": "invalid_format", "message": "Expected string to match 'email' format"}],
-  "docsUrl": "https://github.com/protorians/raiton/blob/main/docs/user-guide/recipes/contracts.md"
+  "docsUrl": "https://protorians.github.io/raiton.docs/en/docs/6.x/contracts/"
 }
 ```
 

@@ -2,7 +2,7 @@
 
 > **Navigation:** [← architecture](architecture.md) | [agents →](agents.md)
 
-The Bolt kernel provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery. A **Bolt** is the public name for a horizontal Raiton module. The code keeps the `module` terminology for compatibility: `defineModule`, `@Module`, `*.module.ts`, `ModuleManager` and `raiton module`. See [branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/).
+The Bolt kernel provides the common contract of the Raiton ecosystem: enableable capabilities, adapters, lifecycle, dependencies, health and service discovery. A **Bolt** is the public name for a horizontal Raiton module. The code keeps the `module` terminology for compatibility: `defineModule`, `@Module`, `*.module.ts`, `ModuleManager` and `raiton module`. See [branding and nomenclature](https://protorians.github.io/raiton.docs/en/docs/6.x/branding/).
 
 ## Declaring a Bolt
 

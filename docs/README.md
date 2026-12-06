@@ -5,7 +5,7 @@
 > **Vocabulary:** the public name for a horizontal module is **Bolt**; a **Kit**
 > assembles Bolts. The code keeps `defineModule`, `@Module` and `*.module.ts`
 > for compatibility. See the
-> [branding page](https://protorians.github.io/raiton.docs/en/docs/6.20/branding/).
+> [branding page](https://protorians.github.io/raiton.docs/en/docs/6.x/branding/).
 
 The `docs/` folder is split into two tracks:
 
@@ -30,25 +30,25 @@ commands that verify it:
 
 | Feature | Online guide |
 |---|---|
-| Quick start | [quickstart](https://protorians.github.io/raiton.docs/en/docs/6.20/quickstart/) |
-| Application and lifecycle | [application](https://protorians.github.io/raiton.docs/en/docs/6.20/application/) |
-| Contracts | [contracts](https://protorians.github.io/raiton.docs/en/docs/6.20/contracts/) |
-| Decorators | [decorators](https://protorians.github.io/raiton.docs/en/docs/6.20/decorators/) |
-| MCP | [mcp](https://protorians.github.io/raiton.docs/en/docs/6.20/mcp/) |
-| Events | [events](https://protorians.github.io/raiton.docs/en/docs/6.20/events/) |
-| Authentication | [authentication](https://protorians.github.io/raiton.docs/en/docs/6.20/authentication/) |
-| GraphQL | [graphql](https://protorians.github.io/raiton.docs/en/docs/6.20/graphql/) |
-| Queues | [queues](https://protorians.github.io/raiton.docs/en/docs/6.20/queues/) |
-| CQRS | [cqrs](https://protorians.github.io/raiton.docs/en/docs/6.20/cqrs/) |
-| Bolts (modules) | [modules](https://protorians.github.io/raiton.docs/en/docs/6.20/modules/) |
-| Application ports | [ports](https://protorians.github.io/raiton.docs/en/docs/6.20/ports/) |
-| Agents and AI | [agents](https://protorians.github.io/raiton.docs/en/docs/6.20/agents/) |
-| Cryptographic vault | [vault](https://protorians.github.io/raiton.docs/en/docs/6.20/vault/) |
-| Domain kits | [kits](https://protorians.github.io/raiton.docs/en/docs/6.20/kits/) |
-| Hooks | [hooks](https://protorians.github.io/raiton.docs/en/docs/6.20/hooks/) |
-| Observability | [observability](https://protorians.github.io/raiton.docs/en/docs/6.20/observability/) |
-| ORM kits | [orm](https://protorians.github.io/raiton.docs/en/docs/6.20/orm/) |
-| CLI | [cli](https://protorians.github.io/raiton.docs/en/docs/6.20/cli/) |
+| Quick start | [quickstart](https://protorians.github.io/raiton.docs/en/docs/6.x/quickstart/) |
+| Application and lifecycle | [application](https://protorians.github.io/raiton.docs/en/docs/6.x/application/) |
+| Contracts | [contracts](https://protorians.github.io/raiton.docs/en/docs/6.x/contracts/) |
+| Decorators | [decorators](https://protorians.github.io/raiton.docs/en/docs/6.x/decorators/) |
+| MCP | [mcp](https://protorians.github.io/raiton.docs/en/docs/6.x/mcp/) |
+| Events | [events](https://protorians.github.io/raiton.docs/en/docs/6.x/events/) |
+| Authentication | [authentication](https://protorians.github.io/raiton.docs/en/docs/6.x/authentication/) |
+| GraphQL | [graphql](https://protorians.github.io/raiton.docs/en/docs/6.x/graphql/) |
+| Queues | [queues](https://protorians.github.io/raiton.docs/en/docs/6.x/queues/) |
+| CQRS | [cqrs](https://protorians.github.io/raiton.docs/en/docs/6.x/cqrs/) |
+| Bolts (modules) | [modules](https://protorians.github.io/raiton.docs/en/docs/6.x/modules/) |
+| Application ports | [ports](https://protorians.github.io/raiton.docs/en/docs/6.x/ports/) |
+| Agents and AI | [agents](https://protorians.github.io/raiton.docs/en/docs/6.x/agents/) |
+| Cryptographic vault | [vault](https://protorians.github.io/raiton.docs/en/docs/6.x/vault/) |
+| Domain kits | [kits](https://protorians.github.io/raiton.docs/en/docs/6.x/kits/) |
+| Hooks | [hooks](https://protorians.github.io/raiton.docs/en/docs/6.x/hooks/) |
+| Observability | [observability](https://protorians.github.io/raiton.docs/en/docs/6.x/observability/) |
+| ORM kits | [orm](https://protorians.github.io/raiton.docs/en/docs/6.x/orm/) |
+| CLI | [cli](https://protorians.github.io/raiton.docs/en/docs/6.x/cli/) |
 
 The same pages exist in French from the language switcher on the site.
 

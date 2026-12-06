@@ -545,7 +545,7 @@ describe("debug configuration et erreurs enrichies", () => {
     it("ajoute code, documentation, corrélation et action aux erreurs", () => {
         const payload = errorPayload("VALIDATION_ERROR", {requestId: "req-1"});
         expect(payload.code).toBe("VALIDATION_ERROR");
-        expect(payload.docsUrl).toContain("contracts.md");
+        expect(payload.docsUrl).toContain("/contracts/");
         expect(payload.requestId).toBe("req-1");
         expect(payload.hint).toContain("handler");
         expect(payload.stack).toBeUndefined();
