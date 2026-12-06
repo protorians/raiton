@@ -161,6 +161,13 @@ export default class DevelopCommand extends RaitonCommand {
         if (this.restarting) {
             this.restarting = false;
             this.run().catch(error => fail(error, this.jsonMode));
+            return;
         }
+
+        // The child owns the server. When it stops, the CLI must stop too and
+        // expose the same exit code so CI and scripts can detect the failure.
+        this.jsonStream?.restore();
+        this.jsonStream = undefined;
+        process.exitCode = code ?? (signal ? 1 : 0);
     }
 }
