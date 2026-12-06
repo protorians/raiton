@@ -1,3 +1,9 @@
+## [6.21.3-beta.47](https://github.com/protorians/raiton/compare/v6.21.2-beta.46...v6.21.3-beta.47) (2026-12-06)
+
+### Bug Fixes
+
+* fix(docs): map every local guide to its published page ([d3019d9](https://github.com/protorians/raiton/commit/d3019d998219f49921a21773d53acc54d558305c))
+
 ## [6.21.2-beta.46](https://github.com/protorians/raiton/compare/v6.21.1-beta.45...v6.21.2-beta.46) (2026-12-06)
 
 ### Bug Fixes
