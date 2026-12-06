@@ -63,6 +63,15 @@ export class RaitonConfig {
         ai: {enabled: false},
         agents: {enabled: true, maxSteps: 8},
         vault: {enabled: false, provider: 'local', masterKeyEnv: 'RAITON_VAULT_MASTER_KEY'},
+        pqc: {
+            enabled: false,
+            provider: 'auto',
+            defaultScheme: 'hybrid-x25519-ml-kem-768',
+            defaultSignature: 'ml-dsa-65',
+            enforceHybrid: false,
+            allowLegacyDecrypt: false,
+            maxPayloadBytes: 16 * 1024 * 1024,
+        },
         kits: {enabled: true},
     }
 
@@ -211,6 +220,7 @@ export class RaitonConfig {
             }
             if (loaded.agents) merged.agents = {...this.defaultConfig.agents, ...loaded.agents};
             if (loaded.vault) merged.vault = {...this.defaultConfig.vault, ...loaded.vault};
+            if (loaded.pqc) merged.pqc = {...this.defaultConfig.pqc, ...loaded.pqc};
             if (loaded.kits) {
                 merged.kits = {
                     ...this.defaultConfig.kits,

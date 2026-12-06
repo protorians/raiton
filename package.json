@@ -113,6 +113,12 @@
       "import": "./source/framework/vault/index.ts",
       "default": "./source/framework/vault/index.ts"
     },
+    "./pqc": {
+      "types": "./build/types/framework/pqc/index.d.ts",
+      "import": "./source/framework/pqc/index.ts",
+      "default": "./source/framework/pqc/index.ts"
+    },
+    "./pqc/*": "./source/framework/pqc/*.ts",
     "./kits": {
       "types": "./build/types/framework/kits/index.d.ts",
       "import": "./source/framework/kits/index.ts",
@@ -141,7 +147,8 @@
     "postinstall": "node scripts/postinstall.mjs",
     "prepublishOnly": "npm run build",
     "bench:events": "bun run scripts/bench-events.ts",
-    "bench:hooks": "bun run scripts/bench-hooks.ts"
+    "bench:hooks": "bun run scripts/bench-hooks.ts",
+    "bench:pqc": "bun run scripts/bench-pqc.ts"
   },
   "dependencies": {
     "@protorians/core": "^0.6.13",
@@ -175,5 +182,8 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "optionalDependencies": {
+    "@noble/post-quantum": "0.7.1"
   }
 }

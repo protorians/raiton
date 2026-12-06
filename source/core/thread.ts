@@ -34,6 +34,7 @@ import {AuthManager} from "./auth/manager.ts";
 import {QueueManager} from "./queues/manager.ts";
 import {ModuleManager} from "./modules/manager.ts";
 import {VaultRuntime} from "../framework/vault/runtime.ts";
+import {PqcRuntime} from "./pqc/runtime.ts";
 
 
 export class RaitonThread implements ThreadInterface {
@@ -97,6 +98,7 @@ export class RaitonThread implements ThreadInterface {
 
         await SchedulerManager.current.stop();
         await QueueManager.current.stop();
+        await PqcRuntime.reset();
         await ModuleManager.current.stopAll();
         await Injection.shutdown();
         if (isDenoUsed) {
@@ -198,6 +200,16 @@ export class RaitonThread implements ThreadInterface {
             }
         }
 
+        // PQC is opt-in. Disabled, this block performs no import of the
+        // optional provider, no provider initialisation and no key lookup.
+        if (RaitonConfig.get("pqc")?.enabled) {
+            try {
+                await PqcRuntime.configureFromProject();
+            } catch (error: any) {
+                Logger.warn(`PQC initialization failed: ${error?.code ?? error?.message ?? error}`);
+            }
+        }
+
         EventBusManager.current.configureFromProject();
 
         // Authentication configuration is validated before a socket is opened.
@@ -218,6 +230,22 @@ export class RaitonThread implements ThreadInterface {
                     return {
                         status: health.status,
                         message: `${health.queues} queue(s), ${health.processors} processor(s), running=${health.running}`,
+                    };
+                },
+            })
+        }
+        if (RaitonConfig.get("pqc")?.enabled) {
+            HealthCheckManager.registerCheck({
+                name: "pqc",
+                check: async () => {
+                    const health = await PqcRuntime.health();
+                    return {
+                        status: health.status === "ok"
+                            ? "healthy"
+                            : health.status === "degraded"
+                                ? "degraded"
+                                : "unhealthy",
+                        message: health.reason ?? `${health.keys} PQC key(s), provider=${health.provider}`,
                     };
                 },
             })

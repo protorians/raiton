@@ -8,6 +8,7 @@ import type {QueuesConfigInterface} from "./queues.ts";
 import type {CqrsConfigInterface} from "./cqrs.ts";
 import type {ModuleConfig} from "./module.ts";
 import type {AiUsageStore} from "./ai.ts";
+import type {PqcConfig} from "./pqc.ts";
 
 export type ObservabilityMode = "off" | "metrics" | "traces" | "all";
 
@@ -233,6 +234,8 @@ export interface ConfigurableInterface {
     agents?: AgentsConfigInterface;
     /** Cryptographic vault and key lifecycle. */
     vault?: VaultConfigInterface;
+    /** Opt-in post-quantum envelope encryption and signatures. */
+    pqc?: PqcConfig;
     /** Domain kit registry and installation. */
     kits?: KitsConfigInterface;
     /** Documentation generation options. */

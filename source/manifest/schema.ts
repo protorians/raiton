@@ -286,6 +286,30 @@ export const HooksManifestSchema = t.object({
     }, {additionalProperties: true}),
 }, {additionalProperties: true});
 
+export const PqcKeyManifestSchema = t.object({
+    id: t.string(),
+    version: t.number(),
+    usage: t.string(),
+    algorithm: t.string(),
+    status: t.string(),
+    createdAt: t.string(),
+    hasPublicKey: t.boolean(),
+}, {additionalProperties: true});
+
+export const PqcManifestSchema = t.object({
+    enabled: t.boolean(),
+    provider: t.optional(t.string()),
+    providerVersion: t.optional(t.string()),
+    schemes: t.array(t.string()),
+    signatures: t.array(t.string()),
+    enforceHybrid: t.optional(t.boolean()),
+    allowLegacyDecrypt: t.optional(t.boolean()),
+    defaultScheme: t.optional(t.string()),
+    defaultSignature: t.optional(t.string()),
+    keys: t.array(PqcKeyManifestSchema),
+    error: t.optional(t.object({code: t.string(), message: t.string()})),
+}, {additionalProperties: true});
+
 export const ProjectManifestSchema = t.object({
     schemaVersion: t.string(),
     generatedAt: t.string(),
@@ -312,6 +336,7 @@ export const ProjectManifestSchema = t.object({
     queues: t.optional(QueuesManifestSchema),
     cqrs: t.optional(CqrsManifestSchema),
     hooks: t.optional(HooksManifestSchema),
+    pqc: t.optional(PqcManifestSchema),
     modules: t.optional(t.array(t.object({
         name: t.string(),
         status: t.string(),
@@ -526,6 +551,28 @@ export interface CqrsManifest {
     capabilities?: Record<string, boolean>;
 }
 
+export interface PqcManifest {
+    enabled: boolean;
+    provider?: string;
+    providerVersion?: string;
+    schemes: string[];
+    signatures: string[];
+    enforceHybrid?: boolean;
+    allowLegacyDecrypt?: boolean;
+    defaultScheme?: string;
+    defaultSignature?: string;
+    keys: Array<{
+        id: string;
+        version: number;
+        usage: string;
+        algorithm: string;
+        status: string;
+        createdAt: string;
+        hasPublicKey: boolean;
+    }>;
+    error?: {code: string; message: string};
+}
+
 export interface ProjectManifest {
     schemaVersion: string;
     generatedAt: string;
@@ -576,6 +623,7 @@ export interface ProjectManifest {
     queues?: QueuesManifest;
     cqrs?: CqrsManifest;
     hooks?: HooksManifest;
+    pqc?: PqcManifest;
     modules?: ModuleManifest[];
     agents?: AgentManifest[];
     kits?: KitManifest[];

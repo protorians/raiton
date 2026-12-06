@@ -1,5 +1,11 @@
 import type {ConfigurableInterface} from "../../types/config.ts";
 import {ORM_TYPES} from "../../types/orm.ts";
+import {
+    PQC_SCHEME_IDS,
+    PQC_SIGNATURE_ALGORITHMS,
+    isPqcScheme,
+    isSignatureAlgorithm,
+} from "../pqc/constants.ts";
 
 export interface ConfigFieldError {
     field: string;
@@ -757,6 +763,50 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
+    if (config.pqc !== undefined) {
+        if (typeof config.pqc !== "object" || config.pqc === null) {
+            errors.push({field: "pqc", message: "pqc must be an object"});
+        } else {
+            for (const field of ["enabled", "enforceHybrid", "allowLegacyDecrypt"]) {
+                if (config.pqc[field] !== undefined && typeof config.pqc[field] !== "boolean") {
+                    errors.push({
+                        field: `pqc.${field}`,
+                        message: `pqc.${field} must be a boolean`,
+                        expected: "boolean",
+                        received: describe(config.pqc[field]),
+                    });
+                }
+            }
+            checkNonEmptyString(errors, config.pqc, "provider", "pqc.provider");
+            checkNonEmptyString(errors, config.pqc, "defaultKeyId", "pqc.defaultKeyId");
+            if (config.pqc.defaultScheme !== undefined && !isPqcScheme(config.pqc.defaultScheme)) {
+                errors.push({
+                    field: "pqc.defaultScheme",
+                    message: `pqc.defaultScheme must be one of ${PQC_SCHEME_IDS.join(", ")}`,
+                    expected: PQC_SCHEME_IDS.join("|"),
+                    received: String(config.pqc.defaultScheme),
+                });
+            }
+            if (config.pqc.defaultSignature !== undefined && !isSignatureAlgorithm(config.pqc.defaultSignature)) {
+                errors.push({
+                    field: "pqc.defaultSignature",
+                    message: `pqc.defaultSignature must be one of ${PQC_SIGNATURE_ALGORITHMS.join(", ")}`,
+                    expected: PQC_SIGNATURE_ALGORITHMS.join("|"),
+                    received: String(config.pqc.defaultSignature),
+                });
+            }
+            const maxPayloadBytes = config.pqc.maxPayloadBytes;
+            if (maxPayloadBytes !== undefined && (!Number.isInteger(maxPayloadBytes) || maxPayloadBytes < 1)) {
+                errors.push({
+                    field: "pqc.maxPayloadBytes",
+                    message: "pqc.maxPayloadBytes must be a positive integer",
+                    expected: "integer >= 1",
+                    received: String(maxPayloadBytes),
+                });
+            }
+        }
+    }
+
     if (config.kits !== undefined) {
         if (typeof config.kits !== "object" || config.kits === null) {
             errors.push({field: "kits", message: "kits must be an object"});
@@ -1288,6 +1338,19 @@ export function getConfigJsonSchema(): Record<string, any> {
                     defaultKeyId: {type: "string"},
                     rotationDays: {type: "integer", minimum: 0},
                     keyPrefix: {type: "string"},
+                },
+            },
+            pqc: {
+                type: "object",
+                properties: {
+                    enabled: {type: "boolean", default: false},
+                    provider: {type: "string", default: "auto"},
+                    defaultScheme: {enum: [...PQC_SCHEME_IDS], default: "hybrid-x25519-ml-kem-768"},
+                    defaultSignature: {enum: [...PQC_SIGNATURE_ALGORITHMS], default: "ml-dsa-65"},
+                    enforceHybrid: {type: "boolean", default: false},
+                    allowLegacyDecrypt: {type: "boolean", default: false},
+                    defaultKeyId: {type: "string", minLength: 1},
+                    maxPayloadBytes: {type: "integer", minimum: 1, default: 16 * 1024 * 1024},
                 },
             },
             kits: {

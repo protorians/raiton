@@ -74,6 +74,9 @@ export class Vault implements VaultService {
         if (!material) {
             throw new VaultError("VAULT_KEY_NOT_FOUND", `Key "${envelope.keyId}" version ${envelope.keyVersion} was not found`);
         }
+        if (material.record.algorithm !== "aes-256-gcm") {
+            throw new VaultError("VAULT_KEY_USAGE_MISMATCH", `Key "${envelope.keyId}" is not an AES-GCM key`);
+        }
         try {
             const decipher = createDecipheriv("aes-256-gcm", material.secret, fromBase64(envelope.iv));
             decipher.setAuthTag(fromBase64(envelope.tag));
@@ -115,11 +118,16 @@ export class Vault implements VaultService {
     public async shred(keyId: string): Promise<boolean> {
         const versions = (await this.provider.listKeys()).filter(key => key.id === keyId);
         if (!versions.length) return false;
-        let revoked = false;
+        let shredded = false;
         for (const key of versions) {
-            revoked = (await this.provider.revokeKey(keyId, key.version)) || revoked;
+            // `shredKey` destroys the secret material while `revokeKey` only
+            // refuses future use. Providers without `shredKey` keep the
+            // historical revocation behavior.
+            shredded = this.provider.shredKey
+                ? (await this.provider.shredKey(keyId, key.version)) || shredded
+                : (await this.provider.revokeKey(keyId, key.version)) || shredded;
         }
-        return revoked;
+        return shredded;
     }
 
     public async health(): Promise<VaultHealth> {
@@ -145,10 +153,18 @@ export class Vault implements VaultService {
         const id = keyId ?? this.defaultKeyId;
         if (id) {
             const material = await this.provider.getKey(id);
-            if (material) return material;
+            if (material) {
+                if (material.record.algorithm !== "aes-256-gcm") {
+                    throw new VaultError("VAULT_KEY_USAGE_MISMATCH", `Key "${id}" is not an AES-GCM key`);
+                }
+                return material;
+            }
             throw new VaultError("VAULT_KEY_NOT_FOUND", `Key "${id}" does not exist`);
         }
-        const keys = await this.provider.listKeys();
+        // The Vault keeps owning classic AES-GCM envelopes: PQC keys share the
+        // same provider but are never selected for `vault.encrypt()`.
+        const keys = (await this.provider.listKeys())
+            .filter(key => key.algorithm === "aes-256-gcm");
         const active = keys.find(key => key.status === "active");
         if (active) {
             const material = await this.provider.getKey(active.id, active.version);

@@ -27,4 +27,5 @@ export * from "./modules/index.ts";
 export * from "./ai/index.ts";
 export * from "./agents/index.ts";
 export * from "./vault/index.ts";
+export * from "./pqc/index.ts";
 export * from "./kits/index.ts";

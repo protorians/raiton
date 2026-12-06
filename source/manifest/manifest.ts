@@ -29,6 +29,8 @@ import {hasAsyncLocalStorage} from "../core/artifact-hooks/context.ts";
 import {ModuleManager} from "../core/modules/manager.ts";
 import {AgentRegistry} from "../core/agents/store.ts";
 import {KitRegistry} from "../core/kits/registry.ts";
+import {PqcRuntime} from "../core/pqc/runtime.ts";
+import type {PqcManifest} from "./schema.ts";
 import type {AgentManifest, KitManifest, ModuleManifest} from "./schema.ts";
 
 import pkg from "../../package.json" with {type: "json"};
@@ -592,6 +594,29 @@ function buildAgents(): AgentManifest[] {
     }));
 }
 
+function buildPqc(): PqcManifest {
+    const config = RaitonConfig.get("pqc");
+    if (!config?.enabled) {
+        return {enabled: false, schemes: [], signatures: [], keys: []};
+    }
+    if (PqcRuntime.has()) {
+        return PqcRuntime.get().manifest();
+    }
+    const error = PqcRuntime.error();
+    return {
+        enabled: true,
+        provider: String(config.provider ?? "auto"),
+        schemes: [config.defaultScheme ?? "hybrid-x25519-ml-kem-768"],
+        signatures: [config.defaultSignature ?? "ml-dsa-65"],
+        enforceHybrid: config.enforceHybrid === true,
+        allowLegacyDecrypt: config.allowLegacyDecrypt === true,
+        defaultScheme: config.defaultScheme ?? "hybrid-x25519-ml-kem-768",
+        defaultSignature: config.defaultSignature ?? "ml-dsa-65",
+        keys: [],
+        ...(error ? {error: {code: error.code, message: error.message}} : {}),
+    };
+}
+
 function buildKits(): KitManifest[] {
     return KitRegistry.list().map(kit => ({
         name: kit.name,
@@ -643,6 +668,7 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
         modules: buildModules(),
         agents: buildAgents(),
         kits: buildKits(),
+        pqc: buildPqc(),
         ...(bridge ? {bridge} : {}),
     };
 

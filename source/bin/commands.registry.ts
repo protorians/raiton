@@ -20,6 +20,7 @@ import McpCommand from "../commands/mcp.command.ts";
 import ModuleCommand from "../commands/module.command.ts";
 import NewCommand from "../commands/new.command.ts";
 import OpenApiCommand from "../commands/openapi.command.ts";
+import PqcCommand from "../commands/pqc.command.ts";
 import QueueCommand from "../commands/queue.command.ts";
 import RequestsCommand from "../commands/requests.command.ts";
 import RoutesCommand from "../commands/routes.command.ts";
@@ -42,6 +43,7 @@ export const RaitonCommandsRegistry: RaitonCommandConstructor[] = [
     ModuleCommand,
     AgentCommand,
     VaultCommand,
+    PqcCommand,
     KitCommand,
     WhyCommand,
     CallCommand,
