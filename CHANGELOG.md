@@ -1,3 +1,11 @@
+## [6.21.2-beta.46](https://github.com/protorians/raiton/compare/v6.21.1-beta.45...v6.21.2-beta.46) (2026-12-06)
+
+### Bug Fixes
+
+* fix(cli): release watchers when the server fails to boot ([c4dd0cc](https://github.com/protorians/raiton/commit/c4dd0cc45e3ed6a601aed342bccf4f911ba38619))
+* fix(cli): exit with the child code when the dev server stops ([22970e7](https://github.com/protorians/raiton/commit/22970e7b0c0933ab71440043ca63bfeda75538a0))
+* fix(docs): point diagnostics to the published documentation site ([a8e2230](https://github.com/protorians/raiton/commit/a8e22302e18b6abd8790708c30061c422038b595))
+
 ## [6.21.1-beta.45](https://github.com/protorians/raiton/compare/v6.21.0-beta.44...v6.21.1-beta.45) (2026-12-05)
 
 ### Bug Fixes
