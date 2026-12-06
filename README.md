@@ -23,6 +23,7 @@ it also provides complete support for **Node.js** and **Deno**.
 - **Bolt kernel**: enableable capabilities, adapters, dependencies, health, `*.module.ts` and `module` commands.
 - **AI & agents**: `AiProvider` contracts, `*.agent.ts`, tools, memory, guardrails, usage and `AgentRuntime`.
 - **Vault**: envelope encryption, `@Encrypted()` fields, rotation, signing and crypto-shredding.
+- **Post-quantum (opt-in)**: hybrid X25519 + ML-KEM-768 envelopes, ML-DSA/SLH-DSA signatures, PQC key lifecycle and AES-GCM migration.
 - **Domain kits**: `defineKit`, resources, compliance and `kit new` scaffold.
 
 ## Branding
@@ -60,6 +61,7 @@ Each feature has a guided walkthrough, a complete example and the CLI commands t
 | Decouple infrastructure | [Application ports](https://protorians.github.io/raiton.docs/en/docs/6.x/ports/) |
 | Build AI agents | [Agents and AI](https://protorians.github.io/raiton.docs/en/docs/6.x/agents/) |
 | Encrypt sensitive data | [Cryptographic vault](https://protorians.github.io/raiton.docs/en/docs/6.x/vault/) |
+| Prepare for post-quantum | [PQC module](https://protorians.github.io/raiton.docs/en/docs/6.x/pqc/) |
 | Package a business domain | [Domain kits](https://protorians.github.io/raiton.docs/en/docs/6.x/kits/) |
 | Observe lifecycle events | [Hooks](https://protorians.github.io/raiton.docs/en/docs/6.x/hooks/) |
 | Monitor production | [Observability](https://protorians.github.io/raiton.docs/en/docs/6.x/observability/) |
@@ -145,6 +147,8 @@ bun raiton mcp conformance --json
 bun raiton module list --json      # lists Bolts (modules)
 bun raiton agent list --json
 bun raiton vault doctor --json
+bun raiton pqc doctor --json
+bun raiton pqc algorithms --json
 bun raiton kit new commerce --dry-run
 ```
 

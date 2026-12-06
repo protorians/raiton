@@ -3,7 +3,7 @@
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.20.1-beta.42"
+    "version": "6.21.3-beta.47"
   },
   "runtime": "unknown",
   "project": {
@@ -36,6 +36,7 @@
     "ai": "object",
     "agents": "object",
     "vault": "object",
+    "pqc": "object",
     "kits": "object"
   },
   "env": [
@@ -111,6 +112,7 @@
     "PATH",
     "PATHEXT",
     "PORT",
+    "PQC_BENCH_ITERATIONS",
     "PREBUILDS_ONLY",
     "PRETTIER_DEBUG",
     "PRETTIER_FALLBACK_RESOLVE",
@@ -271,5 +273,11 @@
   },
   "modules": [],
   "agents": [],
-  "kits": []
+  "kits": [],
+  "pqc": {
+    "enabled": false,
+    "schemes": [],
+    "signatures": [],
+    "keys": []
+  }
 }

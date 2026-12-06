@@ -1268,6 +1268,105 @@
         }
       }
     },
+    "pqc": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "enabled",
+        "schemes",
+        "signatures",
+        "keys"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "providerVersion": {
+          "type": "string"
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enforceHybrid": {
+          "type": "boolean"
+        },
+        "allowLegacyDecrypt": {
+          "type": "boolean"
+        },
+        "defaultScheme": {
+          "type": "string"
+        },
+        "defaultSignature": {
+          "type": "string"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "additionalProperties": true,
+            "type": "object",
+            "required": [
+              "id",
+              "version",
+              "usage",
+              "algorithm",
+              "status",
+              "createdAt",
+              "hasPublicKey"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "number"
+              },
+              "usage": {
+                "type": "string"
+              },
+              "algorithm": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "hasPublicKey": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "modules": {
       "type": "array",
       "items": {

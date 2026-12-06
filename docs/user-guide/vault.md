@@ -1,6 +1,6 @@
 # Vault & cryptography
 
-> **Navigation:** [← agents](agents.md) | [kits →](kits.md)
+> **Navigation:** [← agents](agents.md) | [pqc →](pqc.md)
 
 The vault adds the cryptographic lifecycle that hashing helpers lack: named keys, versions, envelope encryption, rotation, revocation and crypto-shredding.
 

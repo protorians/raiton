@@ -223,3 +223,27 @@ available in `docs/generated/config-schema.json` or via
 ---
 
 [← getting-started](getting-started.md) | [architecture →](architecture.md)
+
+## Post-quantum encryption
+
+PQC is opt-in and disabled by default. A valid configuration is validated
+before the server listens:
+
+```typescript
+export default {
+  rootDir: "./source",
+  pqc: {
+    enabled: true,
+    provider: "auto",
+    defaultScheme: "hybrid-x25519-ml-kem-768",
+    defaultSignature: "ml-dsa-65",
+    enforceHybrid: true,
+    allowLegacyDecrypt: false,
+    defaultKeyId: "app-pqc",
+    maxPayloadBytes: 16 * 1024 * 1024,
+  },
+}
+```
+
+Unknown schemes or signature algorithms block startup with the supported list.
+See [pqc.md](pqc.md) for usage, key lifecycle and migration.

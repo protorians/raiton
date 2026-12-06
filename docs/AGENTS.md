@@ -1,6 +1,6 @@
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.20.1-beta.42).
+This repository uses **Raiton** (raiton 6.21.3-beta.47).
 
 ## Official documentation
 

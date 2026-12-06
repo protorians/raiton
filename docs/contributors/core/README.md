@@ -19,6 +19,7 @@ Raiton's core handles the application lifecycle, routing, middleware, dependency
 | [hooks.md](hooks.md) | Lifecycle hooks and artifact hooks — registry, chains, wrappers, HMR |
 | [config.md](config.md) | Configuration — `RaitonConfig` |
 | [builder-thread.md](builder-thread.md) | Build and thread — `RaitonBuilder`, `RaitonThread` |
+| [pqc.md](pqc.md) | Post-quantum envelopes, signatures, keys and migration |
 
 ```
 core/

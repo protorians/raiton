@@ -14,6 +14,7 @@ This folder describes how to use Raiton to create an API server.
 | [modules.md](modules.md) | Bolt (module) core: capabilities, adapters, lifecycle |
 | [agents.md](agents.md) | AI providers, agents, tools, memory, guardrails |
 | [vault.md](vault.md) | Encryption, key rotation and crypto-shredding |
+| [pqc.md](pqc.md) | Post-quantum envelopes, signatures, key lifecycle and migration |
 | [kits.md](kits.md) | Domain kits, compliance and scaffold |
 | [api/README.md](api/README.md) | Declare routes, parameters and responses |
 | [decorators/README.md](decorators/README.md) | Use controller, parameter, injection and OpenAPI decorators |
