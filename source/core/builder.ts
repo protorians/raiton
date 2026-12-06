@@ -69,6 +69,18 @@ export class RaitonBuilder implements BuilderInterface {
         return this._watcher;
     }
 
+    /**
+     * Close the file watchers opened by development mode. Without this, a boot
+     * failure (for example a port already in use) leaves the process alive
+     * forever even though the server never started.
+     */
+    public close(): void {
+        this._watcher?.close();
+        this._bridgeWatcher?.close();
+        this._watcher = undefined;
+        this._bridgeWatcher = undefined;
+    }
+
     protected async parse(filename: string, type?: WatchEventType) {
         const configuredBridge = resolveBridgeSource(this.workdir)
         const bridgePath = configuredBridge.file ?? configuredBridge.expected

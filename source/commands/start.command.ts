@@ -3,9 +3,28 @@ import {Raiton, RaitonBuilder, RaitonCommand} from "../core/index.ts";
 import {ChildProcess} from 'node:child_process';
 import {LBadge, Logger} from "@protorians/logger";
 import {StartCommandOptionsInterface} from "../types/index.ts";
-import {fail, jsonEventStream} from "../bin/cli-output.ts";
+import {CliError, ExitCode, fail, jsonEventStream} from "../bin/cli-output.ts";
 import {isNodeUsed} from "../bin/constants.ts";
 import {applicationUrls} from "../bin/project-utils.ts";
+import {docsUrl} from "../docs.ts";
+
+/** Turn the runtime's raw bind error into an actionable CLI diagnostic. */
+function listenError(error: unknown): CliError | null {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/EADDRINUSE|address already in use|Is port \d+ in use/i.test(message)) return null;
+
+    const port = Raiton.thread?.application?.config?.port;
+    const target = port ? `port ${port}` : "the configured port";
+    return new CliError(`Cannot start the server: ${target} is already in use.`, {
+        code: "PORT_IN_USE",
+        hint: port
+            ? `Stop the process listening on ${target}, or change the port in raiton.config.ts (or your bootstrapper).`
+            : "Stop the process using the port or change the configured port.",
+        docsUrl: docsUrl("user-guide/config.md"),
+        details: port ? {port} : undefined,
+        exitCode: ExitCode.PREREQUISITE_MISSING,
+    });
+}
 
 export default class StartCommand extends RaitonCommand {
     public readonly name: string = 'start';
@@ -28,6 +47,7 @@ export default class StartCommand extends RaitonCommand {
 
     protected async run(options: StartCommandOptionsInterface): Promise<void> {
         const stream = options.json ? jsonEventStream() : undefined;
+        let builder: RaitonBuilder | undefined;
         try {
             if (options.develop) {
                 Logger.warn(LBadge.log("Dev Mode"),);
@@ -46,7 +66,7 @@ export default class StartCommand extends RaitonCommand {
             });
 
             const worker = Boolean(options.worker || (options as any).events);
-            const builder = new RaitonBuilder(this.workdir, {
+            builder = new RaitonBuilder(this.workdir, {
                 serve: !worker,
                 hmr: options.develop,
                 compile: worker ? false : undefined,
@@ -66,8 +86,11 @@ export default class StartCommand extends RaitonCommand {
             // Keep stdout redirected: server logs stay on stderr while the
             // process is alive. The stream is restored only on startup errors.
         } catch (error) {
+            // Release the HMR watchers opened by `prepare()` so a failed boot
+            // exits instead of leaving a server-less process alive.
+            builder?.close();
             stream?.restore();
-            throw error;
+            throw listenError(error) ?? error;
         }
     }
 }

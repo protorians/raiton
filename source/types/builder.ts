@@ -58,6 +58,9 @@ export interface BuilderInterface {
 
     boot(): Promise<any>;
 
+    /** Release watchers and other long-lived handles so the process can exit. */
+    close?(): void;
+
     // start(callable?: BuilderBootCallable): Promise<this>;
 }
 

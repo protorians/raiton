@@ -93,6 +93,8 @@ export class RaitonThread implements ThreadInterface {
             Logger.debug('Server close failed', error?.message ?? error)
         }
 
+        this.builder.close?.()
+
         await SchedulerManager.current.stop();
         await QueueManager.current.stop();
         await ModuleManager.current.stopAll();
@@ -279,6 +281,9 @@ export class RaitonThread implements ThreadInterface {
                 } catch {
                     // Keep the original listen error.
                 }
+                // Stop the HMR watchers: otherwise the process stays alive with
+                // no server listening, which looks like a hang to the CLI user.
+                this.builder.close?.()
                 throw error
             }
 

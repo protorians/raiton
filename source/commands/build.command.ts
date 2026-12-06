@@ -2,8 +2,27 @@ import path from "node:path";
 import {Raiton, RaitonBuilder, RaitonCommand} from "../core/index.ts";
 import {LBadge, Logger} from "@protorians/logger";
 import type {BuildCommandOptionsInterface} from "../types/index.ts";
-import {jsonEventStream, fail} from "../bin/cli-output.ts";
+import {CliError, ExitCode, jsonEventStream, fail} from "../bin/cli-output.ts";
 import {applicationUrls} from "../bin/project-utils.ts";
+import {docsUrl} from "../docs.ts";
+
+/** Turn the runtime's raw bind error into an actionable CLI diagnostic. */
+function listenError(error: unknown): CliError | null {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/EADDRINUSE|address already in use|Is port \d+ in use/i.test(message)) return null;
+
+    const port = Raiton.thread?.application?.config?.port;
+    const target = port ? `port ${port}` : "the configured port";
+    return new CliError(`Cannot start the server: ${target} is already in use.`, {
+        code: "PORT_IN_USE",
+        hint: port
+            ? `Stop the process listening on ${target}, or change the port in raiton.config.ts (or your bootstrapper).`
+            : "Stop the process using the port or change the configured port.",
+        docsUrl: docsUrl("user-guide/config.md"),
+        details: port ? {port} : undefined,
+        exitCode: ExitCode.PREREQUISITE_MISSING,
+    });
+}
 
 
 export default class BuildCommand extends RaitonCommand {
@@ -25,10 +44,11 @@ export default class BuildCommand extends RaitonCommand {
     protected async run(options: BuildCommandOptionsInterface): Promise<void> {
         const stream = options.json ? jsonEventStream() : undefined;
         let keepStream = false;
+        let builder: RaitonBuilder | undefined;
         try {
             if (options.develop) Logger.warn(LBadge.log("Dev Mode"),);
 
-            const builder = new RaitonBuilder(this.workdir, {
+            builder = new RaitonBuilder(this.workdir, {
                 serve: options.develop,
                 hmr: options.develop,
                 // `--bootstrap` boots the application without compiling it.
@@ -62,8 +82,11 @@ export default class BuildCommand extends RaitonCommand {
                 });
             }
         } catch (error) {
+            // Development mode opens watchers before boot. A failed boot must
+            // release them or the CLI keeps running with no usable server.
+            builder?.close();
             stream?.restore();
-            throw error;
+            throw listenError(error) ?? error;
         } finally {
             if (!keepStream) stream?.restore();
         }
