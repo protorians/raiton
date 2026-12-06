@@ -1,3 +1,18 @@
+## [6.22.0-beta.48](https://github.com/protorians/raiton/compare/v6.21.3-beta.47...v6.22.0-beta.48) (2026-12-06)
+
+### Features
+
+* feat(pqc): add opt-in post-quantum encryption and signatures ([03ca9c8](https://github.com/protorians/raiton/commit/03ca9c8134c4994e5ff688ef5d6769f3b832260d))
+
+### Bug Fixes
+
+* docs(pqc): document post-quantum encryption ([495d6ef](https://github.com/protorians/raiton/commit/495d6ef14c8b6b321939c4449334aa426d2c4deb))
+* perf(pqc): benchmark post-quantum operations ([0027831](https://github.com/protorians/raiton/commit/00278317c9c888f42a52ea3f316b55460ddf6b86))
+
+### Other Changes
+
+* test(pqc): cover envelopes, keys, signatures and runtime ([8465dbf](https://github.com/protorians/raiton/commit/8465dbff51f51cdfc62897eaf371197d70428af6))
+
 ## [6.21.3-beta.47](https://github.com/protorians/raiton/compare/v6.21.2-beta.46...v6.21.3-beta.47) (2026-12-06)
 
 ### Bug Fixes
