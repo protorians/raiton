@@ -90,7 +90,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.23.1-beta.50
+- Framework: raiton 6.23.2-beta.51
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0

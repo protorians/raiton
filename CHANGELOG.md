@@ -1,3 +1,9 @@
+## [6.23.2-beta.51](https://github.com/protorians/raiton/compare/v6.23.1-beta.50...v6.23.2-beta.51) (2026-12-21)
+
+### Bug Fixes
+
+* fix(ci): sync and format generated docs during releases ([15af955](https://github.com/protorians/raiton/commit/15af9551beefefad2d69f9c3f8636e2f769187a2))
+
 ## [6.23.1-beta.50](https://github.com/protorians/raiton/compare/v6.23.0-beta.49...v6.23.1-beta.50) (2026-12-21)
 
 ### Bug Fixes
