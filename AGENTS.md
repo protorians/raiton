@@ -1,7 +1,7 @@
 <!-- raiton:generated:start -->
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.22.0-beta.48).
+This repository uses **Raiton** (raiton 6.23.0-beta.49).
 
 ## Official documentation
 

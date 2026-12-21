@@ -1,3 +1,20 @@
+## [6.23.0-beta.49](https://github.com/protorians/raiton/compare/v6.22.0-beta.48...v6.23.0-beta.49) (2026-12-21)
+
+### Features
+
+* feat(bun): integrate Bun 1.5 capabilities (spec 012): explicit dev/prod server modes, HTTP/2 with TLS validation, opt-in compression, bounded WebSocket backpressure, `Bun.FetchSession` outbound sessions, `Bun.Archive` packaging, `Bun.diff`/`Promise.allKeyed` helpers, `Bun.Glob` artifacts and Vite suffix diagnostics.
+* feat(build): add `bun check` typecheck preflight and fallback, Bun/esbuild bundler backends, AOT `raiton build --compile` with static artifact registry, `--trim`, `--no-compile-runtime`, `--explain`, `--sourcemap=external`, `--obfuscate`, `--asset`, `--aot-order`, `--disallow-code-generation-from-strings`, archives (`zip`/`tar`/`tar.gz`), `--dts`/`--library`, `index.aot.ts` and the `"aot"` export condition.
+* feat(tooling): add `raiton check`, `bunfig.toml`, `check`/`lint`/`fmt` scripts with `--no-script`, generated Bun project smoke (check/lint/fmt/test/build/archive/start/AOT compile), JUnit CI report, runtime capability diagnostics in `doctor`/`inspect`, and Bun 1.5 benchmarks (`bench:bun15`, `bench:aot`).
+* feat(security): add opt-in `security.disallowCodeGeneration` (`true`/`"strict"`), Bun >= 1.5 diagnostics and secret-safe diagnostics.
+
+### Migration and limits
+
+* Bun >= 1.5 is recommended; older Bun versions keep compatible features with a non-blocking `BUN_VERSION` diagnostic. Bun-only capabilities fail with explicit codes on Node.js/Deno (never silently).
+* `development` is explicit (`raiton dev`/`build -d` vs `raiton start`/`build`); `reusePort` is only explicit.
+* HTTP/2 on Bun 1.5 does not support WebSockets, server push or trailers; WebSocket upgrades over HTTP/2 are refused with `426 WEBSOCKET_HTTP2_UNSUPPORTED`.
+* AOT requires a static artifact graph (dynamic `import()`/filesystem loading needs `--aot-allow-code-from-disk`); `--obfuscate` strips class names required by DI introspection, and `--no-compile-runtime` requires `bun --aot-program-file` with the same Bun version.
+* Password-protected archives are unsupported (`ARCHIVE_PASSWORD_UNSUPPORTED`).
+
 ## [6.22.0-beta.48](https://github.com/protorians/raiton/compare/v6.21.3-beta.47...v6.22.0-beta.48) (2026-12-06)
 
 ### Features
