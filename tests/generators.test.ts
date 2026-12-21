@@ -1,3 +1,4 @@
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "bun:test";
@@ -11,7 +12,7 @@ import { kebab, pascal, plural } from "../source/bin/name-utils.ts";
 const roots: string[] = [];
 
 function tempDir(): string {
-    const directory = fs.mkdtempSync(path.join(process.env.TMPDIR ?? "/tmp", "raiton-gen-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "raiton-gen-"));
     roots.push(directory);
     return directory;
 }

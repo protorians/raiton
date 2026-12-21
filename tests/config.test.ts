@@ -1,3 +1,4 @@
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
@@ -11,7 +12,7 @@ import { Raiton } from "../source/core/raiton.ts";
 const roots: string[] = [];
 
 function fixture(files: Record<string, string>): string {
-    const directory = fs.mkdtempSync(path.join(process.env.TMPDIR ?? "/tmp", "raiton-config-"));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "raiton-config-"));
     roots.push(directory);
     for (const [name, content] of Object.entries(files)) {
         fs.writeFileSync(path.join(directory, name), content, "utf-8");

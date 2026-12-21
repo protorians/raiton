@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
@@ -24,7 +25,7 @@ const temporary: string[] = [];
 const registered: string[] = [];
 
 function fixture(files: Record<string, string>): string {
-    const root = fs.mkdtempSync(path.join(process.env.TMPDIR ?? "/tmp", "raiton-plugin-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "raiton-plugin-"));
     temporary.push(root);
 
     for (const [name, content] of Object.entries(files)) {

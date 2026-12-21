@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
@@ -17,7 +18,7 @@ const FRAMEWORK = path.join(ROOT, "source", "framework", "index.ts");
 const temporary: string[] = [];
 
 function fixture(): string {
-    const root = fs.mkdtempSync(path.join(process.env.TMPDIR ?? "/tmp", "raiton-hooks-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "raiton-hooks-"));
     temporary.push(root);
     const write = (name: string, content: string) => {
         const filename = path.join(root, name);

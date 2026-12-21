@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "bun:test";
@@ -37,7 +38,7 @@ function write(root: string, files: Record<string, string>) {
 }
 
 function fixture(files: Record<string, string>): string {
-    const root = fs.mkdtempSync(path.join(process.env.TMPDIR ?? "/tmp", "raiton-bridge-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "raiton-bridge-"));
     temporary.push(root);
     write(root, files);
     // Runtime dependencies imported by the fixture's entry point must resolve
