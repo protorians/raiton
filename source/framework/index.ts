@@ -39,3 +39,4 @@ export * from "./vault/index.ts";
 export * from "./pqc/public.ts";
 export * from "./kits/index.ts";
 export * from "./ports/index.ts";
+export * from "./http/index.ts";

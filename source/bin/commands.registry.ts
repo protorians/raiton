@@ -2,6 +2,7 @@ import AgentCommand from "../commands/agent.command.ts";
 import ArtifactCommand from "../commands/artifact.command.ts";
 import AuthCommand from "../commands/auth.command.ts";
 import BuildCommand from "../commands/build.command.ts";
+import CheckCommand from "../commands/check.command.ts";
 import CallCommand from "../commands/call.command.ts";
 import ClientCommand from "../commands/client.command.ts";
 import ContractCommand from "../commands/contract.command.ts";
@@ -64,6 +65,7 @@ export const RaitonCommandsRegistry: RaitonCommandConstructor[] = [
     McpCommand,
     DocsCommand,
     BuildCommand,
+    CheckCommand,
     DevelopCommand,
     StartCommand,
 ];

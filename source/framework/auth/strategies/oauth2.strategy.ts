@@ -7,6 +7,7 @@ import type {
 } from "../../../types/auth.ts";
 import { readQuery } from "../../../core/auth/passport.adapter.ts";
 import { pkceChallenge, randomToken } from "../crypto.ts";
+import { httpFetch } from "../../http/session.ts";
 
 interface OAuthStateRecord {
     state: string;
@@ -93,7 +94,7 @@ export function createOAuth2Strategy(name: string, definition: AuthStrategyDefin
             client_secret: clientSecret,
         });
         if (usePkce && verifier) body.set("code_verifier", verifier);
-        const response = await fetch(definition.tokenUrl, {
+        const response = await httpFetch(definition.tokenUrl, {
             method: "POST",
             headers: {
                 "content-type": "application/x-www-form-urlencoded",
@@ -109,7 +110,7 @@ export function createOAuth2Strategy(name: string, definition: AuthStrategyDefin
 
     async function fetchProfile(accessToken: string): Promise<any> {
         if (!definition.userInfoUrl) return {};
-        const response = await fetch(definition.userInfoUrl, {
+        const response = await httpFetch(definition.userInfoUrl, {
             headers: {
                 authorization: `Bearer ${accessToken}`,
                 accept: "application/json",

@@ -180,6 +180,14 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                     received: describe(config.artifacts.types),
                 });
             }
+            if (config.artifacts.mode !== undefined && !["scan", "glob", "static"].includes(config.artifacts.mode)) {
+                errors.push({
+                    field: "artifacts.mode",
+                    message: "artifacts.mode must be 'scan', 'glob' or 'static'",
+                    expected: "scan|glob",
+                    received: String(config.artifacts.mode),
+                });
+            }
             if (
                 config.artifacts.bridge !== undefined &&
                 config.artifacts.bridge !== false &&
@@ -879,6 +887,475 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
+    if (config.http2 !== undefined) checkBoolean(errors, config, "http2");
+    if (config.reusePort !== undefined) checkBoolean(errors, config, "reusePort");
+    if (config.idleTimeout !== undefined) {
+        if (!Number.isInteger(config.idleTimeout) || config.idleTimeout < 0 || config.idleTimeout > 960) {
+            errors.push({
+                field: "idleTimeout",
+                message: "idleTimeout must be an integer between 0 and 960 seconds",
+                expected: "integer(0..960)",
+                received: String(config.idleTimeout),
+            });
+        }
+    }
+    if (config.http2 === true) {
+        const sources = Array.isArray(config.https) ? config.https : config.https ? [config.https] : [];
+        const tls =
+            sources.find((entry: any) => entry?.enabled === true && entry?.certificate) ??
+            sources.find((entry: any) => entry?.enabled === true);
+        const certificate = tls?.certificate;
+        const validCertificate = Boolean(
+            tls?.enabled === true &&
+            certificate &&
+            typeof certificate.cert === "string" &&
+            certificate.cert.trim() &&
+            typeof certificate.key === "string" &&
+            certificate.key.trim(),
+        );
+        if (!validCertificate) {
+            errors.push({
+                field: "http2",
+                message: "http2 requires https.enabled with a non-empty certificate and key on Bun",
+                expected: "https.enabled=true with certificate.cert and certificate.key",
+                received: certificate ? "incomplete certificate" : "no TLS certificate",
+            });
+        }
+    }
+
+    if (config.compression !== undefined) {
+        if (typeof config.compression !== "object" || config.compression === null) {
+            errors.push({ field: "compression", message: "compression must be an object" });
+        } else {
+            const compression = config.compression;
+            checkBoolean(errors, compression, "enabled");
+            const threshold = compression.threshold ?? compression.minBytes;
+            if (threshold !== undefined && (!Number.isInteger(threshold) || threshold < 0)) {
+                errors.push({
+                    field: "compression.threshold",
+                    message: "compression.threshold must be a non-negative integer",
+                    expected: "integer >= 0",
+                    received: String(threshold),
+                });
+            }
+            if (compression.encodings !== undefined) {
+                const allowed = ["br", "gzip", "deflate"];
+                if (
+                    !Array.isArray(compression.encodings) ||
+                    compression.encodings.some((encoding: any) => !allowed.includes(encoding))
+                ) {
+                    errors.push({
+                        field: "compression.encodings",
+                        message: "compression.encodings must be an array of br, gzip or deflate",
+                        expected: "array(br|gzip|deflate)",
+                        received: describe(compression.encodings),
+                    });
+                }
+            }
+            if (
+                compression.level !== undefined &&
+                (!Number.isInteger(compression.level) || compression.level < 0 || compression.level > 11)
+            ) {
+                errors.push({
+                    field: "compression.level",
+                    message: "compression.level must be an integer between 0 and 11",
+                    expected: "integer(0..11)",
+                    received: String(compression.level),
+                });
+            }
+        }
+    }
+
+    if (config.build !== undefined) {
+        if (typeof config.build !== "object" || config.build === null) {
+            errors.push({ field: "build", message: "build must be an object" });
+        } else {
+            const build = config.build;
+            if (build.backend !== undefined && !["esbuild", "bun"].includes(build.backend)) {
+                errors.push({
+                    field: "build.backend",
+                    message: "build.backend must be 'esbuild' or 'bun'",
+                    expected: "esbuild|bun",
+                    received: String(build.backend),
+                });
+            }
+            for (const field of [
+                "aot",
+                "trim",
+                "obfuscate",
+                "allowCodeFromDisk",
+                "noCompileRuntime",
+                "development",
+                "autoloadBunfig",
+                "autoloadDotenv",
+                "dts",
+                "library",
+                "keepNames",
+                "preserveSymlinks",
+                "absPaths",
+                "inputSourcemaps",
+                "splitting",
+                "allowOverwrite",
+            ]) {
+                if (build[field] !== undefined && typeof build[field] !== "boolean") {
+                    errors.push({
+                        field: `build.${field}`,
+                        message: `build.${field} must be a boolean`,
+                        expected: "boolean",
+                        received: describe(build[field]),
+                    });
+                }
+            }
+            if (build.sourcemap !== undefined && !["none", "inline", "external", "linked"].includes(build.sourcemap)) {
+                errors.push({
+                    field: "build.sourcemap",
+                    message: "build.sourcemap must be none, inline, external or linked",
+                    expected: "none|inline|external|linked",
+                    received: String(build.sourcemap),
+                });
+            }
+            if (
+                build.explain !== undefined &&
+                typeof build.explain !== "boolean" &&
+                !["trim", "json", "guards", "allocations"].includes(String(build.explain))
+            ) {
+                errors.push({
+                    field: "build.explain",
+                    message: "build.explain must be a boolean or trim/json/guards/allocations",
+                    expected: "boolean|trim|json|guards|allocations",
+                    received: String(build.explain),
+                });
+            }
+            if (
+                build.disallowCodeGeneration !== undefined &&
+                typeof build.disallowCodeGeneration !== "boolean" &&
+                build.disallowCodeGeneration !== "strict"
+            ) {
+                errors.push({
+                    field: "build.disallowCodeGeneration",
+                    message: "build.disallowCodeGeneration must be a boolean or 'strict'",
+                    expected: "boolean|strict",
+                    received: String(build.disallowCodeGeneration),
+                });
+            }
+            if (
+                build.assets !== undefined &&
+                (!Array.isArray(build.assets) ||
+                    build.assets.some((asset: any) => typeof asset !== "string" || !asset.trim()))
+            ) {
+                errors.push({
+                    field: "build.assets",
+                    message: "build.assets must be an array of non-empty strings",
+                    expected: "string[]",
+                });
+            }
+            if (
+                build.archive !== undefined &&
+                build.archive !== false &&
+                !["zip", "tar", "tar.gz"].includes(String(build.archive))
+            ) {
+                errors.push({
+                    field: "build.archive",
+                    message: "build.archive must be zip, tar, tar.gz or false",
+                    expected: "zip|tar|tar.gz|false",
+                    received: String(build.archive),
+                });
+            }
+            if (
+                build.legalComments !== undefined &&
+                !["none", "inline", "eof", "linked", "external"].includes(build.legalComments)
+            ) {
+                errors.push({
+                    field: "build.legalComments",
+                    message: "build.legalComments must be none, inline, eof, linked or external",
+                    expected: "none|inline|eof|linked|external",
+                });
+            }
+            if (build.jsxRuntime !== undefined && !["automatic", "classic", "preserve"].includes(build.jsxRuntime)) {
+                errors.push({
+                    field: "build.jsxRuntime",
+                    message: "build.jsxRuntime must be automatic, classic or preserve",
+                    expected: "automatic|classic|preserve",
+                });
+            }
+            for (const field of ["outfile", "outdir", "cssTarget", "jsxFactory", "jsxFragment", "jsxImportSource"]) {
+                if (build[field] !== undefined && typeof build[field] !== "string") {
+                    errors.push({
+                        field: `build.${field}`,
+                        message: `build.${field} must be a string`,
+                        expected: "string",
+                    });
+                }
+            }
+            if (build.lineLimit !== undefined && (!Number.isInteger(build.lineLimit) || build.lineLimit < 1)) {
+                errors.push({
+                    field: "build.lineLimit",
+                    message: "build.lineLimit must be a positive integer",
+                    expected: "integer >= 1",
+                    received: String(build.lineLimit),
+                });
+            }
+            for (const field of ["aotOrder", "entrypoints", "entries", "external", "drop"]) {
+                if (
+                    build[field] !== undefined &&
+                    (!Array.isArray(build[field]) ||
+                        build[field].some((item: any) => typeof item !== "string" || !item.trim()))
+                ) {
+                    errors.push({
+                        field: `build.${field}`,
+                        message: `build.${field} must be an array of non-empty strings`,
+                        expected: "string[]",
+                    });
+                }
+            }
+            if (build.define !== undefined) {
+                if (
+                    typeof build.define !== "object" ||
+                    build.define === null ||
+                    Array.isArray(build.define) ||
+                    Object.values(build.define).some((value: any) => typeof value !== "string")
+                ) {
+                    errors.push({
+                        field: "build.define",
+                        message: "build.define must be an object with string values",
+                        expected: "Record<string, string>",
+                    });
+                }
+            }
+            if (build.loaders !== undefined) {
+                if (typeof build.loaders !== "object" || build.loaders === null || Array.isArray(build.loaders)) {
+                    errors.push({
+                        field: "build.loaders",
+                        message: "build.loaders must be an object mapping extensions to Bun loaders",
+                        expected: 'Record<".ext", string>',
+                    });
+                } else {
+                    for (const [extension, loader] of Object.entries(build.loaders)) {
+                        if (!extension.startsWith(".")) {
+                            errors.push({
+                                field: `build.loaders.${extension}`,
+                                message: "Bun loader extensions must start with a dot",
+                                expected: ".ext",
+                                received: extension,
+                            });
+                        }
+                        if (typeof loader !== "string" || !loader.trim()) {
+                            errors.push({
+                                field: `build.loaders.${extension}`,
+                                message: "Bun loader names must be non-empty strings",
+                                expected: "string",
+                                received: describe(loader),
+                            });
+                        }
+                    }
+                }
+            }
+            if (
+                build.tsconfigRaw !== undefined &&
+                typeof build.tsconfigRaw !== "string" &&
+                (typeof build.tsconfigRaw !== "object" ||
+                    build.tsconfigRaw === null ||
+                    Array.isArray(build.tsconfigRaw))
+            ) {
+                errors.push({
+                    field: "build.tsconfigRaw",
+                    message: "build.tsconfigRaw must be a JSON string or an object",
+                    expected: "string|object",
+                    received: describe(build.tsconfigRaw),
+                });
+            }
+            if (build.target !== undefined && !["bun", "node"].includes(String(build.target))) {
+                errors.push({
+                    field: "build.target",
+                    message: "build.target must be 'bun' or 'node'",
+                    expected: "bun|node",
+                    received: String(build.target),
+                });
+            }
+            if (build.minify !== undefined) {
+                if (
+                    typeof build.minify !== "boolean" &&
+                    (typeof build.minify !== "object" || build.minify === null || Array.isArray(build.minify))
+                ) {
+                    errors.push({
+                        field: "build.minify",
+                        message: "build.minify must be a boolean or an object",
+                        expected: "boolean|object",
+                        received: describe(build.minify),
+                    });
+                }
+            }
+        }
+    }
+
+    if (config.http !== undefined) {
+        if (typeof config.http !== "object" || config.http === null) {
+            errors.push({ field: "http", message: "http must be an object" });
+        } else {
+            if (
+                config.http.allowedHosts !== undefined &&
+                (!Array.isArray(config.http.allowedHosts) ||
+                    config.http.allowedHosts.some((host: any) => typeof host !== "string" || !host.trim()))
+            ) {
+                errors.push({
+                    field: "http.allowedHosts",
+                    message: "http.allowedHosts must be an array of non-empty strings",
+                    expected: "string[]",
+                });
+            }
+            const session = config.http.session;
+            if (session !== undefined) {
+                if (typeof session !== "object" || session === null) {
+                    errors.push({ field: "http.session", message: "http.session must be an object" });
+                } else {
+                    if (
+                        session.proxy !== undefined &&
+                        session.proxy !== false &&
+                        typeof session.proxy !== "string" &&
+                        (typeof session.proxy !== "object" || session.proxy === null)
+                    ) {
+                        errors.push({
+                            field: "http.session.proxy",
+                            message: "http.session.proxy must be a URL string, false or an object",
+                            expected: "string|false|object",
+                            received: describe(session.proxy),
+                        });
+                    }
+                    if (session.keepAlive !== undefined && typeof session.keepAlive !== "boolean") {
+                        if (typeof session.keepAlive !== "object" || session.keepAlive === null) {
+                            errors.push({
+                                field: "http.session.keepAlive",
+                                message: "http.session.keepAlive must be a boolean or an object",
+                                expected: "boolean|object",
+                            });
+                        } else {
+                            const idle = session.keepAlive.idleTimeout;
+                            if (
+                                idle !== undefined &&
+                                (typeof idle !== "number" || !Number.isFinite(idle) || idle < 0)
+                            ) {
+                                errors.push({
+                                    field: "http.session.keepAlive.idleTimeout",
+                                    message: "http.session.keepAlive.idleTimeout must be a non-negative number",
+                                    expected: "number >= 0",
+                                });
+                            }
+                            const maxIdle = session.keepAlive.maxIdleSockets;
+                            if (maxIdle !== undefined && (!Number.isInteger(maxIdle) || maxIdle < 0)) {
+                                errors.push({
+                                    field: "http.session.keepAlive.maxIdleSockets",
+                                    message: "http.session.keepAlive.maxIdleSockets must be a non-negative integer",
+                                    expected: "integer >= 0",
+                                });
+                            }
+                        }
+                    }
+                    if (session.unix !== undefined && (typeof session.unix !== "string" || !session.unix.trim())) {
+                        errors.push({
+                            field: "http.session.unix",
+                            message: "http.session.unix must be a non-empty path string",
+                            expected: "string",
+                            received: describe(session.unix),
+                        });
+                    }
+                    if (
+                        session.tls !== undefined &&
+                        (typeof session.tls !== "object" || session.tls === null || Array.isArray(session.tls))
+                    ) {
+                        errors.push({
+                            field: "http.session.tls",
+                            message: "http.session.tls must be an object",
+                            expected: "object",
+                        });
+                    }
+                    if (session.proxy !== undefined && typeof session.proxy === "object" && session.proxy !== null) {
+                        const proxyUrl = (session.proxy as any).url;
+                        if (
+                            proxyUrl !== undefined &&
+                            proxyUrl !== false &&
+                            (typeof proxyUrl !== "string" || !proxyUrl.trim())
+                        ) {
+                            errors.push({
+                                field: "http.session.proxy.url",
+                                message: "http.session.proxy.url must be a URL string or false",
+                                expected: "string|false",
+                                received: describe(proxyUrl),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (config.security !== undefined) {
+        if (typeof config.security !== "object" || config.security === null) {
+            errors.push({ field: "security", message: "security must be an object" });
+        } else {
+            const value = config.security.disallowCodeGeneration;
+            if (value !== undefined && typeof value !== "boolean" && value !== "strict") {
+                errors.push({
+                    field: "security.disallowCodeGeneration",
+                    message: "security.disallowCodeGeneration must be a boolean or 'strict'",
+                    expected: "boolean|strict",
+                    received: describe(value),
+                });
+            }
+            if (
+                config.security.allowedHosts !== undefined &&
+                (!Array.isArray(config.security.allowedHosts) ||
+                    config.security.allowedHosts.some((host: any) => typeof host !== "string" || !host.trim()))
+            ) {
+                errors.push({
+                    field: "security.allowedHosts",
+                    message: "security.allowedHosts must be an array of non-empty strings",
+                    expected: "string[]",
+                });
+            }
+        }
+    }
+
+    if (config.websocket !== undefined) {
+        if (typeof config.websocket !== "object" || config.websocket === null) {
+            errors.push({ field: "websocket", message: "websocket must be an object" });
+        } else {
+            const backpressure = config.websocket.backpressure;
+            if (backpressure !== undefined && typeof backpressure !== "boolean") {
+                if (typeof backpressure !== "object" || backpressure === null) {
+                    errors.push({
+                        field: "websocket.backpressure",
+                        message: "websocket.backpressure must be a boolean or an object",
+                        expected: "boolean|object",
+                    });
+                } else {
+                    const highWaterMark = backpressure.highWaterMark;
+                    if (highWaterMark !== undefined && (!Number.isInteger(highWaterMark) || highWaterMark < 1)) {
+                        errors.push({
+                            field: "websocket.backpressure.highWaterMark",
+                            message: "websocket.backpressure.highWaterMark must be a positive integer",
+                            expected: "integer >= 1",
+                        });
+                    }
+                    const maxBytes = backpressure.maxBytes;
+                    if (maxBytes !== undefined && (!Number.isInteger(maxBytes) || maxBytes < 1)) {
+                        errors.push({
+                            field: "websocket.backpressure.maxBytes",
+                            message: "websocket.backpressure.maxBytes must be a positive integer",
+                            expected: "integer >= 1",
+                        });
+                    }
+                    if (backpressure.enabled !== undefined && typeof backpressure.enabled !== "boolean") {
+                        errors.push({
+                            field: "websocket.backpressure.enabled",
+                            message: "websocket.backpressure.enabled must be a boolean",
+                            expected: "boolean",
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     return { valid: errors.length === 0, errors };
 }
 
@@ -911,6 +1388,116 @@ export function getConfigJsonSchema(): Record<string, any> {
             prefix: { type: "string" },
             develop: { type: "boolean" },
             verbose: { type: "boolean" },
+            http2: { type: "boolean", default: false, description: "Enable HTTP/2 on Bun (requires TLS)." },
+            reusePort: { type: "boolean", default: false, description: "Explicitly reuse the listening port." },
+            idleTimeout: { type: "integer", minimum: 0, maximum: 960, description: "Idle timeout in seconds." },
+            compression: {
+                type: "object",
+                properties: {
+                    enabled: { type: "boolean", default: false },
+                    threshold: { type: "integer", minimum: 0, default: 1024 },
+                    encodings: { type: "array", items: { enum: ["br", "gzip", "deflate"] }, default: ["br", "gzip"] },
+                    level: { type: "integer", minimum: 0, maximum: 11 },
+                    minBytes: { type: "integer", minimum: 0 },
+                },
+            },
+            build: {
+                type: "object",
+                properties: {
+                    backend: { enum: ["esbuild", "bun"], default: "esbuild" },
+                    aot: { type: "boolean", default: false },
+                    trim: { type: "boolean", default: false },
+                    outfile: { type: "string" },
+                    outdir: { type: "string" },
+                    assets: { type: "array", items: { type: "string" } },
+                    sourcemap: { enum: ["none", "inline", "external", "linked"] },
+                    obfuscate: { type: "boolean", default: false },
+                    allowCodeFromDisk: { type: "boolean", default: false },
+                    explain: { oneOf: [{ type: "boolean" }, { enum: ["trim", "json", "guards", "allocations"] }] },
+                    noCompileRuntime: { type: "boolean", default: false },
+                    aotOrder: { type: "array", items: { type: "string" } },
+                    development: { type: "boolean" },
+                    autoloadBunfig: { type: "boolean", default: false },
+                    autoloadDotenv: { type: "boolean", default: false },
+                    disallowCodeGeneration: { oneOf: [{ type: "boolean" }, { const: "strict" }] },
+                    dts: { type: "boolean", default: false },
+                    library: { type: "boolean", default: false },
+                    loaders: { type: "object", additionalProperties: { type: "string" } },
+                    cssTarget: { type: "string" },
+                    keepNames: { type: "boolean" },
+                    drop: { type: "array", items: { type: "string" } },
+                    legalComments: { enum: ["none", "inline", "eof", "linked", "external"] },
+                    jsxRuntime: { enum: ["automatic", "classic", "preserve"] },
+                    jsxFactory: { type: "string" },
+                    jsxFragment: { type: "string" },
+                    jsxImportSource: { type: "string" },
+                    lineLimit: { type: "integer", minimum: 1 },
+                    tsconfigRaw: { oneOf: [{ type: "string" }, { type: "object" }] },
+                    preserveSymlinks: { type: "boolean" },
+                    absPaths: { type: "boolean" },
+                    inputSourcemaps: { type: "boolean" },
+                    entrypoints: { type: "array", items: { type: "string" } },
+                    external: { type: "array", items: { type: "string" } },
+                    define: { type: "object", additionalProperties: { type: "string" } },
+                    minify: { oneOf: [{ type: "boolean" }, { type: "object" }] },
+                    splitting: { type: "boolean" },
+                    target: { enum: ["bun", "node"] },
+                    archive: { oneOf: [{ type: "boolean" }, { enum: ["zip", "tar", "tar.gz"] }] },
+                    archiveOutfile: { type: "string" },
+                },
+            },
+            http: {
+                type: "object",
+                properties: {
+                    allowedHosts: { type: "array", items: { type: "string" } },
+                    session: {
+                        type: "object",
+                        properties: {
+                            proxy: { oneOf: [{ type: "string" }, { type: "boolean" }, { type: "object" }] },
+                            tls: { type: "object" },
+                            keepAlive: {
+                                oneOf: [
+                                    { type: "boolean" },
+                                    {
+                                        type: "object",
+                                        properties: {
+                                            enabled: { type: "boolean" },
+                                            idleTimeout: { type: "number", minimum: 0 },
+                                            maxIdleSockets: { type: "integer", minimum: 0 },
+                                        },
+                                    },
+                                ],
+                            },
+                            unix: { type: "string" },
+                        },
+                    },
+                },
+            },
+            security: {
+                type: "object",
+                properties: {
+                    disallowCodeGeneration: { oneOf: [{ type: "boolean" }, { const: "strict" }], default: false },
+                    allowedHosts: { type: "array", items: { type: "string" } },
+                },
+            },
+            websocket: {
+                type: "object",
+                properties: {
+                    backpressure: {
+                        oneOf: [
+                            { type: "boolean" },
+                            {
+                                type: "object",
+                                properties: {
+                                    enabled: { type: "boolean", default: true },
+                                    highWaterMark: { type: "integer", minimum: 1, default: 64 },
+                                    maxBytes: { type: "integer", minimum: 1 },
+                                },
+                            },
+                        ],
+                    },
+                },
+            },
             orm: {
                 description: "Persistence layer used by the project: an ORM name or detailed options.",
                 oneOf: [
@@ -936,6 +1523,12 @@ export function getConfigJsonSchema(): Record<string, any> {
                 type: "object",
                 properties: {
                     types: { type: "array", items: { type: "string" }, uniqueItems: true },
+                    mode: {
+                        enum: ["scan", "glob", "static"],
+                        default: "scan",
+                        description:
+                            "Artifact discovery mode: filesystem scan (default) or deterministic glob registry.",
+                    },
                     bridge: {
                         oneOf: [{ type: "string", minLength: 1 }, { const: false }],
                         description: "Bridge file path relative to the workdir or rootDir; false disables discovery.",

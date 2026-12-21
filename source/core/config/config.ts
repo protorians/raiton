@@ -71,7 +71,55 @@ export class RaitonConfig {
             maxPayloadBytes: 16 * 1024 * 1024,
         },
         kits: { enabled: true },
+        http2: false,
+        reusePort: false,
+        compression: { enabled: false, threshold: 1024, encodings: ["br", "gzip"] },
+        artifacts: { mode: "scan", types: [] },
+        build: {
+            backend: "esbuild",
+            aot: false,
+            trim: false,
+            sourcemap: "external",
+            obfuscate: false,
+            allowCodeFromDisk: false,
+            noCompileRuntime: false,
+            autoloadBunfig: false,
+            autoloadDotenv: false,
+        },
+        security: { disallowCodeGeneration: false },
+        websocket: { backpressure: { enabled: true, highWaterMark: 64 } },
     };
+
+    /**
+     * Apply an already-imported configuration object (used by AOT generated
+     * entries where config is bundled statically instead of read from disk).
+     */
+    static applyLoaded(loaded: Record<string, any>, source: string | null = null): void {
+        this.reset();
+        const merged: Record<string, any> = { ...this.defaultConfig, ...(loaded ?? {}) };
+        for (const [key, base] of Object.entries(this.defaultConfig)) {
+            const override = loaded?.[key];
+            if (
+                override &&
+                typeof override === "object" &&
+                !Array.isArray(override) &&
+                base &&
+                typeof base === "object" &&
+                !Array.isArray(base)
+            ) {
+                merged[key] = { ...base, ...override };
+            }
+        }
+        for (const [key, value] of Object.entries(merged)) {
+            this.current.set(
+                key as keyof ConfigurableInterface,
+                value as ConfigurableInterface[keyof ConfigurableInterface],
+            );
+        }
+        this.source = source;
+        const validation = validateConfig(merged);
+        this.errors = validation.errors;
+    }
 
     static reset(): void {
         this.current.clear();
@@ -236,6 +284,49 @@ export class RaitonConfig {
                     ...this.defaultConfig.kits,
                     ...loaded.kits,
                     kits: { ...(this.defaultConfig.kits?.kits ?? {}), ...(loaded.kits.kits ?? {}) },
+                };
+            }
+            if (loaded.compression) merged.compression = { ...this.defaultConfig.compression, ...loaded.compression };
+            if (loaded.build) merged.build = { ...this.defaultConfig.build, ...loaded.build };
+            if (loaded.http) {
+                merged.http = {
+                    ...this.defaultConfig.http,
+                    ...loaded.http,
+                    session: {
+                        ...(this.defaultConfig.http?.session ?? {}),
+                        ...(loaded.http.session ?? {}),
+                        keepAlive: {
+                            ...(typeof this.defaultConfig.http?.session?.keepAlive === "object"
+                                ? this.defaultConfig.http.session.keepAlive
+                                : {}),
+                            ...(typeof loaded.http.session?.keepAlive === "object"
+                                ? loaded.http.session.keepAlive
+                                : {}),
+                        },
+                    },
+                };
+            }
+            if (loaded.security) merged.security = { ...this.defaultConfig.security, ...loaded.security };
+            if (loaded.websocket) {
+                merged.websocket = {
+                    ...this.defaultConfig.websocket,
+                    ...loaded.websocket,
+                    backpressure:
+                        typeof loaded.websocket.backpressure === "object"
+                            ? {
+                                  ...(typeof this.defaultConfig.websocket?.backpressure === "object"
+                                      ? this.defaultConfig.websocket.backpressure
+                                      : {}),
+                                  ...loaded.websocket.backpressure,
+                              }
+                            : (loaded.websocket.backpressure ?? this.defaultConfig.websocket?.backpressure),
+                };
+            }
+            if (loaded.artifacts) {
+                merged.artifacts = {
+                    ...this.defaultConfig.artifacts,
+                    ...loaded.artifacts,
+                    types: loaded.artifacts.types ?? this.defaultConfig.artifacts?.types ?? [],
                 };
             }
             if (loaded.debug) {

@@ -294,6 +294,9 @@ export default class CallCommand extends RaitonCommand {
                     `body ${result.comparison.body}`,
             );
             for (const difference of result.comparison.differences) lines.push(`  - ${difference}`);
+            if (result.comparison.bodyDiff) {
+                lines.push(result.comparison.bodyDiff.trimEnd());
+            }
         }
         for (const issue of result.contract.issues) {
             lines.push(

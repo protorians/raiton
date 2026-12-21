@@ -28,6 +28,10 @@ export class NodeReply implements RuntimeReplyInterface {
             this.res.end();
         } else if (typeof body === "string" || Buffer.isBuffer(body)) {
             this.res.end(body);
+        } else if (body instanceof Uint8Array) {
+            this.res.end(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
+        } else if (body instanceof ArrayBuffer) {
+            this.res.end(Buffer.from(body));
         } else {
             this.res.setHeader("content-type", "application/json");
             this.res.end(JSON.stringify(body));

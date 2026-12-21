@@ -12,6 +12,18 @@ export interface ApplicationConfigInterface {
     develop?: boolean;
     verbose?: boolean;
     https?: HttpsConfigInput;
+    /** Explicit development mode override (takes precedence over NODE_ENV). */
+    development?: boolean;
+    /** Enable HTTP/2 (requires TLS). */
+    http2?: boolean;
+    /** Reuse the listening port explicitly. */
+    reusePort?: boolean;
+    /** Idle connection timeout in seconds. */
+    idleTimeout?: number;
+    /** HTTP response compression (opt-in). */
+    compression?: import("./config.ts").CompressionConfigInterface;
+    /** Security options (code generation guard). */
+    security?: import("./config.ts").SecurityConfigInterface;
 }
 
 export interface ApplicationInterface {

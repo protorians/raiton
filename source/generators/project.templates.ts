@@ -34,6 +34,9 @@ export function projectPackageJson(options: ProjectTemplateOptions): string {
         scripts.dev = "bun raiton dev";
         scripts.build = "bun raiton build";
         scripts.start = "bun raiton start";
+        scripts.check = "bun check --no-script";
+        scripts.lint = "bun lint --no-script";
+        scripts.fmt = "bun fmt --no-script";
     }
 
     return (
@@ -50,7 +53,7 @@ export function projectPackageJson(options: ProjectTemplateOptions): string {
                 },
                 devDependencies: {
                     ...(options.runtime === "bun"
-                        ? { "@types/bun": "^1.4.2" }
+                        ? { "@types/bun": "^1.5.0" }
                         : options.runtime === "deno"
                           ? { "@types/deno": "^2.5.0" }
                           : { "@types/node": "^25.0.3" }),
@@ -64,31 +67,39 @@ export function projectPackageJson(options: ProjectTemplateOptions): string {
 }
 
 export function projectTsconfig(runtime: ProjectRuntime): string {
-    return (
-        JSON.stringify(
-            {
-                compilerOptions: {
-                    target: "ES2022",
-                    module: "NodeNext",
-                    moduleResolution: "NodeNext",
-                    strict: true,
-                    experimentalDecorators: true,
-                    emitDecoratorMetadata: true,
-                    esModuleInterop: true,
-                    allowImportingTsExtensions: true,
-                    noEmit: true,
-                    skipLibCheck: true,
-                    resolveJsonModule: true,
-                    types: runtime === "bun" ? ["bun"] : runtime === "deno" ? ["deno"] : ["node"],
-                    baseUrl: "./",
-                },
-                include: ["source", "tests", ".raiton/cli/commands", "main.console.ts"],
-                exclude: ["node_modules", ".raiton/server", "build"],
-            },
-            null,
-            2,
-        ) + "\n"
-    );
+    const types = runtime === "bun" ? "bun" : runtime === "deno" ? "deno" : "node";
+    return `{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "esModuleInterop": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["${types}"]
+  },
+  "include": ["source", "tests", ".raiton/cli/commands", "main.console.ts"],
+  "exclude": ["node_modules", ".raiton/server", "build"]
+}
+`;
+}
+
+export function projectBunfig(): ProjectFile {
+    return {
+        path: "bunfig.toml",
+        content: `[fmt]
+printWidth = 100
+semi = false
+singleQuote = false
+bracketSpacing = false
+arrowParens = "avoid"
+`,
+    };
 }
 
 export function projectConfig(options: ProjectTemplateOptions): ProjectFile {
@@ -106,7 +117,35 @@ export function projectConfig(options: ProjectTemplateOptions): ProjectFile {
         mcp: { exposeDestructive: false },
     };
 
-    if (options.runtime === "bun" || options.runtime === "deno") {
+    if (options.runtime === "bun") {
+        return {
+            path: "raiton.config.ts",
+            content: `import {defineConfigSync} from "${Raiton.identifier}/core"
+
+// Optional Bun 1.5 features (disabled by default):
+//   http2: true, // requires https.enabled with a certificate and key
+//   compression: {enabled: true, threshold: 1024, encodings: ["br", "gzip"]}
+//   artifacts: {mode: "glob"}
+//   build: {backend: "bun", aot: true}
+
+export default defineConfigSync({
+  rootDir: "./source",
+  version: "0.1.0",
+  port: 5711,
+  hostname: "0.0.0.0",
+  prefix: "/api",
+  pathname: "/",
+  artifacts: {types: ["controller", "service", "repository", "dto", "mcp"]},
+  observability: {mode: "off"},
+  validation: {responses: "auto"},
+  devPage: {enabled: true},
+  mcp: {exposeDestructive: false},
+})
+`,
+        };
+    }
+
+    if (options.runtime === "deno") {
         return {
             path: "raiton.config.ts",
             content: `import {defineConfigSync} from "${Raiton.identifier}/core"
@@ -159,18 +198,22 @@ export default async (thread: ThreadInterface) => {
   })
 
   if (process.env.NODE_ENV !== "production") {
-    app.register(openApiPlugin({
-      route: "/docs",
-      endpoint: "/docs/json",
-      title: "${pascal(options.name)} API",
-      version: "0.1.0",
-    }))
+    app.register(
+      openApiPlugin({
+        route: "/docs",
+        endpoint: "/docs/json",
+        title: "${pascal(options.name)} API",
+        version: "0.1.0",
+      }),
+    )
   }
 
-  return await thread.setup({
-    application: app,
-    runtime: RuntimeType.${runtimeType},
-  }).run()
+  return await thread
+    .setup({
+      application: app,
+      runtime: RuntimeType.${runtimeType},
+    })
+    .run()
 }
 `;
 }
@@ -236,32 +279,58 @@ export class ${pascal(name)}Service {
     };
 }
 
-function mcpTest(name: string): ProjectFile {
+function mcpTest(name: string, runtime: ProjectRuntime): ProjectFile {
+    const className = `${pascal(name)}McpServer`;
     return {
         path: `tests/${kebab(name)}.test.ts`,
-        content: `import {describe, it} from "node:test"
-import assert from "node:assert/strict"
-import {${pascal(name)}McpServer} from "../source/mcp/${kebab(name)}.mcp.ts"
+        content:
+            runtime === "bun"
+                ? `import {describe, expect, it} from "bun:test"
+import {${className}} from "../source/mcp/${kebab(name)}.mcp.ts"
 
-describe("${pascal(name)}McpServer", () => {
+describe("${className}", () => {
   it("adds two numbers", () => {
-    assert.deepEqual(new ${pascal(name)}McpServer().add(1, 2), {result: 3})
+    expect(new ${className}().add(1, 2)).toEqual({result: 3})
+  })
+})
+`
+                : `import {describe, it} from "node:test"
+import assert from "node:assert/strict"
+import {${className}} from "../source/mcp/${kebab(name)}.mcp.ts"
+
+describe("${className}", () => {
+  it("adds two numbers", () => {
+    assert.deepEqual(new ${className}().add(1, 2), {result: 3})
   })
 })
 `,
     };
 }
 
-function exampleTest(name: string): ProjectFile {
+function exampleTest(name: string, runtime: ProjectRuntime): ProjectFile {
+    const className = `${pascal(name)}Service`;
     return {
         path: `tests/${kebab(name)}.test.ts`,
-        content: `import {describe, it} from "node:test"
-import assert from "node:assert/strict"
-import {${pascal(name)}Service} from "../source/services/${kebab(name)}.service.ts"
+        content:
+            runtime === "bun"
+                ? `import {describe, expect, it} from "bun:test"
+import {${className}} from "../source/services/${kebab(name)}.service.ts"
 
-describe("${pascal(name)}Service", () => {
+describe("${className}", () => {
   it("greets and counts calls", () => {
-    const service = new ${pascal(name)}Service()
+    const service = new ${className}()
+    expect(service.greet("Raiton")).toBe("Hello Raiton")
+    expect(service.count).toBe(1)
+  })
+})
+`
+                : `import {describe, it} from "node:test"
+import assert from "node:assert/strict"
+import {${className}} from "../source/services/${kebab(name)}.service.ts"
+
+describe("${className}", () => {
+  it("greets and counts calls", () => {
+    const service = new ${className}()
     assert.equal(service.greet("Raiton"), "Hello Raiton")
     assert.equal(service.count, 1)
   })
@@ -328,7 +397,8 @@ function readme(options: ProjectTemplateOptions): string {
               : "npx raiton";
     const mcpCommand = `${cli} mcp serve ${kebab(options.name)} --stdio`;
 
-    return `# ${pascal(options.name)}
+    return (
+        `# ${pascal(options.name)}
 
 Generated with **${Raiton.identifier}** (\`${options.template}\` template, ${options.runtime} runtime).
 
@@ -354,8 +424,26 @@ ${cli} routes
 ${cli} doctor
 \`\`\`
 
-${options.template === "mcp-agent" ? `## MCP\n\nStart the server over stdio:\n\n\`\`\`bash\n${mcpCommand}\n\`\`\`\n` : ""}
-`;
+${
+    options.runtime === "bun"
+        ? `## Bun 1.5 tooling
+
+\`\`\`bash
+bun run check          # bun check --no-script
+bun run lint           # bun lint --no-script
+bun run fmt            # bun fmt --no-script
+bun raiton build --compile          # standalone AOT executable (opt-in)
+bun raiton build --archive zip      # zip/tar/tar.gz build archive
+\`\`\`
+
+HTTP/2 (\`http2: true\` with HTTPS), compression and the Bun bundler are
+opt-in in \`raiton.config.ts\`. See the Bun 1.5 guide in the Raiton
+documentation for migration notes.
+`
+        : ""
+}${options.template === "mcp-agent" ? `## MCP\n\nStart the server over stdio:\n\n\`\`\`bash\n${mcpCommand}\n\`\`\`\n` : ""}
+`.trimEnd() + "\n"
+    );
 }
 
 export function projectFiles(options: ProjectTemplateOptions): ProjectFile[] {
@@ -375,6 +463,10 @@ export function projectFiles(options: ProjectTemplateOptions): ProjectFile[] {
         { path: ".raiton/cli/commands/.gitkeep", content: "" },
         { path: "README.md", content: readme(options) },
     ];
+
+    if (options.runtime === "bun") {
+        files.push(projectBunfig());
+    }
 
     if (options.runtime === "deno") {
         files.push({
@@ -402,17 +494,17 @@ export function projectFiles(options: ProjectTemplateOptions): ProjectFile[] {
     if (options.template === "api") {
         files.push(exampleController(options.name));
         files.push(exampleService(options.name));
-        files.push(exampleTest(options.name));
+        files.push(exampleTest(options.name, options.runtime));
     }
 
     if (options.template === "minimal") {
         files.push(exampleService(options.name));
-        files.push(exampleTest(options.name));
+        files.push(exampleTest(options.name, options.runtime));
     }
 
     if (options.template === "mcp-agent") {
         files.push(mcpServer(options.name));
-        files.push(mcpTest(options.name));
+        files.push(mcpTest(options.name, options.runtime));
     }
 
     return files;

@@ -78,14 +78,42 @@ import {drizzle} from "drizzle-orm/bun-sql"
 /**
  * Drizzle connection registered under the "drizzle" token.
  *
- * This default targets Bun's native SQL driver. For Node.js, replace this
- * provider with drizzle-orm/node-postgres (or another driver) while keeping
- * the same "drizzle" token.
+ * This default targets Bun's native SQL driver (Bun >= 1.5). For Node.js,
+ * replace this provider with drizzle-orm/node-postgres (or another driver)
+ * while keeping the same "drizzle" token.
+ *
+ * The provider is a singleton, so HMR reloads reuse the same connection pool
+ * and shutdown closes it through onUnmount().
  */
 @Injectable(LifetimeEnum.SINGLETON, "drizzle")
 export class DrizzleProvider {
-    readonly client = new SQL(process.env.DATABASE_URL ?? "")
+    readonly client = this.createClient()
+    // Optional Bun 1.5 column-name mapping:
+    // readonly database = drizzle(this.client, {transform: SQL.camel})
     readonly database = drizzle(this.client)
+
+    private createClient(): SQL {
+        const url = process.env.DATABASE_URL
+        if (!url) {
+            throw new Error("DrizzleProvider: DATABASE_URL is not set. Export DATABASE_URL before starting the application.")
+        }
+        try {
+            return new SQL(url)
+        } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error)
+            throw new Error(\`DrizzleProvider: cannot configure the Bun SQL client: \${detail}\`)
+        }
+    }
+
+    async ping(): Promise<boolean> {
+        try {
+            await this.client\`SELECT 1\`
+            return true
+        } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error)
+            throw new Error(\`DrizzleProvider: database connection failed: \${detail}\`)
+        }
+    }
 
     async onUnmount(): Promise<void> {
         await this.client.close()
@@ -483,6 +511,13 @@ import {DrizzleProvider} from "./drizzle.provider"
 /**
  * Drizzle service registered under the "drizzleService" token.
  * It exposes the database, a health probe and a transaction helper.
+ *
+ * Bun 1.5 notes:
+ * - Copy: \`await this.provider.client\`COPY users FROM STDIN\`.copy(...)\`
+ * - Arrays and JSON: pass JS arrays directly and use \`sql.json(value)\`
+ * - Column metadata: \`const result = await this.provider.client\`SELECT 1\`\`
+ *   exposes \`result.columns\`
+ * - Cancel long queries: keep the query promise and call \`query.cancel()\`
  */
 @Injectable(LifetimeEnum.SINGLETON, "drizzleService")
 export class DrizzleService {

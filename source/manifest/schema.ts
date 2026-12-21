@@ -389,6 +389,31 @@ export const ProjectManifestSchema = t.object(
             version: t.string(),
         }),
         runtime: t.string(),
+        runtimeCapabilities: t.optional(
+            t.object(
+                {
+                    name: t.string(),
+                    version: t.string(),
+                    bun15: t.boolean(),
+                    supported: t.boolean(),
+                    tools: t.record(t.string(), t.boolean()),
+                    apis: t.record(t.string(), t.boolean()),
+                    limitations: t.array(t.string()),
+                    build: t.optional(
+                        t.object(
+                            {
+                                backend: t.string(),
+                                aot: t.boolean(),
+                                trim: t.boolean(),
+                                outfile: t.optional(t.string()),
+                            },
+                            { additionalProperties: true },
+                        ),
+                    ),
+                },
+                { additionalProperties: true },
+            ),
+        ),
         project: t.object({
             rootDir: t.string(),
             entry: t.string(),
@@ -671,6 +696,16 @@ export interface ProjectManifest {
     generatedAt: string;
     framework: { name: string; version: string };
     runtime: string;
+    runtimeCapabilities?: {
+        name: string;
+        version: string;
+        bun15: boolean;
+        supported: boolean;
+        tools: Record<string, boolean>;
+        apis: Record<string, boolean>;
+        limitations: string[];
+        build?: { backend: string; aot: boolean; trim: boolean; outfile?: string };
+    };
     project: { rootDir: string; entry: string; configFile?: string };
     routes: ProjectRouteManifest[];
     injection: Record<string, string[]>;

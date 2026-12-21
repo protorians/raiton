@@ -206,18 +206,37 @@ export default class ${className} extends RaitonCommand {
     };
 }
 
-function testFile(name: string, withRepository = false): ArtifactFile {
+export type TestRuntime = "bun" | "node" | "deno";
+
+function testFile(name: string, withRepository = false, runtime: TestRuntime = "bun"): ArtifactFile {
+    const className = `${pascal(name)}Service`;
+    const repository = `${pascal(name)}Repository`;
     if (withRepository) {
         return {
             path: `tests/${kebab(name)}.test.ts`,
-            content: `import {describe, it} from "node:test"
-import assert from "node:assert/strict"
-import {${pascal(name)}Repository} from "../source/repositories/${kebab(name)}.repository.ts"
-import {${pascal(name)}Service} from "../source/services/${kebab(name)}.service.ts"
+            content:
+                runtime === "bun"
+                    ? `import {describe, expect, it} from "bun:test"
+import {${repository}} from "../source/repositories/${kebab(name)}.repository.ts"
+import {${className}} from "../source/services/${kebab(name)}.service.ts"
 
-describe("${pascal(name)}Service", () => {
+describe("${className}", () => {
   it("creates and lists records", () => {
-    const service = new ${pascal(name)}Service(new ${pascal(name)}Repository())
+    const service = new ${className}(new ${repository}())
+    const created = service.create({name: "Raiton"})
+    expect(created.name).toBe("Raiton")
+    expect(service.list().length).toBe(1)
+  })
+})
+`
+                    : `import {describe, it} from "node:test"
+import assert from "node:assert/strict"
+import {${repository}} from "../source/repositories/${kebab(name)}.repository.ts"
+import {${className}} from "../source/services/${kebab(name)}.service.ts"
+
+describe("${className}", () => {
+  it("creates and lists records", () => {
+    const service = new ${className}(new ${repository}())
     const created = service.create({name: "Raiton"})
     assert.equal(created.name, "Raiton")
     assert.equal(service.list().length, 1)
@@ -229,13 +248,26 @@ describe("${pascal(name)}Service", () => {
 
     return {
         path: `tests/${kebab(name)}.test.ts`,
-        content: `import {describe, it} from "node:test"
-import assert from "node:assert/strict"
-import {${pascal(name)}Service} from "../source/services/${kebab(name)}.service.ts"
+        content:
+            runtime === "bun"
+                ? `import {describe, expect, it} from "bun:test"
+import {${className}} from "../source/services/${kebab(name)}.service.ts"
 
-describe("${pascal(name)}Service", () => {
+describe("${className}", () => {
   it("stores a value", () => {
-    const service = new ${pascal(name)}Service()
+    const service = new ${className}()
+    expect(service.add("raiton")).toBe("raiton")
+    expect(service.list()).toEqual(["raiton"])
+  })
+})
+`
+                : `import {describe, it} from "node:test"
+import assert from "node:assert/strict"
+import {${className}} from "../source/services/${kebab(name)}.service.ts"
+
+describe("${className}", () => {
+  it("stores a value", () => {
+    const service = new ${className}()
     assert.equal(service.add("raiton"), "raiton")
     assert.deepEqual(service.list(), ["raiton"])
   })
@@ -314,13 +346,27 @@ export class ${subscriber} {
     };
 }
 
-function eventTestFile(name: string): ArtifactFile {
+function eventTestFile(name: string, runtime: TestRuntime = "bun"): ArtifactFile {
     const pascalName = pascal(name);
     const identifier = `${pascalName}Event`;
     const eventImport = `../source/events/${kebab(eventName(name))}.event.ts`;
     return {
         path: `tests/${kebab(name)}.event.test.ts`,
-        content: `import {describe, it} from "node:test"
+        content:
+            runtime === "bun"
+                ? `import {describe, expect, it} from "bun:test"
+import {${identifier}} from "${eventImport}"
+
+describe("${identifier}", () => {
+  it("validates its payload", async () => {
+    const result = await ${identifier}.validate({id: "1"})
+    expect(result.success).toBe(true)
+    const invalid = await ${identifier}.validate({})
+    expect(invalid.success).toBe(false)
+  })
+})
+`
+                : `import {describe, it} from "node:test"
 import assert from "node:assert/strict"
 import {${identifier}} from "${eventImport}"
 
@@ -336,7 +382,7 @@ describe("${identifier}", () => {
     };
 }
 
-function subscriberTestFile(name: string): ArtifactFile {
+function subscriberTestFile(name: string, runtime: TestRuntime = "bun"): ArtifactFile {
     const pascalName = pascal(name);
     const identifier = `${pascalName}Event`;
     const subscriber = `${pascalName}Subscriber`;
@@ -344,7 +390,24 @@ function subscriberTestFile(name: string): ArtifactFile {
     const subscriberImport = `../source/subscribers/${kebab(name)}.subscriber.ts`;
     return {
         path: `tests/${kebab(name)}.subscriber.test.ts`,
-        content: `import {describe, it} from "node:test"
+        content:
+            runtime === "bun"
+                ? `import {describe, expect, it} from "bun:test"
+import {createEventHarness} from "${Raiton.identifier}/events/testing"
+import {${identifier}} from "${eventImport}"
+import {${subscriber}} from "${subscriberImport}"
+
+describe("${subscriber}", () => {
+  it("handles the event without a broker", async () => {
+    const harness = createEventHarness({subscribers: [${subscriber}]})
+    await harness.publish(${identifier}, {id: "1"})
+    await harness.drain()
+    expect(harness.handled("${eventName(name)}").length).toBe(1)
+    await harness.stop()
+  })
+})
+`
+                : `import {describe, it} from "node:test"
 import assert from "node:assert/strict"
 import {createEventHarness} from "${Raiton.identifier}/events/testing"
 import {${identifier}} from "${eventImport}"
@@ -363,7 +426,7 @@ describe("${subscriber}", () => {
     };
 }
 
-export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] {
+export function artifactFiles(type: ArtifactType, name: string, runtime: TestRuntime = "bun"): ArtifactFile[] {
     switch (type) {
         case "controller":
             return [controllerFile(name)];
@@ -376,20 +439,20 @@ export function artifactFiles(type: ArtifactType, name: string): ArtifactFile[] 
         case "mcp-tool":
             return [mcpToolFile(name)];
         case "event":
-            return [eventFile(name), eventTestFile(name)];
+            return [eventFile(name), eventTestFile(name, runtime)];
         case "subscriber":
-            return [eventFile(name), subscriberFile(name), subscriberTestFile(name)];
+            return [eventFile(name), subscriberFile(name), subscriberTestFile(name, runtime)];
         case "plugin":
             return [pluginFile(name)];
         case "test":
-            return [testFile(name)];
+            return [testFile(name, false, runtime)];
         case "resource":
             return [
                 dtoFile(name),
                 repositoryFile(name),
                 serviceFile(name, true),
                 controllerFile(name, true),
-                testFile(name, true),
+                testFile(name, true, runtime),
             ];
         case "command":
             return [commandFile(name)];

@@ -35,6 +35,10 @@ import { QueueManager } from "./queues/manager.ts";
 import { ModuleManager } from "./modules/manager.ts";
 import { VaultRuntime } from "../framework/vault/runtime.ts";
 import { PqcRuntime } from "./pqc/runtime.ts";
+import { installCodeGenerationGuard, resolveCodeGenerationPolicy } from "./security/code-generation.ts";
+import { disposeHttpSessions } from "../framework/http/session.ts";
+import { getStaticArtifactModules } from "./artifact-discovery.ts";
+import type { RuntimeServerOptionsInterface } from "../types/index.ts";
 
 export class RaitonThread implements ThreadInterface {
     protected static instance: RaitonThread | null = null;
@@ -97,6 +101,7 @@ export class RaitonThread implements ThreadInterface {
         await SchedulerManager.current.stop();
         await QueueManager.current.stop();
         await PqcRuntime.reset();
+        await disposeHttpSessions();
         await ModuleManager.current.stopAll();
         await Injection.shutdown();
         if (isDenoUsed) {
@@ -161,7 +166,9 @@ export class RaitonThread implements ThreadInterface {
         // bridge.
         await BridgeLoader.mountHooks(this.application);
 
-        if (scanRoot) {
+        if (getStaticArtifactModules()) {
+            await ControllerBuilder.scan(this.builder.source || this.builder.out || process.cwd());
+        } else if (scanRoot) {
             await ControllerBuilder.scan(scanRoot);
         }
 
@@ -211,7 +218,7 @@ export class RaitonThread implements ThreadInterface {
             await AuthManager.current.configureFromProject();
         }
 
-        if (scanRoot) {
+        if (scanRoot || getStaticArtifactModules()) {
             registerDefaultHealthCheck(this.application);
         }
         if (RaitonConfig.get("bull")?.enabled) {
@@ -290,10 +297,53 @@ export class RaitonThread implements ThreadInterface {
                   }
                 : undefined;
 
-            this.runtimeServer = this.runtime.createServer(this.application.handle.bind(this.application), {
+            const applicationDevelopment = (this.application as any).development === true;
+            const rawHttp2 = (this.application.config as any).http2 ?? RaitonConfig.get("http2");
+            const http2 = rawHttp2 === true;
+            if (http2 && !(this.runtime as any)?.isBun) {
+                const error = new Error(
+                    "HTTP/2 (http2: true) is only supported on the Bun runtime adapter. " +
+                        "Disable http2 or run the application with Bun >= 1.5.",
+                ) as any;
+                error.code = "HTTP2_UNSUPPORTED_RUNTIME";
+                throw error;
+            }
+            const reusePort =
+                (this.application.config as any).reusePort === true || RaitonConfig.get("reusePort") === true;
+            const idleTimeout = (this.application.config as any).idleTimeout ?? RaitonConfig.get("idleTimeout");
+            const websocketConfig = RaitonConfig.get("websocket")?.backpressure;
+            const securityConfig = RaitonConfig.get("security");
+            const codeGeneration = resolveCodeGenerationPolicy(
+                securityConfig?.disallowCodeGeneration,
+                (RaitonConfig.get("build") as any)?.disallowCodeGeneration,
+            );
+            if (codeGeneration) installCodeGenerationGuard(codeGeneration);
+
+            const serverOptions: RuntimeServerOptionsInterface = {
                 prefix,
                 https: httpsServerOptions,
-            });
+                development: applicationDevelopment,
+                http2,
+                reusePort,
+                ...(idleTimeout !== undefined ? { idleTimeout } : {}),
+                ...(websocketConfig !== undefined
+                    ? {
+                          websocket:
+                              typeof websocketConfig === "object" ? websocketConfig : { enabled: websocketConfig },
+                      }
+                    : {}),
+                ...(codeGeneration ? { disallowCodeGeneration: codeGeneration } : {}),
+                ...(securityConfig?.allowedHosts?.length
+                    ? { allowedHosts: securityConfig.allowedHosts }
+                    : RaitonConfig.get("http")?.allowedHosts?.length
+                      ? { allowedHosts: RaitonConfig.get("http")!.allowedHosts }
+                      : {}),
+            };
+
+            this.runtimeServer = this.runtime.createServer(
+                this.application.handle.bind(this.application),
+                serverOptions,
+            );
 
             const protocol = httpsConfig?.enabled ? "https" : "http";
 
@@ -314,7 +364,11 @@ export class RaitonThread implements ThreadInterface {
 
             // Jobs must not start before the HTTP server accepts traffic: a
             // failed listen would otherwise leave the scheduler running.
-            await SchedulerManager.current.start();
+            // With no registered jobs the scheduler is not booted at all so an
+            // idle server does not connect backends or allocate timers.
+            if (SchedulerManager.current.getJobs().length > 0) {
+                await SchedulerManager.current.start();
+            }
             await QueueManager.current.start();
             Readiness.markReady();
 

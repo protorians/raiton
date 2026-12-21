@@ -79,11 +79,12 @@ const COMMANDS = [
     ["update", "Check GitHub releases, install an update and audit compatibility"],
     ["update check", "Check GitHub releases for the current channel without installing"],
     ["update audit", "Run the compatibility audit against the installed version"],
-    ["docs agents", "Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md"],
+    ["docs agents", "Generate root AGENTS.md, CLAUDE.md, llms.txt, llms-full.txt and references"],
     ["artifact --dump", "Inspect detected artifacts"],
     ["dev", "Run the application with HMR (NDJSON with --json)"],
-    ["build", "Build the application (NDJSON with --json)"],
-    ["start", "Run the application in production (NDJSON with --json)"],
+    ["check", "Typecheck the project (bun check --no-script or tsc fallback)"],
+    ["build", "Build the application (--backend, --compile, --archive, --dts; NDJSON with --json)"],
+    ["start", "Run the application in production (--check; NDJSON with --json)"],
 ] as const;
 
 const GUIDE_FILES = [
@@ -95,6 +96,11 @@ const GUIDE_FILES = [
     "user-guide/kits.md",
     "user-guide/cli.md",
     "user-guide/config.md",
+    "user-guide/build.md",
+    "user-guide/bun-1.5.md",
+    "user-guide/https.md",
+    "user-guide/sockets.md",
+    "user-guide/security.md",
     "user-guide/api/routes.md",
     "user-guide/responses.md",
     "user-guide/injection.md",
@@ -120,6 +126,28 @@ const GUIDE_FILES = [
     "user-guide/best-practices.md",
 ];
 
+const GENERATED_START = "<!-- raiton:generated:start -->";
+const GENERATED_END = "<!-- raiton:generated:end -->";
+
+/**
+ * Wrap generated agent-guide content in stable markers so project-specific
+ * instructions can live in the same file and survive regeneration.
+ */
+function preserveGeneratedSections(filename: string, content: string): string {
+    const block = `${GENERATED_START}\n${content.trimEnd()}\n${GENERATED_END}`;
+    if (!fs.existsSync(filename)) return `${block}\n`;
+
+    const existing = fs.readFileSync(filename, "utf-8");
+    const start = existing.indexOf(GENERATED_START);
+    const end = start >= 0 ? existing.indexOf(GENERATED_END, start + GENERATED_START.length) : -1;
+    if (start >= 0 && end >= 0) {
+        return `${existing.slice(0, start)}${block}${existing.slice(end + GENERATED_END.length)}`;
+    }
+
+    const preserved = existing.trim();
+    return preserved ? `${preserved}\n\n${block}\n` : `${block}\n`;
+}
+
 function relativeRoutes(manifest: ProjectManifest): string {
     if (!manifest.routes.length) return "No route is currently mounted.";
     return manifest.routes
@@ -130,7 +158,8 @@ function relativeRoutes(manifest: ProjectManifest): string {
         .join("\n");
 }
 
-function compactIndex(manifest: ProjectManifest): string {
+function compactIndex(manifest: ProjectManifest, docsRoot = "docs"): string {
+    const link = (file: string) => (docsRoot && docsRoot !== "." ? `${docsRoot}/${file}` : file);
     return `# Raiton
 
 > Modular TypeScript backend framework with dependency injection, plugins, schema-first contracts, MCP (HTTP + stdio), observability and typed CLI tooling.
@@ -139,16 +168,18 @@ function compactIndex(manifest: ProjectManifest): string {
 
 ## Start
 
-- [Getting started](user-guide/getting-started.md): create, run and test a project in under five minutes.
-- [Configuration](user-guide/config.md): \`raiton.config.ts\` is typed and validated before the port opens.
-- [Contracts](user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
-- [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
-- [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
-- [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
-- [Authentication](user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
-- [GraphQL](user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
-- [Queues](user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
-- [CQRS](user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
+- [Getting started](${link("user-guide/getting-started.md")}): create, run and test a project in under five minutes.
+- [Configuration](${link("user-guide/config.md")}): \`raiton.config.ts\` is typed and validated before the port opens.
+- [Bun 1.5](${link("user-guide/bun-1.5.md")}): integrated tooling, HTTP/2, AOT, new APIs, security and benchmarks.
+- [Build and AOT](${link("user-guide/build.md")}): typecheck preflight, Bun/esbuild backends, archives and library declarations.
+- [Contracts](${link("user-guide/recipes/contracts.md")}): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
+- [MCP](${link("user-guide/mcp.md")}): expose tools over HTTP and stdio with safety annotations.
+- [Observability](${link("user-guide/observability.md")}): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+- [Events](${link("user-guide/events/README.md")}): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
+- [Authentication](${link("user-guide/recipes/authentication.md")}): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
+- [GraphQL](${link("user-guide/recipes/graphql.md")}): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
+- [Queues](${link("user-guide/recipes/queues.md")}): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
+- [CQRS](${link("user-guide/recipes/cqrs.md")}): commands, queries, handlers, middleware, idempotency, events and async receipts.
 
 ## Commands
 
@@ -175,8 +206,8 @@ ${relativeRoutes(manifest)}
 `;
 }
 
-function fullReference(manifest: ProjectManifest, docsDir: string): string {
-    const sections: string[] = [compactIndex(manifest)];
+function fullReference(manifest: ProjectManifest, docsDir: string, docsRoot = "docs"): string {
+    const sections: string[] = [compactIndex(manifest, docsRoot)];
     for (const file of GUIDE_FILES) {
         const filename = path.join(docsDir, file);
         if (!fs.existsSync(filename)) continue;
@@ -186,7 +217,8 @@ function fullReference(manifest: ProjectManifest, docsDir: string): string {
     return sections.join("");
 }
 
-function agentsGuide(manifest: ProjectManifest): string {
+function agentsGuide(manifest: ProjectManifest, docsRoot = "docs"): string {
+    const generatedDir = docsRoot && docsRoot !== "." ? `${docsRoot}/generated` : "generated";
     return `# AGENTS.md — Raiton conventions
 
 This repository uses **Raiton** (${manifest.framework.name} ${manifest.framework.version}).
@@ -254,7 +286,8 @@ Use \`@Input(CreateUser)\` and \`@Output(User)\`. Invalid input is rejected befo
 - GraphQL introspection and GraphiQL default to development only; mutations are rejected over GET.
 - Queue commands that destroy data require \`--yes\`; BullMQ and Redis are optional dependencies.
 - A command has exactly one handler; a query has exactly one handler. Domain events remain broadcast through \`EventBus\`.
-- Do not edit generated files under \`docs/generated\`; run \`raiton docs agents\`.
+- Generated agent files live at the project root (\`AGENTS.md\`, \`CLAUDE.md\`, \`llms.txt\`, \`llms-full.txt\`); do not edit them by hand, run \`raiton docs agents\`.
+- Generated schemas, CLI reference and manifest live under \`${generatedDir}\`; do not edit them by hand.
 - Never overwrite generated files without \`--force\`; use \`--dry-run\` first.
 
 ## Routes in this project
@@ -291,8 +324,8 @@ export default class DocsCommand extends RaitonCommand {
 
         command
             .command("agents")
-            .description("Generate llms.txt, llms-full.txt, AGENTS.md, CLAUDE.md and generated references")
-            .option("--out <directory>", "Documentation directory", "docs")
+            .description("Generate root AGENTS.md, CLAUDE.md, llms.txt, llms-full.txt and generated references")
+            .option("--out <directory>", "Documentation directory for guides and generated references", "docs")
             .option("--check", "Fail if generated documentation is stale")
             .option("--json", "Emit a machine-readable result on stdout")
             .action((options: DocsOptions) => this.run(options).catch((error) => fail(error, options.json)));
@@ -307,6 +340,7 @@ export default class DocsCommand extends RaitonCommand {
         });
 
         if (options.json) {
+            if (result.stale.length) process.exitCode = ExitCode.DIAGNOSTIC_FAILED;
             print(result, true);
             return;
         }
@@ -342,36 +376,62 @@ export default class DocsCommand extends RaitonCommand {
         }
         // Generated docs must be reproducible in CI: timestamps are excluded.
         const manifest: ProjectManifest = { ...current, generatedAt: "generated" };
+        const rootDir = path.resolve(this.workdir);
         const docsDir = path.resolve(this.workdir, options.out ?? "docs");
+        const docsRoot = path.relative(rootDir, docsDir).split(path.sep).join("/") || ".";
+        const docsPath = (relative: string) => (docsRoot === "." ? relative : `${docsRoot}/${relative}`);
 
-        const generated: Record<string, string> = {
-            "llms.txt": compactIndex(manifest),
-            "llms-full.txt": fullReference(manifest, docsDir),
-            "AGENTS.md": agentsGuide(manifest),
-            "CLAUDE.md": agentsGuide(manifest),
+        const rootFiles: Record<string, string> = {
+            "llms.txt": compactIndex(manifest, docsRoot),
+            "llms-full.txt": fullReference(manifest, docsDir, docsRoot),
+            "AGENTS.md": preserveGeneratedSections(path.join(rootDir, "AGENTS.md"), agentsGuide(manifest, docsRoot)),
+            "CLAUDE.md": preserveGeneratedSections(path.join(rootDir, "CLAUDE.md"), agentsGuide(manifest, docsRoot)),
+        };
+        const generatedFiles: Record<string, string> = {
             "generated/manifest-schema.json": JSON.stringify(manifestJsonSchema(), null, 2) + "\n",
             "generated/config-schema.json": JSON.stringify(getConfigJsonSchema(), null, 2) + "\n",
             "generated/cli/commands.md": cliReference(),
             "generated/manifest.json": JSON.stringify(manifest, null, 2) + "\n",
         };
 
+        const targets = [
+            ...Object.entries(rootFiles).map(([relative, content]) => ({
+                relative,
+                filename: path.join(rootDir, relative),
+                content,
+            })),
+            ...Object.entries(generatedFiles).map(([relative, content]) => ({
+                relative: docsPath(relative),
+                filename: path.join(docsDir, relative),
+                content,
+            })),
+        ];
+
         const stale: string[] = [];
         if (options.check) {
-            for (const [relative, content] of Object.entries(generated)) {
-                const filename = path.join(docsDir, relative);
-                if (!fs.existsSync(filename) || fs.readFileSync(filename, "utf-8") !== content) {
-                    stale.push(relative);
+            for (const target of targets) {
+                if (!fs.existsSync(target.filename) || fs.readFileSync(target.filename, "utf-8") !== target.content) {
+                    stale.push(target.relative);
                 }
             }
-            return { schemaVersion: CLI_JSON_SCHEMA_VERSION, output: docsDir, files: Object.keys(generated), stale };
+            return {
+                schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                output: rootDir,
+                files: targets.map((target) => target.relative),
+                stale,
+            };
         }
 
-        for (const [relative, content] of Object.entries(generated)) {
-            const filename = path.join(docsDir, relative);
-            fs.mkdirSync(path.dirname(filename), { recursive: true });
-            fs.writeFileSync(filename, content, "utf-8");
+        for (const target of targets) {
+            fs.mkdirSync(path.dirname(target.filename), { recursive: true });
+            fs.writeFileSync(target.filename, target.content, "utf-8");
         }
 
-        return { schemaVersion: CLI_JSON_SCHEMA_VERSION, output: docsDir, files: Object.keys(generated), stale: [] };
+        return {
+            schemaVersion: CLI_JSON_SCHEMA_VERSION,
+            output: rootDir,
+            files: targets.map((target) => target.relative),
+            stale: [],
+        };
     }
 }

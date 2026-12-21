@@ -6,6 +6,7 @@ import { canPrompt, promptConfirm, promptInput } from "../bin/cli-ui.ts";
 import { loadProject } from "../bin/project-utils.ts";
 import { checkContracts } from "../manifest/contract.ts";
 import { readJsonFile } from "../bin/file-utils.ts";
+import { diffText } from "../core/helpers/diff.ts";
 
 interface CheckOptions {
     baseline?: string;
@@ -75,6 +76,16 @@ export default class ContractCommand extends RaitonCommand {
             });
         }
 
+        let contractDiff: string | undefined;
+        try {
+            contractDiff = diffText(JSON.stringify(baseline, null, 2), JSON.stringify(manifest, null, 2), {
+                fromFile: path.relative(this.workdir, baselineFile),
+                toFile: "current manifest",
+            });
+        } catch {
+            contractDiff = undefined;
+        }
+
         if (options.json) {
             print(
                 {
@@ -82,6 +93,7 @@ export default class ContractCommand extends RaitonCommand {
                     compatible: result.compatible,
                     checked: result.checked,
                     breaking: result.breaking,
+                    ...(contractDiff ? { diff: contractDiff } : {}),
                 },
                 true,
             );
@@ -96,6 +108,7 @@ export default class ContractCommand extends RaitonCommand {
                     );
                 }
             }
+            if (contractDiff) print(contractDiff.trimEnd());
         }
 
         if (!result.compatible) {

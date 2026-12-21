@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { RaitonCommand } from "../core/command.ts";
 import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
@@ -218,8 +219,25 @@ export default class GenerateCommand extends RaitonCommand {
         return {
             type: artifactType,
             target: name,
-            files: artifactFiles(artifactType, name),
+            files: artifactFiles(artifactType, name, this.projectTestRuntime()),
         };
+    }
+
+    /** Pick the generated test harness matching the project's runtime. */
+    private projectTestRuntime(): "bun" | "node" | "deno" {
+        try {
+            const pkgFile = path.join(this.workdir, "package.json");
+            if (fs.existsSync(pkgFile)) {
+                const pkg = JSON.parse(fs.readFileSync(pkgFile, "utf-8"));
+                const deps = { ...(pkg.dependencies ?? {}), ...(pkg.devDependencies ?? {}) };
+                if (deps["@types/deno"]) return "deno";
+                if (deps["@types/bun"]) return "bun";
+                if (deps["@types/node"]) return "node";
+            }
+        } catch {
+            // Fall back to the default Bun harness.
+        }
+        return "bun";
     }
 
     /**

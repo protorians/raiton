@@ -18,8 +18,11 @@ export enum HttpsGenerator {
 export interface HttpsCertificateConfig {
     cert: string;
     key: string;
-    ca?: string;
+    /** CA certificate(s). An explicit empty array is preserved on Bun 1.5. */
+    ca?: string | string[];
     passphrase?: string;
+    /** Request a client certificate (mTLS). */
+    requestCert?: boolean;
 }
 
 export interface HttpsConfigInterface {
@@ -39,8 +42,9 @@ export interface HttpsDefinitionOptions {
     port?: number;
     cert?: string;
     key?: string;
-    ca?: string;
+    ca?: string | string[];
     passphrase?: string;
+    requestCert?: boolean;
     certPath?: string;
     keyPath?: string;
     caPath?: string;
@@ -187,6 +191,7 @@ export function defineHttps(options: HttpsDefinitionOptions = {}): HttpsConfigIn
             key: options.key,
             ca: options.ca,
             passphrase: options.passphrase,
+            ...(options.requestCert !== undefined ? { requestCert: options.requestCert } : {}),
         };
     } else if (options.certPath && options.keyPath) {
         certificate = resolveCertFromPaths(options.certPath, options.keyPath, options.caPath);

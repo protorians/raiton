@@ -30,6 +30,7 @@ import { ModuleManager } from "../core/modules/manager.ts";
 import { AgentRegistry } from "../core/agents/store.ts";
 import { KitRegistry } from "../core/kits/registry.ts";
 import { PqcRuntime } from "../core/pqc/runtime.ts";
+import { detectRuntimeCapabilities } from "../framework/runtime/capabilities.ts";
 import type { PqcManifest } from "./schema.ts";
 import type { AgentManifest, KitManifest, ModuleManifest } from "./schema.ts";
 
@@ -653,6 +654,27 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
     }
 
     const runtime = (RaitonThread.current as any)?.runtime?.type ?? "unknown";
+    const capabilities = detectRuntimeCapabilities();
+    const buildOptions = RaitonConfig.get("build");
+    const runtimeCapabilities = {
+        name: capabilities.name,
+        version: capabilities.version,
+        bun15: capabilities.bun15,
+        supported: capabilities.supported,
+        tools: { ...capabilities.tools },
+        apis: { ...capabilities.apis },
+        limitations: [...capabilities.limitations],
+        ...(buildOptions
+            ? {
+                  build: {
+                      backend: buildOptions.backend ?? "esbuild",
+                      aot: buildOptions.aot === true,
+                      trim: buildOptions.trim === true,
+                      ...(buildOptions.outfile ? { outfile: buildOptions.outfile } : {}),
+                  },
+              }
+            : {}),
+    };
     const sourceRoot = RaitonConfig.get("rootDir") || "./";
     const entry = path.join(sourceRoot, "main.ts").split(path.sep).join("/");
     const bridge = buildBridge(workdir);
@@ -665,6 +687,7 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
             version: pkg.version,
         },
         runtime: String(runtime),
+        runtimeCapabilities,
         project: {
             rootDir: sourceRoot,
             entry,

@@ -35,6 +35,9 @@ import { firstUserFrame, stackLines } from "../debug/source.ts";
 import { enterRequestCorrelation } from "./events/correlation.ts";
 import { ArtifactHookRegistry } from "./artifact-hooks/registry.ts";
 import { enterRequestHookContext } from "./artifact-hooks/context.ts";
+import { compressionPlugin } from "../framework/plugins/compression.plugin.ts";
+import { installCodeGenerationGuard, resolveCodeGenerationPolicy } from "./security/code-generation.ts";
+import { detectRuntimeCapabilities, type RuntimeCapabilities } from "../framework/runtime/capabilities.ts";
 
 export class Application implements ApplicationInterface {
     private root: PluginScope;
@@ -71,6 +74,26 @@ export class Application implements ApplicationInterface {
 
         this.register(Security.headers);
         this.register(bodyParserPlugin());
+
+        // Compression is opt-in. Disabled, no plugin, middleware or wrapper
+        // is installed on the hot request path.
+        const compression = (this.config as any).compression ?? RaitonConfig.get("compression");
+        if (compression?.enabled === true) {
+            this.register(
+                compressionPlugin({
+                    ...compression,
+                    enabled: true,
+                }),
+            );
+        }
+
+        // Code generation guard is opt-in and disabled by default.
+        const security = (this.config as any).security ?? RaitonConfig.get("security");
+        const codeGeneration = resolveCodeGenerationPolicy(
+            security?.disallowCodeGeneration,
+            (this.config as any).disallowCodeGeneration,
+        );
+        if (codeGeneration) installCodeGenerationGuard(codeGeneration);
 
         // Authentication is opt-in: no middleware, connection or allocation is
         // installed unless `auth.enabled` is true. Decorated routes carry their
@@ -133,9 +156,27 @@ export class Application implements ApplicationInterface {
      * Development mode follows HMR, explicit `develop`, or NODE_ENV.
      */
     public get development(): boolean {
-        return Boolean(
-            this.config.develop || Raiton.thread?.builder?.options?.hmr || process.env.NODE_ENV === "development",
-        );
+        // Explicit application option always wins.
+        if (typeof (this.config as any).development === "boolean") {
+            return (this.config as any).development === true;
+        }
+        const builderOptions: any = Raiton.thread?.builder?.options;
+        // Explicit builder mode (raiton dev / build -d / start) takes
+        // precedence over NODE_ENV: production `start` stays production even
+        // when NODE_ENV=development.
+        if (builderOptions) {
+            if (typeof builderOptions.development === "boolean") return builderOptions.development;
+            if (builderOptions.hmr === true) return true;
+            if (builderOptions.serve === true) {
+                return Boolean(this.config.develop || RaitonConfig.get("develop"));
+            }
+        }
+        return Boolean(this.config.develop || RaitonConfig.get("develop") || process.env.NODE_ENV === "development");
+    }
+
+    /** Runtime capabilities exposed for diagnostics and internal metadata. */
+    public get runtimeCapabilities(): RuntimeCapabilities {
+        return detectRuntimeCapabilities();
     }
 
     public get hostname(): string {

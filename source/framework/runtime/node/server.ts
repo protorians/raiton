@@ -11,6 +11,14 @@ import { NodeReply } from "./reply.ts";
 
 export const nodeRuntime: RuntimeAdapterInterface = {
     createServer(handler, options?: RuntimeServerOptionsInterface) {
+        if (options?.http2 === true) {
+            const error = new Error(
+                "HTTP/2 (http2: true) is not supported by the Node.js runtime adapter. " +
+                    "Use Bun >= 1.5 or disable http2.",
+            ) as any;
+            error.code = "HTTP2_UNSUPPORTED_RUNTIME";
+            throw error;
+        }
         const requestHandler = async (req: any, res: any) => {
             const runtimeReq: any = new NodeRequest(req);
             const runtimeReply: RuntimeReplyInterface = new NodeReply(res);

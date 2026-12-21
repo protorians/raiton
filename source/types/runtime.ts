@@ -15,9 +15,35 @@ export interface RuntimeServerHttpsInterface {
     certificate: HttpsCertificateConfig;
 }
 
+export interface RuntimeServerWebSocketOptionsInterface {
+    /** Maximum pending messages per socket before pausing. @default 64 */
+    highWaterMark?: number;
+    /** Maximum pending bytes per socket before pausing. */
+    maxBytes?: number;
+    /** Enable bounded per-socket queues. @default true */
+    enabled?: boolean;
+}
+
 export interface RuntimeServerOptionsInterface {
     prefix?: string;
     https?: RuntimeServerHttpsInterface;
+    /**
+     * Explicit Bun.serve() development mode. `true` enables Bun's dev error
+     * pages; `false` forces production mode regardless of NODE_ENV.
+     */
+    development?: boolean;
+    /** Enable HTTP/2 on Bun (requires TLS). Disabled by default. */
+    http2?: boolean;
+    /** Reuse the listening port. Never inferred from `development: false`. */
+    reusePort?: boolean;
+    /** Idle connection timeout in seconds. */
+    idleTimeout?: number;
+    /** WebSocket backpressure policy. */
+    websocket?: RuntimeServerWebSocketOptionsInterface;
+    /** Block eval/new Function in the runtime when supported. */
+    disallowCodeGeneration?: boolean | "strict";
+    /** Hostnames accepted by Bun's dev server. */
+    allowedHosts?: string[];
 }
 
 export interface RuntimeRequestInterface {
@@ -64,5 +90,5 @@ export interface RuntimeInterface {
 
     adapter(): RuntimeAdapterInterface;
 
-    createServer(handler: RuntimeHandlerCallable): RuntimeServerInterface;
+    createServer(handler: RuntimeHandlerCallable, options?: RuntimeServerOptionsInterface): RuntimeServerInterface;
 }

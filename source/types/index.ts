@@ -40,3 +40,4 @@ export type * from "./vault.ts";
 export type * from "./pqc.ts";
 export type * from "./kit.ts";
 export type * from "./ports.ts";
+export type * from "../framework/runtime/capabilities.ts";

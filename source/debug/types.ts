@@ -240,6 +240,8 @@ export interface DebugReplayComparison {
     previousStatus: number;
     currentStatus: number;
     differences: string[];
+    /** Unified diff of the two captured bodies when both are available. */
+    bodyDiff?: string;
 }
 
 export interface DebugExplanation {

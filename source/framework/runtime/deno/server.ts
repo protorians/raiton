@@ -8,6 +8,14 @@ import { HttpStatus } from "../../enums/http-status.enum.ts";
 
 export const denoRuntime: RuntimeAdapterInterface = {
     createServer(handler, options?: RuntimeServerOptionsInterface) {
+        if (options?.http2 === true) {
+            const error = new Error(
+                "HTTP/2 (http2: true) is not supported by the Deno runtime adapter. " +
+                    "Use Bun >= 1.5 or disable http2.",
+            ) as any;
+            error.code = "HTTP2_UNSUPPORTED_RUNTIME";
+            throw error;
+        }
         if (typeof Deno === "undefined")
             throw new Error(
                 "Deno is not available, please run this script with the Deno runtime (`deno run --allow-net ...`)",

@@ -14,6 +14,7 @@ import { DEFAULT_REDACT_KEYS, redactHeaders, redactValue, truncateValue } from "
 import { exampleForSchema } from "./examples.ts";
 import { sanitizeIssues } from "../contracts/errors.ts";
 import type { DebugJournalEntry, DebugReplayComparison } from "./types.ts";
+import { diffText } from "../core/helpers/diff.ts";
 
 export class DebugInvocationError extends Error {
     public readonly code: string;
@@ -703,12 +704,33 @@ export function compareReplay(previous: DebugJournalEntry, result: DebugInvocati
               : "changed";
     if (body === "changed") differences.push("response body changed");
 
+    let bodyDiff: string | undefined;
+    if (body === "changed" && previousBody !== undefined && currentBody !== undefined) {
+        try {
+            const pretty = (value?: string) => {
+                if (value === undefined) return undefined;
+                try {
+                    return JSON.stringify(JSON.parse(value), null, 2);
+                } catch {
+                    return value;
+                }
+            };
+            bodyDiff = diffText(pretty(previousBody)!, pretty(currentBody)!, {
+                fromFile: "previous response",
+                toFile: "current response",
+            });
+        } catch {
+            bodyDiff = undefined;
+        }
+    }
+
     return {
         status: previousStatus === currentStatus ? "same" : "changed",
         body,
         previousStatus,
         currentStatus,
         differences,
+        ...(bodyDiff ? { bodyDiff } : {}),
     };
 }
 

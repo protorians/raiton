@@ -3,6 +3,7 @@ import { RaitonResponses } from "./responses/helpers.ts";
 import { ApplicationInterface } from "../types/application.ts";
 import { RequestContext } from "../core/context.ts";
 import { Readiness } from "./observability/readiness.ts";
+import { allKeyed } from "../core/helpers/async.ts";
 
 export interface HealthCheckConfig {
     enabled: boolean;
@@ -66,29 +67,34 @@ export class HealthCheckManager {
     }
 
     static async runChecks(): Promise<HealthCheckResult[]> {
-        const results: HealthCheckResult[] = [];
+        const checks = this._config.checks || [];
+        if (!checks.length) return [];
 
-        for (const check of this._config.checks || []) {
-            const start = Date.now();
-            try {
-                const result = await check.check();
-                results.push({
-                    name: check.name,
-                    status: result.status,
-                    message: result.message,
-                    duration: Date.now() - start,
-                });
-            } catch (error: any) {
-                results.push({
-                    name: check.name,
-                    status: "unhealthy",
-                    message: error.message || "Check failed",
-                    duration: Date.now() - start,
-                });
-            }
-        }
+        const tasks: Record<string, Promise<HealthCheckResult>> = {};
+        checks.forEach((check, index) => {
+            tasks[`check-${index}`] = (async () => {
+                const start = Date.now();
+                try {
+                    const result = await check.check();
+                    return {
+                        name: check.name,
+                        status: result.status,
+                        message: result.message,
+                        duration: Date.now() - start,
+                    };
+                } catch (error: any) {
+                    return {
+                        name: check.name,
+                        status: "unhealthy" as HealthCheckStatus,
+                        message: error?.message || "Check failed",
+                        duration: Date.now() - start,
+                    };
+                }
+            })();
+        });
 
-        return results;
+        const results = await allKeyed(tasks);
+        return checks.map((_, index) => results[`check-${index}`]);
     }
 
     static async handleHealthCheck(ctx: RequestContext): Promise<any> {

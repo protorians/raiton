@@ -4,8 +4,16 @@ export interface ArtifactEntry {
     size: number;
 }
 
+export type ArtifactsMode = "scan" | "glob" | "static";
+
 export interface ArtifactsConfigInterface {
     types: string[];
+    /**
+     * Artifact discovery mode. `scan` walks the filesystem (default, unchanged
+     * behaviour). `glob` uses a deterministic static registry for Bun/AOT.
+     * @default "scan"
+     */
+    mode?: ArtifactsMode;
     /**
      * Bridge file location, relative to the workdir or the rootDir.
      * `false` disables bridge discovery entirely.

@@ -30,11 +30,13 @@
     "exports": {
         ".": {
             "types": "./build/types/core/index.d.ts",
+            "aot": "./index.aot.ts",
             "import": "./source/core/index.ts",
             "default": "./source/core/index.ts"
         },
         "./core": {
             "types": "./build/types/core/index.d.ts",
+            "aot": "./index.aot.ts",
             "import": "./source/core/index.ts",
             "default": "./source/core/index.ts"
         },
@@ -65,7 +67,11 @@
             "default": "./source/manifest/index.ts"
         },
         "./manifest/*": "./source/manifest/*.ts",
-        "./types": "./source/types/index.ts",
+        "./types": {
+            "types": "./build/types/types/index.d.ts",
+            "import": "./source/types/index.ts",
+            "default": "./source/types/index.ts"
+        },
         "./types/*": "./source/types/*.ts",
         "./events": {
             "types": "./build/types/framework/events/index.d.ts",
@@ -135,7 +141,7 @@
         "dev:node": "node build/bin/index.mjs dev",
         "dev:deno": "deno task dev",
         "build": "bun build source/bin/index.ts --target=node --format=esm --outfile=build/bin/index.mjs && bun run build:types",
-        "build:types": "tsc -p tsconfig.build.json",
+        "build:types": "bun run scripts/build-types.ts",
         "bench": "bun run scripts/bench.ts",
         "bench:ai": "bun run scripts/bench-ai-debug.ts",
         "test": "bun test tests",
@@ -148,7 +154,18 @@
         "prepublishOnly": "npm run build",
         "bench:events": "bun run scripts/bench-events.ts",
         "bench:hooks": "bun run scripts/bench-hooks.ts",
-        "bench:pqc": "bun run scripts/bench-pqc.ts"
+        "bench:pqc": "bun run scripts/bench-pqc.ts",
+        "check": "bun check --no-script",
+        "lint": "bun lint --no-script",
+        "fmt": "bun fmt --no-script",
+        "fmt:check": "bun fmt --no-script --check",
+        "test:junit": "bun test tests --reporter=junit --reporter-outfile=test-results.xml",
+        "compile": "bun compile --no-script --no-aot --outfile build/bin/raiton --no-compile-autoload-bunfig --no-compile-autoload-dotenv",
+        "build:types:tsc": "tsc -p tsconfig.build.json",
+        "build:types:bun": "bun run scripts/build-types.ts",
+        "bench:aot": "bun run scripts/bench-aot.ts",
+        "bench:bun15": "bun run scripts/bench-bun15.ts",
+        "bench:bundle": "bun run scripts/bench-bun15.ts --bundle"
     },
     "dependencies": {
         "@protorians/core": "^0.6.13",
@@ -168,7 +185,7 @@
     },
     "devDependencies": {
         "@types/bcrypt": "^6.0.0",
-        "@types/bun": "^1.4.2",
+        "@types/bun": "^1.5.0",
         "@types/deno": "^2.5.0",
         "gpt-tokenizer": "^4.1.2",
         "typescript": "^7.0.2"

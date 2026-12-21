@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { httpFetch } from "../http/session.ts";
 
 export interface TraceContext {
     traceId: string;
@@ -172,7 +173,7 @@ export class OtlpExporter {
         const url = endpoint.endsWith("/v1/traces") ? endpoint : `${endpoint}/v1/traces`;
 
         try {
-            void fetch(url, {
+            void httpFetch(url, {
                 method: "POST",
                 headers: { "content-type": "application/json", ...(this.options.headers ?? {}) },
                 body: JSON.stringify(payload),
@@ -236,7 +237,7 @@ export async function tracedFetch(input: any, init: RequestInit = {}): Promise<R
             // so the remote service joins the same trace.
             headers.set("traceparent", traceparent(span.context()));
             span.setAttribute("http.method", init.method ?? "GET");
-            const response = await fetch(input, { ...init, headers });
+            const response = await httpFetch(input, { ...init, headers });
             span.setAttribute("http.status_code", response.status);
             if (!response.ok) span.setStatus("error", `HTTP ${response.status}`);
             return response;

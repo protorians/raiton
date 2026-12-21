@@ -192,6 +192,195 @@ export interface KitsConfigInterface {
     kits?: Record<string, { enabled?: boolean; capabilities?: string[] | Record<string, boolean> }>;
 }
 
+export type CompressionEncoding = "br" | "gzip" | "deflate";
+
+export interface CompressionConfigInterface {
+    /** Enable HTTP response compression. Disabled by default. @default false */
+    enabled?: boolean;
+    /** Minimum response size in bytes before compressing. @default 1024 */
+    threshold?: number;
+    /** Encodings accepted during negotiation, in preference order. @default ["br", "gzip"] */
+    encodings?: CompressionEncoding[];
+    /** Compression level (Bun `CompressionStream` level). */
+    level?: number;
+    /** Responses below this size are never compressed (alias of threshold). */
+    minBytes?: number;
+}
+
+export type BuildBackend = "esbuild" | "bun";
+export type BuildSourcemap = "none" | "inline" | "external" | "linked";
+
+export interface BuildConfigInterface {
+    /** Bundler backend. `esbuild` remains the default fallback. @default "esbuild" */
+    backend?: BuildBackend;
+    /** Build an AOT executable (`bun build --compile --aot`). @default false */
+    aot?: boolean;
+    /** Remove unused runtime APIs from a compiled executable. @default false */
+    trim?: boolean;
+    /** Output file or directory. */
+    outfile?: string;
+    outdir?: string;
+    /** Assets embedded in a compiled executable. */
+    assets?: string[];
+    /** Sourcemap mode for the Bun backend / AOT build. */
+    sourcemap?: BuildSourcemap;
+    /** Obfuscate function names in an AOT executable. @default false */
+    obfuscate?: boolean;
+    /** Allow dynamic code loading from disk in an AOT executable. @default false */
+    allowCodeFromDisk?: boolean;
+    /** Explain AOT slow paths (`true` or `"trim"`). */
+    explain?: boolean | "trim" | "json" | "guards" | "allocations";
+    /** Produce a program without the Bun runtime (`bun --aot-program-file`). @default false */
+    noCompileRuntime?: boolean;
+    /** Order files for `--aot-order`. */
+    aotOrder?: string[];
+    /** Explicitly build in development mode. */
+    development?: boolean;
+    /** Autoload bunfig.toml in compiled executable. @default false */
+    autoloadBunfig?: boolean;
+    /** Autoload `.env` in compiled executable. @default false */
+    autoloadDotenv?: boolean;
+    /** Block eval/new Function in the compiled executable. */
+    disallowCodeGeneration?: boolean | "strict";
+    /** Emit declaration files from the Bun backend. @default false */
+    dts?: boolean;
+    /** Build a publishable library (JS + types). @default false */
+    library?: boolean;
+    /** Additional Bun loaders keyed by extension, e.g. `{".txt": "text"}`. */
+    loaders?: Record<string, string>;
+    /** CSS target passed to `Bun.build()`. */
+    cssTarget?: string;
+    /** Preserve function/class names when minifying. */
+    keepNames?: boolean;
+    /** Drop function calls or labels. */
+    drop?: string[];
+    /** Legal comments mode. */
+    legalComments?: "none" | "inline" | "eof" | "linked" | "external";
+    /** JSX runtime. */
+    jsxRuntime?: "automatic" | "classic" | "preserve";
+    /** JSX factory. */
+    jsxFactory?: string;
+    /** JSX fragment factory. */
+    jsxFragment?: string;
+    /** JSX import source. */
+    jsxImportSource?: string;
+    /** Line limit passed to `Bun.build()`. */
+    lineLimit?: number;
+    /** Raw tsconfig JSON passed to `Bun.build()`. */
+    tsconfigRaw?: string | Record<string, any>;
+    /** Preserve symlinks during resolution. */
+    preserveSymlinks?: boolean;
+    /** Use absolute paths in build diagnostics. */
+    absPaths?: boolean;
+    /** Follow input sourcemaps. */
+    inputSourcemaps?: boolean;
+    /** Glob entry points for the Bun backend. */
+    entrypoints?: string[];
+    /** External module patterns. */
+    external?: string[];
+    /** Define replacements passed to the bundler. */
+    define?: Record<string, string>;
+    /** Minify output (Bun backend). */
+    minify?: boolean | { syntax?: boolean; whitespace?: boolean; identifiers?: boolean };
+    /** Enable code splitting (Bun backend). */
+    splitting?: boolean;
+    /** Target runtime for the Bun backend. @default "bun" */
+    target?: "bun" | "node";
+    /** Additional entry points. */
+    entries?: string[];
+    /** Bundle a ZIP/tar archive (`--archive`). */
+    archive?: "zip" | "tar" | "tar.gz" | false;
+    /** Archive output path. */
+    archiveOutfile?: string;
+    /** Obfuscation/sourcemap output. */
+    keepSourcemap?: boolean;
+    /** Allow overwriting input files when bundling. */
+    allowOverwrite?: boolean;
+    /** Typecheck preflight before build. @default true when tsconfig exists */
+    check?: boolean;
+    /** Incremental typecheck. @default false */
+    incrementalCheck?: boolean;
+    /** Only report errors of named files (`bun check --no-follow-imports`). */
+    noFollowImports?: boolean;
+}
+
+export interface HttpProxyConfigInterface {
+    /** Proxy URL. `false` forces a direct connection. */
+    url?: string | false;
+    /** Extra headers sent to the proxy. */
+    headers?: Record<string, string>;
+    /** Respect NO_PROXY for this proxy. @default true */
+    respectNoProxy?: boolean;
+}
+
+export interface HttpTlsConfigInterface {
+    /** Custom CA certificate(s). */
+    ca?: string | string[];
+    /** Client certificate. */
+    cert?: string;
+    /** Client private key. */
+    key?: string;
+    /** Reject unauthorized certificates. */
+    rejectUnauthorized?: boolean;
+    /** Request a client certificate (server side / mtls). */
+    requestCert?: boolean;
+    /** Passphrase for the private key. */
+    passphrase?: string;
+    /** Disable certificate validation (testing only). */
+    dangerAcceptInvalidCerts?: boolean;
+}
+
+export interface HttpKeepAliveConfigInterface {
+    /** Enable keep-alive. @default true */
+    enabled?: boolean;
+    /** Idle timeout in seconds. @default 30 */
+    idleTimeout?: number;
+    /** Maximum idle sockets per session. @default 8 */
+    maxIdleSockets?: number;
+}
+
+export interface HttpSessionConfigInterface {
+    /** Proxy URL, `false` or detailed proxy options. */
+    proxy?: string | false | HttpProxyConfigInterface;
+    /** TLS options for session connections. */
+    tls?: HttpTlsConfigInterface;
+    /** Connection reuse policy. */
+    keepAlive?: boolean | HttpKeepAliveConfigInterface;
+    /** Unix socket path. */
+    unix?: string;
+}
+
+export interface HttpConfigInterface {
+    /** Outbound HTTP session configuration. */
+    session?: HttpSessionConfigInterface;
+    /** Allowed hosts for the Bun dev server (`allowedHosts`). */
+    allowedHosts?: string[];
+}
+
+export interface SecurityConfigInterface {
+    /**
+     * Block eval/new Function. `false` (default) keeps runtime behaviour,
+     * `true` blocks eval/new Function, `"strict"` also blocks every other way
+     * to execute code from a string.
+     */
+    disallowCodeGeneration?: boolean | "strict";
+    /** Hostnames accepted by the dev server (Bun `allowedHosts`). */
+    allowedHosts?: string[];
+}
+
+export interface WebSocketBackpressureConfigInterface {
+    /** Enable bounded per-socket queues. @default true */
+    enabled?: boolean;
+    /** Maximum pending messages per socket before pausing. @default 64 */
+    highWaterMark?: number;
+    /** Maximum byte budget per socket before pausing. */
+    maxBytes?: number;
+}
+
+export interface WebSocketConfigInterface {
+    backpressure?: boolean | WebSocketBackpressureConfigInterface;
+}
+
 export interface ConfigurableInterface {
     rootDir: string;
     version: string;
@@ -204,6 +393,22 @@ export interface ConfigurableInterface {
     develop?: boolean;
     verbose?: boolean;
     https?: HttpsConfigInput;
+    /** Enable HTTP/2 on Bun (`Bun.serve({http2: true})`). Requires TLS. */
+    http2?: boolean;
+    /** Reuse the listening port (`Bun.serve({reusePort: true})`). Explicit opt-in. */
+    reusePort?: boolean;
+    /** Idle connection timeout in seconds (Bun). */
+    idleTimeout?: number;
+    /** HTTP response compression (opt-in). */
+    compression?: CompressionConfigInterface;
+    /** Bundler, AOT and archive options. */
+    build?: BuildConfigInterface;
+    /** Outbound HTTP session and server HTTP options. */
+    http?: HttpConfigInterface;
+    /** Security options. */
+    security?: SecurityConfigInterface;
+    /** WebSocket options (backpressure policy). */
+    websocket?: WebSocketConfigInterface;
     observability?: ObservabilityConfigInterface;
     validation?: ValidationConfigInterface;
     shutdown?: ShutdownConfigInterface;

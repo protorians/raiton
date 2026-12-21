@@ -1,0 +1,52 @@
+# Bun configuration for the Raiton repository (Bun >= 1.5).
+#
+# Formatter and linter configuration intentionally preserve the existing
+# codebase style so the global reformat can land as a dedicated, reversible
+# commit. Generated documentation is excluded to keep `raiton docs agents
+# --check` byte-for-byte stable.
+
+[fmt]
+printWidth = 120
+tabWidth = 4
+useTabs = false
+semi = true
+singleQuote = false
+trailingComma = "all"
+arrowParens = "always"
+ignorePatterns = [
+    "docs/generated/",
+    "docs/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "llms.txt",
+    "llms-full.txt",
+    "specs/",
+    "benchmarks/",
+    "CHANGELOG.md",
+    "bun.lock",
+]
+
+[lint]
+ignorePatterns = ["docs/", "specs/", "benchmarks/", "scripts/", "tests/", "source/generators/"]
+
+[lint.rules]
+"no-unused-vars" = "off"
+"@typescript-eslint/no-unused-vars" = "off"
+"@typescript-eslint/no-explicit-any" = "off"
+"no-empty" = "off"
+"no-control-regex" = "off"
+"no-useless-escape" = "off"
+"unicorn/no-null" = "off"
+"unicorn/prefer-node-protocol" = "off"
+"unicorn/prefer-event-target" = "off"
+
+[[lint.overrides]]
+files = [
+    "source/core/archive/**",
+    "source/core/artifact-discovery.ts",
+    "source/core/security/**",
+    "source/framework/http/**",
+    "source/framework/runtime/capabilities.ts",
+    "source/commands/check.command.ts",
+]
+rules = {}

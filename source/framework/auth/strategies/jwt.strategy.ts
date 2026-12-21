@@ -8,6 +8,7 @@ import type {
 import { extractBearer } from "../../../core/auth/passport.adapter.ts";
 import { base64UrlDecodeBytes, decodeJson, verifyHmac, verifyJwkSignature } from "../crypto.ts";
 import { readSecret, resolveVerifier } from "./resolve.ts";
+import { httpFetch } from "../../http/session.ts";
 
 interface JwkSet {
     keys: JsonWebKey[];
@@ -60,7 +61,7 @@ export function createJwtStrategy(name: string, definition: AuthStrategyDefiniti
 
         jwksLoading = (async () => {
             try {
-                const response = await fetch(url, { headers: { accept: "application/json" } });
+                const response = await httpFetch(url, { headers: { accept: "application/json" } });
                 if (!response.ok) {
                     throw new Error(`JWKS endpoint responded ${response.status}`);
                 }

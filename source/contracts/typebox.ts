@@ -169,6 +169,14 @@ type InferMethod = {
     infer: <S extends TSchema>(schema: S) => Static<S>;
 };
 
+/**
+ * Type-position form of {@link InferMethod}: allows
+ * `export type User = t.infer<typeof User>` as documented by Raiton.
+ */
+export declare namespace t {
+    type infer<S extends TSchema> = Static<S>;
+}
+
 const facade: any = { infer: undefined };
 
 // TypeBox exposes builder methods on a frozen class instance. Copy the method

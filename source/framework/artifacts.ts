@@ -113,7 +113,7 @@ export const HMR_CHANNELS: Record<HmrChannel, readonly string[]> = {
     "hmr:kit": ["kit"],
 };
 
-const ARTIFACT_EXTENSIONS = [".ts", ".js", ".mjs", ".cjs"] as const;
+const ARTIFACT_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs"] as const;
 
 /**
  * Lookup `type.extension` -> classification construit une seule fois.

@@ -72,3 +72,4 @@ export class Runtime implements RuntimeInterface {
         return this.adapter().createServer(handler, options);
     }
 }
+export * from "./capabilities.ts";

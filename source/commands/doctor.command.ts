@@ -11,6 +11,11 @@ import { isBunUsed, isDenoUsed } from "../bin/constants.ts";
 import { BridgeLoader } from "../core/bridge/loader.ts";
 import { RaitonThread } from "../core/thread.ts";
 import type { BridgeDiagnostic } from "../types/bridge.ts";
+import {
+    detectRuntimeCapabilities,
+    runtimeCapabilityDiagnostics,
+    versionAtLeast,
+} from "../framework/runtime/capabilities.ts";
 
 type Severity = "error" | "warning" | "info";
 
@@ -90,7 +95,17 @@ export default class DoctorCommand extends RaitonCommand {
         issues: DiagnosticIssue[];
         summary: { errors: number; warnings: number; infos: number };
         fixed: string[];
-        runtime: { name: string; version: string };
+        runtime: {
+            name: string;
+            version: string;
+            capabilities: ReturnType<typeof detectRuntimeCapabilities>;
+            tools: Record<string, boolean>;
+            http2: boolean;
+            aot: boolean;
+            nativeAddon: { argon2: boolean; bcrypt: boolean };
+            typesVersion?: string;
+            securityRecommendation: string;
+        };
     }> {
         const issues: DiagnosticIssue[] = [];
         const fixed: string[] = [];
@@ -104,8 +119,13 @@ export default class DoctorCommand extends RaitonCommand {
         ) => issues.push({ code, severity, message, action, docsUrl: errorDocsUrl(docsPath), location });
 
         const runtime = runtimeVersion();
+        const capabilities = detectRuntimeCapabilities();
         add("RUNTIME", "info", `Runtime: ${runtime.name} ${runtime.version}`, "No action required.");
 
+        // Stable Bun 1.5 diagnostics: actionable, non-blocking for features
+        // that remain compatible with older Bun releases.
+        let typesVersion: string | undefined;
+        let nativeAddon = { argon2: false, bcrypt: false };
         const packageFile = path.join(this.workdir, "package.json");
         if (!fs.existsSync(packageFile)) {
             add(
@@ -143,6 +163,12 @@ export default class DoctorCommand extends RaitonCommand {
                         packageFile,
                     );
                 }
+                typesVersion = pkg.devDependencies?.["@types/bun"] ?? pkg.dependencies?.["@types/bun"];
+                const manifestText = JSON.stringify(pkg);
+                nativeAddon = {
+                    argon2: manifestText.includes('"argon2"'),
+                    bcrypt: manifestText.includes('"bcrypt"'),
+                };
             } catch (error: any) {
                 add(
                     "PACKAGE_INVALID",
@@ -153,6 +179,108 @@ export default class DoctorCommand extends RaitonCommand {
                     packageFile,
                 );
             }
+        }
+
+        if (capabilities.isBun) {
+            if (!capabilities.bun15) {
+                add(
+                    "BUN_VERSION",
+                    "warning",
+                    `Bun ${capabilities.version} is older than the recommended Bun 1.5`,
+                    "Upgrade Bun to >= 1.5 to enable integrated tools, HTTP/2, AOT and Bun 1.5 security fixes.",
+                    "user-guide/bun-1.5.md",
+                );
+            } else {
+                add(
+                    "BUN_VERSION",
+                    "info",
+                    `Bun ${capabilities.version} detected`,
+                    "No action required.",
+                    "user-guide/bun-1.5.md",
+                );
+            }
+            const availableTools = Object.entries(capabilities.tools)
+                .filter(([, enabled]) => enabled)
+                .map(([name]) => name);
+            add(
+                "BUN_TOOLS",
+                "info",
+                `Integrated Bun tools: ${availableTools.length ? availableTools.join(", ") : "none"}`,
+                "Use `bun check --no-script`, `bun lint --no-script` and `bun fmt --no-script`.",
+                "user-guide/bun-1.5.md",
+            );
+            add(
+                "BUN_HTTP2",
+                capabilities.http2 ? "info" : "warning",
+                capabilities.http2
+                    ? "HTTP/2 with TLS is available on Bun.serve(); WebSockets over HTTP/2 are not supported."
+                    : "HTTP/2 requires Bun >= 1.5",
+                capabilities.http2
+                    ? "Enable http2 only with https enabled and a valid certificate."
+                    : "Upgrade to Bun >= 1.5 for HTTP/2 support.",
+                "user-guide/https.md",
+            );
+            add(
+                "BUN_AOT",
+                capabilities.tools.compile ? "info" : "warning",
+                capabilities.tools.compile
+                    ? "AOT compilation (`raiton build --compile`) is available."
+                    : "AOT compilation requires Bun >= 1.5",
+                capabilities.tools.compile
+                    ? "Use `raiton check --aot` before compiling production executables."
+                    : "Upgrade to Bun >= 1.5 to compile AOT executables.",
+                "user-guide/build.md",
+            );
+            add(
+                "BUN_NATIVE_ADDON",
+                "info",
+                `Native addons declared: ${[nativeAddon.argon2 ? "argon2" : null, nativeAddon.bcrypt ? "bcrypt" : null].filter(Boolean).join(", ") || "none"}`,
+                "Prebuilt binaries are required on Windows; verify `bun install --frozen-lockfile` in CI.",
+                "user-guide/bun-1.5.md",
+            );
+        }
+        if (typesVersion !== undefined) {
+            const clean = String(typesVersion).replace(/^[^0-9]*/, "");
+            if (!versionAtLeast(clean, "1.5.0")) {
+                add(
+                    "BUN_TYPES_VERSION",
+                    "warning",
+                    `@types/bun ${typesVersion} is older than Bun 1.5`,
+                    "Upgrade @types/bun to >= 1.5.0 to match Bun 1.5 APIs.",
+                    "user-guide/bun-1.5.md",
+                    packageFile,
+                );
+            } else {
+                add(
+                    "BUN_TYPES_VERSION",
+                    "info",
+                    `@types/bun ${typesVersion}`,
+                    "No action required.",
+                    "user-guide/bun-1.5.md",
+                );
+            }
+        } else if (capabilities.isBun) {
+            add(
+                "BUN_TYPES_VERSION",
+                "info",
+                "@types/bun is not declared",
+                "Add @types/bun >= 1.5.0 in devDependencies for Bun 1.5 typings.",
+                "user-guide/bun-1.5.md",
+                packageFile,
+            );
+        }
+        add(
+            "BUN_SECURITY_RECOMMENDATION",
+            capabilities.isBun && capabilities.bun15 ? "info" : "warning",
+            capabilities.isBun && capabilities.bun15
+                ? "Bun 1.5 security fixes are active; keep Bun up to date for exposed servers."
+                : "Bun >= 1.5 is recommended for exposed servers.",
+            "Upgrade to Bun >= 1.5 and rotate secrets if earlier versions were exposed to untrusted input.",
+            "user-guide/security.md",
+        );
+        for (const diagnostic of runtimeCapabilityDiagnostics(capabilities)) {
+            if (diagnostic.code === "BUN_VERSION") continue;
+            add(diagnostic.code, diagnostic.severity, diagnostic.message, diagnostic.action, diagnostic.docsPath);
         }
 
         await RaitonConfig.sync(this.workdir, { force: true });
@@ -393,7 +521,26 @@ export default class DoctorCommand extends RaitonCommand {
             infos: issues.filter((issue) => issue.severity === "info").length,
         };
 
-        return { schemaVersion: CLI_JSON_SCHEMA_VERSION, issues, summary, fixed, runtime };
+        return {
+            schemaVersion: CLI_JSON_SCHEMA_VERSION,
+            issues,
+            summary,
+            fixed,
+            runtime: {
+                name: runtime.name,
+                version: runtime.version,
+                capabilities,
+                tools: capabilities.tools as unknown as Record<string, boolean>,
+                http2: capabilities.http2,
+                aot: capabilities.tools.compile,
+                nativeAddon,
+                ...(typesVersion !== undefined ? { typesVersion } : {}),
+                securityRecommendation:
+                    capabilities.isBun && capabilities.bun15
+                        ? "Bun 1.5 security fixes are active; keep Bun up to date."
+                        : "Upgrade to Bun >= 1.5 for exposed servers.",
+            },
+        };
     }
 
     /**

@@ -136,8 +136,8 @@ dist
 /node_modules/commander
 /node_modules/tsup
 /node_modules/typescript
-/bun.lock
 /.idea/ShadcnHelperSettings.xml
+# Keep bun.lock tracked so CI can run `bun install --frozen-lockfile`.
 
 specs/
 .specify/

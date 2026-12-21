@@ -12,22 +12,32 @@ import { isMountableClassification, kindForClassification, mountArtifact } from 
 import { compileController } from "./compiler.ts";
 import { discoverEventContracts } from "../events/builder.ts";
 import { isHookForConstruct } from "../artifact-hooks/metadata.ts";
+import { RaitonConfig } from "../config/config.ts";
+import { discoverArtifacts, getStaticArtifactModules, type StaticArtifactModule } from "../artifact-discovery.ts";
 
 export class ControllerBuilder {
     static async scan(workdir: string) {
-        const files = fs.readdirSync(workdir, { recursive: true }).map((file) => file.toString());
+        const staticModules = getStaticArtifactModules();
+        if (staticModules) return this.scanStatic(staticModules, workdir);
+
         const output: any[] = [];
         const timestamp = Date.now();
+        const artifactsConfig = RaitonConfig.get("artifacts");
+        const discovered = discoverArtifacts(workdir, {
+            mode: artifactsConfig?.mode ?? "scan",
+            types: artifactsConfig?.types,
+        });
+        for (const diagnostic of discovered.diagnostics) {
+            if (diagnostic.severity === "error") Logger.warn(`[artifacts] ${diagnostic.code}: ${diagnostic.message}`);
+        }
 
-        // One classification per file, reused by both passes. The source
-        // directory is read exactly once. The bridge file and the local files
-        // it declares are excluded so they are mounted only once.
-        const entries = files
-            .map((file) => {
-                const filename = path.join(workdir, file);
-                return { filename, classification: Artifacts.classify(filename) };
-            })
-            .filter(({ filename }) => !Artifacts.isBridge(filename) && !ArtifactRegistry.isExcludedFile(filename));
+        // One classification per file, reused by both passes. Discovery is
+        // deterministic and excludes node_modules/tests/build outputs. The
+        // bridge file and the local files it declares are excluded so they are
+        // mounted only once.
+        const entries = discovered.artifacts.filter(
+            ({ filename }) => !Artifacts.isBridge(filename) && !ArtifactRegistry.isExcludedFile(filename),
+        );
 
         for (const { filename, classification } of entries) {
             if (classification?.channel !== "hmr:di") continue;
@@ -69,6 +79,77 @@ export class ControllerBuilder {
         }
 
         return output.filter((f) => typeof f !== "undefined");
+    }
+
+    /** Mount artifacts from statically imported modules (AOT/compiled builds). */
+    static async scanStatic(modules: StaticArtifactModule[], workdir = "") {
+        const output: any[] = [];
+        const entries = modules
+            .filter((entry) => entry && entry.module)
+            .map((entry) => {
+                const filename = path.isAbsolute(entry.file) ? entry.file : path.resolve(workdir || ".", entry.file);
+                return {
+                    filename,
+                    module: entry.module,
+                    classification: Artifacts.classify(entry.file),
+                };
+            })
+            .filter((entry) => Boolean(entry.classification))
+            .sort((left, right) => left.filename.localeCompare(right.filename));
+
+        for (const { filename, module: imported, classification } of entries) {
+            if (classification?.channel !== "hmr:di") continue;
+            for (const mod of Object.values(imported as any)) {
+                const name =
+                    mod && typeof mod === "object" && "name" in mod
+                        ? (mod as any).name
+                        : typeof mod === "function"
+                          ? (mod.name ?? mod.constructor.name)
+                          : undefined;
+                if (typeof name === "string" && Injection.has(name)) {
+                    Injection.registerArtifactPath(name, filename);
+                }
+            }
+        }
+
+        for (const { filename, module: imported, classification } of entries) {
+            if (classification?.channel !== "hmr:event-contract") continue;
+            discoverEventContracts(imported, filename, "scan");
+        }
+
+        const application = RaitonThread.current?.application;
+        if (application) {
+            for (const { filename, module: imported, classification } of entries) {
+                if (classification?.channel !== "hmr:hook" || classification.artifactType !== "hook") continue;
+                for (const mod of Object.values(imported as any)) {
+                    if (typeof mod !== "function" || !isHookForConstruct(mod)) continue;
+                    await mountArtifact(mod as any, "artifact-hook", application, {
+                        origin: "scan",
+                        file: filename,
+                    });
+                }
+            }
+            (application as any).artifactHooks?.apply?.();
+        }
+
+        for (const { filename, module: imported, classification } of entries) {
+            if (!classification || !isMountableClassification(classification)) continue;
+            const artifact = resolveArtifact(imported, {
+                isController: classification.channel === "hmr:controller",
+                isSocket: classification.channel === "hmr:socket",
+                isMcp: classification.channel === "hmr:mcp",
+                isScheduler: classification.channel === "hmr:scheduler",
+                isEvent: classification.channel === "hmr:event",
+                isPlugin: classification.channel === "hmr:plugin",
+                isModule: classification.channel === "hmr:module",
+                isAgent: classification.channel === "hmr:agent",
+                isKit: classification.channel === "hmr:kit",
+            });
+            if (!artifact) continue;
+            output.push(await this.buildArtifact<any>(artifact, classification, "scan", { file: filename }));
+        }
+
+        return output.filter((item) => typeof item !== "undefined");
     }
 
     static async loadDiArtifact(filename: string, version = 1, timestamp = Date.now()): Promise<void> {
