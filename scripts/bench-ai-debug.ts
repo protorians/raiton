@@ -243,8 +243,8 @@ function fileTokens(relative: string): { file: string; bytes: number; tokens: nu
 
 function artifactTokens() {
     const staticFiles = [
-        fileTokens("docs/llms.txt"),
-        fileTokens("docs/AGENTS.md"),
+        fileTokens("llms.txt"),
+        fileTokens("AGENTS.md"),
         fileTokens("README.md"),
         fileTokens("tests/fixtures/project/source/controllers/items.controller.ts"),
     ];

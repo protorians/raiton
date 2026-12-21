@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-21T16:52:19.884Z",
+  "runtime": {
+    "name": "bun",
+    "version": "1.5.0",
+    "bun15": true
+  },
+  "validation": {
+    "ok": true,
+    "errors": []
+  },
+  "compilerArgs": [
+    "build",
+    "/tmp/project/.raiton/aot/entry.ts",
+    "--compile",
+    "--aot",
+    "--outfile",
+    "/tmp/project/build/app",
+    "--trim",
+    "--explain=trim",
+    "--sourcemap=external",
+    "--asset",
+    "README.md",
+    "--aot-order",
+    "order.txt",
+    "--production",
+    "--no-compile-autoload-bunfig",
+    "--no-compile-autoload-dotenv",
+    "--disallow-code-generation-from-strings=strict"
+  ],
+  "mode": "full",
+  "aot": {
+    "compileMs": 516.5,
+    "sizeBytes": 58461634,
+    "runMs": 1751.4,
+    "output": "{\"ok\":true,\"parseMs\":0.0002460000000006346}"
+  },
+  "jit": {
+    "runMs": 64.7,
+    "output": "{\"ok\":true,\"parseMs\":0.025428999999999036}"
+  },
+  "node": {
+    "available": false,
+    "note": "Node.js comparison is recorded by CI when Node 22 is available."
+  }
+}

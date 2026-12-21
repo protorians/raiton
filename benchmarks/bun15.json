@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-12-21T16:52:19.764Z",
+  "runtime": {
+    "name": "bun",
+    "version": "1.5.0",
+    "bun15": true
+  },
+  "compression": {
+    "disabledNoopNs": 141.13,
+    "encoding": "br",
+    "inputBytes": 4203,
+    "gzipBytes": 82,
+    "ratio": 0.0195,
+    "averageMs": 0.1853
+  },
+  "backpressure": {
+    "processed": 2000,
+    "paused": 20,
+    "resumed": 20,
+    "totalMs": 8.699
+  },
+  "helpers": {
+    "diffMs": 11.777,
+    "allKeyedMs": 1.206
+  },
+  "idleServer": {
+    "supported": true,
+    "rssBytes": 22331392,
+    "rssDeltaBytes": -503808
+  },
+  "budgets": {
+    "compressionNoopNs": 2000,
+    "diffMs": 500,
+    "allKeyedMs": 200,
+    "backpressureMs": 1000
+  }
+}

@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-27T18:55:32.006Z",
+  "generatedAt": "2026-12-21T11:57:02.188Z",
   "environment": {
-    "runtime": "Bun 1.4.2",
-    "node": "v26.3.0",
+    "runtime": "Bun 1.5.0",
+    "node": "v26.12.1",
     "platform": "darwin-x64",
     "cpus": 12
   },
@@ -10,20 +10,20 @@
     "capacity": 1000,
     "recordBytes": 331,
     "write": {
-      "p50": 0.05499999997482519,
-      "p90": 0.06700000000137152
+      "p50": 0.1550000001770968,
+      "p90": 0.1720000000204891
     },
     "linearLookup": {
-      "p50": 5.326000000081876,
-      "p90": 5.639000000030592
+      "p50": 15.4050000001007,
+      "p90": 17.300000000432192
     },
     "mapLookup": {
-      "p50": 0.07100000004811591,
-      "p90": 0.07299999992937956
+      "p50": 0.20700000004580943,
+      "p90": 0.21399999968707561
     },
     "serialize": {
-      "p50": 0.5260000000362197,
-      "p90": 0.6309999999984939
+      "p50": 1.4670000000478467,
+      "p90": 1.9650000003821333
     }
   },
   "realJournal": {
@@ -32,16 +32,16 @@
     "totalBytes": 462000,
     "recordBytes": 1062,
     "write": {
-      "p50": 1.198999999814987,
-      "p90": 1.5120000000479195
+      "p50": 3.1149999995250255,
+      "p90": 4.107000000658445
     },
     "mapLookup": {
-      "p50": 0.05199999986871262,
-      "p90": 0.07099999993442907
+      "p50": 0.1559999982418958,
+      "p90": 0.20200000290060416
     },
     "serialize": {
-      "p50": 1.3349999999263673,
-      "p90": 3.1290000001718
+      "p50": 3.9050000013958197,
+      "p90": 9.062999997695442
     }
   },
   "realMetadataJournal": {
@@ -50,39 +50,39 @@
     "totalBytes": 512000,
     "recordBytes": 863,
     "write": {
-      "p50": 0.21099999958096305,
-      "p90": 0.2779999999802385
+      "p50": 0.6869999997434206,
+      "p90": 1.051999999617692
     },
     "mapLookup": {
-      "p50": 0.04999999964638846,
-      "p90": 0.05000000010113581
+      "p50": 0.15300000086426735,
+      "p90": 0.15900000289548188
     },
     "serialize": {
-      "p50": 0.9839999997893756,
-      "p90": 1.2340000002950546
+      "p50": 2.808999997796491,
+      "p90": 7.848000001104083
     }
   },
-  "referenceHttpP50": 2.067000000010921,
+  "referenceHttpP50": 2.831000000014683,
   "overhead": {
-    "write": 0.026608611501951904,
-    "full": 0.2810836961818941
+    "write": 0.054750971450474355,
+    "full": 0.5729424232485097
   },
   "artifacts": {
     "files": [
       {
-        "file": "docs/llms.txt",
-        "bytes": 2498,
-        "tokens": 627
+        "file": "llms.txt",
+        "bytes": 6198,
+        "tokens": 1523
       },
       {
-        "file": "docs/AGENTS.md",
-        "bytes": 1979,
-        "tokens": 479
+        "file": "AGENTS.md",
+        "bytes": 4199,
+        "tokens": 983
       },
       {
         "file": "README.md",
-        "bytes": 6673,
-        "tokens": 1695
+        "bytes": 13900,
+        "tokens": 3531
       },
       {
         "file": "tests/fixtures/project/source/controllers/items.controller.ts",
@@ -91,8 +91,8 @@
       }
     ],
     "project": {
-      "manifest": 1287,
-      "routes": 781,
+      "manifest": 2024,
+      "routes": 795,
       "openapi": 1264
     },
     "samples": {
@@ -104,23 +104,23 @@
     }
   },
   "projections": {
-    "fixedContext": 479,
+    "fixedContext": 983,
     "scenarios": [
       {
         "name": "Diagnostiquer un 400 de validation",
-        "baseline": 1281,
+        "baseline": 1295,
         "feature": 408,
         "assumptions": "Contrôleur (174) + extrait de logs (299) + routes (486) contre une explication structurée (408).",
-        "incremental": 0.6814988290398126,
-        "fresh": 0.4960227272727273
+        "incremental": 0.684942084942085,
+        "fresh": 0.38937664618086043
       },
       {
         "name": "Invoquer une route inconnue",
-        "baseline": 1055,
+        "baseline": 1069,
         "feature": 227,
         "assumptions": "Contrôleur (174) + routes (486) + réponse curl (73) contre une invocation structurée (227).",
-        "incremental": 0.7848341232227488,
-        "fresh": 0.5397653194263363
+        "incremental": 0.7876520112254444,
+        "fresh": 0.41033138401559455
       },
       {
         "name": "Invoquer une route connue (contexte chaud)",
@@ -128,7 +128,7 @@
         "feature": 227,
         "assumptions": "Contrôleur (174) + réponse curl (73) contre une invocation structurée (227) : borne basse réaliste.",
         "incremental": 0.17153284671532848,
-        "fresh": 0.06241699867197875
+        "fresh": 0.03739061256961018
       },
       {
         "name": "Vérifier les contrats après modification",
@@ -136,10 +136,10 @@
         "feature": 138,
         "assumptions": "OpenAPI (938) + contrôleur (174) contre un rapport de vérification compact (138).",
         "incremental": 0.9058020477815699,
-        "fresh": 0.6826131687242798
+        "fresh": 0.5420751633986928
       }
     ],
-    "medianIncremental": 0.7848341232227488,
-    "medianFresh": 0.5397653194263363
+    "medianIncremental": 0.7876520112254444,
+    "medianFresh": 0.41033138401559455
   }
 }
