@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import {CliError, ExitCode} from "./cli-output.ts";
-import {docsUrl} from "../docs.ts";
+import { CliError, ExitCode } from "./cli-output.ts";
+import { docsUrl } from "../docs.ts";
 
 export interface GeneratedFile {
     path: string;
@@ -25,30 +25,27 @@ export interface WriteResult {
  * `force` is explicit. `dryRun` returns the same plan without touching disk.
  */
 export function writeFiles(baseDir: string, files: GeneratedFile[], options: WriteOptions = {}): WriteResult {
-    const resolved = files.map(file => ({
+    const resolved = files.map((file) => ({
         ...file,
         absolute: path.resolve(baseDir, file.path),
     }));
 
     const conflicts = resolved
-        .filter(file => fs.existsSync(file.absolute))
-        .map(file => path.relative(baseDir, file.absolute));
+        .filter((file) => fs.existsSync(file.absolute))
+        .map((file) => path.relative(baseDir, file.absolute));
 
     if (conflicts.length && !options.force && !options.dryRun) {
-        throw new CliError(
-            `Refusing to overwrite existing file(s): ${conflicts.join(", ")}`,
-            {
-                code: "FILE_CONFLICT",
-                hint: "Choose another target, or pass --force to overwrite explicitly.",
-                docsUrl: docsUrl("user-guide/cli.md"),
-                exitCode: ExitCode.FILE_CONFLICT,
-            },
-        );
+        throw new CliError(`Refusing to overwrite existing file(s): ${conflicts.join(", ")}`, {
+            code: "FILE_CONFLICT",
+            hint: "Choose another target, or pass --force to overwrite explicitly.",
+            docsUrl: docsUrl("user-guide/cli.md"),
+            exitCode: ExitCode.FILE_CONFLICT,
+        });
     }
 
     if (options.dryRun) {
         return {
-            files: resolved.map(file => file.path),
+            files: resolved.map((file) => file.path),
             conflicts,
             written: [],
             dryRun: true,
@@ -57,13 +54,13 @@ export function writeFiles(baseDir: string, files: GeneratedFile[], options: Wri
 
     const written: string[] = [];
     for (const file of resolved) {
-        fs.mkdirSync(path.dirname(file.absolute), {recursive: true});
+        fs.mkdirSync(path.dirname(file.absolute), { recursive: true });
         fs.writeFileSync(file.absolute, file.content, "utf-8");
         written.push(file.path);
     }
 
     return {
-        files: resolved.map(file => file.path),
+        files: resolved.map((file) => file.path),
         conflicts,
         written,
         dryRun: false,
@@ -76,19 +73,16 @@ export function writeFiles(baseDir: string, files: GeneratedFile[], options: Wri
  * resolved, so a generator can never write outside the project root.
  */
 export function assertRelativeDirectory(value: string): string {
-    const normalized = value
-        .trim()
-        .replace(/\\/g, "/")
-        .replace(/^\.\//, "")
-        .replace(/\/+$/g, "");
+    const normalized = value.trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/g, "");
 
-    const invalid = !normalized
-        || normalized === "."
-        || normalized.includes("\0")
-        || path.isAbsolute(normalized)
-        || /^[a-zA-Z]:/.test(normalized)
-        || normalized.startsWith("~")
-        || normalized.split("/").some(segment => segment === ".." || segment === "");
+    const invalid =
+        !normalized ||
+        normalized === "." ||
+        normalized.includes("\0") ||
+        path.isAbsolute(normalized) ||
+        /^[a-zA-Z]:/.test(normalized) ||
+        normalized.startsWith("~") ||
+        normalized.split("/").some((segment) => segment === ".." || segment === "");
 
     if (invalid) {
         throw new CliError(`Invalid target directory: ${value}`, {
@@ -103,7 +97,7 @@ export function assertRelativeDirectory(value: string): string {
 
 export function isDirectoryEmpty(directory: string): boolean {
     if (!fs.existsSync(directory)) return true;
-    return fs.readdirSync(directory).filter(name => name !== ".DS_Store").length === 0;
+    return fs.readdirSync(directory).filter((name) => name !== ".DS_Store").length === 0;
 }
 
 export function readJsonFile<T = any>(filename: string): T {

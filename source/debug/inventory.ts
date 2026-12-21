@@ -1,11 +1,11 @@
 import path from "node:path";
-import type {ApplicationInterface} from "../types/application.ts";
-import type {ProjectManifest} from "../manifest/schema.ts";
-import type {BridgeDiagnostic} from "../types/bridge.ts";
-import {ArtifactRegistry} from "../core/bridge/registry.ts";
-import {BridgeLoader} from "../core/bridge/loader.ts";
-import {readJsonFile, resolvePackageJson} from "../core/bridge/resolver.ts";
-import {getDebugRuntime} from "./runtime.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import type { ProjectManifest } from "../manifest/schema.ts";
+import type { BridgeDiagnostic } from "../types/bridge.ts";
+import { ArtifactRegistry } from "../core/bridge/registry.ts";
+import { BridgeLoader } from "../core/bridge/loader.ts";
+import { readJsonFile, resolvePackageJson } from "../core/bridge/resolver.ts";
+import { getDebugRuntime } from "./runtime.ts";
 import type {
     DebugEcosystemArtifact,
     DebugEcosystemModule,
@@ -13,7 +13,7 @@ import type {
     DebugEcosystemPlugin,
     DebugEcosystemReport,
 } from "./types.ts";
-import {DEBUG_SCHEMA_VERSION} from "./types.ts";
+import { DEBUG_SCHEMA_VERSION } from "./types.ts";
 
 export interface DebugEcosystemOptions {
     workdir?: string;
@@ -28,7 +28,7 @@ function relative(workdir: string, filename: string | undefined): string | undef
     return path.relative(workdir, filename).split(path.sep).join("/");
 }
 
-function artifactOrigin(artifact: {origin?: string; package?: string}): DebugEcosystemArtifact["origin"] {
+function artifactOrigin(artifact: { origin?: string; package?: string }): DebugEcosystemArtifact["origin"] {
     if (artifact.package) return "package";
     if (artifact.origin === "package") return "package";
     if (artifact.origin === "bridge") return "bridge";
@@ -58,9 +58,7 @@ function moduleIdOf(artifact: DebugEcosystemArtifact): string {
         }
         return artifact.module;
     }
-    return artifact.package
-        ?? artifact.file
-        ?? "application";
+    return artifact.package ?? artifact.file ?? "application";
 }
 
 function moduleKindOf(artifact: DebugEcosystemArtifact): DebugEcosystemModule["kind"] {
@@ -101,9 +99,9 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
             name: artifact.name,
             kind: artifact.kind,
             origin: artifactOrigin(artifact),
-            ...(artifact.package ? {package: artifact.package} : {}),
-            ...(artifact.module ? {module: artifact.module} : {}),
-            ...(artifact.file ? {file: artifact.file} : {}),
+            ...(artifact.package ? { package: artifact.package } : {}),
+            ...(artifact.module ? { module: artifact.module } : {}),
+            ...(artifact.file ? { file: artifact.file } : {}),
         });
     }
 
@@ -112,14 +110,15 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
             name: record.name,
             kind: record.kind,
             origin: artifactOrigin(record),
-            ...(record.package ? {package: record.package} : {}),
-            ...(record.module ? {module: record.module} : {}),
-            ...(record.file ? {file: record.file} : {}),
+            ...(record.package ? { package: record.package } : {}),
+            ...(record.module ? { module: record.module } : {}),
+            ...(record.file ? { file: record.file } : {}),
         });
     }
 
-    const artifactsList = [...artifacts.values()]
-        .sort((left, right) => artifactIdentity(left).localeCompare(artifactIdentity(right)));
+    const artifactsList = [...artifacts.values()].sort((left, right) =>
+        artifactIdentity(left).localeCompare(artifactIdentity(right)),
+    );
 
     const unresolved = new Map<string, DebugEcosystemReport["unresolved"][number]>();
     const addUnresolved = (entry: DebugEcosystemReport["unresolved"][number]) => {
@@ -131,10 +130,10 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
         addUnresolved({
             entry: typeof entry.entry === "string" ? entry.entry : String(entry.entry),
             reason: entry.reason,
-            ...(entry.code ? {code: entry.code} : {}),
-            ...(entry.package ? {package: entry.package} : {}),
-            ...(entry.module ? {module: entry.module} : {}),
-            ...(entry.file ? {file: relative(workdir, entry.file)} : {}),
+            ...(entry.code ? { code: entry.code } : {}),
+            ...(entry.package ? { package: entry.package } : {}),
+            ...(entry.module ? { module: entry.module } : {}),
+            ...(entry.file ? { file: relative(workdir, entry.file) } : {}),
         });
     }
 
@@ -142,7 +141,7 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
     const addDiagnostic = (diagnostic: BridgeDiagnostic) => {
         diagnostics.set(diagnosticIdentity(diagnostic), {
             ...diagnostic,
-            ...(diagnostic.location ? {location: relative(workdir, diagnostic.location)} : {}),
+            ...(diagnostic.location ? { location: relative(workdir, diagnostic.location) } : {}),
         });
     };
     for (const diagnostic of manifest?.bridge?.diagnostics ?? []) addDiagnostic(diagnostic);
@@ -154,13 +153,16 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
     }
 
     const diagnosticsList = [...diagnostics.values()];
-    const errors = diagnosticsList.filter(diagnostic => diagnostic.severity === "error");
+    const errors = diagnosticsList.filter((diagnostic) => diagnostic.severity === "error");
 
-    const modules = new Map<string, {
-        artifact: DebugEcosystemArtifact;
-        names: string[];
-        kinds: Set<string>;
-    }>();
+    const modules = new Map<
+        string,
+        {
+            artifact: DebugEcosystemArtifact;
+            names: string[];
+            kinds: Set<string>;
+        }
+    >();
     for (const artifact of artifactsList) {
         const id = moduleIdOf(artifact);
         const existing = modules.get(id);
@@ -181,8 +183,8 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
             id,
             kind: moduleKindOf(value.artifact),
             origin: artifactOrigin(value.artifact),
-            ...(value.artifact.package ? {package: value.artifact.package} : {}),
-            ...(value.artifact.file ? {file: value.artifact.file} : {}),
+            ...(value.artifact.package ? { package: value.artifact.package } : {}),
+            ...(value.artifact.file ? { file: value.artifact.file } : {}),
             artifacts: value.names.length,
             kinds: [...value.kinds].sort(),
         }))
@@ -190,34 +192,30 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
 
     const packageNames = new Set<string>([
         ...(manifest?.bridge?.packages ?? []),
-        ...artifactsList.map(artifact => artifact.package).filter((name): name is string => Boolean(name)),
+        ...artifactsList.map((artifact) => artifact.package).filter((name): name is string => Boolean(name)),
     ]);
 
-    const packagesList: DebugEcosystemPackage[] = [...packageNames]
-        .sort()
-        .map((name) => {
-            const packageFile = resolvePackageJson(name, workdir);
-            let json: any;
-            try {
-                json = packageFile ? readJsonFile(packageFile) : undefined;
-            } catch {
-                json = undefined;
-            }
-            const packageErrors = errors.filter(diagnostic => diagnostic.package === name);
-            const packageArtifacts = artifactsList.filter(artifact => artifact.package === name);
-            const packageModules = new Set(packageArtifacts.map(moduleIdOf));
-            return {
-                name,
-                ...(typeof json?.version === "string" ? {version: json.version} : {}),
-                ...(typeof json?.peerDependencies?.raiton === "string"
-                    ? {peer: json.peerDependencies.raiton}
-                    : {}),
-                compatible: packageErrors.length === 0,
-                artifacts: packageArtifacts.length,
-                modules: packageModules.size,
-                ...(packageFile ? {file: relative(workdir, packageFile)} : {}),
-            };
-        });
+    const packagesList: DebugEcosystemPackage[] = [...packageNames].sort().map((name) => {
+        const packageFile = resolvePackageJson(name, workdir);
+        let json: any;
+        try {
+            json = packageFile ? readJsonFile(packageFile) : undefined;
+        } catch {
+            json = undefined;
+        }
+        const packageErrors = errors.filter((diagnostic) => diagnostic.package === name);
+        const packageArtifacts = artifactsList.filter((artifact) => artifact.package === name);
+        const packageModules = new Set(packageArtifacts.map(moduleIdOf));
+        return {
+            name,
+            ...(typeof json?.version === "string" ? { version: json.version } : {}),
+            ...(typeof json?.peerDependencies?.raiton === "string" ? { peer: json.peerDependencies.raiton } : {}),
+            compatible: packageErrors.length === 0,
+            artifacts: packageArtifacts.length,
+            modules: packageModules.size,
+            ...(packageFile ? { file: relative(workdir, packageFile) } : {}),
+        };
+    });
 
     const plugins = new Map<string, DebugEcosystemPlugin>();
     const addPlugin = (plugin: DebugEcosystemPlugin) => {
@@ -233,9 +231,9 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
             // bridge/package ownership when the same plugin is also mounted.
             origin: plugin.origin === "application" ? existing.origin : plugin.origin,
             registered: existing.registered || plugin.registered,
-            ...(existing.package ?? plugin.package ? {package: existing.package ?? plugin.package} : {}),
-            ...(existing.module ?? plugin.module ? {module: existing.module ?? plugin.module} : {}),
-            ...(existing.file ?? plugin.file ? {file: existing.file ?? plugin.file} : {}),
+            ...((existing.package ?? plugin.package) ? { package: existing.package ?? plugin.package } : {}),
+            ...((existing.module ?? plugin.module) ? { module: existing.module ?? plugin.module } : {}),
+            ...((existing.file ?? plugin.file) ? { file: existing.file ?? plugin.file } : {}),
         });
     };
 
@@ -245,9 +243,9 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
             name: artifact.name,
             origin: artifactOrigin(artifact),
             registered: false,
-            ...(artifact.package ? {package: artifact.package} : {}),
-            ...(artifact.module ? {module: artifact.module} : {}),
-            ...(artifact.file ? {file: artifact.file} : {}),
+            ...(artifact.package ? { package: artifact.package } : {}),
+            ...(artifact.module ? { module: artifact.module } : {}),
+            ...(artifact.file ? { file: artifact.file } : {}),
         });
     }
 
@@ -257,9 +255,9 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
             name: record.name,
             origin: artifactOrigin(record),
             registered: true,
-            ...(record.package ? {package: record.package} : {}),
-            ...(record.module ? {module: record.module} : {}),
-            ...(record.file ? {file: relative(workdir, record.file)} : {}),
+            ...(record.package ? { package: record.package } : {}),
+            ...(record.module ? { module: record.module } : {}),
+            ...(record.file ? { file: relative(workdir, record.file) } : {}),
         });
     }
 
@@ -271,8 +269,7 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
         });
     }
 
-    const pluginsList = [...plugins.values()]
-        .sort((left, right) => left.name.localeCompare(right.name));
+    const pluginsList = [...plugins.values()].sort((left, right) => left.name.localeCompare(right.name));
 
     const summary = {
         packages: packagesList.length,
@@ -281,7 +278,7 @@ export function buildDebugEcosystem(options: DebugEcosystemOptions = {}): DebugE
         artifacts: artifactsList.length,
         unresolved: unresolved.size,
         diagnostics: diagnosticsList.length,
-        compatible: errors.length === 0 && packagesList.every(item => item.compatible),
+        compatible: errors.length === 0 && packagesList.every((item) => item.compatible),
     };
 
     return {

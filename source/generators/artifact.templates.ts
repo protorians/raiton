@@ -1,5 +1,5 @@
-import {camel, kebab, pascal, plural} from "../bin/name-utils.ts";
-import {Raiton} from "../core/raiton.ts";
+import { camel, kebab, pascal, plural } from "../bin/name-utils.ts";
+import { Raiton } from "../core/raiton.ts";
 
 export type ArtifactType =
     | "controller"
@@ -39,12 +39,8 @@ function controllerFile(name: string, withService = false): ArtifactFile {
     const serviceImport = withService
         ? `import {Create${pascal(name)}} from "../dtos/${kebab(name)}.dto"\nimport {${pascal(name)}Service} from "../services/${kebab(name)}.service"\n`
         : "";
-    const constructor = withService
-        ? `  constructor(private readonly service: ${pascal(name)}Service) {}\n\n`
-        : "";
-    const listBody = withService
-        ? "return this.service.list()"
-        : "return []";
+    const constructor = withService ? `  constructor(private readonly service: ${pascal(name)}Service) {}\n\n` : "";
+    const listBody = withService ? "return this.service.list()" : "return []";
     const createRoute = withService
         ? `
   @Post("/")
@@ -247,7 +243,6 @@ describe("${pascal(name)}Service", () => {
 `,
     };
 }
-
 
 function pluginFile(name: string): ArtifactFile {
     const className = `${pascal(name)}Plugin`;

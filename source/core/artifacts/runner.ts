@@ -1,3 +1,1 @@
-export function artifactRunner () {
-
-}
+export function artifactRunner() {}

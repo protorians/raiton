@@ -1,8 +1,8 @@
 import path from "node:path";
-import {Injection} from "../injection/injection.ts";
-import type {ArtifactKind, ArtifactOrigin, BridgeManifestArtifact} from "../../types/bridge.ts";
-import type {Route} from "../router/route.ts";
-import type {HookHandlerCallable, HookNameType} from "../../types/core.ts";
+import { Injection } from "../injection/injection.ts";
+import type { ArtifactKind, ArtifactOrigin, BridgeManifestArtifact } from "../../types/bridge.ts";
+import type { Route } from "../router/route.ts";
+import type { HookHandlerCallable, HookNameType } from "../../types/core.ts";
 
 export interface MountedArtifactRecord {
     /** Stable logical key used by the bridge diff. */
@@ -96,7 +96,7 @@ export class ArtifactRegistry {
     }
 
     static recordsByOrigin(origin: ArtifactOrigin): MountedArtifactRecord[] {
-        return this.records().filter(record => record.origin === origin);
+        return this.records().filter((record) => record.origin === origin);
     }
 
     static routeInfo(route: Route): MountedArtifactRecord | undefined {
@@ -154,9 +154,9 @@ export class ArtifactRegistry {
                 name: record.name,
                 kind: record.kind,
                 origin: record.origin === "scan" ? "scan" : "bridge",
-                ...(record.package ? {package: record.package} : {}),
-                ...(record.module ? {module: record.module} : {}),
-                ...(record.file ? {file: path.relative(workdir, record.file).split(path.sep).join("/")} : {}),
+                ...(record.package ? { package: record.package } : {}),
+                ...(record.module ? { module: record.module } : {}),
+                ...(record.file ? { file: path.relative(workdir, record.file).split(path.sep).join("/") } : {}),
             });
         };
 
@@ -171,11 +171,12 @@ export class ArtifactRegistry {
                 kind: "di",
                 origin: "scan",
                 construct: definition.construct,
-                ...(file ? {file} : {}),
+                ...(file ? { file } : {}),
             });
         }
 
         return output.sort((left, right) =>
-            `${left.origin}:${left.kind}:${left.name}`.localeCompare(`${right.origin}:${right.kind}:${right.name}`));
+            `${left.origin}:${left.kind}:${left.name}`.localeCompare(`${right.origin}:${right.kind}:${right.name}`),
+        );
     }
 }

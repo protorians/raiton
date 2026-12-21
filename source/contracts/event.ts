@@ -1,16 +1,7 @@
-import {Type, type Static, type TSchema} from "@sinclair/typebox";
-import {
-    contractToJsonSchema,
-    isContractSchema,
-    type ContractIssue,
-    validateContract,
-} from "./schema.ts";
-import {
-    eventKey,
-    isEventDefinition,
-    registerEventDefinition,
-} from "../core/events/registry.ts";
-import {EventError} from "../core/events/errors.ts";
+import { Type, type Static, type TSchema } from "@sinclair/typebox";
+import { contractToJsonSchema, isContractSchema, type ContractIssue, validateContract } from "./schema.ts";
+import { eventKey, isEventDefinition, registerEventDefinition } from "../core/events/registry.ts";
+import { EventError } from "../core/events/errors.ts";
 import type {
     EventDefinition,
     EventEnvelope,
@@ -20,7 +11,7 @@ import type {
     EventValidationResult,
 } from "../types/events.ts";
 
-export type {EventPayload, EventDefinition, EventEnvelope} from "../types/events.ts";
+export type { EventPayload, EventDefinition, EventEnvelope } from "../types/events.ts";
 
 export interface DefineEventOptions<S extends TSchema = TSchema> {
     name: string;
@@ -28,7 +19,7 @@ export interface DefineEventOptions<S extends TSchema = TSchema> {
     description?: string;
     payload: S;
     metadata?: TSchema;
-    examples?: Array<{name: string; payload: Static<S>}>;
+    examples?: Array<{ name: string; payload: Static<S> }>;
 }
 
 const EVENT_NAME_PATTERN = /^[a-z][a-z0-9]*(\.[a-z0-9-]+)+$/;
@@ -43,9 +34,7 @@ export function createEventId(): string {
 }
 
 function defaultProducer(): string {
-    return process.env.RAITON_EVENTS_PRODUCER
-        || process.env.RAITON_SERVICE_NAME
-        || "raiton";
+    return process.env.RAITON_EVENTS_PRODUCER || process.env.RAITON_SERVICE_NAME || "raiton";
 }
 
 function issueToEventIssue(issue: ContractIssue): EventValidationIssue {
@@ -53,8 +42,8 @@ function issueToEventIssue(issue: ContractIssue): EventValidationIssue {
         path: issue.path,
         code: issue.code,
         message: issue.message,
-        ...(issue.expected !== undefined ? {expected: issue.expected} : {}),
-        ...(issue.received !== undefined ? {received: issue.received} : {}),
+        ...(issue.expected !== undefined ? { expected: issue.expected } : {}),
+        ...(issue.received !== undefined ? { received: issue.received } : {}),
     };
 }
 
@@ -80,7 +69,7 @@ function normalizeHeaders(
     version: number,
     producer: string,
 ): Record<string, string | undefined> {
-    const headers: Record<string, string | undefined> = {...(metadata?.headers ?? {})};
+    const headers: Record<string, string | undefined> = { ...(metadata?.headers ?? {}) };
     // Reserved headers are written last: an application header can never
     // spoof the correlation, tenant or schema identity.
     if (metadata?.correlationId) headers["correlation-id"] = metadata.correlationId;
@@ -105,9 +94,9 @@ function buildEnvelope<TPayload>(
         version,
         occurredAt: metadata?.occurredAt ?? new Date().toISOString(),
         producer,
-        ...(metadata?.correlationId ? {correlationId: metadata.correlationId} : {}),
-        ...(metadata?.causationId ? {causationId: metadata.causationId} : {}),
-        ...(metadata?.traceparent ? {traceparent: metadata.traceparent} : {}),
+        ...(metadata?.correlationId ? { correlationId: metadata.correlationId } : {}),
+        ...(metadata?.causationId ? { causationId: metadata.causationId } : {}),
+        ...(metadata?.traceparent ? { traceparent: metadata.traceparent } : {}),
         headers: normalizeHeaders(metadata, name, version, producer),
         payload,
     };
@@ -116,11 +105,11 @@ function buildEnvelope<TPayload>(
 function envelopeIssues(input: any): EventValidationIssue[] {
     const issues: EventValidationIssue[] = [];
     if (!input || typeof input !== "object") {
-        return [{path: "", code: "invalid_object", message: "Event envelope must be an object"}];
+        return [{ path: "", code: "invalid_object", message: "Event envelope must be an object" }];
     }
     const requireString = (field: string) => {
         if (typeof input[field] !== "string" || !input[field].trim()) {
-            issues.push({path: field, code: "invalid_string", message: `${field} must be a non-empty string`});
+            issues.push({ path: field, code: "invalid_string", message: `${field} must be a non-empty string` });
         }
     };
     requireString("id");
@@ -128,17 +117,17 @@ function envelopeIssues(input: any): EventValidationIssue[] {
     requireString("occurredAt");
     requireString("producer");
     if (!Number.isInteger(input.version) || input.version < 1) {
-        issues.push({path: "version", code: "invalid_number", message: "version must be an integer >= 1"});
+        issues.push({ path: "version", code: "invalid_number", message: "version must be an integer >= 1" });
     }
     if (!input.headers || typeof input.headers !== "object" || Array.isArray(input.headers)) {
-        issues.push({path: "headers", code: "invalid_object", message: "headers must be an object"});
+        issues.push({ path: "headers", code: "invalid_object", message: "headers must be an object" });
     }
     if (!("payload" in input)) {
-        issues.push({path: "payload", code: "required", message: "payload is required"});
+        issues.push({ path: "payload", code: "required", message: "payload is required" });
     }
     const parsedDate = typeof input.occurredAt === "string" ? Date.parse(input.occurredAt) : Number.NaN;
     if (typeof input.occurredAt === "string" && Number.isNaN(parsedDate)) {
-        issues.push({path: "occurredAt", code: "invalid_format", message: "occurredAt must be an ISO 8601 date"});
+        issues.push({ path: "occurredAt", code: "invalid_format", message: "occurredAt must be an ISO 8601 date" });
     }
     return issues;
 }
@@ -163,13 +152,13 @@ export function defineEvent<S extends TSchema>(options: DefineEventOptions<S>): 
         });
     }
 
-    const examples: Array<EventExample<Static<S>>> | undefined = options.examples?.map(example => {
+    const examples: Array<EventExample<Static<S>>> | undefined = options.examples?.map((example) => {
         if (!example || typeof example.name !== "string" || !example.name.trim()) {
             throw new EventError("EVENT_CONTRACT_INVALID", {
                 message: `Event "${options.name}" declares an example without a name`,
             });
         }
-        return {name: example.name, payload: example.payload};
+        return { name: example.name, payload: example.payload };
     });
     if (examples) {
         const names = new Set<string>();
@@ -186,10 +175,10 @@ export function defineEvent<S extends TSchema>(options: DefineEventOptions<S>): 
     const definition: EventDefinition<Static<S>> = {
         name: options.name,
         version,
-        ...(options.description ? {description: options.description} : {}),
+        ...(options.description ? { description: options.description } : {}),
         schema: options.payload,
-        ...(options.metadata ? {metadataSchema: options.metadata} : {}),
-        ...(examples ? {examples} : {}),
+        ...(options.metadata ? { metadataSchema: options.metadata } : {}),
+        ...(examples ? { examples } : {}),
         key: eventKey(options.name, version),
         create(payload, metadata) {
             return buildEnvelope(options.name, version, payload, metadata);
@@ -198,7 +187,7 @@ export function defineEvent<S extends TSchema>(options: DefineEventOptions<S>): 
             const result = await validateContract<Static<S>>(options.payload, payload);
             return {
                 success: result.success,
-                ...(result.success ? {value: result.value} : {}),
+                ...(result.success ? { value: result.value } : {}),
                 issues: result.issues.map(issueToEventIssue),
             };
         },
@@ -236,10 +225,10 @@ export function defineEvent<S extends TSchema>(options: DefineEventOptions<S>): 
                     });
                 }
             }
-            return {...envelope, payload: payload.value as Static<S>};
+            return { ...envelope, payload: payload.value as Static<S> };
         },
         jsonSchema() {
-            return contractToJsonSchema(options.payload) ?? {type: "object"};
+            return contractToJsonSchema(options.payload) ?? { type: "object" };
         },
     };
 
@@ -252,7 +241,7 @@ export function eventEnvelopeSchema(): TSchema {
     return Type.Object({
         id: Type.String(),
         name: Type.String(),
-        version: Type.Integer({minimum: 1}),
+        version: Type.Integer({ minimum: 1 }),
         occurredAt: Type.String(),
         producer: Type.String(),
         correlationId: Type.Optional(Type.String()),
@@ -263,4 +252,4 @@ export function eventEnvelopeSchema(): TSchema {
     });
 }
 
-export {isEventDefinition};
+export { isEventDefinition };

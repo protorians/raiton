@@ -13,7 +13,7 @@ export class QueueRegistry {
     private static _processors = new Map<string, ProcessorRegistrationInterface>();
 
     static registerQueue(name: string, config: QueueConfigInterface = {}): void {
-        this._queues.set(name, {...(this._queues.get(name) ?? {}), ...config});
+        this._queues.set(name, { ...(this._queues.get(name) ?? {}), ...config });
     }
 
     static queue(name: string): QueueConfigInterface | undefined {
@@ -31,10 +31,14 @@ export class QueueRegistry {
     static registerProcessor(registration: ProcessorRegistrationInterface): void {
         const key = `${registration.queue}:${registration.name}`;
         const existing = this._processors.get(key);
-        if (existing && existing.construct.name !== registration.construct.name && existing.name !== registration.name) {
+        if (
+            existing &&
+            existing.construct.name !== registration.construct.name &&
+            existing.name !== registration.name
+        ) {
             throw new Error(
                 `Duplicate queue processor "${registration.name}" for queue "${registration.queue}". ` +
-                `Rename one processor or change its queue.`,
+                    `Rename one processor or change its queue.`,
             );
         }
         this._processors.set(key, registration);
@@ -43,7 +47,7 @@ export class QueueRegistry {
 
     static processors(queue?: string): ProcessorRegistrationInterface[] {
         return [...this._processors.values()]
-            .filter(entry => !queue || entry.queue === queue)
+            .filter((entry) => !queue || entry.queue === queue)
             .sort((left, right) => `${left.queue}:${left.name}`.localeCompare(`${right.queue}:${right.name}`));
     }
 

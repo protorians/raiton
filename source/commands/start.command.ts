@@ -1,12 +1,12 @@
 /// <reference types="deno" />
-import {Raiton, RaitonBuilder, RaitonCommand} from "../core/index.ts";
-import {ChildProcess} from 'node:child_process';
-import {LBadge, Logger} from "@protorians/logger";
-import {StartCommandOptionsInterface} from "../types/index.ts";
-import {CliError, ExitCode, fail, jsonEventStream} from "../bin/cli-output.ts";
-import {isNodeUsed} from "../bin/constants.ts";
-import {applicationUrls} from "../bin/project-utils.ts";
-import {docsUrl} from "../docs.ts";
+import { Raiton, RaitonBuilder, RaitonCommand } from "../core/index.ts";
+import { ChildProcess } from "node:child_process";
+import { LBadge, Logger } from "@protorians/logger";
+import { StartCommandOptionsInterface } from "../types/index.ts";
+import { CliError, ExitCode, fail, jsonEventStream } from "../bin/cli-output.ts";
+import { isNodeUsed } from "../bin/constants.ts";
+import { applicationUrls } from "../bin/project-utils.ts";
+import { docsUrl } from "../docs.ts";
 
 /** Turn the runtime's raw bind error into an actionable CLI diagnostic. */
 function listenError(error: unknown): CliError | null {
@@ -21,14 +21,14 @@ function listenError(error: unknown): CliError | null {
             ? `Stop the process listening on ${target}, or change the port in raiton.config.ts (or your bootstrapper).`
             : "Stop the process using the port or change the configured port.",
         docsUrl: docsUrl("user-guide/config.md"),
-        details: port ? {port} : undefined,
+        details: port ? { port } : undefined,
         exitCode: ExitCode.PREREQUISITE_MISSING,
     });
 }
 
 export default class StartCommand extends RaitonCommand {
-    public readonly name: string = 'start';
-    public readonly description: string = 'Run the application in production mode';
+    public readonly name: string = "start";
+    public readonly description: string = "Run the application in production mode";
 
     private child: Bun.Subprocess<"ignore", "pipe", "inherit"> | ChildProcess | Deno.ChildProcess | null = null;
 
@@ -42,7 +42,8 @@ export default class StartCommand extends RaitonCommand {
             .option("--events", "Alias for --worker")
             .option("--json", "Emit newline-delimited JSON lifecycle events")
             .action((options: StartCommandOptionsInterface) =>
-                this.run(options).catch(error => fail(error, options.json)));
+                this.run(options).catch((error) => fail(error, options.json)),
+            );
     }
 
     protected async run(options: StartCommandOptionsInterface): Promise<void> {
@@ -50,11 +51,11 @@ export default class StartCommand extends RaitonCommand {
         let builder: RaitonBuilder | undefined;
         try {
             if (options.develop) {
-                Logger.warn(LBadge.log("Dev Mode"),);
+                Logger.warn(LBadge.log("Dev Mode"));
                 if (isNodeUsed) {
                     Logger.warn(
                         "Node.js hot reload is not available with `raiton start --develop`: " +
-                        "file watching cannot restart this process. Use `raiton dev` for HMR."
+                            "file watching cannot restart this process. Use `raiton dev` for HMR.",
                     );
                 }
             }
@@ -74,8 +75,8 @@ export default class StartCommand extends RaitonCommand {
                 json: options.json === true,
             });
 
-            await builder.prepare()
-            await builder.boot()
+            await builder.prepare();
+            await builder.boot();
 
             stream?.emit({
                 event: "ready",

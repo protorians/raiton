@@ -1,8 +1,8 @@
-import type {AgentDefinition, AgentGuardrail} from "../../types/agent.ts";
-import type {AiToolDefinition} from "../../types/ai.ts";
-import {AgentRegistry} from "../../core/agents/store.ts";
-import {AgentTools} from "../../core/agents/tool-registry.ts";
-import {AgentError} from "../../core/agents/errors.ts";
+import type { AgentDefinition, AgentGuardrail } from "../../types/agent.ts";
+import type { AiToolDefinition } from "../../types/ai.ts";
+import { AgentRegistry } from "../../core/agents/store.ts";
+import { AgentTools } from "../../core/agents/tool-registry.ts";
+import { AgentError } from "../../core/agents/errors.ts";
 
 export interface DefineAgentOptions {
     /** Register the agent in the process-wide store. Defaults to true. */

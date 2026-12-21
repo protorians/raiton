@@ -1,8 +1,8 @@
-import {AgentRuntime} from "../../core/agents/runtime.ts";
-import {AgentToolRegistry} from "../../core/agents/tool-registry.ts";
-import {MemoryAgentStore} from "../../core/agents/store.ts";
-import {MemoryAiUsageStore} from "../../core/ai/usage.ts";
-import type {AiProvider} from "../../types/ai.ts";
+import { AgentRuntime } from "../../core/agents/runtime.ts";
+import { AgentToolRegistry } from "../../core/agents/tool-registry.ts";
+import { MemoryAgentStore } from "../../core/agents/store.ts";
+import { MemoryAiUsageStore } from "../../core/ai/usage.ts";
+import type { AiProvider } from "../../types/ai.ts";
 
 export interface AgentHarness {
     runtime: AgentRuntime;
@@ -22,5 +22,5 @@ export function createAgentHarness(provider: AiProvider): AgentHarness {
         tools,
         usageStore: usage,
     });
-    return {runtime, store, tools, usage};
+    return { runtime, store, tools, usage };
 }

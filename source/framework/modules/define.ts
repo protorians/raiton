@@ -1,6 +1,6 @@
-import type {ModuleDefinition} from "../../types/module.ts";
-import {normalizeCapabilityDefinitions} from "../../core/modules/capabilities.ts";
-import {ModuleError} from "../../core/modules/errors.ts";
+import type { ModuleDefinition } from "../../types/module.ts";
+import { normalizeCapabilityDefinitions } from "../../core/modules/capabilities.ts";
+import { ModuleError } from "../../core/modules/errors.ts";
 
 /**
  * Declare a module without writing a class.

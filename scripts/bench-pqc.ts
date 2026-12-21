@@ -1,9 +1,9 @@
-import {PqcRuntime} from "../source/core/pqc/runtime.ts";
-import {PqcKeyring} from "../source/core/pqc/keyring.ts";
-import {buildEnvelope} from "../source/core/pqc/envelope.ts";
-import {schemeInfo} from "../source/core/pqc/constants.ts";
-import {Vault} from "../source/core/vault/vault.ts";
-import {LocalKeyProvider} from "../source/core/vault/local-provider.ts";
+import { PqcRuntime } from "../source/core/pqc/runtime.ts";
+import { PqcKeyring } from "../source/core/pqc/keyring.ts";
+import { buildEnvelope } from "../source/core/pqc/envelope.ts";
+import { schemeInfo } from "../source/core/pqc/constants.ts";
+import { Vault } from "../source/core/vault/vault.ts";
+import { LocalKeyProvider } from "../source/core/vault/local-provider.ts";
 
 const CHECK = process.argv.includes("--check");
 const ITERATIONS = Number(process.env.PQC_BENCH_ITERATIONS ?? 20);
@@ -25,11 +25,14 @@ async function main(): Promise<void> {
             keyPrefix: "bench",
         }),
     });
-    const pqc = await PqcRuntime.create({
-        enabled: true,
-        defaultKeyId: "bench-pqc",
-        maxPayloadBytes: 1024 * 1024,
-    }, {vault});
+    const pqc = await PqcRuntime.create(
+        {
+            enabled: true,
+            defaultKeyId: "bench-pqc",
+            maxPayloadBytes: 1024 * 1024,
+        },
+        { vault },
+    );
     const payload = "x".repeat(1024);
 
     const encryptSamples: number[] = [];
@@ -102,7 +105,7 @@ async function main(): Promise<void> {
     }
 }
 
-main().catch(error => {
+main().catch((error) => {
     process.stderr.write(`${error?.code ?? error?.name ?? "ERROR"}: ${error?.message ?? error}\n`);
     process.exitCode = 1;
 });

@@ -51,24 +51,40 @@ interface ParsedFields {
 }
 
 const MONTH_NAMES: Record<string, number> = {
-    JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6,
-    JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12,
+    JAN: 1,
+    FEB: 2,
+    MAR: 3,
+    APR: 4,
+    MAY: 5,
+    JUN: 6,
+    JUL: 7,
+    AUG: 8,
+    SEP: 9,
+    OCT: 10,
+    NOV: 11,
+    DEC: 12,
 };
 
 const DOW_NAMES: Record<string, number> = {
-    SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6,
+    SUN: 0,
+    MON: 1,
+    TUE: 2,
+    WED: 3,
+    THU: 4,
+    FRI: 5,
+    SAT: 6,
 };
 
 const MACROS: Record<string, string> = {
-    '@yearly': '0 0 1 1 *',
-    '@annually': '0 0 1 1 *',
-    '@monthly': '0 0 1 * *',
-    '@weekly': '0 0 * * 0',
-    '@daily': '0 0 * * *',
-    '@midnight': '0 0 * * *',
-    '@hourly': '0 * * * *',
-    '@minutely': '0 * * * * *',
-    '@secondly': '* * * * * *',
+    "@yearly": "0 0 1 1 *",
+    "@annually": "0 0 1 1 *",
+    "@monthly": "0 0 1 * *",
+    "@weekly": "0 0 * * 0",
+    "@daily": "0 0 * * *",
+    "@midnight": "0 0 * * *",
+    "@hourly": "0 * * * *",
+    "@minutely": "0 * * * * *",
+    "@secondly": "* * * * * *",
 };
 
 const MAX_ITERATIONS = 100_000;
@@ -181,17 +197,19 @@ export class CronSchedule implements CronScheduleInterface {
     matches(date: Date): boolean {
         const p = zonedParts(date, this.timezone);
         const f = this.fields;
-        return f.seconds.allowed[p.second]
-            && f.minutes.allowed[p.minute]
-            && f.hours.allowed[p.hour]
-            && f.months.allowed[p.month]
-            && dayMatches(p, f);
+        return (
+            f.seconds.allowed[p.second] &&
+            f.minutes.allowed[p.minute] &&
+            f.hours.allowed[p.hour] &&
+            f.months.allowed[p.month] &&
+            dayMatches(p, f)
+        );
     }
 
     private parse(expression: string): ParsedFields {
         const tokens = expression.trim().split(/\s+/);
         if (tokens.length === 5) {
-            tokens.unshift('0');
+            tokens.unshift("0");
         }
         if (tokens.length !== 6) {
             throw new Error(`Invalid cron expression "${expression}": expected 5 or 6 fields.`);
@@ -216,11 +234,11 @@ function parseField(token: string, min: number, max: number, names?: Record<stri
 
     const upper = token.toUpperCase();
 
-    for (const rawPart of upper.split(',')) {
+    for (const rawPart of upper.split(",")) {
         const part = rawPart.trim();
-        if (part === '' ) continue;
+        if (part === "") continue;
 
-        if (part === '*' || part === '?') {
+        if (part === "*" || part === "?") {
             wildcard = true;
             for (let v = min; v <= max; v++) valueSet.add(v);
             continue;
@@ -228,7 +246,7 @@ function parseField(token: string, min: number, max: number, names?: Record<stri
 
         let step = 1;
         let body = part;
-        const slashIndex = part.indexOf('/');
+        const slashIndex = part.indexOf("/");
         if (slashIndex !== -1) {
             body = part.slice(0, slashIndex);
             step = parseInt(part.slice(slashIndex + 1), 10);
@@ -240,11 +258,11 @@ function parseField(token: string, min: number, max: number, names?: Record<stri
         let lo = min;
         let hi = max;
 
-        if (body === '*' || body === '?') {
+        if (body === "*" || body === "?") {
             lo = min;
             hi = max;
         } else {
-            const dashIndex = body.indexOf('-');
+            const dashIndex = body.indexOf("-");
             if (dashIndex !== -1) {
                 lo = resolveValue(body.slice(0, dashIndex), min, max, names);
                 hi = resolveValue(body.slice(dashIndex + 1), min, max, names);
@@ -267,9 +285,11 @@ function parseField(token: string, min: number, max: number, names?: Record<stri
         if (v >= min && v <= max) allowed[v] = true;
     }
 
-    const values = Array.from(valueSet).filter(v => v >= min && v <= max).sort((a, b) => a - b);
+    const values = Array.from(valueSet)
+        .filter((v) => v >= min && v <= max)
+        .sort((a, b) => a - b);
 
-    return {allowed, wildcard, values};
+    return { allowed, wildcard, values };
 }
 
 function resolveValue(raw: string, min: number, max: number, names?: Record<string, number>): number {
@@ -367,15 +387,15 @@ function fromZoned(p: TimeParts, timezone?: string): Date {
 }
 
 function timezoneOffsetMs(timezone: string, date: Date): number {
-    const dtf = new Intl.DateTimeFormat('en-US', {
+    const dtf = new Intl.DateTimeFormat("en-US", {
         timeZone: timezone,
         hour12: false,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
     });
 
     const parts: Record<string, string> = {};

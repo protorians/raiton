@@ -19,7 +19,9 @@ export function graphqlSupports(capability: GraphQLCapability): boolean {
     return GRAPHQL_CAPABILITIES[capability] === true;
 }
 
-export function resolveSubscriptionTransports(requested: Array<"sse" | "websocket"> | undefined): Array<"sse" | "websocket"> {
+export function resolveSubscriptionTransports(
+    requested: Array<"sse" | "websocket"> | undefined,
+): Array<"sse" | "websocket"> {
     const transports = requested ?? ["sse"];
-    return transports.filter(transport => transport === "sse" || graphqlSupports("websocket"));
+    return transports.filter((transport) => transport === "sse" || graphqlSupports("websocket"));
 }

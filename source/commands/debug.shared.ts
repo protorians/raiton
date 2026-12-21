@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import {CliError, ExitCode} from "../bin/cli-output.ts";
-import {DebugInvocationError} from "../debug/invocation.ts";
+import { CliError, ExitCode } from "../bin/cli-output.ts";
+import { DebugInvocationError } from "../debug/invocation.ts";
 
 export function collect(value: string, previous: string[] = []): string[] {
     return [...previous, value];
@@ -70,12 +70,13 @@ export function asCliError(error: unknown, fallbackHint?: string): CliError {
 
 export function parseStatusFilters(value?: string): string[] {
     if (!value) return [];
-    const filters = value.split(",").map(item => item.trim()).filter(Boolean);
+    const filters = value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
     for (const filter of filters) {
         const normalized = filter.toLowerCase();
-        const valid = /^\d{3}$/.test(normalized)
-            || /^[1-5]xx$/.test(normalized)
-            || /^\d{3}-\d{3}$/.test(normalized);
+        const valid = /^\d{3}$/.test(normalized) || /^[1-5]xx$/.test(normalized) || /^\d{3}-\d{3}$/.test(normalized);
         if (!valid) {
             throw new CliError(`Invalid status filter: ${filter}`, {
                 code: "INVALID_OPTION",
@@ -115,9 +116,12 @@ export function parsePositiveInteger(value: string | undefined, fallback: number
     return parsed;
 }
 
-export function isFailure(result: {contract: {input: string; output: string}; response: {status: number}}, failOn: string[]): boolean {
+export function isFailure(
+    result: { contract: { input: string; output: string }; response: { status: number } },
+    failOn: string[],
+): boolean {
     if (result.contract.input === "invalid" || result.contract.output === "invalid") return true;
-    return failOn.some(filter => matchStatus(result.response.status, filter));
+    return failOn.some((filter) => matchStatus(result.response.status, filter));
 }
 
 export function matchStatus(status: number, filter: string): boolean {

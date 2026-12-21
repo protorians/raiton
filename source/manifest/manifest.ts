@@ -1,39 +1,39 @@
 import fs from "node:fs";
 import path from "node:path";
-import {RaitonConfig} from "../core/config/config.ts";
-import {RaitonThread} from "../core/thread.ts";
-import {Raiton} from "../core/raiton.ts";
-import {Injection} from "../core/injection/injection.ts";
-import {Artifacts} from "../framework/artifacts.ts";
-import {getMcpServerRegistry} from "../core/mcp/metadata.ts";
-import {METADATA_KEYS} from "../framework/constants/index.ts";
-import {contractToJsonSchema, isCompositeInput, type RouteContract} from "../contracts/index.ts";
-import {MANIFEST_SCHEMA_VERSION, type ProjectManifest, type ProjectRouteManifest} from "./schema.ts";
-import {getRouteContract} from "../contracts/decorators.ts";
-import {defaultExample, errorsForRoute, fillPathParams} from "../debug/examples.ts";
-import {ArtifactRegistry} from "../core/bridge/registry.ts";
-import {BridgeLoader} from "../core/bridge/loader.ts";
-import type {BridgeManifestSection} from "../types/bridge.ts";
-import {EventBusManager} from "../core/events/manager.ts";
-import type {EventsManifest} from "./schema.ts";
-import {AuthRegistry} from "../core/auth/registry.ts";
-import {buildSecuritySchemes} from "../framework/auth/openapi.ts";
-import {GraphQLRegistry} from "../core/graphql/registry.ts";
-import {GRAPHQL_CAPABILITIES} from "../core/graphql/capabilities.ts";
-import {QueueRegistry} from "../core/queues/registry.ts";
-import {CqrsRegistry} from "../core/cqrs/registry.ts";
-import {AUTH_CAPABILITIES} from "../framework/auth/capabilities.ts";
-import {QUEUE_CAPABILITIES} from "../framework/queues/capabilities.ts";
-import {CQRS_CAPABILITIES} from "../framework/cqrs/capabilities.ts";
-import {hasAsyncLocalStorage} from "../core/artifact-hooks/context.ts";
-import {ModuleManager} from "../core/modules/manager.ts";
-import {AgentRegistry} from "../core/agents/store.ts";
-import {KitRegistry} from "../core/kits/registry.ts";
-import {PqcRuntime} from "../core/pqc/runtime.ts";
-import type {PqcManifest} from "./schema.ts";
-import type {AgentManifest, KitManifest, ModuleManifest} from "./schema.ts";
+import { RaitonConfig } from "../core/config/config.ts";
+import { RaitonThread } from "../core/thread.ts";
+import { Raiton } from "../core/raiton.ts";
+import { Injection } from "../core/injection/injection.ts";
+import { Artifacts } from "../framework/artifacts.ts";
+import { getMcpServerRegistry } from "../core/mcp/metadata.ts";
+import { METADATA_KEYS } from "../framework/constants/index.ts";
+import { contractToJsonSchema, isCompositeInput, type RouteContract } from "../contracts/index.ts";
+import { MANIFEST_SCHEMA_VERSION, type ProjectManifest, type ProjectRouteManifest } from "./schema.ts";
+import { getRouteContract } from "../contracts/decorators.ts";
+import { defaultExample, errorsForRoute, fillPathParams } from "../debug/examples.ts";
+import { ArtifactRegistry } from "../core/bridge/registry.ts";
+import { BridgeLoader } from "../core/bridge/loader.ts";
+import type { BridgeManifestSection } from "../types/bridge.ts";
+import { EventBusManager } from "../core/events/manager.ts";
+import type { EventsManifest } from "./schema.ts";
+import { AuthRegistry } from "../core/auth/registry.ts";
+import { buildSecuritySchemes } from "../framework/auth/openapi.ts";
+import { GraphQLRegistry } from "../core/graphql/registry.ts";
+import { GRAPHQL_CAPABILITIES } from "../core/graphql/capabilities.ts";
+import { QueueRegistry } from "../core/queues/registry.ts";
+import { CqrsRegistry } from "../core/cqrs/registry.ts";
+import { AUTH_CAPABILITIES } from "../framework/auth/capabilities.ts";
+import { QUEUE_CAPABILITIES } from "../framework/queues/capabilities.ts";
+import { CQRS_CAPABILITIES } from "../framework/cqrs/capabilities.ts";
+import { hasAsyncLocalStorage } from "../core/artifact-hooks/context.ts";
+import { ModuleManager } from "../core/modules/manager.ts";
+import { AgentRegistry } from "../core/agents/store.ts";
+import { KitRegistry } from "../core/kits/registry.ts";
+import { PqcRuntime } from "../core/pqc/runtime.ts";
+import type { PqcManifest } from "./schema.ts";
+import type { AgentManifest, KitManifest, ModuleManifest } from "./schema.ts";
 
-import pkg from "../../package.json" with {type: "json"};
+import pkg from "../../package.json" with { type: "json" };
 
 export interface GenerateManifestOptions {
     workdir?: string;
@@ -49,8 +49,8 @@ export function invalidateManifest(): void {
     cachedWorkdir = null;
 }
 
-export function manifestCache(): {cached: boolean; workdir: string | null} {
-    return {cached: Boolean(cachedManifest), workdir: cachedWorkdir};
+export function manifestCache(): { cached: boolean; workdir: string | null } {
+    return { cached: Boolean(cachedManifest), workdir: cachedWorkdir };
 }
 
 function describeType(value: any): string {
@@ -77,7 +77,7 @@ function routeLine(filename: string, propertyKey: string): number {
         if (!filename || !fs.existsSync(filename)) return 0;
         const lines = fs.readFileSync(filename, "utf-8").split(/\r?\n/);
         const pattern = new RegExp(`\\b${propertyKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\(`);
-        const index = lines.findIndex(line => pattern.test(line));
+        const index = lines.findIndex((line) => pattern.test(line));
         return index >= 0 ? index + 1 : 0;
     } catch {
         return 0;
@@ -116,17 +116,18 @@ function buildRoutes(workdir: string): ProjectRouteManifest[] {
             });
             continue;
         }
-        const {routeMeta, controllerMeta, controllerClass} = meta;
+        const { routeMeta, controllerMeta, controllerClass } = meta;
         const controllerName = controllerClass?.name ?? "Controller";
         const file = Injection.getArtifactPath(controllerName) ?? "";
         const contract = routeContracts(route.handler, controllerClass, routeMeta.propertyKey);
         const ownership = ArtifactRegistry.routeInfo(route);
 
-        const inputSchema = contract?.input && !isCompositeInput(contract.input)
-            ? contractToJsonSchema(contract.input)
-            : contract?.input && isCompositeInput(contract.input) && contract.input.body
-                ? contractToJsonSchema(contract.input.body)
-                : undefined;
+        const inputSchema =
+            contract?.input && !isCompositeInput(contract.input)
+                ? contractToJsonSchema(contract.input)
+                : contract?.input && isCompositeInput(contract.input) && contract.input.body
+                  ? contractToJsonSchema(contract.input.body)
+                  : undefined;
         const outputSchema = contract?.output ? contractToJsonSchema(contract.output) : undefined;
         const composite = contract?.input && isCompositeInput(contract.input) ? contract.input : undefined;
         const querySchema = composite?.query ? contractToJsonSchema(composite.query) : undefined;
@@ -135,16 +136,18 @@ function buildRoutes(workdir: string): ProjectRouteManifest[] {
 
         const routePath = `${controllerMeta.prefix ?? ""}${routeMeta.path}`.replace(/\/+/g, "/") || "/";
         const examples = [...(contract?.examples ?? [])];
-        if (!examples.some(example => example.name === "default")) {
-            examples.unshift(defaultExample({
-                bodySchema: inputSchema,
-                paramsSchema,
-                querySchema,
-                headersSchema,
-                expectedStatus: 200,
-            }));
+        if (!examples.some((example) => example.name === "default")) {
+            examples.unshift(
+                defaultExample({
+                    bodySchema: inputSchema,
+                    paramsSchema,
+                    querySchema,
+                    headersSchema,
+                    expectedStatus: 200,
+                }),
+            );
         }
-        const completedExamples = examples.map(example => fillPathParams(example, routePath, paramsSchema));
+        const completedExamples = examples.map((example) => fillPathParams(example, routePath, paramsSchema));
 
         output.push({
             method: String(routeMeta.method).toUpperCase(),
@@ -158,16 +161,18 @@ function buildRoutes(workdir: string): ProjectRouteManifest[] {
             output: schemaName(outputSchema),
             inputSchema,
             outputSchema,
-            ...(querySchema ? {querySchema} : {}),
-            ...(paramsSchema ? {paramsSchema} : {}),
-            ...(headersSchema ? {headersSchema} : {}),
+            ...(querySchema ? { querySchema } : {}),
+            ...(paramsSchema ? { paramsSchema } : {}),
+            ...(headersSchema ? { headersSchema } : {}),
             examples: completedExamples,
             errors: errorsForRoute(contract),
-            ...(ownership ? {
-                origin: ownership.origin === "scan" ? "scan" : "bridge",
-                ...(ownership.package ? {package: ownership.package} : {}),
-                ...(ownership.module ? {module: ownership.module} : {}),
-            } : {origin: "scan"}),
+            ...(ownership
+                ? {
+                      origin: ownership.origin === "scan" ? "scan" : "bridge",
+                      ...(ownership.package ? { package: ownership.package } : {}),
+                      ...(ownership.module ? { module: ownership.module } : {}),
+                  }
+                : { origin: "scan" }),
         });
     }
 
@@ -219,7 +224,7 @@ function buildArtifacts(workdir: string): string[] {
     const found = new Set<string>();
 
     try {
-        for (const entry of fs.readdirSync(root, {recursive: true})) {
+        for (const entry of fs.readdirSync(root, { recursive: true })) {
             const filename = path.join(root, String(entry));
             const classification = Artifacts.classify(filename);
             if (classification) found.add(classification.artifactType);
@@ -251,7 +256,7 @@ function buildEnv(workdir: string): string[] {
 
     if (fs.existsSync(root)) {
         try {
-            for (const entry of fs.readdirSync(root, {recursive: true})) {
+            for (const entry of fs.readdirSync(root, { recursive: true })) {
                 const file = path.join(root, String(entry));
                 if (!/\.(ts|tsx|js|mjs|cjs|mts|cts)$/.test(file)) continue;
                 collect(fs.readFileSync(file, "utf-8"));
@@ -273,23 +278,22 @@ function buildEnv(workdir: string): string[] {
     return [...names].sort();
 }
 
-
 function buildEvents(workdir: string): EventsManifest {
     const manager = EventBusManager.current;
-    const contracts = manager.getContractCatalog().map(contract => ({
+    const contracts = manager.getContractCatalog().map((contract) => ({
         ...contract,
         origin: contract.origin === "package" ? "bridge" : contract.origin,
-        ...(contract.file ? {file: relative(workdir, contract.file)} : {}),
+        ...(contract.file ? { file: relative(workdir, contract.file) } : {}),
     }));
-    const subscribers = manager.getSubscribers().map(subscriber => ({
+    const subscribers = manager.getSubscribers().map((subscriber) => ({
         ...subscriber,
         origin: subscriber.origin === "package" ? "bridge" : subscriber.origin,
-        ...(subscriber.file ? {file: relative(workdir, subscriber.file)} : {}),
+        ...(subscriber.file ? { file: relative(workdir, subscriber.file) } : {}),
     }));
     return {
         contracts,
         subscribers,
-        transports: manager.getTransports().map(transport => ({
+        transports: manager.getTransports().map((transport) => ({
             name: transport.name,
             type: transport.type,
             capabilities: transport.capabilities,
@@ -304,10 +308,11 @@ function buildMcp(workdir: string): ProjectManifest["mcp"] {
     const output: ProjectManifest["mcp"] = [];
 
     for (const entry of registry.values()) {
-        const serverFile = Injection.getArtifactPath(entry.construct?.name ?? entry.name)
-            ?? Injection.getArtifactPath(entry.name)
-            ?? "";
-        const tools = entry.metadata.tools.map(tool => {
+        const serverFile =
+            Injection.getArtifactPath(entry.construct?.name ?? entry.name) ??
+            Injection.getArtifactPath(entry.name) ??
+            "";
+        const tools = entry.metadata.tools.map((tool) => {
             const annotations = (tool as any).annotations ?? {};
             const destructive = annotations.destructiveHint === true;
             return {
@@ -318,9 +323,7 @@ function buildMcp(workdir: string): ProjectManifest["mcp"] {
                 inputSchema: (tool as any).inputSchema
                     ? contractToJsonSchema((tool as any).inputSchema)
                     : argumentsToSchema(tool.arguments),
-                outputSchema: (tool as any).outputSchema
-                    ? contractToJsonSchema((tool as any).outputSchema)
-                    : undefined,
+                outputSchema: (tool as any).outputSchema ? contractToJsonSchema((tool as any).outputSchema) : undefined,
                 annotations,
                 exposed: !destructive || exposeDestructive || (entry.metadata as any).exposeDestructive === true,
             };
@@ -332,10 +335,18 @@ function buildMcp(workdir: string): ProjectManifest["mcp"] {
             version: entry.version,
             description: entry.description,
             tools,
-            prompts: entry.metadata.prompts.map(prompt => ({name: prompt.name, description: prompt.description})),
+            prompts: entry.metadata.prompts.map((prompt) => ({ name: prompt.name, description: prompt.description })),
             resources: [
-                ...entry.metadata.resources.map(resource => ({uri: resource.uri, name: resource.name, mimeType: resource.mimeType})),
-                ...entry.metadata.resourceTemplates.map(resource => ({uriTemplate: resource.uri, name: resource.name, mimeType: resource.mimeType})),
+                ...entry.metadata.resources.map((resource) => ({
+                    uri: resource.uri,
+                    name: resource.name,
+                    mimeType: resource.mimeType,
+                })),
+                ...entry.metadata.resourceTemplates.map((resource) => ({
+                    uriTemplate: resource.uri,
+                    name: resource.name,
+                    mimeType: resource.mimeType,
+                })),
             ],
         });
     }
@@ -347,7 +358,7 @@ function argumentsToSchema(args: any[]) {
     const properties: Record<string, any> = {};
     const required: string[] = [];
     for (const arg of args) {
-        const schema = arg.schema ? {...arg.schema} : {type: "string"};
+        const schema = arg.schema ? { ...arg.schema } : { type: "string" };
         if (arg.description) schema.description = arg.description;
         properties[arg.name] = schema;
         if (arg.required) required.push(arg.name);
@@ -355,7 +366,7 @@ function argumentsToSchema(args: any[]) {
     return {
         type: "object",
         properties,
-        ...(required.length ? {required} : {}),
+        ...(required.length ? { required } : {}),
     };
 }
 
@@ -364,19 +375,19 @@ function buildAuth(workdir: string): ProjectManifest["auth"] {
     const router = (RaitonThread.current?.application as any)?.root?.router;
     const routes: NonNullable<ProjectManifest["auth"]>["routes"] = [];
 
-    for (const route of (router?.getRoutes?.() ?? [])) {
+    for (const route of router?.getRoutes?.() ?? []) {
         const policy = (route.handler as any)?._raitonAuth;
         if (!policy) continue;
         const meta = (route.handler as any)?._raitonMeta;
         routes.push({
             method: String(route.method).toUpperCase(),
             path: route.version ? `/${route.version}${route.path}` : route.path,
-            ...(meta?.controllerClass?.name ? {controller: meta.controllerClass.name} : {}),
-            ...(meta?.routeMeta?.propertyKey ? {handler: String(meta.routeMeta.propertyKey)} : {}),
+            ...(meta?.controllerClass?.name ? { controller: meta.controllerClass.name } : {}),
+            ...(meta?.routeMeta?.propertyKey ? { handler: String(meta.routeMeta.propertyKey) } : {}),
             strategies: policy.strategies ?? [],
-            ...(policy.roles ? {roles: policy.roles} : {}),
-            ...(policy.scopes ? {scopes: policy.scopes} : {}),
-            ...(policy.public ? {public: true} : {}),
+            ...(policy.roles ? { roles: policy.roles } : {}),
+            ...(policy.scopes ? { scopes: policy.scopes } : {}),
+            ...(policy.public ? { public: true } : {}),
         });
     }
 
@@ -393,13 +404,13 @@ function buildAuth(workdir: string): ProjectManifest["auth"] {
 
     return {
         enabled: config?.enabled === true,
-        ...(config?.defaultStrategy ? {defaultStrategy: config.defaultStrategy} : {}),
-        strategies: AuthRegistry.entries().map(entry => ({
+        ...(config?.defaultStrategy ? { defaultStrategy: config.defaultStrategy } : {}),
+        strategies: AuthRegistry.entries().map((entry) => ({
             name: entry.strategy.name,
             type: entry.strategy.type,
             enabled: entry.enabled,
             order: entry.order,
-            ...(entry.file ? {file: relative(workdir, entry.file)} : {}),
+            ...(entry.file ? { file: relative(workdir, entry.file) } : {}),
         })),
         routes,
         schemes: buildSecuritySchemes(config ?? {}),
@@ -410,7 +421,7 @@ function buildAuth(workdir: string): ProjectManifest["auth"] {
 
 function buildGraphql(): ProjectManifest["graphql"] {
     const config = RaitonConfig.get("graphql");
-    const operations = GraphQLRegistry.operations().map(operation => ({
+    const operations = GraphQLRegistry.operations().map((operation) => ({
         name: operation.name,
         type: operation.type,
         resolver: operation.resolverName,
@@ -421,13 +432,13 @@ function buildGraphql(): ProjectManifest["graphql"] {
     }));
     return {
         enabled: config?.enabled === true,
-        ...(config?.path ? {path: config.path} : {}),
+        ...(config?.path ? { path: config.path } : {}),
         sdl: GraphQLRegistry.sdl(),
         hash: GraphQLRegistry.hash(),
         operations,
-        resolvers: GraphQLRegistry.resolvers().map(resolver => resolver.name),
+        resolvers: GraphQLRegistry.resolvers().map((resolver) => resolver.name),
         capabilities: GRAPHQL_CAPABILITIES,
-        ...(config?.subscriptions ? {subscriptions: config.subscriptions} : {}),
+        ...(config?.subscriptions ? { subscriptions: config.subscriptions } : {}),
     };
 }
 
@@ -439,11 +450,11 @@ function buildQueues(): ProjectManifest["queues"] {
     return {
         enabled: config?.enabled === true,
         queues: QueueRegistry.queueConfigs(),
-        processors: QueueRegistry.processors().map(processor => ({
+        processors: QueueRegistry.processors().map((processor) => ({
             name: processor.name,
             queue: processor.queue,
-            jobs: processor.metadata.processes.map(process => process.name),
-            events: processor.metadata.events.map(event => event.event),
+            jobs: processor.metadata.processes.map((process) => process.name),
+            events: processor.metadata.events.map((event) => event.event),
         })),
         backend: config?.connection?.url || config?.connection?.urlEnv ? "bullmq" : "memory",
         env: [...new Set(env)].sort(),
@@ -453,14 +464,14 @@ function buildQueues(): ProjectManifest["queues"] {
 
 function buildCqrs(): ProjectManifest["cqrs"] {
     const config = RaitonConfig.get("cqrs");
-    const handlers = CqrsRegistry.handlers().map(registration => ({
+    const handlers = CqrsRegistry.handlers().map((registration) => ({
         kind: registration.kind,
         name: registration.name,
         version: registration.version,
         handler: registration.construct.name,
         method: registration.propertyKey,
-        ...(registration.options?.roles ? {roles: registration.options.roles} : {}),
-        ...(registration.options?.scopes ? {scopes: registration.options.scopes} : {}),
+        ...(registration.options?.roles ? { roles: registration.options.roles } : {}),
+        ...(registration.options?.scopes ? { scopes: registration.options.scopes } : {}),
     }));
     const versions: Record<string, number[]> = {};
     for (const contract of CqrsRegistry.contracts()) {
@@ -468,8 +479,8 @@ function buildCqrs(): ProjectManifest["cqrs"] {
     }
     return {
         enabled: config?.enabled === true,
-        commands: handlers.filter(handler => handler.kind === "command"),
-        queries: handlers.filter(handler => handler.kind === "query"),
+        commands: handlers.filter((handler) => handler.kind === "command"),
+        queries: handlers.filter((handler) => handler.kind === "query"),
         versions,
         capabilities: CQRS_CAPABILITIES,
     };
@@ -484,18 +495,18 @@ function buildHooks(workdir: string): ProjectManifest["hooks"] {
         phase: String(entry.phase),
         priority: Number(entry.priority ?? 0),
         order: Number(entry.order ?? 0),
-        ...(entry.origin ? {origin: entry.origin} : {}),
-        ...(entry.name ? {name: entry.name} : {}),
+        ...(entry.origin ? { origin: entry.origin } : {}),
+        ...(entry.name ? { name: entry.name } : {}),
     }));
 
     const artifacts = (registry?.manifest?.() ?? []).map((entry: any) => ({
         ...entry,
-        ...(entry.file ? {file: relative(workdir, entry.file)} : {}),
+        ...(entry.file ? { file: relative(workdir, entry.file) } : {}),
     }));
 
     const diagnostics = (registry?.diagnosticsList?.() ?? []).map((diagnostic: any) => ({
         ...diagnostic,
-        ...(diagnostic.location ? {location: relative(workdir, diagnostic.location)} : {}),
+        ...(diagnostic.location ? { location: relative(workdir, diagnostic.location) } : {}),
     }));
 
     return {
@@ -523,9 +534,13 @@ function describeUnresolvedEntry(entry: unknown): string {
     if (typeof entry === "string") return entry;
     if (typeof entry === "function") return entry.name || "anonymous function";
     if (entry && typeof entry === "object") {
-        const key = ["middleware", "hook", "plugin"].find(name => name in (entry as any));
+        const key = ["middleware", "hook", "plugin"].find((name) => name in (entry as any));
         if (key) return `${key}(${(entry as any)[key]?.name ?? "anonymous"})`;
-        return Object.keys(entry as object).slice(0, 6).join(",") || "object";
+        return (
+            Object.keys(entry as object)
+                .slice(0, 6)
+                .join(",") || "object"
+        );
     }
     return String(entry);
 }
@@ -538,28 +553,30 @@ function buildBridge(workdir: string): BridgeManifestSection | undefined {
         file: state.sourceFile ? relative(workdir, state.sourceFile) : null,
         loaded: state.loaded,
         packages: state.packages,
-        artifacts: state.artifacts.map(artifact => ({
+        artifacts: state.artifacts.map((artifact) => ({
             name: artifact.name,
             kind: artifact.kind,
             origin: "bridge",
-            ...(artifact.package ? {package: artifact.package} : {}),
-            ...(artifact.module ? {module: artifact.module} : {}),
-            ...(artifact.file ? {file: relative(workdir, artifact.file)} : {}),
+            ...(artifact.package ? { package: artifact.package } : {}),
+            ...(artifact.module ? { module: artifact.module } : {}),
+            ...(artifact.file ? { file: relative(workdir, artifact.file) } : {}),
         })),
-        unresolved: state.unresolved.map(item => ({
+        unresolved: state.unresolved.map((item) => ({
             entry: describeUnresolvedEntry(item.entry),
             reason: item.reason,
-            ...(item.code ? {code: item.code} : {}),
-            ...(item.package ? {package: item.package} : {}),
-            ...(item.module ? {module: item.module} : {}),
-            ...(item.file ? {file: relative(workdir, item.file)} : {}),
+            ...(item.code ? { code: item.code } : {}),
+            ...(item.package ? { package: item.package } : {}),
+            ...(item.module ? { module: item.module } : {}),
+            ...(item.file ? { file: relative(workdir, item.file) } : {}),
         })),
-        ...(state.diagnostics.length ? {
-            diagnostics: state.diagnostics.map(diagnostic => ({
-                ...diagnostic,
-                ...(diagnostic.location ? {location: relative(workdir, diagnostic.location)} : {}),
-            })),
-        } : {}),
+        ...(state.diagnostics.length
+            ? {
+                  diagnostics: state.diagnostics.map((diagnostic) => ({
+                      ...diagnostic,
+                      ...(diagnostic.location ? { location: relative(workdir, diagnostic.location) } : {}),
+                  })),
+              }
+            : {}),
     };
 }
 
@@ -569,7 +586,7 @@ function buildBridge(workdir: string): BridgeManifestSection | undefined {
  * development, by the dev page endpoint.
  */
 function buildModules(): ModuleManifest[] {
-    return ModuleManager.current.list().map(state => ({
+    return ModuleManager.current.list().map((state) => ({
         name: state.name,
         status: state.status,
         version: state.definition.version,
@@ -583,21 +600,21 @@ function buildModules(): ModuleManifest[] {
 }
 
 function buildAgents(): AgentManifest[] {
-    return AgentRegistry.list().map(agent => ({
+    return AgentRegistry.list().map((agent) => ({
         name: agent.name,
         description: agent.description,
         model: agent.model,
         provider: agent.provider,
         maxSteps: agent.maxSteps,
-        tools: (agent.tools ?? []).map(tool => typeof tool === "string" ? tool : tool.name),
-        guardrails: (agent.guardrails ?? []).map(guardrail => guardrail.name),
+        tools: (agent.tools ?? []).map((tool) => (typeof tool === "string" ? tool : tool.name)),
+        guardrails: (agent.guardrails ?? []).map((guardrail) => guardrail.name),
     }));
 }
 
 function buildPqc(): PqcManifest {
     const config = RaitonConfig.get("pqc");
     if (!config?.enabled) {
-        return {enabled: false, schemes: [], signatures: [], keys: []};
+        return { enabled: false, schemes: [], signatures: [], keys: [] };
     }
     if (PqcRuntime.has()) {
         return PqcRuntime.get().manifest();
@@ -613,12 +630,12 @@ function buildPqc(): PqcManifest {
         defaultScheme: config.defaultScheme ?? "hybrid-x25519-ml-kem-768",
         defaultSignature: config.defaultSignature ?? "ml-dsa-65",
         keys: [],
-        ...(error ? {error: {code: error.code, message: error.message}} : {}),
+        ...(error ? { error: { code: error.code, message: error.message } } : {}),
     };
 }
 
 function buildKits(): KitManifest[] {
-    return KitRegistry.list().map(kit => ({
+    return KitRegistry.list().map((kit) => ({
         name: kit.name,
         version: kit.version,
         description: kit.description,
@@ -651,7 +668,7 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
         project: {
             rootDir: sourceRoot,
             entry,
-            ...(RaitonConfig.source ? {configFile: relative(workdir, RaitonConfig.source)} : {}),
+            ...(RaitonConfig.source ? { configFile: relative(workdir, RaitonConfig.source) } : {}),
         },
         routes: buildRoutes(workdir),
         injection: buildInjection(),
@@ -669,7 +686,7 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
         agents: buildAgents(),
         kits: buildKits(),
         pqc: buildPqc(),
-        ...(bridge ? {bridge} : {}),
+        ...(bridge ? { bridge } : {}),
     };
 
     cachedManifest = manifest;
@@ -678,6 +695,6 @@ export function generateManifest(options: GenerateManifestOptions = {}): Project
 }
 
 export function writeManifest(filename: string, manifest: ProjectManifest): void {
-    fs.mkdirSync(path.dirname(filename), {recursive: true});
+    fs.mkdirSync(path.dirname(filename), { recursive: true });
     fs.writeFileSync(filename, JSON.stringify(manifest, null, 2) + "\n", "utf-8");
 }

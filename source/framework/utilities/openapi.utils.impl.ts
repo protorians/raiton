@@ -1,8 +1,8 @@
-import type {ParamMetaInterface} from "../../types/index.ts";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import {Parametrable} from "../enums/http-parameters.enum.ts";
-import type {PluginScope} from "../../core/plugins/scope.ts";
-import {errorsForRoute, exampleForSchema} from "../../debug/examples.ts";
+import type { ParamMetaInterface } from "../../types/index.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import { Parametrable } from "../enums/http-parameters.enum.ts";
+import type { PluginScope } from "../../core/plugins/scope.ts";
+import { errorsForRoute, exampleForSchema } from "../../debug/examples.ts";
 
 /**
  * Generate the OpenAPI specification object
@@ -11,12 +11,12 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
     // Documentation generation is a development/CLI path: heavy modules are
     // loaded here rather than when the framework entry is imported.
     const [
-        {RaitonConfig},
-        {getSocketRegistry},
-        {getMcpServerRegistry},
-        {RaitonThread},
-        {contractToOpenApiSchema, isCompositeInput},
-        {buildSecuritySchemes, authSecurityRequirements},
+        { RaitonConfig },
+        { getSocketRegistry },
+        { getMcpServerRegistry },
+        { RaitonThread },
+        { contractToOpenApiSchema, isCompositeInput },
+        { buildSecuritySchemes, authSecurityRequirements },
     ] = await Promise.all([
         import("../../core/config/config.ts"),
         import("../../core/socket/metadata.ts"),
@@ -24,7 +24,7 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
         import("../../core/thread.ts"),
         import("../../contracts/index.ts"),
         import("../auth/openapi.ts"),
-    ])
+    ]);
 
     // Use application config directly (includes HTTPS, port, hostname)
     const appConfig = RaitonThread.current?.application?.config;
@@ -37,22 +37,22 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
     let prefix: string;
 
     if (appConfig) {
-        protocole = appHttps?.enabled ? 'https' : (appConfig.protocole || 'http');
-        hostname = appConfig.hostname || 'localhost';
+        protocole = appHttps?.enabled ? "https" : appConfig.protocole || "http";
+        hostname = appConfig.hostname || "localhost";
         port = appConfig.port;
-        pathname = appConfig.pathname || '/';
-        prefix = appConfig.prefix || '';
+        pathname = appConfig.pathname || "/";
+        prefix = appConfig.prefix || "";
     } else {
         // Fallback to RaitonConfig
         await RaitonConfig.sync(process.cwd());
         const config: Map<keyof any, any> = RaitonConfig.current as any;
-        protocole = (config.get('protocole') as string) ?? 'http';
-        hostname = (config.get('hostname') as string) ?? 'localhost';
-        port = config.get('port') as number;
-        pathname = (config.get('pathname') as string) ?? '/';
-        prefix = (config.get('prefix') as string) ?? '';
+        protocole = (config.get("protocole") as string) ?? "http";
+        hostname = (config.get("hostname") as string) ?? "localhost";
+        port = config.get("port") as number;
+        pathname = (config.get("pathname") as string) ?? "/";
+        prefix = (config.get("prefix") as string) ?? "";
     }
-    const basePath = pathname.endsWith('/') ? pathname : pathname + '/';
+    const basePath = pathname.endsWith("/") ? pathname : pathname + "/";
 
     let baseUrl = `${protocole}://${hostname}`;
     if (port !== undefined && port !== null) {
@@ -60,27 +60,27 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
     }
     baseUrl += basePath;
     if (prefix) {
-        baseUrl += prefix.startsWith('/') ? prefix.slice(1) : prefix;
-        if (!baseUrl.endsWith('/')) baseUrl += '/';
+        baseUrl += prefix.startsWith("/") ? prefix.slice(1) : prefix;
+        if (!baseUrl.endsWith("/")) baseUrl += "/";
     }
 
     // Initialize OpenAPI document
     const spec: any = {
-        openapi: '3.0.0',
+        openapi: "3.0.0",
         info: {
             title: opts.title,
             version: opts.version,
             description: opts.description,
-            ...(opts.termsOfService ? {termsOfService: opts.termsOfService} : {}),
-            ...(opts.contact ? {contact: opts.contact} : {}),
-            ...(opts.license ? {license: opts.license} : {})
+            ...(opts.termsOfService ? { termsOfService: opts.termsOfService } : {}),
+            ...(opts.contact ? { contact: opts.contact } : {}),
+            ...(opts.license ? { license: opts.license } : {}),
         },
         servers: [
             {
-                url: baseUrl
-            }
+                url: baseUrl,
+            },
         ],
-        paths: {}
+        paths: {},
     };
 
     const authConfig = (RaitonConfig.get("auth") ?? {}) as any;
@@ -96,24 +96,26 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
 
     for (const route of routes) {
         const handler = route.handler as any;
-        const meta = handler._raitonMeta as {
-            routeMeta: { method: string; path: string; propertyKey: string };
-            controllerMeta: any;
-            controllerClass: any
-        } | undefined;
+        const meta = handler._raitonMeta as
+            | {
+                  routeMeta: { method: string; path: string; propertyKey: string };
+                  controllerMeta: any;
+                  controllerClass: any;
+              }
+            | undefined;
         if (!meta) {
             continue;
         }
 
-        const {routeMeta, controllerMeta, controllerClass} = meta;
+        const { routeMeta, controllerMeta, controllerClass } = meta;
         const method = routeMeta.method.toLowerCase() as keyof any;
 
         let path = route.path;
         if (route.version) {
             path = `/${route.version}${path}`;
         }
-        if (!path.startsWith('/')) {
-            path = '/' + path;
+        if (!path.startsWith("/")) {
+            path = "/" + path;
         }
 
         if (!spec.paths[path]) {
@@ -122,12 +124,16 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
 
         const operation: any = {
             parameters: [],
-            responses: {}
+            responses: {},
         };
 
         const controllerPrototype = controllerClass?.prototype ?? controllerClass;
 
-        const operationMetadata = Reflect.getMetadata(METADATA_KEYS.API_OPERATION, controllerPrototype, routeMeta.propertyKey);
+        const operationMetadata = Reflect.getMetadata(
+            METADATA_KEYS.API_OPERATION,
+            controllerPrototype,
+            routeMeta.propertyKey,
+        );
         if (operationMetadata) {
             Object.assign(operation, operationMetadata);
         }
@@ -137,7 +143,11 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             operation.tags = methodTags;
         }
 
-        const methodSecurity = Reflect.getMetadata(METADATA_KEYS.API_SECURITY, controllerPrototype, routeMeta.propertyKey);
+        const methodSecurity = Reflect.getMetadata(
+            METADATA_KEYS.API_SECURITY,
+            controllerPrototype,
+            routeMeta.propertyKey,
+        );
         if (methodSecurity) {
             operation.security = methodSecurity;
         }
@@ -165,10 +175,11 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             }
         }
 
-        const params: ParamMetaInterface[] = Reflect.getMetadata(METADATA_KEYS.ROUTE_PARAMETERS, controllerPrototype)?.[routeMeta.propertyKey] || [];
+        const params: ParamMetaInterface[] =
+            Reflect.getMetadata(METADATA_KEYS.ROUTE_PARAMETERS, controllerPrototype)?.[routeMeta.propertyKey] || [];
 
         let bodyParam: ParamMetaInterface | undefined;
-        const otherParams = params.filter(p => {
+        const otherParams = params.filter((p) => {
             if (p.type === Parametrable.BODY) {
                 bodyParam = p;
                 return false;
@@ -176,21 +187,24 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             return true;
         });
 
-        const apiParameters = Reflect.getMetadata(METADATA_KEYS.API_PARAMETERS, controllerPrototype, routeMeta.propertyKey)?.[routeMeta.propertyKey] || [];
+        const apiParameters =
+            Reflect.getMetadata(METADATA_KEYS.API_PARAMETERS, controllerPrototype, routeMeta.propertyKey)?.[
+                routeMeta.propertyKey
+            ] || [];
         for (const param of apiParameters) {
             let inLocation: string;
             switch (param.in) {
-                case 'path':
-                    inLocation = 'path';
+                case "path":
+                    inLocation = "path";
                     break;
-                case 'query':
-                    inLocation = 'query';
+                case "query":
+                    inLocation = "query";
                     break;
-                case 'header':
-                    inLocation = 'header';
+                case "header":
+                    inLocation = "header";
                     break;
-                case 'cookie':
-                    inLocation = 'cookie';
+                case "cookie":
+                    inLocation = "cookie";
                     break;
                 default:
                     continue; // Skip unknown locations
@@ -202,8 +216,8 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
                 description: param.description,
                 required: param.required ?? true,
                 schema: {
-                    type: 'string'
-                }
+                    type: "string",
+                },
             };
 
             if (param.type) {
@@ -221,13 +235,13 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             let inLocation: string | undefined;
             switch (p.type) {
                 case Parametrable.PARAM:
-                    inLocation = 'path';
+                    inLocation = "path";
                     break;
                 case Parametrable.QUERY:
-                    inLocation = 'query';
+                    inLocation = "query";
                     break;
                 case Parametrable.HEADER:
-                    inLocation = 'header';
+                    inLocation = "header";
                     break;
                 // Note: COOKIE is not supported as there is no Parametrable.COOKIE in the framework
                 default:
@@ -236,32 +250,32 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             if (!inLocation) continue;
 
             const paramObj: any = {
-                name: p.key ?? '',
+                name: p.key ?? "",
                 in: inLocation,
                 required: true, // We don't have info about required; assume true
                 schema: {
-                    type: 'string' // Default to string; we could try to infer from p.metatype
-                }
+                    type: "string", // Default to string; we could try to infer from p.metatype
+                },
             };
             // Try to improve schema based on metatype if available
             if (p.metatype) {
                 // If metatype is a constructor like String, Number, Boolean, we can map to JSON types
                 const typeName = p.metatype.name;
                 switch (typeName) {
-                    case 'String':
-                        paramObj.schema.type = 'string';
+                    case "String":
+                        paramObj.schema.type = "string";
                         break;
-                    case 'Number':
-                        paramObj.schema.type = 'number';
+                    case "Number":
+                        paramObj.schema.type = "number";
                         break;
-                    case 'Boolean':
-                        paramObj.schema.type = 'boolean';
+                    case "Boolean":
+                        paramObj.schema.type = "boolean";
                         break;
-                    case 'Object':
-                        paramObj.schema.type = 'object';
+                    case "Object":
+                        paramObj.schema.type = "object";
                         break;
-                    case 'Array':
-                        paramObj.schema.type = 'array';
+                    case "Array":
+                        paramObj.schema.type = "array";
                         // We don't know item type; leave as generic
                         break;
                     default:
@@ -274,7 +288,11 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
         }
 
         // Check for explicit API request body decorator
-        const apiRequestBody = Reflect.getMetadata(METADATA_KEYS.API_REQUEST_BODY, controllerPrototype, routeMeta.propertyKey);
+        const apiRequestBody = Reflect.getMetadata(
+            METADATA_KEYS.API_REQUEST_BODY,
+            controllerPrototype,
+            routeMeta.propertyKey,
+        );
         if (apiRequestBody) {
             // Use explicit API request body definition
             const bodyRequired = apiRequestBody.required ?? true;
@@ -286,31 +304,32 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
                 operation.requestBody = {
                     required: bodyRequired,
                     content: {
-                        'application/json': {
-                            schema: bodySchema
-                        }
-                    }
+                        "application/json": {
+                            schema: bodySchema,
+                        },
+                    },
                 };
             }
         } else if (bodyParam) {
             // Fallback to automatic body parameter detection
             // Determine if the body param has a metatype that is a class (DTO)
-            let bodySchema: any = {type: 'object'}; // default
+            let bodySchema: any = { type: "object" }; // default
             if (bodyParam.metatype) {
                 bodySchema = getSchemaFromType(bodyParam.metatype);
             }
             operation.requestBody = {
                 required: true,
                 content: {
-                    'application/json': {
-                        schema: bodySchema
-                    }
-                }
+                    "application/json": {
+                        schema: bodySchema,
+                    },
+                },
             };
         }
 
         // Check for API response decorators first
-        const apiResponses = Reflect.getMetadata(METADATA_KEYS.API_RESPONSES, controllerPrototype)?.[routeMeta.propertyKey] || [];
+        const apiResponses =
+            Reflect.getMetadata(METADATA_KEYS.API_RESPONSES, controllerPrototype)?.[routeMeta.propertyKey] || [];
 
         if (apiResponses.length > 0) {
             // Use decorator-defined responses
@@ -322,8 +341,8 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
                     const responseSchema = getSchemaFromType(response.type);
                     if (response.isArray) {
                         responseContent = {
-                            type: 'array',
-                            items: responseSchema
+                            type: "array",
+                            items: responseSchema,
                         };
                     } else {
                         responseContent = responseSchema;
@@ -331,17 +350,21 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
                 }
 
                 operation.responses[statusCode] = {
-                    description: response.description || '',
-                    ...(responseContent ? {content: {'application/json': {schema: responseContent}}} : {})
+                    description: response.description || "",
+                    ...(responseContent ? { content: { "application/json": { schema: responseContent } } } : {}),
                 };
             }
         } else {
             // Fallback to return type detection
-            const returnType = Reflect.getMetadata('design:returntype', controllerPrototype, routeMeta.propertyKey);
+            const returnType = Reflect.getMetadata("design:returntype", controllerPrototype, routeMeta.propertyKey);
             if (returnType) {
                 // Handle Promise<T> -> T
                 let resolvedType = returnType;
-                if (typeof returnType === 'function' && returnType.name === 'Promise' && !('length' in (returnType.prototype || {}))) {
+                if (
+                    typeof returnType === "function" &&
+                    returnType.name === "Promise" &&
+                    !("length" in (returnType.prototype || {}))
+                ) {
                     // We can't easily get the generic argument; we'll try to infer from the type string
                     // For simplicity, if it's a Promise, we'll still treat the resolved type as unknown.
                     // In practice, we could attempt to get the type argument, but it's complex.
@@ -349,14 +372,14 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
                     resolvedType = Object;
                 }
                 const responseSchema = getSchemaFromType(resolvedType);
-                operation.responses['200'] = {
-                    description: 'Successful response',
-                    ...(responseSchema ? {content: {'application/json': {schema: responseSchema}}} : {})
+                operation.responses["200"] = {
+                    description: "Successful response",
+                    ...(responseSchema ? { content: { "application/json": { schema: responseSchema } } } : {}),
                 };
             } else {
                 // Default response if we cannot determine return type
-                operation.responses['200'] = {
-                    description: 'Successful response'
+                operation.responses["200"] = {
+                    description: "Successful response",
                 };
             }
         }
@@ -371,14 +394,14 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             if (schema) {
                 operation.requestBody = {
                     required: true,
-                    content: {'application/json': {schema}},
+                    content: { "application/json": { schema } },
                 };
             }
             if (composite) {
                 const locations: Array<[string, string]> = [
-                    ['query', 'query'],
-                    ['params', 'path'],
-                    ['headers', 'header'],
+                    ["query", "query"],
+                    ["params", "path"],
+                    ["headers", "header"],
                 ];
                 for (const [part, location] of locations) {
                     const partSchema = contractToOpenApiSchema(contract.input[part]);
@@ -388,7 +411,7 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
                         operation.parameters.push({
                             name,
                             in: location,
-                            required: location === 'path' || required.has(name),
+                            required: location === "path" || required.has(name),
                             schema: property,
                         });
                     }
@@ -400,9 +423,9 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             if (schema) {
                 operation.responses = {
                     ...operation.responses,
-                    '200': {
-                        description: 'Successful response',
-                        content: {'application/json': {schema}},
+                    "200": {
+                        description: "Successful response",
+                        content: { "application/json": { schema } },
                     },
                 };
             }
@@ -410,7 +433,7 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
 
         // Published examples and documented error codes: the manifest and the
         // OpenAPI document expose the same additive information.
-        const requestMedia = operation.requestBody?.content?.['application/json'];
+        const requestMedia = operation.requestBody?.content?.["application/json"];
         if (requestMedia?.schema && requestMedia.example === undefined) {
             requestMedia.example = exampleForSchema(requestMedia.schema);
         }
@@ -424,15 +447,15 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             const key = String(error.status);
             if (!operation.responses[key]) {
                 operation.responses[key] = {
-                    description: `${error.code}: ${error.description ?? 'Error response'}`,
+                    description: `${error.code}: ${error.description ?? "Error response"}`,
                 };
             }
         }
         if (documentedErrors.length) {
-            operation['x-raiton-errors'] = documentedErrors;
+            operation["x-raiton-errors"] = documentedErrors;
         }
         if (contract?.examples?.length) {
-            operation['x-raiton-examples'] = contract.examples;
+            operation["x-raiton-examples"] = contract.examples;
         }
 
         // Assign operation to path item under the method key
@@ -443,16 +466,16 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
     const sockets = getSocketRegistry();
 
     for (const [, socketEntry] of sockets) {
-        const {namespace, construct, metadata} = socketEntry;
+        const { namespace, construct, metadata } = socketEntry;
         const classTags = Reflect.getMetadata(METADATA_KEYS.API_TAGS, construct) || [];
         const socketPrototype = construct?.prototype ?? construct;
 
         for (const event of metadata.events) {
-            if (event.type !== 'event' && event.type !== 'message') continue;
+            if (event.type !== "event" && event.type !== "message") continue;
             if (!event.name) continue;
 
-            const channelPath = `${namespace}`.replace(/\/+/g, '/') || '/';
-            const eventPath = `${channelPath}/${event.name}`.replace(/\/+/g, '/');
+            const channelPath = `${namespace}`.replace(/\/+/g, "/") || "/";
+            const eventPath = `${channelPath}/${event.name}`.replace(/\/+/g, "/");
 
             if (!spec.paths[eventPath]) {
                 spec.paths[eventPath] = {};
@@ -460,10 +483,14 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
 
             const operation: any = {
                 parameters: [],
-                responses: {}
+                responses: {},
             };
 
-            const operationMetadata = Reflect.getMetadata(METADATA_KEYS.API_OPERATION, socketPrototype, event.propertyKey);
+            const operationMetadata = Reflect.getMetadata(
+                METADATA_KEYS.API_OPERATION,
+                socketPrototype,
+                event.propertyKey,
+            );
             if (operationMetadata) {
                 Object.assign(operation, operationMetadata);
             }
@@ -471,7 +498,8 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
             const methodTags = Reflect.getMetadata(METADATA_KEYS.API_TAGS, socketPrototype, event.propertyKey);
             operation.tags = [...(methodTags || []), ...classTags];
 
-            const apiResponses = Reflect.getMetadata(METADATA_KEYS.API_RESPONSES, socketPrototype)?.[event.propertyKey] || [];
+            const apiResponses =
+                Reflect.getMetadata(METADATA_KEYS.API_RESPONSES, socketPrototype)?.[event.propertyKey] || [];
 
             if (apiResponses.length > 0) {
                 for (const response of apiResponses) {
@@ -480,46 +508,46 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
 
                     if (response.type) {
                         const responseSchema = getSchemaFromType(response.type);
-                        responseContent = response.isArray
-                            ? {type: 'array', items: responseSchema}
-                            : responseSchema;
+                        responseContent = response.isArray ? { type: "array", items: responseSchema } : responseSchema;
                     }
 
                     operation.responses[statusCode] = {
-                        description: response.description || '',
-                        ...(responseContent ? {content: {'application/json': {schema: responseContent}}} : {})
+                        description: response.description || "",
+                        ...(responseContent ? { content: { "application/json": { schema: responseContent } } } : {}),
                     };
                 }
             } else {
-                operation.responses['200'] = {
-                    description: 'Successful response'
+                operation.responses["200"] = {
+                    description: "Successful response",
                 };
             }
 
-            const apiRequestBody = Reflect.getMetadata(METADATA_KEYS.API_REQUEST_BODY, socketPrototype, event.propertyKey);
-            const dataSchema = apiRequestBody?.type
-                ? getSchemaFromType(apiRequestBody.type)
-                : {type: 'object'};
+            const apiRequestBody = Reflect.getMetadata(
+                METADATA_KEYS.API_REQUEST_BODY,
+                socketPrototype,
+                event.propertyKey,
+            );
+            const dataSchema = apiRequestBody?.type ? getSchemaFromType(apiRequestBody.type) : { type: "object" };
 
             operation.requestBody = {
                 required: apiRequestBody?.required ?? true,
                 content: {
-                    'application/json': {
+                    "application/json": {
                         schema: {
-                            type: 'object',
+                            type: "object",
                             properties: {
-                                event: {type: 'string', enum: [event.name], example: event.name},
-                                data: dataSchema
+                                event: { type: "string", enum: [event.name], example: event.name },
+                                data: dataSchema,
                             },
-                            required: ['event', 'data']
-                        }
-                    }
-                }
+                            required: ["event", "data"],
+                        },
+                    },
+                },
             };
 
-            operation['x-websocket'] = {
+            operation["x-websocket"] = {
                 channel: channelPath,
-                event: event.name
+                event: event.name,
             };
 
             (spec.paths[eventPath] as any).post = operation;
@@ -536,77 +564,107 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
         }
 
         const elements = [
-            ...mcpEntry.metadata.tools.map(t => ({kind: 'tool', ...t})),
-            ...mcpEntry.metadata.prompts.map(p => ({kind: 'prompt', ...p})),
-            ...mcpEntry.metadata.resources.map(r => ({kind: 'resource', ...r})),
-            ...mcpEntry.metadata.resourceTemplates.map(r => ({kind: 'resource-template', ...r})),
+            ...mcpEntry.metadata.tools.map((t) => ({ kind: "tool", ...t })),
+            ...mcpEntry.metadata.prompts.map((p) => ({ kind: "prompt", ...p })),
+            ...mcpEntry.metadata.resources.map((r) => ({ kind: "resource", ...r })),
+            ...mcpEntry.metadata.resourceTemplates.map((r) => ({ kind: "resource-template", ...r })),
         ];
 
         (spec.paths[mcpPath] as any).post = {
             summary: `MCP server: ${mcpEntry.name} (${mcpEntry.version})`,
-            description: mcpEntry.metadata.description
-                || `Model Context Protocol server. Exposes ${
-                    elements.map(e => `${e.kind}s`).filter((v, i, a) => a.indexOf(v) === i).join(', ') || 'no elements'
+            description:
+                mcpEntry.metadata.description ||
+                `Model Context Protocol server. Exposes ${
+                    elements
+                        .map((e) => `${e.kind}s`)
+                        .filter((v, i, a) => a.indexOf(v) === i)
+                        .join(", ") || "no elements"
                 }.`,
             parameters: [],
             requestBody: {
                 required: true,
                 content: {
-                    'application/json': {
+                    "application/json": {
                         schema: {
-                            type: 'object',
+                            type: "object",
                             properties: {
-                                jsonrpc: {type: 'string', const: '2.0'},
-                                id: {type: ['number', 'string', 'null']},
-                                method: {type: 'string', enum: [...new Set(elements.map(e => e.kind === 'tool' ? 'tools/call' : e.kind === 'prompt' ? 'prompts/get' : 'resources/read'))]},
-                                params: {type: 'object'}
+                                jsonrpc: { type: "string", const: "2.0" },
+                                id: { type: ["number", "string", "null"] },
+                                method: {
+                                    type: "string",
+                                    enum: [
+                                        ...new Set(
+                                            elements.map((e) =>
+                                                e.kind === "tool"
+                                                    ? "tools/call"
+                                                    : e.kind === "prompt"
+                                                      ? "prompts/get"
+                                                      : "resources/read",
+                                            ),
+                                        ),
+                                    ],
+                                },
+                                params: { type: "object" },
                             },
-                            required: ['jsonrpc', 'method']
-                        }
-                    }
-                }
+                            required: ["jsonrpc", "method"],
+                        },
+                    },
+                },
             },
             responses: {
-                '200': {
-                    description: 'Successful JSON-RPC response',
-                    content: {'application/json': {schema: {type: 'object'}}}
+                "200": {
+                    description: "Successful JSON-RPC response",
+                    content: { "application/json": { schema: { type: "object" } } },
                 },
-                '202': {
-                    description: 'Request accepted (notification)'
+                "202": {
+                    description: "Request accepted (notification)",
                 },
-                '406': {
-                    description: 'Unsupported protocol version'
-                }
+                "406": {
+                    description: "Unsupported protocol version",
+                },
             },
-            'x-mcp': {
+            "x-mcp": {
                 name: mcpEntry.name,
                 version: mcpEntry.version,
-                transport: 'streamable-http',
-                tools: mcpEntry.metadata.tools.map(t => ({
+                transport: "streamable-http",
+                tools: mcpEntry.metadata.tools.map((t) => ({
                     name: t.name,
                     description: t.description,
                     inputSchema: t.inputSchema
                         ? contractToOpenApiSchema(t.inputSchema)
                         : {
-                            type: 'object',
-                            properties: Object.fromEntries(
-                                t.arguments.map(a => [a.name, {type: a.schema?.type || 'string', description: a.description}])
-                            ),
-                            ...(t.arguments.some(a => a.required) ? {required: t.arguments.filter(a => a.required).map(a => a.name)} : {})
-                        },
-                    ...(t.outputSchema ? {outputSchema: contractToOpenApiSchema(t.outputSchema)} : {}),
-                    ...(t.annotations ? {annotations: t.annotations} : {}),
+                              type: "object",
+                              properties: Object.fromEntries(
+                                  t.arguments.map((a) => [
+                                      a.name,
+                                      { type: a.schema?.type || "string", description: a.description },
+                                  ]),
+                              ),
+                              ...(t.arguments.some((a) => a.required)
+                                  ? { required: t.arguments.filter((a) => a.required).map((a) => a.name) }
+                                  : {}),
+                          },
+                    ...(t.outputSchema ? { outputSchema: contractToOpenApiSchema(t.outputSchema) } : {}),
+                    ...(t.annotations ? { annotations: t.annotations } : {}),
                 })),
-                prompts: mcpEntry.metadata.prompts.map(p => ({
+                prompts: mcpEntry.metadata.prompts.map((p) => ({
                     name: p.name,
                     description: p.description,
-                    arguments: p.arguments.map(a => ({name: a.name, description: a.description, required: a.required}))
+                    arguments: p.arguments.map((a) => ({
+                        name: a.name,
+                        description: a.description,
+                        required: a.required,
+                    })),
                 })),
                 resources: [
-                    ...mcpEntry.metadata.resources.map(r => ({uri: r.uri, name: r.name, mimeType: r.mimeType})),
-                    ...mcpEntry.metadata.resourceTemplates.map(r => ({uriTemplate: r.uri, name: r.name, mimeType: r.mimeType})),
-                ]
-            }
+                    ...mcpEntry.metadata.resources.map((r) => ({ uri: r.uri, name: r.name, mimeType: r.mimeType })),
+                    ...mcpEntry.metadata.resourceTemplates.map((r) => ({
+                        uriTemplate: r.uri,
+                        name: r.name,
+                        mimeType: r.mimeType,
+                    })),
+                ],
+            },
         };
     }
 
@@ -619,34 +677,34 @@ export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promis
  * a library like @sinclair/typebox or class-transformer to generate schemas.
  */
 export function getSchemaFromType(type: any, visited: Set<any> = new Set()): any {
-    if (typeof type !== 'function') {
+    if (typeof type !== "function") {
         // Not a constructor; fallback to basic type detection
         return getPrimitiveTypeSchema(typeof type);
     }
 
     if (visited.has(type)) {
-        return {type: 'object', description: 'Circular reference'};
+        return { type: "object", description: "Circular reference" };
     }
 
     const typeName = type.name;
     switch (typeName) {
-        case 'String':
-            return {type: 'string'};
-        case 'Number':
-            return {type: 'number'};
-        case 'Boolean':
-            return {type: 'boolean'};
-        case 'Object':
-            return {type: 'object'};
-        case 'Array':
+        case "String":
+            return { type: "string" };
+        case "Number":
+            return { type: "number" };
+        case "Boolean":
+            return { type: "boolean" };
+        case "Object":
+            return { type: "object" };
+        case "Array":
             return {
-                type: 'array',
-                items: {type: 'string'} // We don't know the item type
+                type: "array",
+                items: { type: "string" }, // We don't know the item type
             };
-        case 'Date':
+        case "Date":
             return {
-                type: 'string',
-                format: 'date-time'
+                type: "string",
+                format: "date-time",
             };
         default:
             // For custom classes (DTOs, entities, etc.), check for @ApiProperty
@@ -656,9 +714,9 @@ export function getSchemaFromType(type: any, visited: Set<any> = new Set()): any
             if (properties) {
                 visited.add(type);
                 const schema: any = {
-                    type: 'object',
+                    type: "object",
                     properties: {},
-                    required: []
+                    required: [],
                 };
 
                 for (const [key, options] of Object.entries(properties) as [string, any][]) {
@@ -667,13 +725,13 @@ export function getSchemaFromType(type: any, visited: Set<any> = new Set()): any
 
                     if (options.isArray) {
                         propSchema = {
-                            type: 'array',
-                            items: propType ? getSchemaFromType(propType, new Set(visited)) : {type: 'string'}
+                            type: "array",
+                            items: propType ? getSchemaFromType(propType, new Set(visited)) : { type: "string" },
                         };
                     } else if (propType) {
                         propSchema = getSchemaFromType(propType, new Set(visited));
                     } else {
-                        propSchema = {type: 'string'};
+                        propSchema = { type: "string" };
                     }
 
                     if (options.description) propSchema.description = options.description;
@@ -693,7 +751,7 @@ export function getSchemaFromType(type: any, visited: Set<any> = new Set()): any
                 return schema;
             }
 
-            return {type: 'object'};
+            return { type: "object" };
     }
 }
 
@@ -702,22 +760,22 @@ export function getSchemaFromType(type: any, visited: Set<any> = new Set()): any
  */
 export function getPrimitiveTypeSchema(primitive: string): any {
     switch (primitive) {
-        case 'string':
-            return {type: 'string'};
-        case 'number':
-            return {type: 'number'};
-        case 'boolean':
-            return {type: 'boolean'};
-        case 'bigint':
-            return {type: 'string'}; // Represent bigint as string in JSON
-        case 'undefined':
-            return {type: 'null'};
-        case 'object':
-            return {type: 'object'};
-        case 'function':
-            return {type: 'string'}; // functions are not serializable; represent as string placeholder
+        case "string":
+            return { type: "string" };
+        case "number":
+            return { type: "number" };
+        case "boolean":
+            return { type: "boolean" };
+        case "bigint":
+            return { type: "string" }; // Represent bigint as string in JSON
+        case "undefined":
+            return { type: "null" };
+        case "object":
+            return { type: "object" };
+        case "function":
+            return { type: "string" }; // functions are not serializable; represent as string placeholder
         default:
-            return {type: 'string'};
+            return { type: "string" };
     }
 }
 

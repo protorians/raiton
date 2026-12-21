@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import {Logger} from "@protorians/logger";
-import {Injection} from "../injection/injection.ts";
-import {Raiton} from "../raiton.ts";
-import {RaitonConfig} from "../config/config.ts";
-import {isNodeUsed} from "../../bin/constants.ts";
-import type {ApplicationInterface} from "../../types/application.ts";
+import { Logger } from "@protorians/logger";
+import { Injection } from "../injection/injection.ts";
+import { Raiton } from "../raiton.ts";
+import { RaitonConfig } from "../config/config.ts";
+import { isNodeUsed } from "../../bin/constants.ts";
+import type { ApplicationInterface } from "../../types/application.ts";
 import type {
     ArtifactBridgeDefinition,
     ArtifactBridgeDescriptor,
@@ -17,9 +17,9 @@ import type {
     PluginBridgeDescriptor,
     ResolvedBridgeArtifact,
 } from "../../types/bridge.ts";
-import {ArtifactRegistry, artifactKey, type MountedArtifactRecord} from "./registry.ts";
-import {classifyConstruct, exportNames, isBridgeDefinition, isClass, resolveArtifacts} from "./classifier.ts";
-import {BridgeError, bridgeDiagnostic, SUPPORTED_HOOK_NAMES} from "./diagnostics.ts";
+import { ArtifactRegistry, artifactKey, type MountedArtifactRecord } from "./registry.ts";
+import { classifyConstruct, exportNames, isBridgeDefinition, isClass, resolveArtifacts } from "./classifier.ts";
+import { BridgeError, bridgeDiagnostic, SUPPORTED_HOOK_NAMES } from "./diagnostics.ts";
 import {
     importBridgeModule,
     isLocalPathSpecifier,
@@ -27,26 +27,22 @@ import {
     resolveBridgeModule,
     type ResolvedBridgeModule,
 } from "./resolver.ts";
-import {
-    compiledBridgeFile,
-    relativeTo,
-    resolveRuntimeBridge,
-} from "./paths.ts";
-import {discoverPackageArtifacts} from "./packages.ts";
-import {mountArtifact} from "../artifact-mount.ts";
-import {isPluginConstruct, pluginConstructName} from "../plugins/metadata.ts";
-import {ControllerRouteTracker} from "../controller/tracker.ts";
-import {McpRouteTracker} from "../mcp/tracker.ts";
-import {getSocketMetadata, unregisterSocket} from "../socket/metadata.ts";
-import {unregisterMcpServer} from "../mcp/metadata.ts";
-import {unregisterScheduler, getSchedulerMetadata} from "../scheduler/metadata.ts";
-import {SchedulerManager} from "../scheduler/manager.ts";
-import {EventBusManager} from "../events/manager.ts";
-import {ModuleRegistry} from "../modules/registry.ts";
-import {AgentRegistry} from "../agents/store.ts";
-import {KitRegistry} from "../kits/registry.ts";
-import {MiddlewarePipeline} from "../middleware/pipeline.ts";
-import {HookStore} from "../hooks.ts";
+import { compiledBridgeFile, relativeTo, resolveRuntimeBridge } from "./paths.ts";
+import { discoverPackageArtifacts } from "./packages.ts";
+import { mountArtifact } from "../artifact-mount.ts";
+import { isPluginConstruct, pluginConstructName } from "../plugins/metadata.ts";
+import { ControllerRouteTracker } from "../controller/tracker.ts";
+import { McpRouteTracker } from "../mcp/tracker.ts";
+import { getSocketMetadata, unregisterSocket } from "../socket/metadata.ts";
+import { unregisterMcpServer } from "../mcp/metadata.ts";
+import { unregisterScheduler, getSchedulerMetadata } from "../scheduler/metadata.ts";
+import { SchedulerManager } from "../scheduler/manager.ts";
+import { EventBusManager } from "../events/manager.ts";
+import { ModuleRegistry } from "../modules/registry.ts";
+import { AgentRegistry } from "../agents/store.ts";
+import { KitRegistry } from "../kits/registry.ts";
+import { MiddlewarePipeline } from "../middleware/pipeline.ts";
+import { HookStore } from "../hooks.ts";
 
 export interface BridgeLoadOptions {
     workdir?: string;
@@ -98,10 +94,10 @@ function developmentMode(options: BridgeLoadOptions): boolean {
     if (options.development !== undefined) return options.development;
     const thread = Raiton.thread as any;
     return Boolean(
-        RaitonConfig.get("develop")
-        || thread?.builder?.options?.hmr
-        || thread?.builder?.options?.serve
-        || process.env.NODE_ENV === "development"
+        RaitonConfig.get("develop") ||
+        thread?.builder?.options?.hmr ||
+        thread?.builder?.options?.serve ||
+        process.env.NODE_ENV === "development",
     );
 }
 
@@ -109,7 +105,7 @@ function describeEntry(entry: unknown): string {
     if (typeof entry === "string") return entry;
     if (typeof entry === "function") return entry.name || "anonymous function";
     if (entry && typeof entry === "object") {
-        const kind = ["middleware", "hook", "artifactHook", "plugin"].find(key => key in (entry as any));
+        const kind = ["middleware", "hook", "artifactHook", "plugin"].find((key) => key in (entry as any));
         if (kind) return `${kind}(${(entry as any)[kind]?.name ?? "anonymous"})`;
         return Object.keys(entry as object).join(",") || "object";
     }
@@ -117,13 +113,15 @@ function describeEntry(entry: unknown): string {
 }
 
 function isDescriptor(value: unknown): boolean {
-    return Boolean(value)
-        && typeof value === "object"
-        && ["middleware", "hook", "artifactHook", "plugin"].some(key => key in (value as any));
+    return (
+        Boolean(value) &&
+        typeof value === "object" &&
+        ["middleware", "hook", "artifactHook", "plugin"].some((key) => key in (value as any))
+    );
 }
 
 export class BridgeLoader {
-    protected static _state: BridgeState = {...EMPTY_STATE};
+    protected static _state: BridgeState = { ...EMPTY_STATE };
 
     static get state(): BridgeState {
         return this._state;
@@ -134,7 +132,7 @@ export class BridgeLoader {
     }
 
     static async reset(): Promise<void> {
-        this._state = {...EMPTY_STATE};
+        this._state = { ...EMPTY_STATE };
         ArtifactRegistry.setExcludedFiles([]);
     }
 
@@ -165,10 +163,12 @@ export class BridgeLoader {
             const identity = this.identityOf(artifact);
             const duplicate = seen.get(identity);
             if (duplicate) {
-                diagnostics.push(bridgeDiagnostic("BRIDGE_ARTIFACT_DUPLICATE", {
-                    entry: artifact.name,
-                    message: `Bridge artifact "${artifact.name}" is declared more than once`,
-                }));
+                diagnostics.push(
+                    bridgeDiagnostic("BRIDGE_ARTIFACT_DUPLICATE", {
+                        entry: artifact.name,
+                        message: `Bridge artifact "${artifact.name}" is declared more than once`,
+                    }),
+                );
                 return;
             }
 
@@ -179,10 +179,12 @@ export class BridgeLoader {
             const existing = logical.get(logicalKey);
             if (existing) {
                 if (existing.construct === artifact.construct) {
-                    diagnostics.push(bridgeDiagnostic("BRIDGE_ARTIFACT_DUPLICATE", {
-                        entry: artifact.name,
-                        message: `Bridge artifact "${artifact.name}" is declared more than once`,
-                    }));
+                    diagnostics.push(
+                        bridgeDiagnostic("BRIDGE_ARTIFACT_DUPLICATE", {
+                            entry: artifact.name,
+                            message: `Bridge artifact "${artifact.name}" is declared more than once`,
+                        }),
+                    );
                     return;
                 }
                 if (existing.file && artifact.file && existing.file !== artifact.file) {
@@ -202,10 +204,12 @@ export class BridgeLoader {
                     seen.set(identity, artifact);
                     return;
                 }
-                diagnostics.push(bridgeDiagnostic("BRIDGE_ARTIFACT_DUPLICATE", {
-                    entry: artifact.name,
-                    message: `Bridge artifact "${artifact.name}" is declared more than once`,
-                }));
+                diagnostics.push(
+                    bridgeDiagnostic("BRIDGE_ARTIFACT_DUPLICATE", {
+                        entry: artifact.name,
+                        message: `Bridge artifact "${artifact.name}" is declared more than once`,
+                    }),
+                );
                 return;
             }
 
@@ -250,11 +254,14 @@ export class BridgeLoader {
             descriptorFile = relativeTo(workdir, resolution.file) ?? resolution.file;
             baseDirectories = [path.dirname(resolution.file), resolution.rootDir, workdir];
 
-            const imported = await importBridgeModule({
-                file: runtimeFile,
-                package: undefined,
-                external: runtimeFile.includes(`${path.sep}node_modules${path.sep}`),
-            }, {cacheBust: Boolean(options.cacheBust && !isNodeUsed)});
+            const imported = await importBridgeModule(
+                {
+                    file: runtimeFile,
+                    package: undefined,
+                    external: runtimeFile.includes(`${path.sep}node_modules${path.sep}`),
+                },
+                { cacheBust: Boolean(options.cacheBust && !isNodeUsed) },
+            );
 
             definition = this.definitionFrom(imported, runtimeFile);
             const context: EntryContext = {
@@ -264,7 +271,7 @@ export class BridgeLoader {
                 cacheBust: Boolean(options.cacheBust && !isNodeUsed),
                 location: descriptorFile,
             };
-            const resolved = await this.resolveEntries(definition.artifacts, context, {diagnostics, unresolved});
+            const resolved = await this.resolveEntries(definition.artifacts, context, { diagnostics, unresolved });
             for (const artifact of resolved) register(artifact);
         }
 
@@ -278,7 +285,7 @@ export class BridgeLoader {
         });
         diagnostics.push(...packageDiscovery.diagnostics);
 
-        const fatal = packageDiscovery.diagnostics.find(diagnostic => diagnostic.severity === "error");
+        const fatal = packageDiscovery.diagnostics.find((diagnostic) => diagnostic.severity === "error");
         if (fatal) {
             throw new BridgeError(fatal.code, {
                 message: fatal.message,
@@ -292,18 +299,21 @@ export class BridgeLoader {
             const packageContext: EntryContext = {
                 origin: "package",
                 package: entry.package,
-                ...(typeof entry.entry === "string" ? {module: entry.entry} : {}),
+                ...(typeof entry.entry === "string" ? { module: entry.entry } : {}),
                 packageRoot: entry.packageRoot,
                 directories: [entry.packageRoot, ...baseDirectories],
                 cacheBust: Boolean(options.cacheBust && !isNodeUsed),
                 location: entry.location,
             };
-            const packageResolved = await this.resolveEntries([entry.entry], packageContext, {diagnostics, unresolved});
+            const packageResolved = await this.resolveEntries([entry.entry], packageContext, {
+                diagnostics,
+                unresolved,
+            });
             for (const artifact of packageResolved) register(artifact);
         }
 
         const localFiles = artifacts
-            .map(artifact => artifact.file)
+            .map((artifact) => artifact.file)
             .filter((file): file is string => Boolean(file) && !file!.includes(`${path.sep}node_modules${path.sep}`));
 
         ArtifactRegistry.setExcludedFiles(localFiles);
@@ -311,17 +321,18 @@ export class BridgeLoader {
         const loaded = Boolean(definition) || artifacts.length > 0;
 
         this._state = {
-            descriptor: definition && descriptorFile
-                ? {
-                    file: descriptorFile,
-                    runtimeFile: relativeTo(workdir, runtimeFile),
-                    loaded: true,
-                    packages: packageDiscovery.packages,
-                    artifacts,
-                    unresolved,
-                    localFiles,
-                }
-                : null,
+            descriptor:
+                definition && descriptorFile
+                    ? {
+                          file: descriptorFile,
+                          runtimeFile: relativeTo(workdir, runtimeFile),
+                          loaded: true,
+                          packages: packageDiscovery.packages,
+                          artifacts,
+                          unresolved,
+                          localFiles,
+                      }
+                    : null,
             sourceFile: resolution.file,
             runtimeFile,
             loaded,
@@ -335,7 +346,7 @@ export class BridgeLoader {
         };
 
         if (loaded) {
-            const summary = `[bridge] ${artifacts.length} artifact(s), ${packageDiscovery.packages.length} package(s), ${diagnostics.filter(d => d.severity !== "info").length} warning(s)`;
+            const summary = `[bridge] ${artifacts.length} artifact(s), ${packageDiscovery.packages.length} package(s), ${diagnostics.filter((d) => d.severity !== "info").length} warning(s)`;
             if (RaitonConfig.get("verbose")) Logger.info(summary);
         }
         return this._state;
@@ -387,7 +398,7 @@ export class BridgeLoader {
         const previousArtifacts = [...previous.artifacts];
         let nextState: BridgeState;
         try {
-            nextState = await this.load({...options, cacheBust: true, development: true});
+            nextState = await this.load({ ...options, cacheBust: true, development: true });
         } catch (error) {
             // A broken edit must not discard the working bridge in development.
             this._state = previous;
@@ -401,8 +412,8 @@ export class BridgeLoader {
             return nextState;
         }
 
-        const previousByKey = new Map(previousArtifacts.map(artifact => [this.stableKey(artifact), artifact]));
-        const nextByKey = new Map(nextState.artifacts.map(artifact => [this.stableKey(artifact), artifact]));
+        const previousByKey = new Map(previousArtifacts.map((artifact) => [this.stableKey(artifact), artifact]));
+        const nextByKey = new Map(nextState.artifacts.map((artifact) => [this.stableKey(artifact), artifact]));
 
         const removed: ResolvedBridgeArtifact[] = [];
         const updated: ResolvedBridgeArtifact[] = [];
@@ -436,12 +447,15 @@ export class BridgeLoader {
         // order must not make a service unavailable to an earlier controller.
         this.adoptAll(nextState.artifacts);
 
-        const updatedKeys = new Set(updated.map(artifact => this.stableKey(artifact)));
-        const changedArtifacts = nextState.artifacts.filter(artifact => {
+        const updatedKeys = new Set(updated.map((artifact) => this.stableKey(artifact)));
+        const changedArtifacts = nextState.artifacts.filter((artifact) => {
             const key = this.stableKey(artifact);
             const previousArtifact = previousByKey.get(key);
-            return !previousArtifact || updatedKeys.has(key)
-                || this.identityOf(previousArtifact) !== this.identityOf(artifact);
+            return (
+                !previousArtifact ||
+                updatedKeys.has(key) ||
+                this.identityOf(previousArtifact) !== this.identityOf(artifact)
+            );
         });
         // Artifact hooks first: controllers compiled below capture their chain.
         for (const artifact of changedArtifacts) {
@@ -452,7 +466,9 @@ export class BridgeLoader {
         }
 
         if (RaitonConfig.get("verbose")) {
-            Logger.info(`[bridge] reloaded: +${nextState.artifacts.length - previousArtifacts.length} -${removed.length} ~${updated.length}`);
+            Logger.info(
+                `[bridge] reloaded: +${nextState.artifacts.length - previousArtifacts.length} -${removed.length} ~${updated.length}`,
+            );
         }
         return nextState;
     }
@@ -465,23 +481,29 @@ export class BridgeLoader {
         const resolution = resolveRuntimeBridge(workdir);
 
         if (typeof (Reflect as any).getMetadata !== "function") {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_RUNTIME_UNSUPPORTED", {
-                message: "reflect-metadata is not loaded in this runtime",
-                action: "Import `reflect-metadata` at the top of the application entry point.",
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_RUNTIME_UNSUPPORTED", {
+                    message: "reflect-metadata is not loaded in this runtime",
+                    action: "Import `reflect-metadata` at the top of the application entry point.",
+                }),
+            );
         }
 
         if (resolution.disabled) return diagnostics;
 
         if (resolution.explicit && !resolution.file) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_FILE_NOT_FOUND", {
-                location: resolution.expected ?? workdir,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_FILE_NOT_FOUND", {
+                    location: resolution.expected ?? workdir,
+                }),
+            );
         } else if (resolution.file && isNodeUsed && !fs.existsSync(compiledBridgeFile(workdir))) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_NOT_BUNDLED", {
-                location: resolution.file,
-                entry: relativeTo(workdir, resolution.file),
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_NOT_BUNDLED", {
+                    location: resolution.file,
+                    entry: relativeTo(workdir, resolution.file),
+                }),
+            );
         }
 
         const packageDiscovery = discoverPackageArtifacts(workdir, {
@@ -491,7 +513,11 @@ export class BridgeLoader {
         diagnostics.push(...packageDiscovery.diagnostics);
 
         for (const diagnostic of this._state.diagnostics) {
-            if (!diagnostics.some(existing => existing.code === diagnostic.code && existing.message === diagnostic.message)) {
+            if (
+                !diagnostics.some(
+                    (existing) => existing.code === diagnostic.code && existing.message === diagnostic.message,
+                )
+            ) {
                 diagnostics.push(diagnostic);
             }
         }
@@ -534,7 +560,7 @@ export class BridgeLoader {
 
         for (const entry of entries) {
             if (typeof entry === "string") {
-                output.push(...await this.resolveModuleEntry(entry, context, state, depth));
+                output.push(...(await this.resolveModuleEntry(entry, context, state, depth)));
                 continue;
             }
 
@@ -553,21 +579,23 @@ export class BridgeLoader {
                     kind: classified.kind,
                     construct: entry,
                     origin: context.origin,
-                    ...(context.package ? {package: context.package} : {}),
-                    ...((context.module ?? context.package) ? {module: context.module ?? context.package} : {}),
-                    ...(this.fileForConstruct(entry) ? {file: this.fileForConstruct(entry)!} : {}),
+                    ...(context.package ? { package: context.package } : {}),
+                    ...((context.module ?? context.package) ? { module: context.module ?? context.package } : {}),
+                    ...(this.fileForConstruct(entry) ? { file: this.fileForConstruct(entry)! } : {}),
                 });
                 continue;
             }
 
             if (entry && typeof entry === "object") {
                 if (isBridgeDefinition(entry)) {
-                    output.push(...await this.resolveEntries(
-                        (entry as ArtifactBridgeDefinition).artifacts,
-                        context,
-                        state,
-                        depth + 1,
-                    ));
+                    output.push(
+                        ...(await this.resolveEntries(
+                            (entry as ArtifactBridgeDefinition).artifacts,
+                            context,
+                            state,
+                            depth + 1,
+                        )),
+                    );
                     continue;
                 }
                 output.push(this.resolveDescriptor(entry as any, context));
@@ -633,12 +661,17 @@ export class BridgeLoader {
         const moduleName = specifier;
         const candidate = imported?.default ?? imported;
         if (isBridgeDefinition(candidate)) {
-            return this.resolveEntries(candidate.artifacts, {
-                ...context,
-                module: moduleName,
-                location: resolved.file,
-                ...(resolved.package ? {package: resolved.package} : {}),
-            }, state, depth + 1);
+            return this.resolveEntries(
+                candidate.artifacts,
+                {
+                    ...context,
+                    module: moduleName,
+                    location: resolved.file,
+                    ...(resolved.package ? { package: resolved.package } : {}),
+                },
+                state,
+                depth + 1,
+            );
         }
 
         const artifacts = resolveArtifacts(imported);
@@ -653,12 +686,12 @@ export class BridgeLoader {
         }
 
         const packageName = context.package ?? resolved.package ?? packageNameFromSpecifier(specifier);
-        return artifacts.map(artifact => ({
+        return artifacts.map((artifact) => ({
             name: artifact.name,
             kind: artifact.kind,
             construct: artifact.construct,
             origin: context.origin,
-            ...(packageName ? {package: packageName} : {}),
+            ...(packageName ? { package: packageName } : {}),
             module: moduleName,
             file: resolved.file,
         }));
@@ -668,7 +701,7 @@ export class BridgeLoader {
         entry: MiddlewareBridgeDescriptor | HookBridgeDescriptor | PluginBridgeDescriptor | Record<string, any>,
         context: EntryContext,
     ): ResolvedBridgeArtifact {
-        const keys = ["plugin", "middleware", "hook", "artifactHook"].filter(key => key in entry);
+        const keys = ["plugin", "middleware", "hook", "artifactHook"].filter((key) => key in entry);
         if (keys.length !== 1) {
             throw new BridgeError("BRIDGE_ENTRY_INVALID", {
                 message: `Ambiguous bridge descriptor: expected exactly one of middleware, hook, artifactHook or plugin (${describeEntry(entry)})`,
@@ -682,11 +715,12 @@ export class BridgeLoader {
             const descriptor = entry as PluginBridgeDescriptor;
             const decorated = isPluginConstruct(descriptor.plugin);
 
-            if (!decorated && (
-                !descriptor.plugin
-                || typeof descriptor.plugin !== "object"
-                || typeof (descriptor.plugin as any).setup !== "function"
-            )) {
+            if (
+                !decorated &&
+                (!descriptor.plugin ||
+                    typeof descriptor.plugin !== "object" ||
+                    typeof (descriptor.plugin as any).setup !== "function")
+            ) {
                 throw new BridgeError("BRIDGE_ENTRY_INVALID", {
                     message: "A plugin descriptor requires a plugin object or a class decorated with @Plugin()",
                     action: "Pass `{ plugin: myPlugin }` or `{ plugin: MyPluginClass }`.",
@@ -701,8 +735,8 @@ export class BridgeLoader {
                     kind: "plugin",
                     construct: descriptor.plugin,
                     origin: context.origin,
-                    ...(context.package ? {package: context.package} : {}),
-                    ...(context.module ? {module: context.module} : {}),
+                    ...(context.package ? { package: context.package } : {}),
+                    ...(context.module ? { module: context.module } : {}),
                 };
             }
 
@@ -711,8 +745,8 @@ export class BridgeLoader {
                 kind: "plugin",
                 plugin: descriptor.plugin as any,
                 origin: context.origin,
-                ...(context.package ? {package: context.package} : {}),
-                ...(context.module ? {module: context.module} : {}),
+                ...(context.package ? { package: context.package } : {}),
+                ...(context.module ? { module: context.module } : {}),
             };
         }
 
@@ -729,7 +763,7 @@ export class BridgeLoader {
             if (typeof descriptor.handler !== "function") {
                 throw new BridgeError("BRIDGE_ENTRY_INVALID", {
                     message: "A hook descriptor requires a `handler` function",
-                    action: "Pass `{ hook: \"onRequest\", handler: myHook }`.",
+                    action: 'Pass `{ hook: "onRequest", handler: myHook }`.',
                     location: context.location,
                     entry: "hook",
                 });
@@ -739,10 +773,10 @@ export class BridgeLoader {
                 kind: "hook",
                 hook: descriptor.hook,
                 handler: descriptor.handler,
-                ...(typeof descriptor.priority === "number" ? {priority: descriptor.priority} : {}),
+                ...(typeof descriptor.priority === "number" ? { priority: descriptor.priority } : {}),
                 origin: context.origin,
-                ...(context.package ? {package: context.package} : {}),
-                ...(context.module ? {module: context.module} : {}),
+                ...(context.package ? { package: context.package } : {}),
+                ...(context.module ? { module: context.module } : {}),
             };
         }
 
@@ -770,10 +804,10 @@ export class BridgeLoader {
                 kind: "artifact-hook",
                 construct: descriptor.artifactHook,
                 origin: context.origin,
-                ...(context.package ? {package: context.package} : {}),
-                ...(context.module ? {module: context.module} : {}),
+                ...(context.package ? { package: context.package } : {}),
+                ...(context.module ? { module: context.module } : {}),
                 ...(this.fileForConstruct(descriptor.artifactHook)
-                    ? {file: this.fileForConstruct(descriptor.artifactHook)!}
+                    ? { file: this.fileForConstruct(descriptor.artifactHook)! }
                     : {}),
             };
         }
@@ -791,10 +825,10 @@ export class BridgeLoader {
         return {
             name: descriptor.name || (middleware as any).name || "middleware",
             kind: "middleware",
-            ...(isClass(middleware) ? {construct: middleware} : {middleware: middleware as any}),
+            ...(isClass(middleware) ? { construct: middleware } : { middleware: middleware as any }),
             origin: context.origin,
-            ...(context.package ? {package: context.package} : {}),
-            ...(context.module ? {module: context.module} : {}),
+            ...(context.package ? { package: context.package } : {}),
+            ...(context.module ? { module: context.module } : {}),
         };
     }
 
@@ -803,12 +837,10 @@ export class BridgeLoader {
             if (typeof artifact.construct !== "function") continue;
             const adopted = Injection.adopt(artifact.construct as any);
             if (adopted.status === "collision") {
-                const previousFile = adopted.existing
-                    ? Injection.getArtifactPath(adopted.name)
-                    : undefined;
+                const previousFile = adopted.existing ? Injection.getArtifactPath(adopted.name) : undefined;
                 throw new BridgeError("BRIDGE_NAME_COLLISION", {
                     message: `Injection name "${adopted.name}" is already used by another class (${artifact.name})`,
-                    action: "Rename one class or declare a unique name with @Injectable(lifetime, \"vendor:name\").",
+                    action: 'Rename one class or declare a unique name with @Injectable(lifetime, "vendor:name").',
                     location: artifact.file ?? previousFile,
                     entry: artifact.name,
                     package: artifact.package,
@@ -828,14 +860,19 @@ export class BridgeLoader {
             if (artifact.plugin) {
                 application.register(artifact.plugin);
                 ArtifactRegistry.add({
-                    key: artifactKey({kind: "plugin", name: artifact.name, file: artifact.file, package: artifact.package}),
+                    key: artifactKey({
+                        kind: "plugin",
+                        name: artifact.name,
+                        file: artifact.file,
+                        package: artifact.package,
+                    }),
                     name: artifact.name,
                     kind: "plugin",
                     origin: artifact.origin,
                     pluginName: artifact.name,
-                    ...(artifact.file ? {file: artifact.file} : {}),
-                    ...(artifact.package ? {package: artifact.package} : {}),
-                    ...(artifact.module ? {module: artifact.module} : {}),
+                    ...(artifact.file ? { file: artifact.file } : {}),
+                    ...(artifact.package ? { package: artifact.package } : {}),
+                    ...(artifact.module ? { module: artifact.module } : {}),
                 });
                 return;
             }
@@ -863,24 +900,31 @@ export class BridgeLoader {
             if (!pipeline) return;
             const instance = this.middlewareInstance(artifact);
             if (this.hasMiddleware(pipeline, artifact.name, instance)) {
-                this._state.diagnostics.push(bridgeDiagnostic("BRIDGE_DUPLICATE_MOUNT", {
-                    entry: artifact.name,
-                    message: `Middleware "${artifact.name}" is already registered`,
-                }));
+                this._state.diagnostics.push(
+                    bridgeDiagnostic("BRIDGE_DUPLICATE_MOUNT", {
+                        entry: artifact.name,
+                        message: `Middleware "${artifact.name}" is already registered`,
+                    }),
+                );
                 return;
             }
             pipeline.use(instance as any);
             ArtifactRegistry.add({
-                key: artifactKey({kind: "middleware", name: artifact.name, file: artifact.file, package: artifact.package}),
+                key: artifactKey({
+                    kind: "middleware",
+                    name: artifact.name,
+                    file: artifact.file,
+                    package: artifact.package,
+                }),
                 name: artifact.name,
                 kind: "middleware",
                 origin: artifact.origin,
                 construct: artifact.construct,
                 middlewareName: artifact.name,
                 handler: instance as any,
-                ...(artifact.file ? {file: artifact.file} : {}),
-                ...(artifact.package ? {package: artifact.package} : {}),
-                ...(artifact.module ? {module: artifact.module} : {}),
+                ...(artifact.file ? { file: artifact.file } : {}),
+                ...(artifact.package ? { package: artifact.package } : {}),
+                ...(artifact.module ? { module: artifact.module } : {}),
             });
             return;
         }
@@ -889,27 +933,29 @@ export class BridgeLoader {
             const hooks: HookStore | undefined = root?.hooks;
             if (!hooks || !artifact.hook || !artifact.handler) return;
             if (hooks.hasHandler?.(artifact.hook, artifact.handler)) {
-                this._state.diagnostics.push(bridgeDiagnostic("BRIDGE_DUPLICATE_MOUNT", {
-                    entry: artifact.name,
-                    message: `Hook "${artifact.hook}" handler is already registered`,
-                }));
+                this._state.diagnostics.push(
+                    bridgeDiagnostic("BRIDGE_DUPLICATE_MOUNT", {
+                        entry: artifact.name,
+                        message: `Hook "${artifact.hook}" handler is already registered`,
+                    }),
+                );
                 return;
             }
             hooks.add(artifact.hook, artifact.handler, {
-                ...(typeof artifact.priority === "number" ? {priority: artifact.priority} : {}),
+                ...(typeof artifact.priority === "number" ? { priority: artifact.priority } : {}),
                 name: artifact.name,
                 origin: artifact.origin,
             });
             ArtifactRegistry.add({
-                key: artifactKey({kind: "hook", name: artifact.name, file: artifact.file, package: artifact.package}),
+                key: artifactKey({ kind: "hook", name: artifact.name, file: artifact.file, package: artifact.package }),
                 name: artifact.name,
                 kind: "hook",
                 origin: artifact.origin,
                 hookName: artifact.hook,
                 handler: artifact.handler,
-                ...(artifact.file ? {file: artifact.file} : {}),
-                ...(artifact.package ? {package: artifact.package} : {}),
-                ...(artifact.module ? {module: artifact.module} : {}),
+                ...(artifact.file ? { file: artifact.file } : {}),
+                ...(artifact.package ? { package: artifact.package } : {}),
+                ...(artifact.module ? { module: artifact.module } : {}),
             });
             return;
         }
@@ -944,10 +990,12 @@ export class BridgeLoader {
         }
 
         if (ArtifactRegistry.hasConstruct(construct)) {
-            this._state.diagnostics.push(bridgeDiagnostic("BRIDGE_DUPLICATE_MOUNT", {
-                entry: artifact.name,
-                message: `Artifact "${artifact.name}" is already mounted`,
-            }));
+            this._state.diagnostics.push(
+                bridgeDiagnostic("BRIDGE_DUPLICATE_MOUNT", {
+                    entry: artifact.name,
+                    message: `Artifact "${artifact.name}" is already mounted`,
+                }),
+            );
             return;
         }
 
@@ -975,7 +1023,9 @@ export class BridgeLoader {
             unregisterMcpServer(record.name);
             Injection.invalidateCascade(record.name);
         } else if (record.kind === "socket") {
-            const metadata = record.construct ? getSocketMetadata((record.construct as any).prototype ?? record.construct) : undefined;
+            const metadata = record.construct
+                ? getSocketMetadata((record.construct as any).prototype ?? record.construct)
+                : undefined;
             if (metadata?.namespace) unregisterSocket(metadata.namespace);
             Injection.invalidateCascade(record.name);
         } else if (record.kind === "event") {
@@ -998,7 +1048,7 @@ export class BridgeLoader {
                 ? getSchedulerMetadata((record.construct as any).prototype ?? record.construct)
                 : undefined;
             if (metadata?.jobs?.length) {
-                SchedulerManager.current.unregister?.(metadata.jobs.map(job => job.name));
+                SchedulerManager.current.unregister?.(metadata.jobs.map((job) => job.name));
             }
             Injection.invalidateCascade(record.name);
         } else if (record.kind === "middleware") {
@@ -1038,8 +1088,7 @@ export class BridgeLoader {
     }
 
     protected static identityOf(artifact: ResolvedBridgeArtifact): unknown {
-        return artifact.construct ?? artifact.handler
-            ?? artifact.plugin ?? artifact.middleware ?? artifact.name;
+        return artifact.construct ?? artifact.handler ?? artifact.plugin ?? artifact.middleware ?? artifact.name;
     }
 
     protected static fileForConstruct(construct: unknown): string | undefined {

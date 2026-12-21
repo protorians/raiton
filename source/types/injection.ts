@@ -1,6 +1,5 @@
-import {ConstructorType} from "./contruct.ts";
-import {LifetimeEnum} from "@protorians/core";
-
+import { ConstructorType } from "./contruct.ts";
+import { LifetimeEnum } from "@protorians/core";
 
 export interface ContainerDefinitionInterface<T = any> {
     name: string;

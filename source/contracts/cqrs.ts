@@ -1,11 +1,6 @@
-import {Value} from "@sinclair/typebox/value";
-import type {TSchema, Static} from "@sinclair/typebox";
-import type {
-    CqrsContract,
-    CqrsKind,
-    CqrsMessage,
-    CqrsValidationIssue,
-} from "../types/cqrs.ts";
+import { Value } from "@sinclair/typebox/value";
+import type { TSchema, Static } from "@sinclair/typebox";
+import type { CqrsContract, CqrsKind, CqrsMessage, CqrsValidationIssue } from "../types/cqrs.ts";
 
 function randomId(): string {
     const crypto = (globalThis as any).crypto;
@@ -30,7 +25,7 @@ function normalizeIssues(schema: TSchema, input: unknown): CqrsValidationIssue[]
             message: error.message ?? "Invalid value",
         });
     }
-    if (!issues.length) issues.push({path: "", code: "invalid_value", message: "Invalid value"});
+    if (!issues.length) issues.push({ path: "", code: "invalid_value", message: "Invalid value" });
     return issues;
 }
 
@@ -52,9 +47,9 @@ function defineContract<TKind extends CqrsKind>(
         key: `${options.name}@${version}`,
         validate(input: unknown) {
             if (Value.Check(options.payload, input)) {
-                return {success: true, value: input};
+                return { success: true, value: input };
             }
-            return {success: false, issues: normalizeIssues(options.payload, input)};
+            return { success: false, issues: normalizeIssues(options.payload, input) };
         },
         create(payload: any): CqrsMessage<TKind, any, any> {
             return {
@@ -70,10 +65,9 @@ function defineContract<TKind extends CqrsKind>(
 }
 
 /** Declare a command contract. A command has exactly one handler. */
-export function defineCommand<
-    TPayload extends TSchema,
-    TResult extends TSchema | undefined = undefined,
->(options: DefineCqrsOptions<TPayload, TResult>) {
+export function defineCommand<TPayload extends TSchema, TResult extends TSchema | undefined = undefined>(
+    options: DefineCqrsOptions<TPayload, TResult>,
+) {
     return defineContract("command", options) as CqrsContract<
         "command",
         Static<TPayload>,
@@ -82,10 +76,9 @@ export function defineCommand<
 }
 
 /** Declare a query contract. A query has exactly one handler. */
-export function defineQuery<
-    TPayload extends TSchema,
-    TResult extends TSchema | undefined = undefined,
->(options: DefineCqrsOptions<TPayload, TResult>) {
+export function defineQuery<TPayload extends TSchema, TResult extends TSchema | undefined = undefined>(
+    options: DefineCqrsOptions<TPayload, TResult>,
+) {
     return defineContract("query", options) as CqrsContract<
         "query",
         Static<TPayload>,

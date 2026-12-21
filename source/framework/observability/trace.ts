@@ -1,4 +1,4 @@
-import {AsyncLocalStorage} from "node:async_hooks";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 export interface TraceContext {
     traceId: string;
@@ -21,7 +21,7 @@ function randomHex(bytes = 16): string {
     if (cryptoObject?.getRandomValues) {
         const array = new Uint8Array(bytes);
         cryptoObject.getRandomValues(array);
-        return Array.from(array, value => value.toString(16).padStart(2, "0")).join("");
+        return Array.from(array, (value) => value.toString(16).padStart(2, "0")).join("");
     }
     let output = "";
     for (let index = 0; index < bytes * 2; index++) {
@@ -65,7 +65,7 @@ export class TraceSpan {
     public readonly name: string;
     public readonly startTime = Date.now();
     public readonly attributes: Record<string, any>;
-    public readonly events: Array<{name: string; time: number; attributes?: Record<string, any>}> = [];
+    public readonly events: Array<{ name: string; time: number; attributes?: Record<string, any> }> = [];
     public status: "unset" | "ok" | "error" = "unset";
     public error?: string;
 
@@ -83,7 +83,7 @@ export class TraceSpan {
     }
 
     addEvent(name: string, attributes?: Record<string, any>): this {
-        this.events.push({name, time: Date.now(), attributes});
+        this.events.push({ name, time: Date.now(), attributes });
         return this;
     }
 
@@ -119,19 +119,18 @@ export class TraceSpan {
                 .filter(([, value]) => value !== undefined && value !== null)
                 .map(([key, value]) => ({
                     key,
-                    value: typeof value === "number"
-                        ? {doubleValue: value}
-                        : typeof value === "boolean"
-                            ? {boolValue: value}
-                            : {stringValue: String(value)},
+                    value:
+                        typeof value === "number"
+                            ? { doubleValue: value }
+                            : typeof value === "boolean"
+                              ? { boolValue: value }
+                              : { stringValue: String(value) },
                 })),
-            events: this.events.map(event => ({
+            events: this.events.map((event) => ({
                 name: event.name,
                 timeUnixNano: String(BigInt(event.time) * 1_000_000n),
             })),
-            status: this.status === "error"
-                ? {code: 2, message: this.error ?? "error"}
-                : {code: 1},
+            status: this.status === "error" ? { code: 2, message: this.error ?? "error" } : { code: 1 },
         };
     }
 }
@@ -152,15 +151,21 @@ export class OtlpExporter {
     export(span: TraceSpan): void {
         if (!this.options.endpoint) return;
         const payload = {
-            resourceSpans: [{
-                resource: {
-                    attributes: [{key: "service.name", value: {stringValue: this.options.serviceName ?? "raiton"}}],
+            resourceSpans: [
+                {
+                    resource: {
+                        attributes: [
+                            { key: "service.name", value: { stringValue: this.options.serviceName ?? "raiton" } },
+                        ],
+                    },
+                    scopeSpans: [
+                        {
+                            scope: { name: "raiton" },
+                            spans: [span.toOtlp(this.options.serviceName ?? "raiton")],
+                        },
+                    ],
                 },
-                scopeSpans: [{
-                    scope: {name: "raiton"},
-                    spans: [span.toOtlp(this.options.serviceName ?? "raiton")],
-                }],
-            }],
+            ],
         };
 
         const endpoint = this.options.endpoint.replace(/\/$/, "");
@@ -169,7 +174,7 @@ export class OtlpExporter {
         try {
             void fetch(url, {
                 method: "POST",
-                headers: {"content-type": "application/json", ...(this.options.headers ?? {})},
+                headers: { "content-type": "application/json", ...(this.options.headers ?? {}) },
                 body: JSON.stringify(payload),
             }).catch(() => undefined);
         } catch {
@@ -231,11 +236,11 @@ export async function tracedFetch(input: any, init: RequestInit = {}): Promise<R
             // so the remote service joins the same trace.
             headers.set("traceparent", traceparent(span.context()));
             span.setAttribute("http.method", init.method ?? "GET");
-            const response = await fetch(input, {...init, headers});
+            const response = await fetch(input, { ...init, headers });
             span.setAttribute("http.status_code", response.status);
             if (!response.ok) span.setStatus("error", `HTTP ${response.status}`);
             return response;
         },
-        parent ? {parent} : {},
+        parent ? { parent } : {},
     );
 }

@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     CqrsConfigInterface,
     CqrsContextInterface,
@@ -7,19 +7,14 @@ import type {
     CqrsMessage,
     CqrsMessageMetadataInterface,
 } from "../../types/cqrs.ts";
-import {RaitonConfig} from "../config/config.ts";
-import {Injection} from "../injection/index.ts";
-import {CqrsRegistry} from "./registry.ts";
-import {CqrsPipeline} from "./pipeline.ts";
-import {CqrsError, CQRS_ERROR_CODES, validationError} from "./errors.ts";
-import {
-    currentCqrsActor,
-    currentCqrsDepth,
-    currentCqrsKind,
-    runWithCqrsState,
-} from "./actor.ts";
-import {currentEventCorrelation} from "../events/correlation.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
+import { RaitonConfig } from "../config/config.ts";
+import { Injection } from "../injection/index.ts";
+import { CqrsRegistry } from "./registry.ts";
+import { CqrsPipeline } from "./pipeline.ts";
+import { CqrsError, CQRS_ERROR_CODES, validationError } from "./errors.ts";
+import { currentCqrsActor, currentCqrsDepth, currentCqrsKind, runWithCqrsState } from "./actor.ts";
+import { currentEventCorrelation } from "../events/correlation.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
 
 export interface CqrsExecuteOptions extends CqrsMessageMetadataInterface {
     principal?: import("../../types/auth.ts").AuthPrincipal | null;
@@ -40,18 +35,16 @@ function withTimeout<T>(promise: Promise<T>, ms: number, name: string): Promise<
     if (!ms || ms <= 0) return promise;
     return new Promise<T>((resolve, reject) => {
         const timer = setTimeout(() => {
-            reject(new CqrsError(
-                CQRS_ERROR_CODES.CQRS_TIMEOUT,
-                `CQRS operation "${name}" timed out after ${ms}ms`,
-                504,
-            ));
+            reject(
+                new CqrsError(CQRS_ERROR_CODES.CQRS_TIMEOUT, `CQRS operation "${name}" timed out after ${ms}ms`, 504),
+            );
         }, ms);
         promise.then(
-            value => {
+            (value) => {
                 clearTimeout(timer);
                 resolve(value);
             },
-            error => {
+            (error) => {
                 clearTimeout(timer);
                 reject(error);
             },
@@ -65,7 +58,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, name: string): Promise<
  */
 export class CqrsBusBase {
     readonly pipeline = new CqrsPipeline();
-    protected config: CqrsConfigInterface = {enabled: false};
+    protected config: CqrsConfigInterface = { enabled: false };
     protected configured = false;
 
     constructor(public readonly kind: CqrsKind) {}
@@ -93,13 +86,13 @@ export class CqrsBusBase {
         await this.configureFromProject();
 
         const isContract = isCqrsContract(message);
-        const contract = isContract ? message as CqrsContract : CqrsRegistry.contract(`${message.name}@${message.version}`);
+        const contract = isContract
+            ? (message as CqrsContract)
+            : CqrsRegistry.contract(`${message.name}@${message.version}`);
         const built: CqrsMessage = isContract
             ? (message as CqrsContract).create(payloadOrOptions)
-            : message as CqrsMessage;
-        const options: CqrsExecuteOptions = isContract
-            ? (maybeOptions ?? {})
-            : (payloadOrOptions ?? {});
+            : (message as CqrsMessage);
+        const options: CqrsExecuteOptions = isContract ? (maybeOptions ?? {}) : (payloadOrOptions ?? {});
         if (!built.id) built.id = randomId();
         if (options.metadata) built.metadata = options.metadata;
 
@@ -110,18 +103,20 @@ export class CqrsBusBase {
                 CQRS_ERROR_CODES.CQRS_DEPTH_EXCEEDED,
                 `CQRS dispatch depth ${depth + 1} exceeds ${maxDepth}`,
                 500,
-                {name: built.name, version: built.version},
+                { name: built.name, version: built.version },
             );
         }
 
-        if (this.kind === "command"
-            && currentCqrsKind() === "query"
-            && !this.config.allowCommandDispatchFromQuery
-            && !options.allowCommandFromQuery) {
+        if (
+            this.kind === "command" &&
+            currentCqrsKind() === "query" &&
+            !this.config.allowCommandDispatchFromQuery &&
+            !options.allowCommandFromQuery
+        ) {
             throw new CqrsError(
                 CQRS_ERROR_CODES.CQRS_DISPATCH_FORBIDDEN,
                 `Query handler attempted to dispatch command "${built.name}". ` +
-                `Enable cqrs.allowCommandDispatchFromQuery or pass allowCommandFromQuery.`,
+                    `Enable cqrs.allowCommandDispatchFromQuery or pass allowCommandFromQuery.`,
                 500,
             );
         }
@@ -143,7 +138,7 @@ export class CqrsBusBase {
                     : CQRS_ERROR_CODES.QUERY_HANDLER_NOT_FOUND,
                 `No ${this.kind} handler is registered for "${built.name}@${built.version}".`,
                 500,
-                {name: built.name, version: built.version, versions: CqrsRegistry.versions(this.kind, built.name)},
+                { name: built.name, version: built.version, versions: CqrsRegistry.versions(this.kind, built.name) },
             );
         }
 
@@ -160,7 +155,7 @@ export class CqrsBusBase {
             startedAt: Date.now(),
             metadata: {
                 ...(built.metadata ?? {}),
-                ...(options.headers ? {headers: options.headers} : {}),
+                ...(options.headers ? { headers: options.headers } : {}),
                 authorization: {
                     roles: registration.options?.roles ?? [],
                     scopes: registration.options?.scopes ?? [],
@@ -182,14 +177,15 @@ export class CqrsBusBase {
             }
 
             const result = await runWithCqrsState(
-                {principal: context.principal, depth: depth + 1, kind: this.kind},
-                () => withTimeout(
-                    this.pipeline.execute(context, async () => {
-                        return handler.call(instance, built, context);
-                    }),
-                    this.config.timeoutMs ?? 0,
-                    `${this.kind}:${built.name}`,
-                ),
+                { principal: context.principal, depth: depth + 1, kind: this.kind },
+                () =>
+                    withTimeout(
+                        this.pipeline.execute(context, async () => {
+                            return handler.call(instance, built, context);
+                        }),
+                        this.config.timeoutMs ?? 0,
+                        `${this.kind}:${built.name}`,
+                    ),
             );
 
             if (RaitonConfig.getObservability().mode !== "off") {
@@ -217,14 +213,14 @@ export class CqrsBusBase {
             if (error instanceof CqrsError) throw error;
             Logger.error(
                 `[cqrs] ${this.kind} ${built.name}@${built.version} failed` +
-                (context.correlationId ? ` correlation_id=${context.correlationId}` : ""),
+                    (context.correlationId ? ` correlation_id=${context.correlationId}` : ""),
                 error?.message ?? error,
             );
             throw new CqrsError(
                 CQRS_ERROR_CODES.INTERNAL_SERVER_ERROR,
                 `The ${this.kind} handler for "${built.name}" failed.`,
                 500,
-                {name: built.name, version: built.version},
+                { name: built.name, version: built.version },
                 error,
             );
         }
@@ -233,8 +229,7 @@ export class CqrsBusBase {
     protected resolveInstance(registration: import("../../types/cqrs.ts").CqrsHandlerRegistrationInterface): any {
         if (registration.instance) return registration.instance;
         try {
-            registration.instance = Injection.get(registration.construct.name)
-                ?? new (registration.construct as any)();
+            registration.instance = Injection.get(registration.construct.name) ?? new (registration.construct as any)();
         } catch {
             registration.instance = new (registration.construct as any)();
         }
@@ -243,7 +238,9 @@ export class CqrsBusBase {
 }
 
 export function isCqrsContract(value: any): value is CqrsContract {
-    return Boolean(value && typeof value === "object" && typeof value.create === "function" && typeof value.payload === "object");
+    return Boolean(
+        value && typeof value === "object" && typeof value.create === "function" && typeof value.payload === "object",
+    );
 }
 
 export class CommandBus extends CqrsBusBase {

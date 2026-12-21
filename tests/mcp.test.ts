@@ -1,19 +1,19 @@
 import "reflect-metadata";
-import {beforeEach, describe, expect, it} from "bun:test";
-import {McpArg, McpServer, McpTool} from "../source/framework/decorators/index.ts";
-import {t} from "../source/contracts/index.ts";
-import {getMcpServer} from "../source/core/mcp/metadata.ts";
-import {handleMcpRequest} from "../source/framework/mcp/handler.ts";
-import {runAllConformance} from "../source/framework/mcp/conformance.ts";
-import {serveMcpHttp} from "../source/framework/mcp/http-server.ts";
-import {LatestProtocolVersion} from "../source/framework/mcp/protocol.ts";
-import {McpAudit} from "../source/framework/mcp/audit.ts";
-import {mcpRateLimiter} from "../source/framework/mcp/rate-limit.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import type {McpAuditEvent} from "../source/types/mcp.ts";
+import { beforeEach, describe, expect, it } from "bun:test";
+import { McpArg, McpServer, McpTool } from "../source/framework/decorators/index.ts";
+import { t } from "../source/contracts/index.ts";
+import { getMcpServer } from "../source/core/mcp/metadata.ts";
+import { handleMcpRequest } from "../source/framework/mcp/handler.ts";
+import { runAllConformance } from "../source/framework/mcp/conformance.ts";
+import { serveMcpHttp } from "../source/framework/mcp/http-server.ts";
+import { LatestProtocolVersion } from "../source/framework/mcp/protocol.ts";
+import { McpAudit } from "../source/framework/mcp/audit.ts";
+import { mcpRateLimiter } from "../source/framework/mcp/rate-limit.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import type { McpAuditEvent } from "../source/types/mcp.ts";
 
-const EchoInput = t.object({message: t.string()});
-const EchoOutput = t.object({message: t.string()});
+const EchoInput = t.object({ message: t.string() });
+const EchoOutput = t.object({ message: t.string() });
 
 @McpServer({
     name: "test-server",
@@ -27,52 +27,56 @@ class TestServer {
         description: "Echo a message",
         inputSchema: EchoInput,
         outputSchema: EchoOutput,
-        annotations: {readOnlyHint: true, destructiveHint: false},
+        annotations: { readOnlyHint: true, destructiveHint: false },
     })
-    echo(@McpArg({name: "message", description: "Message", metatype: String, required: true}) message: string) {
-        return {message};
+    echo(@McpArg({ name: "message", description: "Message", metatype: String, required: true }) message: string) {
+        return { message };
     }
 
     @McpTool({
         name: "authenticate",
         description: "Authentication test",
-        annotations: {readOnlyHint: false},
+        annotations: { readOnlyHint: false },
     })
     authenticate(
-        @McpArg({name: "token", description: "Token", metatype: String, required: true}) token: string,
-        @McpArg({name: "password", description: "Password", metatype: String, required: true}) password: string,
+        @McpArg({ name: "token", description: "Token", metatype: String, required: true }) token: string,
+        @McpArg({ name: "password", description: "Password", metatype: String, required: true }) password: string,
     ) {
-        return {ok: token === password};
+        return { ok: token === password };
     }
 
     @McpTool({
         name: "drop",
         description: "Destructive tool",
-        annotations: {readOnlyHint: false, destructiveHint: true},
+        annotations: { readOnlyHint: false, destructiveHint: true },
     })
     drop() {
-        return {dropped: true};
+        return { dropped: true };
     }
 
     @McpTool({
         name: "secret",
         description: "Scoped tool",
         scopes: ["secret:read"],
-        annotations: {readOnlyHint: true},
+        annotations: { readOnlyHint: true },
     })
     secret() {
-        return {secret: true};
+        return { secret: true };
     }
 }
 
 async function call(method: string, params?: any, context?: any) {
     const entry = getMcpServer("test-server")!;
-    const result: any = await handleMcpRequest(entry, {
-        jsonrpc: "2.0",
-        id: 1,
-        method,
-        params,
-    }, context);
+    const result: any = await handleMcpRequest(
+        entry,
+        {
+            jsonrpc: "2.0",
+            id: 1,
+            method,
+            params,
+        },
+        context,
+    );
     return Array.isArray(result.message) ? result.message[0] : result.message;
 }
 
@@ -96,43 +100,47 @@ describe("MCP — schémas, sûreté et transports", () => {
         expect(echo.outputSchema.properties.message.type).toBe("string");
         expect(echo.annotations.readOnlyHint).toBe(true);
 
-        const hidden = await call("tools/call", {name: "drop", arguments: {}});
+        const hidden = await call("tools/call", { name: "drop", arguments: {} });
         expect(hidden.error.code).toBe(-32601);
     });
 
     it("expose un outil destructif uniquement sur autorisation explicite", async () => {
-        RaitonConfig.current.set("mcp", {exposeDestructive: true} as any);
+        RaitonConfig.current.set("mcp", { exposeDestructive: true } as any);
         const listing = await call("tools/list");
         expect(listing.result.tools.map((tool: any) => tool.name)).toContain("drop");
     });
 
     it("valide les arguments et retourne le contenu structuré", async () => {
-        const invalid = await call("tools/call", {name: "echo", arguments: {message: 42}});
+        const invalid = await call("tools/call", { name: "echo", arguments: { message: 42 } });
         expect(invalid.result.isError).toBe(true);
         expect(invalid.result.structuredContent.code).toBe("MCP_INVALID_ARGUMENTS");
 
-        const valid = await call("tools/call", {name: "echo", arguments: {message: "hello"}});
+        const valid = await call("tools/call", { name: "echo", arguments: { message: "hello" } });
         expect(valid.result.isError).toBe(false);
-        expect(valid.result.structuredContent).toEqual({message: "hello"});
+        expect(valid.result.structuredContent).toEqual({ message: "hello" });
     });
 
     it("impose les scopes déclarés", async () => {
-        const denied = await call("tools/call", {name: "secret", arguments: {}});
+        const denied = await call("tools/call", { name: "secret", arguments: {} });
         expect(denied.result.isError).toBe(true);
         expect(denied.result.structuredContent.code).toBe("MCP_FORBIDDEN");
 
-        const allowed = await call("tools/call", {name: "secret", arguments: {}}, {scopes: ["secret:read"]});
+        const allowed = await call("tools/call", { name: "secret", arguments: {} }, { scopes: ["secret:read"] });
         expect(allowed.result.isError).toBe(false);
     });
 
     it("journalise un audit expurgé", async () => {
         const events: McpAuditEvent[] = [];
-        McpAudit.on(event => events.push(event));
+        McpAudit.on((event) => events.push(event));
 
-        await call("tools/call", {
-            name: "authenticate",
-            arguments: {token: "super-secret-token", password: "super-secret-token"},
-        }, {actor: "tester"});
+        await call(
+            "tools/call",
+            {
+                name: "authenticate",
+                arguments: { token: "super-secret-token", password: "super-secret-token" },
+            },
+            { actor: "tester" },
+        );
 
         expect(events).toHaveLength(1);
         expect(events[0].actor).toBe("tester");
@@ -147,9 +155,9 @@ describe("MCP — schémas, sûreté et transports", () => {
         entry.metadata.rateLimitPerMinute = 2;
         mcpRateLimiter.reset();
         try {
-            const first = await call("tools/call", {name: "echo", arguments: {message: "a"}});
-            const second = await call("tools/call", {name: "echo", arguments: {message: "b"}});
-            const limited = await call("tools/call", {name: "echo", arguments: {message: "c"}});
+            const first = await call("tools/call", { name: "echo", arguments: { message: "a" } });
+            const second = await call("tools/call", { name: "echo", arguments: { message: "b" } });
+            const limited = await call("tools/call", { name: "echo", arguments: { message: "c" } });
             expect(first.result.isError).toBe(false);
             expect(second.result.isError).toBe(false);
             expect(limited.result.isError).toBe(true);
@@ -164,7 +172,7 @@ describe("MCP — schémas, sûreté et transports", () => {
         const entry = getMcpServer("test-server")!;
         const results = await runAllConformance(entry);
 
-        expect(results.map(result => result.transport).sort()).toEqual(["stdio", "streamable-http"]);
+        expect(results.map((result) => result.transport).sort()).toEqual(["stdio", "streamable-http"]);
         for (const result of results) {
             expect(result.passed).toBe(true);
         }
@@ -172,7 +180,7 @@ describe("MCP — schémas, sûreté et transports", () => {
 
     it("sert un serveur MCP en HTTP avec token optionnel", async () => {
         const entry = getMcpServer("test-server")!;
-        const server = await serveMcpHttp(entry, {port: 0, token: "secret"});
+        const server = await serveMcpHttp(entry, { port: 0, token: "secret" });
         try {
             const initialize = {
                 jsonrpc: "2.0",
@@ -181,20 +189,20 @@ describe("MCP — schémas, sûreté et transports", () => {
                 params: {
                     protocolVersion: LatestProtocolVersion,
                     capabilities: {},
-                    clientInfo: {name: "test", version: "1.0.0"},
+                    clientInfo: { name: "test", version: "1.0.0" },
                 },
             };
 
             const unauthorized = await fetch(server.url, {
                 method: "POST",
-                headers: {"content-type": "application/json"},
+                headers: { "content-type": "application/json" },
                 body: JSON.stringify(initialize),
             });
             expect(unauthorized.status).toBe(401);
 
             const authorized = await fetch(server.url, {
                 method: "POST",
-                headers: {"content-type": "application/json", authorization: "Bearer secret"},
+                headers: { "content-type": "application/json", authorization: "Bearer secret" },
                 body: JSON.stringify(initialize),
             });
             expect(authorized.status).toBe(200);

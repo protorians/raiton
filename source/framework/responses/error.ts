@@ -1,6 +1,5 @@
-import type {ErrorResponseInterface} from "../../types/index.ts";
-import {HttpResponse} from "./http.ts";
-
+import type { ErrorResponseInterface } from "../../types/index.ts";
+import { HttpResponse } from "./http.ts";
 
 export class HttpErrorResponse {
     public readonly stack: Map<string, ErrorResponseInterface> = new Map();
@@ -10,7 +9,7 @@ export class HttpErrorResponse {
     }
 
     public add(input: ErrorResponseInterface): this {
-        this.stack.set(input.id, input)
+        this.stack.set(input.id, input);
         return this;
     }
 
@@ -37,16 +36,16 @@ export class HttpErrorResponse {
     }
 
     public get existence(): number {
-        return this.stack.size
+        return this.stack.size;
     }
 
     public push() {
         const first = this.stack.values().next().value;
         HttpResponse.push({
             statusCode: 500,
-            message: first?.message || 'Internal server error',
+            message: first?.message || "Internal server error",
             error: true,
-            errorStack: this.entries
-        })
+            errorStack: this.entries,
+        });
     }
 }

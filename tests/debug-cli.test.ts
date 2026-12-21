@@ -1,5 +1,5 @@
-import {afterAll, describe, expect, it} from "bun:test";
-import {spawnSync} from "node:child_process";
+import { afterAll, describe, expect, it } from "bun:test";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
 
@@ -11,7 +11,7 @@ function run(args: string[], env: Record<string, string> = {}) {
     const result = spawnSync(process.execPath, [BIN, ...args], {
         cwd: FIXTURE,
         encoding: "utf-8",
-        env: {...process.env, RAITON_DEBUG: "", ...env},
+        env: { ...process.env, RAITON_DEBUG: "", ...env },
         timeout: 30_000,
     });
     return {
@@ -23,7 +23,7 @@ function run(args: string[], env: Record<string, string> = {}) {
 
 describe("CLI de debug — call, explain, verify", () => {
     afterAll(() => {
-        fs.rmSync(path.join(FIXTURE, ".raiton"), {recursive: true, force: true});
+        fs.rmSync(path.join(FIXTURE, ".raiton"), { recursive: true, force: true });
     });
 
     it("invoque une route et écrit un unique document JSON sur stdout", () => {
@@ -32,7 +32,7 @@ describe("CLI de debug — call, explain, verify", () => {
         const payload = JSON.parse(result.stdout);
         expect(payload.schemaVersion).toBe("1.0.0");
         expect(payload.response.status).toBe(200);
-        expect(payload.response.body).toEqual({id: 1, name: "Raiton"});
+        expect(payload.response.body).toEqual({ id: 1, name: "Raiton" });
         expect(payload.response.requestId).toBeTruthy();
         expect(payload.contract.output).toBe("valid");
     });
@@ -51,7 +51,7 @@ describe("CLI de debug — call, explain, verify", () => {
         expect(result.status).toBe(0);
         const payload = JSON.parse(result.stdout);
         expect(payload.request.dryRun).toBe(true);
-        expect(payload.request.body).toEqual({name: "Raiton"});
+        expect(payload.request.body).toEqual({ name: "Raiton" });
         expect(payload.response.status).toBe(0);
     });
 
@@ -119,6 +119,6 @@ describe("CLI de debug — call, explain, verify", () => {
         expect(result.stdout.trimStart().startsWith("{")).toBe(true);
         const payload = JSON.parse(result.stdout);
         expect(payload.ok).toBe(true);
-        expect(payload.result.structuredContent).toEqual({result: 5});
+        expect(payload.result.structuredContent).toEqual({ result: 5 });
     });
 });

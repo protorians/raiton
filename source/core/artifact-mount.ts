@@ -1,56 +1,54 @@
-import type {ApplicationInterface} from "../types/application.ts";
-import type {ArtifactKind, ArtifactOrigin} from "../types/bridge.ts";
-import type {ConstructorType} from "../types/contruct.ts";
-import type {ArtifactClassification} from "../framework/artifacts.ts";
-import {Injection} from "./injection/injection.ts";
-import {compileController} from "./controller/compiler.ts";
-import {ControllerRouteTracker} from "./controller/tracker.ts";
-import {compileSocket} from "./socket/builder.ts";
-import {compileMcp} from "./mcp/builder.ts";
-import {compileScheduler} from "./scheduler/builder.ts";
-import {compileEventSubscriber} from "./events/builder.ts";
-import {ArtifactRegistry, artifactKey, type MountedArtifactRecord} from "./bridge/registry.ts";
-import {BridgeError} from "./bridge/diagnostics.ts";
-import {pluginFromConstruct} from "./plugins/metadata.ts";
-import {isModuleConstruct, registerModuleConstruct} from "../framework/modules/decorators.ts";
-import {isAgentConstruct, registerAgentConstruct} from "../framework/agents/decorators.ts";
-import {isKitConstruct, kitFromConstruct} from "../framework/kits/decorators.ts";
-import {ModuleRegistry} from "./modules/registry.ts";
-import {AgentRegistry} from "./agents/store.ts";
-import {KitRegistry} from "./kits/registry.ts";
-import type {ModuleDefinition} from "../types/module.ts";
-import type {AgentDefinition} from "../types/agent.ts";
-import type {KitDefinition} from "../types/kit.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import type { ArtifactKind, ArtifactOrigin } from "../types/bridge.ts";
+import type { ConstructorType } from "../types/contruct.ts";
+import type { ArtifactClassification } from "../framework/artifacts.ts";
+import { Injection } from "./injection/injection.ts";
+import { compileController } from "./controller/compiler.ts";
+import { ControllerRouteTracker } from "./controller/tracker.ts";
+import { compileSocket } from "./socket/builder.ts";
+import { compileMcp } from "./mcp/builder.ts";
+import { compileScheduler } from "./scheduler/builder.ts";
+import { compileEventSubscriber } from "./events/builder.ts";
+import { ArtifactRegistry, artifactKey, type MountedArtifactRecord } from "./bridge/registry.ts";
+import { BridgeError } from "./bridge/diagnostics.ts";
+import { pluginFromConstruct } from "./plugins/metadata.ts";
+import { isModuleConstruct, registerModuleConstruct } from "../framework/modules/decorators.ts";
+import { isAgentConstruct, registerAgentConstruct } from "../framework/agents/decorators.ts";
+import { isKitConstruct, kitFromConstruct } from "../framework/kits/decorators.ts";
+import { ModuleRegistry } from "./modules/registry.ts";
+import { AgentRegistry } from "./agents/store.ts";
+import { KitRegistry } from "./kits/registry.ts";
+import type { ModuleDefinition } from "../types/module.ts";
+import type { AgentDefinition } from "../types/agent.ts";
+import type { KitDefinition } from "../types/kit.ts";
 
 function isModuleDefinition(value: unknown): value is ModuleDefinition {
-    return Boolean(value)
-        && typeof value === "object"
-        && typeof (value as ModuleDefinition).name === "string"
-        && (
-            Array.isArray((value as ModuleDefinition).capabilities)
-            || typeof (value as ModuleDefinition).setup === "function"
-            || (value as ModuleDefinition).adapter !== undefined
-            || (value as ModuleDefinition).requires !== undefined
-            || (value as ModuleDefinition).provides !== undefined
-        );
+    return (
+        Boolean(value) &&
+        typeof value === "object" &&
+        typeof (value as ModuleDefinition).name === "string" &&
+        (Array.isArray((value as ModuleDefinition).capabilities) ||
+            typeof (value as ModuleDefinition).setup === "function" ||
+            (value as ModuleDefinition).adapter !== undefined ||
+            (value as ModuleDefinition).requires !== undefined ||
+            (value as ModuleDefinition).provides !== undefined)
+    );
 }
 
 function isAgentDefinition(value: unknown): value is AgentDefinition {
-    return Boolean(value)
-        && typeof value === "object"
-        && typeof (value as AgentDefinition).name === "string";
+    return Boolean(value) && typeof value === "object" && typeof (value as AgentDefinition).name === "string";
 }
 
 function isKitDefinition(value: unknown): value is KitDefinition {
-    return Boolean(value)
-        && typeof value === "object"
-        && typeof (value as KitDefinition).name === "string"
-        && (
-            Array.isArray((value as KitDefinition).capabilities)
-            || Array.isArray((value as KitDefinition).resources)
-            || Array.isArray((value as KitDefinition).compliance)
-            || typeof (value as KitDefinition).setup === "function"
-        );
+    return (
+        Boolean(value) &&
+        typeof value === "object" &&
+        typeof (value as KitDefinition).name === "string" &&
+        (Array.isArray((value as KitDefinition).capabilities) ||
+            Array.isArray((value as KitDefinition).resources) ||
+            Array.isArray((value as KitDefinition).compliance) ||
+            typeof (value as KitDefinition).setup === "function")
+    );
 }
 
 export function kindForClassification(classification: ArtifactClassification): ArtifactKind {
@@ -79,17 +77,20 @@ export function kindForClassification(classification: ArtifactClassification): A
 }
 
 export function isMountableClassification(classification: ArtifactClassification | null | undefined): boolean {
-    return Boolean(classification) && [
-        "hmr:controller",
-        "hmr:socket",
-        "hmr:mcp",
-        "hmr:scheduler",
-        "hmr:event",
-        "hmr:plugin",
-        "hmr:module",
-        "hmr:agent",
-        "hmr:kit",
-    ].includes(classification!.channel);
+    return (
+        Boolean(classification) &&
+        [
+            "hmr:controller",
+            "hmr:socket",
+            "hmr:mcp",
+            "hmr:scheduler",
+            "hmr:event",
+            "hmr:plugin",
+            "hmr:module",
+            "hmr:agent",
+            "hmr:kit",
+        ].includes(classification!.channel)
+    );
 }
 
 export interface MountArtifactOptions {
@@ -117,26 +118,24 @@ export async function mountArtifact(
     if (kind === "di") {
         const adopted = Injection.adopt(construct);
         if (adopted.status === "collision" && options.strictInjectables) {
-            const previousFile = adopted.existing
-                ? Injection.getArtifactPath(adopted.name)
-                : undefined;
+            const previousFile = adopted.existing ? Injection.getArtifactPath(adopted.name) : undefined;
             throw new BridgeError("BRIDGE_NAME_COLLISION", {
                 message: `Injection name "${adopted.name}" is already used by another class`,
-                action: "Rename one of the classes or declare a unique name with @Injectable(lifetime, \"vendor:name\").",
+                action: 'Rename one of the classes or declare a unique name with @Injectable(lifetime, "vendor:name").',
                 location: options.file ?? previousFile,
                 entry: name,
             });
         }
         if (options.file) Injection.registerArtifactPath(adopted.name || name, options.file);
         const record: MountedArtifactRecord = {
-            key: artifactKey({kind, name: adopted.name || name, file: options.file, package: options.package}),
+            key: artifactKey({ kind, name: adopted.name || name, file: options.file, package: options.package }),
             name: adopted.name || name,
             kind,
             origin: options.origin,
             construct,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -145,7 +144,7 @@ export async function mountArtifact(
     if (adopted.status === "collision" && options.strictInjectables) {
         throw new BridgeError("BRIDGE_NAME_COLLISION", {
             message: `Injection name "${adopted.name}" is already used by another class`,
-            action: "Rename one of the classes or declare a unique name with @Injectable(lifetime, \"vendor:name\").",
+            action: 'Rename one of the classes or declare a unique name with @Injectable(lifetime, "vendor:name").',
             location: options.file,
             entry: name,
         });
@@ -157,7 +156,7 @@ export async function mountArtifact(
         if (adopted.status === "collision" && options.strictInjectables) {
             throw new BridgeError("BRIDGE_NAME_COLLISION", {
                 message: `Injection name "${adopted.name}" is already used by another class`,
-                action: "Rename one of the classes or declare a unique name with @Injectable(lifetime, \"vendor:name\").",
+                action: 'Rename one of the classes or declare a unique name with @Injectable(lifetime, "vendor:name").',
                 location: options.file,
                 entry: name,
             });
@@ -167,21 +166,21 @@ export async function mountArtifact(
         const registry = (application as any).artifactHooks;
         registry?.mountHookClass?.(construct, {
             origin: options.origin,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         });
         registry?.apply?.();
 
         const record: MountedArtifactRecord = {
-            key: artifactKey({kind, name: adopted.name || name, file: options.file, package: options.package}),
+            key: artifactKey({ kind, name: adopted.name || name, file: options.file, package: options.package }),
             name: adopted.name || name,
             kind,
             origin: options.origin,
             construct,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -192,15 +191,15 @@ export async function mountArtifact(
         application.register(plugin);
 
         const record: MountedArtifactRecord = {
-            key: artifactKey({kind, name: pluginName, file: options.file, package: options.package}),
+            key: artifactKey({ kind, name: pluginName, file: options.file, package: options.package }),
             name: pluginName,
             kind,
             origin: options.origin,
             construct,
             pluginName,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -220,14 +219,14 @@ export async function mountArtifact(
             ModuleRegistry.register(construct);
         }
         const record: MountedArtifactRecord = {
-            key: artifactKey({kind, name: construct?.name ?? name, file: options.file, package: options.package}),
+            key: artifactKey({ kind, name: construct?.name ?? name, file: options.file, package: options.package }),
             name: construct?.name ?? name,
             kind,
             origin: options.origin,
             construct,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -247,14 +246,14 @@ export async function mountArtifact(
             AgentRegistry.register(construct);
         }
         const record: MountedArtifactRecord = {
-            key: artifactKey({kind, name: construct?.name ?? name, file: options.file, package: options.package}),
+            key: artifactKey({ kind, name: construct?.name ?? name, file: options.file, package: options.package }),
             name: construct?.name ?? name,
             kind,
             origin: options.origin,
             construct,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -274,14 +273,14 @@ export async function mountArtifact(
             });
         }
         const record: MountedArtifactRecord = {
-            key: artifactKey({kind, name: construct?.name ?? name, file: options.file, package: options.package}),
+            key: artifactKey({ kind, name: construct?.name ?? name, file: options.file, package: options.package }),
             name: construct?.name ?? name,
             kind,
             origin: options.origin,
             construct,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
-            ...(options.module ? {module: options.module} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
+            ...(options.module ? { module: options.module } : {}),
         };
         return ArtifactRegistry.add(record);
     }
@@ -291,7 +290,7 @@ export async function mountArtifact(
     if (kind === "controller") {
         compileController(construct, application, {
             origin: options.origin === "scan" ? "scan" : "bridge",
-            ...(options.origin === "scan" ? {} : {trackerKey: `bridge:${name}`}),
+            ...(options.origin === "scan" ? {} : { trackerKey: `bridge:${name}` }),
         });
         routes = ControllerRouteTracker.getRoutes(
             name,
@@ -307,21 +306,21 @@ export async function mountArtifact(
     } else if (kind === "event") {
         await compileEventSubscriber(construct, {
             origin: options.origin,
-            ...(options.file ? {file: options.file} : {}),
-            ...(options.package ? {package: options.package} : {}),
+            ...(options.file ? { file: options.file } : {}),
+            ...(options.package ? { package: options.package } : {}),
         });
     }
 
     const record: MountedArtifactRecord = {
-        key: artifactKey({kind, name, file: options.file, package: options.package}),
+        key: artifactKey({ kind, name, file: options.file, package: options.package }),
         name,
         kind,
         origin: options.origin,
         construct,
-        ...(options.file ? {file: options.file} : {}),
-        ...(options.package ? {package: options.package} : {}),
-        ...(options.module ? {module: options.module} : {}),
-        ...(routes ? {routes} : {}),
+        ...(options.file ? { file: options.file } : {}),
+        ...(options.package ? { package: options.package } : {}),
+        ...(options.module ? { module: options.module } : {}),
+        ...(routes ? { routes } : {}),
     };
     return ArtifactRegistry.add(record);
 }

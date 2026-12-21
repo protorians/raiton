@@ -8,9 +8,9 @@ import type {
     ModuleServiceLocator,
     ModuleState,
 } from "../../types/module.ts";
-import {ModuleError} from "./errors.ts";
-import {ModuleRegistry} from "./registry.ts";
-import {resolveCapabilities, resolveModuleOrder} from "./capabilities.ts";
+import { ModuleError } from "./errors.ts";
+import { ModuleRegistry } from "./registry.ts";
+import { resolveCapabilities, resolveModuleOrder } from "./capabilities.ts";
 
 export class MemoryModuleServices implements ModuleServiceLocator {
     protected readonly values = new Map<string, unknown>();
@@ -82,14 +82,14 @@ export class ModuleManager {
     }
 
     public async installFromProject(): Promise<ModuleInstallResult[]> {
-        const {RaitonConfig} = await import("../config/config.ts");
+        const { RaitonConfig } = await import("../config/config.ts");
         const configuration = RaitonConfig.get("modules");
         if (configuration?.enabled === false) return [];
 
         const allowed = configuration?.install?.length ? configuration.install : this.allowed;
-        const configs = {...(this.configs), ...(configuration?.modules ?? {})};
-        const definitions = ModuleRegistry.list().filter(definition =>
-            !allowed?.length || allowed.includes(definition.name),
+        const configs = { ...this.configs, ...(configuration?.modules ?? {}) };
+        const definitions = ModuleRegistry.list().filter(
+            (definition) => !allowed?.length || allowed.includes(definition.name),
         );
         if (!definitions.length) return [];
 
@@ -97,11 +97,7 @@ export class ModuleManager {
         const results: ModuleInstallResult[] = [];
         for (const definition of ordered) {
             const configured = configs[definition.name];
-            const override = configured === true
-                ? {}
-                : configured === false
-                    ? {enabled: false}
-                    : configured;
+            const override = configured === true ? {} : configured === false ? { enabled: false } : configured;
             results.push(await this.install(definition, override));
         }
         return results;
@@ -116,10 +112,7 @@ export class ModuleManager {
         return results;
     }
 
-    public async install(
-        definition: ModuleDefinition,
-        config?: ModuleConfig,
-    ): Promise<ModuleInstallResult> {
+    public async install(definition: ModuleDefinition, config?: ModuleConfig): Promise<ModuleInstallResult> {
         const existing = this.states.get(definition.name);
         if (existing?.status === "installed") {
             return {
@@ -220,7 +213,7 @@ export class ModuleManager {
                 "MODULE_INSTALL_FAILED",
                 `Module "${definition.name}" failed to install: ${message}`,
                 definition.name,
-                {cause: error},
+                { cause: error },
             );
         }
     }
@@ -228,11 +221,7 @@ export class ModuleManager {
     public async stop(name: string): Promise<boolean> {
         const state = this.states.get(name);
         if (!state || state.status !== "installed") {
-            throw new ModuleError(
-                "MODULE_NOT_INSTALLED",
-                `Module "${name}" is not installed`,
-                name,
-            );
+            throw new ModuleError("MODULE_NOT_INSTALLED", `Module "${name}" is not installed`, name);
         }
         const context = {
             name,
@@ -274,7 +263,7 @@ export class ModuleManager {
                     services: this.services,
                 });
                 const adapterHealth = await state.adapter?.health?.();
-                output[state.name] = definitionHealth ?? adapterHealth ?? {status: "ok"};
+                output[state.name] = definitionHealth ?? adapterHealth ?? { status: "ok" };
             } catch (error: any) {
                 output[state.name] = {
                     status: "down",
@@ -285,8 +274,17 @@ export class ModuleManager {
         return output;
     }
 
-    public async snapshot(): Promise<Array<Omit<ModuleState, "definition"> & {definition: Pick<ModuleDefinition, "name" | "version" | "description" | "requires" | "optionalRequires" | "provides" | "capabilities">}>> {
-        return this.list().map(state => ({
+    public async snapshot(): Promise<
+        Array<
+            Omit<ModuleState, "definition"> & {
+                definition: Pick<
+                    ModuleDefinition,
+                    "name" | "version" | "description" | "requires" | "optionalRequires" | "provides" | "capabilities"
+                >;
+            }
+        >
+    > {
+        return this.list().map((state) => ({
             ...state,
             definition: {
                 name: state.definition.name,
@@ -304,10 +302,10 @@ export class ModuleManager {
         if (override) return override;
         const configured = this.configs[name];
         if (configured === true) return {};
-        if (configured === false) return {enabled: false};
+        if (configured === false) return { enabled: false };
         if (configured && typeof configured === "object") return configured;
         return {};
     }
 }
 
-export type {ModuleAdapter};
+export type { ModuleAdapter };

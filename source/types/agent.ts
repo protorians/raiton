@@ -81,7 +81,7 @@ export interface AgentStep {
     index: number;
     response: AiChatResponse;
     toolCalls?: Array<{
-        call: {id: string; name: string; arguments: Record<string, unknown>};
+        call: { id: string; name: string; arguments: Record<string, unknown> };
         result?: unknown;
         error?: string;
         durationMs?: number;
@@ -101,13 +101,13 @@ export interface AgentRunResult {
 }
 
 export type AgentTraceEvent =
-    | {type: "run.start"; runId: string; agent: string; input: string}
-    | {type: "step.start"; runId: string; index: number}
-    | {type: "provider.response"; runId: string; index: number; response: AiChatResponse}
-    | {type: "tool.start"; runId: string; index: number; tool: string; input: Record<string, unknown>}
-    | {type: "tool.end"; runId: string; index: number; tool: string; result?: unknown; error?: string}
-    | {type: "run.end"; runId: string; result: AgentRunResult}
-    | {type: "run.error"; runId: string; error: string};
+    | { type: "run.start"; runId: string; agent: string; input: string }
+    | { type: "step.start"; runId: string; index: number }
+    | { type: "provider.response"; runId: string; index: number; response: AiChatResponse }
+    | { type: "tool.start"; runId: string; index: number; tool: string; input: Record<string, unknown> }
+    | { type: "tool.end"; runId: string; index: number; tool: string; result?: unknown; error?: string }
+    | { type: "run.end"; runId: string; result: AgentRunResult }
+    | { type: "run.error"; runId: string; error: string };
 
 export interface AgentRuntimeOptions {
     provider?: string | AiProvider;

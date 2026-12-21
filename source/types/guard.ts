@@ -1,12 +1,12 @@
-import {MiddlewareParametersInterface} from "./middleware.ts";
+import { MiddlewareParametersInterface } from "./middleware.ts";
 
 export interface GuardOptions {
     name: string;
-    handler: GuardCallable
+    handler: GuardCallable;
 }
 
 export interface GuardDeclaration extends GuardOptions {
     enabled: boolean;
 }
 
-export type GuardCallable = (parameters: MiddlewareParametersInterface) => Promise<boolean> | boolean
+export type GuardCallable = (parameters: MiddlewareParametersInterface) => Promise<boolean> | boolean;

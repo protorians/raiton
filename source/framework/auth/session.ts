@@ -6,10 +6,10 @@ import type {
     AuthSessionInterface,
     AuthSessionStoreInterface,
 } from "../../types/auth.ts";
-import {CsrfUtil} from "../utilities/csrf.util.ts";
-import {hmacSign, randomToken, constantTimeEqual, base64UrlEncode} from "./crypto.ts";
-import {readCookie} from "../../core/auth/passport.adapter.ts";
-import {Injection} from "../../core/injection/index.ts";
+import { CsrfUtil } from "../utilities/csrf.util.ts";
+import { hmacSign, randomToken, constantTimeEqual, base64UrlEncode } from "./crypto.ts";
+import { readCookie } from "../../core/auth/passport.adapter.ts";
+import { Injection } from "../../core/injection/index.ts";
 
 export interface SessionCookieOptions {
     name: string;
@@ -26,14 +26,12 @@ function readEnv(name: string | undefined, label: string): string {
     if (!name) {
         throw new Error(
             `Session configuration requires ${label}. ` +
-            `Set auth.session.cookie.secretEnv to an environment variable name.`,
+                `Set auth.session.cookie.secretEnv to an environment variable name.`,
         );
     }
     const value = process.env[name];
     if (!value || !value.trim()) {
-        throw new Error(
-            `Session cookie signing requires the environment variable "${name}" (${label}).`,
-        );
+        throw new Error(`Session cookie signing requires the environment variable "${name}" (${label}).`);
     }
     return value;
 }
@@ -90,7 +88,7 @@ export class RedisSessionStore implements AuthSessionStoreInterface {
     private readonly urlEnv: string;
     private readonly prefix: string;
 
-    constructor(options: {urlEnv?: string; prefix?: string} = {}) {
+    constructor(options: { urlEnv?: string; prefix?: string } = {}) {
         this.urlEnv = options.urlEnv ?? "REDIS_URL";
         this.prefix = options.prefix ?? "raiton:auth:session:";
     }
@@ -101,9 +99,7 @@ export class RedisSessionStore implements AuthSessionStoreInterface {
         this.connecting = (async () => {
             const url = process.env[this.urlEnv];
             if (!url) {
-                throw new Error(
-                    `Session store "redis" requires the environment variable "${this.urlEnv}".`,
-                );
+                throw new Error(`Session store "redis" requires the environment variable "${this.urlEnv}".`);
             }
             let module: any;
             try {
@@ -113,12 +109,12 @@ export class RedisSessionStore implements AuthSessionStoreInterface {
             } catch {
                 throw new Error(
                     `Session store "redis" requires the optional "ioredis" or "redis" package. ` +
-                    `Install one, or use auth.session.store "memory" in development.`,
+                        `Install one, or use auth.session.store "memory" in development.`,
                 );
             }
             const Redis = module?.default ?? module?.createClient ?? module;
             if (typeof module?.createClient === "function") {
-                this.client = module.createClient({url});
+                this.client = module.createClient({ url });
                 await this.client.connect();
             } else {
                 this.client = new Redis(url);
@@ -189,12 +185,13 @@ export class AuthSessionManager {
             name: cookie.name ?? "raiton.sid",
             secret: readEnv(cookie.secretEnv ?? "AUTH_SESSION_SECRET", "auth.session.cookie.secretEnv"),
             httpOnly: cookie.httpOnly !== false,
-            secure: cookie.secure === "auto" || cookie.secure === undefined
-                ? process.env.NODE_ENV === "production"
-                : cookie.secure === true,
+            secure:
+                cookie.secure === "auto" || cookie.secure === undefined
+                    ? process.env.NODE_ENV === "production"
+                    : cookie.secure === true,
             sameSite: typeof cookie.sameSite === "string" ? cookie.sameSite : "lax",
             path: cookie.path ?? "/",
-            ...(cookie.domain ? {domain: cookie.domain} : {}),
+            ...(cookie.domain ? { domain: cookie.domain } : {}),
             maxAgeSec: cookie.maxAgeSec ?? config.ttlSec ?? 86_400,
         };
         this.config = {
@@ -277,7 +274,7 @@ export class AuthSessionManager {
             }
             rotated.lastUsedAt = now;
             rotated.expiresAt = now + this.config.ttlSec * 1000;
-            rotated.principal = {...principal, sessionId: rotated.id};
+            rotated.principal = { ...principal, sessionId: rotated.id };
             await this.store.set(rotated);
             await this.writeCookie(context, rotated);
             context.state.authSessionId = rotated.id;
@@ -287,14 +284,14 @@ export class AuthSessionManager {
         if (session) await this.store.delete(session.id);
         const created: AuthSessionInterface = {
             id: randomToken(32),
-            principal: {...principal},
+            principal: { ...principal },
             createdAt: now,
             lastUsedAt: now,
             rotatedAt: now,
             expiresAt: now + this.config.ttlSec * 1000,
-            ...(this.config.csrf ? {csrfToken: randomToken(24)} : {}),
+            ...(this.config.csrf ? { csrfToken: randomToken(24) } : {}),
         };
-        created.principal = {...principal, sessionId: created.id};
+        created.principal = { ...principal, sessionId: created.id };
         await this.store.set(created);
         await this.writeCookie(context, created);
         context.state.authSessionId = created.id;
@@ -309,9 +306,9 @@ export class AuthSessionManager {
             rotatedAt: now,
             lastUsedAt: now,
             expiresAt: now + this.config.ttlSec * 1000,
-            ...(this.config.csrf ? {csrfToken: randomToken(24)} : {}),
+            ...(this.config.csrf ? { csrfToken: randomToken(24) } : {}),
         };
-        rotated.principal = {...rotated.principal, sessionId: rotated.id};
+        rotated.principal = { ...rotated.principal, sessionId: rotated.id };
         await this.store.set(rotated);
         await this.store.delete(session.id);
         return rotated;
@@ -346,16 +343,20 @@ export class AuthSessionManager {
             const headers: any = context.req?.headers;
             try {
                 if (typeof headers?.get === "function") {
-                    return headers.get(this.config.csrfHeader)
-                        ?? headers.get("x-csrf-token")
-                        ?? headers.get(this.config.csrfHeader.toLowerCase());
+                    return (
+                        headers.get(this.config.csrfHeader) ??
+                        headers.get("x-csrf-token") ??
+                        headers.get(this.config.csrfHeader.toLowerCase())
+                    );
                 }
             } catch {
                 // Fallback to object access.
             }
-            return headers?.[this.config.csrfHeader]
-                ?? headers?.["x-csrf-token"]
-                ?? headers?.[this.config.csrfHeader.toLowerCase()];
+            return (
+                headers?.[this.config.csrfHeader] ??
+                headers?.["x-csrf-token"] ??
+                headers?.[this.config.csrfHeader.toLowerCase()]
+            );
         })();
 
         if (!provided || !session.csrfToken) return false;
@@ -408,14 +409,12 @@ export async function createSessionManager(
         if (!Injection.has(config.storeToken)) {
             throw new Error(
                 `Session store token "${config.storeToken}" is not registered. ` +
-                `Register it with @Injectable() or use auth.session.store "memory".`,
+                    `Register it with @Injectable() or use auth.session.store "memory".`,
             );
         }
         store = Injection.get<AuthSessionStoreInterface>(config.storeToken);
     } else {
-        throw new Error(
-            `Unknown session store "${type}". Use "memory", "redis" or auth.session.storeToken.`,
-        );
+        throw new Error(`Unknown session store "${type}". Use "memory", "redis" or auth.session.storeToken.`);
     }
 
     if (!store) {

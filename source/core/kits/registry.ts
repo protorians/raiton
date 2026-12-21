@@ -1,5 +1,5 @@
-import type {KitDefinition} from "../../types/kit.ts";
-import {KitError} from "./errors.ts";
+import type { KitDefinition } from "../../types/kit.ts";
+import { KitError } from "./errors.ts";
 
 const GLOBAL_KEY = Symbol.for("raiton:kit:registry");
 
@@ -9,7 +9,7 @@ interface KitStore {
 
 function store(): KitStore {
     const global = globalThis as any;
-    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = {entries: new Map()} satisfies KitStore;
+    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = { entries: new Map() } satisfies KitStore;
     return global[GLOBAL_KEY] as KitStore;
 }
 

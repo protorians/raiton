@@ -1,16 +1,12 @@
-import type {
-    PqcConfig,
-    PqcDiagnostic,
-    PqcHealth,
-} from "../../types/pqc.ts";
-import type {VaultService} from "../../types/vault.ts";
-import {Injection} from "../injection/injection.ts";
-import {PqcError, asPqcError} from "./errors.ts";
-import {resolvePqcConfig} from "./config.ts";
-import {PqcService} from "./service.ts";
-import type {PqcProvider} from "./provider.ts";
-import {resolvePqcProvider, registerPqcProvider, type PqcProviderFactory} from "./provider-registry.ts";
-import {buildPqcDiagnostics} from "./diagnostics.ts";
+import type { PqcConfig, PqcDiagnostic, PqcHealth } from "../../types/pqc.ts";
+import type { VaultService } from "../../types/vault.ts";
+import { Injection } from "../injection/injection.ts";
+import { PqcError, asPqcError } from "./errors.ts";
+import { resolvePqcConfig } from "./config.ts";
+import { PqcService } from "./service.ts";
+import type { PqcProvider } from "./provider.ts";
+import { resolvePqcProvider, registerPqcProvider, type PqcProviderFactory } from "./provider-registry.ts";
+import { buildPqcDiagnostics } from "./diagnostics.ts";
 
 const INJECTION_TOKEN = "PqcService";
 
@@ -58,9 +54,9 @@ export class PqcRuntime {
         if (!resolved.enabled) {
             throw new PqcError("PQC_DISABLED", "Cannot create a PQC service when pqc.enabled is false");
         }
-        const provider = options.provider ?? await resolvePqcProvider(resolved.provider);
-        const vault = options.vault ?? await this.defaultVault();
-        const service = new PqcService({provider, vault, config: resolved});
+        const provider = options.provider ?? (await resolvePqcProvider(resolved.provider));
+        const vault = options.vault ?? (await this.defaultVault());
+        const service = new PqcService({ provider, vault, config: resolved });
         await service.ready();
         return service;
     }
@@ -92,7 +88,7 @@ export class PqcRuntime {
     }
 
     static async configureFromProject(): Promise<PqcService | null> {
-        const {RaitonConfig} = await import("../config/config.ts");
+        const { RaitonConfig } = await import("../config/config.ts");
         const config = RaitonConfig.get("pqc");
         if (!config?.enabled) {
             await this.reset();
@@ -136,7 +132,9 @@ export class PqcRuntime {
             enabled: Boolean(this.lastConfig?.enabled),
             provider: String(this.lastConfig?.provider ?? "auto"),
             providerReady: false,
-            ...(this.lastError ? {providerError: {code: this.lastError.code, message: this.lastError.message}} : {}),
+            ...(this.lastError
+                ? { providerError: { code: this.lastError.code, message: this.lastError.message } }
+                : {}),
             keys: 0,
             hasDefaultKeyId: Boolean(this.lastConfig?.defaultKeyId),
             enforceHybrid: Boolean(this.lastConfig?.enforceHybrid),
@@ -152,7 +150,7 @@ export class PqcRuntime {
         // Reuse the Vault runtime and its provider instead of creating a second
         // key storage authority. The import is dynamic so a PQC-disabled app
         // never touches the vault initialisation path through this module.
-        const {VaultRuntime} = await import("../../framework/vault/runtime.ts");
+        const { VaultRuntime } = await import("../../framework/vault/runtime.ts");
         return VaultRuntime.get();
     }
 }

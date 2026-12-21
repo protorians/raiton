@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
-import {Injection} from "../injection/injection.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
+import { Injection } from "../injection/injection.ts";
 import type {
     PluginClassInterface,
     PluginConstructType,
@@ -16,7 +16,7 @@ import type {
 export function getPluginMetadata(target: any): PluginMetadataInterface {
     let metadata: PluginMetadataInterface | undefined = Reflect.getMetadata(METADATA_KEYS.PLUGIN, target);
     if (!metadata) {
-        metadata = {name: undefined};
+        metadata = { name: undefined };
         Reflect.defineMetadata(METADATA_KEYS.PLUGIN, metadata, target);
     }
     return metadata;
@@ -30,8 +30,8 @@ export function isPluginConstruct(value: unknown): value is PluginConstructType 
     if (typeof value !== "function") return false;
     const prototype = (value as any).prototype;
     return Boolean(
-        (prototype ? Reflect.getMetadata(METADATA_KEYS.PLUGIN, prototype) : undefined)
-        ?? Reflect.getMetadata(METADATA_KEYS.PLUGIN, value),
+        (prototype ? Reflect.getMetadata(METADATA_KEYS.PLUGIN, prototype) : undefined) ??
+        Reflect.getMetadata(METADATA_KEYS.PLUGIN, value),
     );
 }
 
@@ -53,9 +53,7 @@ export function pluginFromConstruct(construct: PluginConstructType): PluginInter
         setup: (scope) => {
             const instance = Injection.resolve<PluginClassInterface>(construct);
             if (!instance || typeof instance.setup !== "function") {
-                throw new TypeError(
-                    `Plugin class "${construct.name}" must implement a setup(scope) method`,
-                );
+                throw new TypeError(`Plugin class "${construct.name}" must implement a setup(scope) method`);
             }
             return instance.setup.call(instance, scope);
         },
@@ -66,10 +64,10 @@ export function pluginFromConstruct(construct: PluginConstructType): PluginInter
 export function resolvePlugin(value: unknown): PluginInterface | undefined {
     if (isPluginConstruct(value)) return pluginFromConstruct(value);
     if (
-        value
-        && typeof value === "object"
-        && "setup" in value
-        && typeof (value as PluginInterface).setup === "function"
+        value &&
+        typeof value === "object" &&
+        "setup" in value &&
+        typeof (value as PluginInterface).setup === "function"
     ) {
         return value as PluginInterface;
     }

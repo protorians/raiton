@@ -1,8 +1,8 @@
 import "reflect-metadata";
-import type {TSchema} from "@sinclair/typebox";
-import {LifetimeEnum} from "@protorians/core";
-import {Injectable} from "../decorators/injection.decorator.ts";
-import {GraphQLRegistry} from "../../core/graphql/registry.ts";
+import type { TSchema } from "@sinclair/typebox";
+import { LifetimeEnum } from "@protorians/core";
+import { Injectable } from "../decorators/injection.decorator.ts";
+import { GraphQLRegistry } from "../../core/graphql/registry.ts";
 import type {
     GraphQLArgumentDefinition,
     GraphQLContextInterface,
@@ -32,7 +32,7 @@ export interface QueryOptions {
 function resolverMetadata(target: any, typeName?: string): GraphQLResolverMetadataInterface {
     let metadata = Reflect.getMetadata(GRAPHQL_RESOLVER, target) as GraphQLResolverMetadataInterface | undefined;
     if (!metadata) {
-        metadata = {name: target.name, typeName, fields: []};
+        metadata = { name: target.name, typeName, fields: [] };
         Reflect.defineMetadata(GRAPHQL_RESOLVER, metadata, target);
         Reflect.defineMetadata(GRAPHQL_RESOLVER, metadata, target.prototype);
     }
@@ -57,7 +57,8 @@ function operationDecorator(type: GraphQLOperationType) {
     return (name: string, options: QueryOptions = {}) => {
         return (target: any, propertyKey: string) => {
             const args = Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined;
-            const declared = Reflect.getMetadata(GRAPHQL_DECLARED_ARGS, target, propertyKey) as Record<string, GraphQLArgumentDefinition> | undefined;
+            const declared = Reflect.getMetadata(GRAPHQL_DECLARED_ARGS, target, propertyKey) as
+                Record<string, GraphQLArgumentDefinition> | undefined;
             const definition: GraphQLOperationDefinition = {
                 name,
                 type,
@@ -65,18 +66,20 @@ function operationDecorator(type: GraphQLOperationType) {
                 schema: options.result,
                 args: {
                     ...(options.args ?? {}),
-                    ...Object.fromEntries((args ?? [])
-                        .filter(argument => !argument.context && !argument.principal)
-                        .map((argument, index) => [
-                            argument.name,
-                            {
-                                name: argument.name,
-                                schema: argument.schema,
-                                description: argument.description,
-                                defaultValue: argument.defaultValue,
-                                required: argument.required ?? true,
-                            },
-                        ])),
+                    ...Object.fromEntries(
+                        (args ?? [])
+                            .filter((argument) => !argument.context && !argument.principal)
+                            .map((argument, index) => [
+                                argument.name,
+                                {
+                                    name: argument.name,
+                                    schema: argument.schema,
+                                    description: argument.description,
+                                    defaultValue: argument.defaultValue,
+                                    required: argument.required ?? true,
+                                },
+                            ]),
+                    ),
                     ...(declared ?? {}),
                 },
                 roles: options.roles,
@@ -100,12 +103,14 @@ export const Subscription = operationDecorator("subscription");
 export function Arg(
     name: string,
     schema: TSchema,
-    options: {description?: string; defaultValue?: unknown; required?: boolean} = {},
+    options: { description?: string; defaultValue?: unknown; required?: boolean } = {},
 ) {
     return (target: any, propertyKey: string, indexOrDescriptor?: number | PropertyDescriptor) => {
         // Used as a method decorator: this declares the argument for the schema.
         if (typeof indexOrDescriptor !== "number") {
-            const declared = (Reflect.getMetadata(GRAPHQL_DECLARED_ARGS, target, propertyKey) as Record<string, GraphQLArgumentDefinition> | undefined) ?? {};
+            const declared =
+                (Reflect.getMetadata(GRAPHQL_DECLARED_ARGS, target, propertyKey) as
+                    Record<string, GraphQLArgumentDefinition> | undefined) ?? {};
             declared[name] = {
                 name,
                 schema,
@@ -117,7 +122,8 @@ export function Arg(
             return;
         }
         // Used as a parameter decorator: this binds the runtime value.
-        const metadata = (Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined) ?? [];
+        const metadata =
+            (Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined) ?? [];
         metadata.push({
             index: indexOrDescriptor,
             name,
@@ -133,7 +139,8 @@ export function Arg(
 /** Inject the GraphQL execution context into a resolver argument. */
 export function GqlContext() {
     return (target: any, propertyKey: string, index: number) => {
-        const metadata = (Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined) ?? [];
+        const metadata =
+            (Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined) ?? [];
         metadata.push({
             index,
             name: "__context",
@@ -148,7 +155,8 @@ export function GqlContext() {
 /** Inject the authenticated principal (or `null`) into a resolver argument. */
 export function GqlCurrentUser() {
     return (target: any, propertyKey: string, index: number) => {
-        const metadata = (Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined) ?? [];
+        const metadata =
+            (Reflect.getMetadata(GRAPHQL_ARGUMENTS, target, propertyKey) as ArgumentMetadata[] | undefined) ?? [];
         metadata.push({
             index,
             name: "__user",
@@ -162,8 +170,8 @@ export function GqlCurrentUser() {
 
 /** Register a named GraphQL type from a TypeBox contract. */
 export function defineType(name: string, schema: TSchema, kind: "object" | "input" = "object") {
-    const titled = {...schema, title: name} as TSchema;
-    GraphQLRegistry.registerType({name, schema: titled, kind});
+    const titled = { ...schema, title: name } as TSchema;
+    GraphQLRegistry.registerType({ name, schema: titled, kind });
     return titled;
 }
 
@@ -186,9 +194,7 @@ export function buildResolverArguments(
             args[argument.index] = context.principal;
             continue;
         }
-        const value = input[argument.name] !== undefined
-            ? input[argument.name]
-            : argument.defaultValue;
+        const value = input[argument.name] !== undefined ? input[argument.name] : argument.defaultValue;
         args[argument.index] = value;
     }
     return args;

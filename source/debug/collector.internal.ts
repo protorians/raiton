@@ -1,4 +1,4 @@
-import type {DebugRouteSource, DebugTimelineStep, DebugValidationSummary} from "./types.ts";
+import type { DebugRouteSource, DebugTimelineStep, DebugValidationSummary } from "./types.ts";
 
 export interface DebugErrorLike {
     code: string;
@@ -21,7 +21,7 @@ export interface DebugTraceState {
     validation?: DebugValidationSummary;
     error?: DebugErrorLike;
     source?: DebugRouteSource;
-    cache?: {hit: boolean};
+    cache?: { hit: boolean };
     responseBody?: any;
     captured: boolean;
 }

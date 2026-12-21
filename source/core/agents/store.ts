@@ -1,4 +1,4 @@
-import type {AgentDefinition, AgentStore} from "../../types/agent.ts";
+import type { AgentDefinition, AgentStore } from "../../types/agent.ts";
 
 /** In-memory agent store used by tests and single-process applications. */
 export class MemoryAgentStore implements AgentStore {

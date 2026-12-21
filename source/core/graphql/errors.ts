@@ -1,5 +1,5 @@
-import type {GraphQLErrorPayload} from "../../types/graphql.ts";
-import type {ContractIssue} from "../../contracts/schema.ts";
+import type { GraphQLErrorPayload } from "../../types/graphql.ts";
+import type { ContractIssue } from "../../contracts/schema.ts";
 
 export const GRAPHQL_ERROR_CODES = {
     GRAPHQL_PARSE_ERROR: "GRAPHQL_PARSE_ERROR",
@@ -31,31 +31,26 @@ export class GraphQLError extends Error {
     toPayload(): GraphQLErrorPayload {
         return {
             message: this.message,
-            ...(this.path ? {path: this.path} : {}),
+            ...(this.path ? { path: this.path } : {}),
             extensions: {
                 code: this.code,
-                ...(this.statusCode ? {statusCode: this.statusCode} : {}),
-                ...(this.details !== undefined ? {details: this.details} : {}),
+                ...(this.statusCode ? { statusCode: this.statusCode } : {}),
+                ...(this.details !== undefined ? { details: this.details } : {}),
             },
         };
     }
 }
 
-export function graphqlValidationError(
-    issues: ContractIssue[],
-    path?: Array<string | number>,
-): GraphQLError {
+export function graphqlValidationError(issues: ContractIssue[], path?: Array<string | number>): GraphQLError {
     return new GraphQLError(
         GRAPHQL_ERROR_CODES.VALIDATION_ERROR,
         "Invalid arguments",
         400,
-        issues.map(issue => ({path: issue.path, message: issue.message, code: issue.code})),
+        issues.map((issue) => ({ path: issue.path, message: issue.message, code: issue.code })),
         path,
     );
 }
 
-export function partialErrors(
-    errors: GraphQLError[],
-): GraphQLErrorPayload[] {
-    return errors.map(error => error.toPayload());
+export function partialErrors(errors: GraphQLError[]): GraphQLErrorPayload[] {
+    return errors.map((error) => error.toPayload());
 }

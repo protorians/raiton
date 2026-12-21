@@ -13,7 +13,7 @@ function distance(left: string, right: string): number {
     const b = right.split("/").filter(Boolean);
     const rows = a.length + 1;
     const cols = b.length + 1;
-    const matrix: number[][] = Array.from({length: rows}, () => new Array(cols).fill(0));
+    const matrix: number[][] = Array.from({ length: rows }, () => new Array(cols).fill(0));
 
     for (let row = 0; row < rows; row++) matrix[row][0] = row;
     for (let col = 0; col < cols; col++) matrix[0][col] = col;
@@ -36,20 +36,16 @@ function distance(left: string, right: string): number {
  * Suggest the closest known route for a 404 response in development. Only
  * routes whose shape is reasonably close are returned.
  */
-export function suggestRoute(
-    routes: SuggestableRoute[],
-    method: string,
-    pathname: string,
-): string | undefined {
+export function suggestRoute(routes: SuggestableRoute[], method: string, pathname: string): string | undefined {
     const requested = pathname.replace(/\/+$/, "") || "/";
-    let best: {route: SuggestableRoute; score: number} | null = null;
+    let best: { route: SuggestableRoute; score: number } | null = null;
 
     for (const route of routes) {
         const candidate = fullPath(route).replace(/\/+$/, "") || "/";
         const segments = distance(requested, candidate);
         const methodPenalty = route.method.toUpperCase() === method.toUpperCase() ? 0 : 1;
         const score = segments + methodPenalty;
-        if (!best || score < best.score) best = {route, score};
+        if (!best || score < best.score) best = { route, score };
     }
 
     if (!best) return undefined;

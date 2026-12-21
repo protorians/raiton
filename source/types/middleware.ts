@@ -1,10 +1,9 @@
-import {RequestContext} from "../core/context.ts";
+import { RequestContext } from "../core/context.ts";
 
-
-export type MiddlewareNextCallable = () => Promise<void>
+export type MiddlewareNextCallable = () => Promise<void>;
 
 export interface MiddlewareSetupInterface {
-    setup: any,
+    setup: any;
     name: string;
 }
 
@@ -13,6 +12,6 @@ export interface MiddlewareParametersInterface {
     next: MiddlewareNextCallable;
 }
 
-export type MiddlewareCallable = (parameters: MiddlewareParametersInterface) => Promise<any> | void
+export type MiddlewareCallable = (parameters: MiddlewareParametersInterface) => Promise<any> | void;
 
-export type MiddlewareType = MiddlewareCallable | MiddlewareSetupInterface
+export type MiddlewareType = MiddlewareCallable | MiddlewareSetupInterface;

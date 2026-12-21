@@ -21,7 +21,7 @@ export class Readiness {
         return ready;
     }
 
-    static snapshot(): {ready: boolean; reason?: string} {
-        return {ready, reason};
+    static snapshot(): { ready: boolean; reason?: string } {
+        return { ready, reason };
     }
 }

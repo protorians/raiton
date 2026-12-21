@@ -1,5 +1,5 @@
-import type {PqcInspection} from "../../types/pqc.ts";
-import {PQC_ENVELOPE_VERSION, PQC_SIGNATURE_VERSION} from "./constants.ts";
+import type { PqcInspection } from "../../types/pqc.ts";
+import { PQC_ENVELOPE_VERSION, PQC_SIGNATURE_VERSION } from "./constants.ts";
 
 function parse(value: unknown): any {
     if (typeof value === "string") {
@@ -21,7 +21,7 @@ function parse(value: unknown): any {
 export function inspectPqcValue(value: unknown): PqcInspection {
     const input = parse(value);
     if (!input || typeof input !== "object" || Array.isArray(input)) {
-        return {format: "unknown", reason: "not-an-object"};
+        return { format: "unknown", reason: "not-an-object" };
     }
 
     if (input.kind === "pqc-envelope") {
@@ -34,7 +34,7 @@ export function inspectPqcValue(value: unknown): PqcInspection {
             keyId: typeof input.keyId === "string" ? input.keyId : undefined,
             keyVersion: Number.isInteger(input.keyVersion) ? input.keyVersion : undefined,
             createdAt: typeof input.createdAt === "string" ? input.createdAt : undefined,
-            ...(input.v !== PQC_ENVELOPE_VERSION ? {reason: "unsupported-version"} : {}),
+            ...(input.v !== PQC_ENVELOPE_VERSION ? { reason: "unsupported-version" } : {}),
         };
     }
 
@@ -46,15 +46,17 @@ export function inspectPqcValue(value: unknown): PqcInspection {
             keyId: typeof input.keyId === "string" ? input.keyId : undefined,
             keyVersion: Number.isInteger(input.keyVersion) ? input.keyVersion : undefined,
             createdAt: typeof input.createdAt === "string" ? input.createdAt : undefined,
-            ...(input.v !== PQC_SIGNATURE_VERSION ? {reason: "unsupported-version"} : {}),
+            ...(input.v !== PQC_SIGNATURE_VERSION ? { reason: "unsupported-version" } : {}),
         };
     }
 
-    if (input.v === 1
-        && input.algorithm === "aes-256-gcm"
-        && typeof input.ciphertext === "string"
-        && typeof input.iv === "string"
-        && typeof input.tag === "string") {
+    if (
+        input.v === 1 &&
+        input.algorithm === "aes-256-gcm" &&
+        typeof input.ciphertext === "string" &&
+        typeof input.iv === "string" &&
+        typeof input.tag === "string"
+    ) {
         return {
             format: "vault-aes-256-gcm",
             version: 1,
@@ -65,5 +67,5 @@ export function inspectPqcValue(value: unknown): PqcInspection {
         };
     }
 
-    return {format: "unknown", reason: "unrecognized-format"};
+    return { format: "unknown", reason: "unrecognized-format" };
 }

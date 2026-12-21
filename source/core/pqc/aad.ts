@@ -1,4 +1,4 @@
-import {PqcError} from "./errors.ts";
+import { PqcError } from "./errors.ts";
 
 function canonicalValue(value: unknown, seen: WeakSet<object>): unknown {
     if (value === null || typeof value === "string" || typeof value === "boolean") return value;
@@ -12,7 +12,7 @@ function canonicalValue(value: unknown, seen: WeakSet<object>): unknown {
         throw new PqcError("PQC_SERIALIZATION_FAILED", "AAD context contains a non-JSON value");
     }
     if (Array.isArray(value)) {
-        return value.map(item => canonicalValue(item, seen));
+        return value.map((item) => canonicalValue(item, seen));
     }
     if (typeof value === "object") {
         if (seen.has(value)) {

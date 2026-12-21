@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     EventDeliveryInterface,
     EventDeliveryHandlerType,
@@ -11,10 +11,7 @@ import type {
     PublishReceiptInterface,
     TransportStatsInterface,
 } from "../../../types/events.ts";
-import {
-    RABBITMQ_TRANSPORT_CAPABILITIES,
-    acceptedReceipt,
-} from "./transport.ts";
+import { RABBITMQ_TRANSPORT_CAPABILITIES, acceptedReceipt } from "./transport.ts";
 
 interface RabbitReceipt {
     queue: string;
@@ -85,7 +82,7 @@ export class RabbitMqEventTransport implements EventTransportInterface {
             } catch (error: any) {
                 throw new Error(
                     "RabbitMQ transport requires the optional `amqplib` package. Install it or use another transport.",
-                    {cause: error},
+                    { cause: error },
                 );
             }
             const module = amqp.default ?? amqp;
@@ -100,8 +97,8 @@ export class RabbitMqEventTransport implements EventTransportInterface {
                 Logger.warn(`[events] rabbitmq error: ${error?.message ?? error}`);
             });
             const channel = await connection.createChannel();
-            await channel.assertExchange(this.exchange, "topic", {durable: true});
-            await channel.assertExchange(this.dlx, "topic", {durable: true});
+            await channel.assertExchange(this.exchange, "topic", { durable: true });
+            await channel.assertExchange(this.dlx, "topic", { durable: true });
             this.connection = connection;
             this.channel = channel;
             this._connected = true;
@@ -135,25 +132,20 @@ export class RabbitMqEventTransport implements EventTransportInterface {
     async publish(message: EventEnvelope, options: PublishOptionsInterface = {}): Promise<PublishReceiptInterface> {
         await this.ensureConnection();
         const body = Buffer.from(JSON.stringify(message));
-        const published = this.channel.publish(
-            this.exchange,
-            message.name,
-            body,
-            {
-                persistent: true,
-                contentType: "application/json",
-                messageId: message.id,
-                correlationId: message.correlationId,
-                timestamp: Math.floor(Date.now() / 1000),
-                headers: {
-                    ...(message.headers ?? {}),
-                    ...(options.headers ?? {}),
-                    version: message.version,
-                },
+        const published = this.channel.publish(this.exchange, message.name, body, {
+            persistent: true,
+            contentType: "application/json",
+            messageId: message.id,
+            correlationId: message.correlationId,
+            timestamp: Math.floor(Date.now() / 1000),
+            headers: {
+                ...(message.headers ?? {}),
+                ...(options.headers ?? {}),
+                version: message.version,
             },
-        );
+        });
         if (published === false) {
-            await new Promise<void>(resolve => this.channel.once("drain", () => resolve()));
+            await new Promise<void>((resolve) => this.channel.once("drain", () => resolve()));
         }
         return acceptedReceipt(message, this.name);
     }
@@ -163,7 +155,7 @@ export class RabbitMqEventTransport implements EventTransportInterface {
         handler: EventDeliveryHandlerType,
     ): Promise<EventSubscriptionHandleInterface> {
         await this.ensureConnection();
-        const state: RabbitSubscription = {subscription, handler, running: true, inFlight: 0};
+        const state: RabbitSubscription = { subscription, handler, running: true, inFlight: 0 };
         this.subscriptions.set(subscription.id, state);
         await this.bind(state);
         void this.consume(state);
@@ -200,14 +192,17 @@ export class RabbitMqEventTransport implements EventTransportInterface {
                 "x-dead-letter-routing-key": queue,
             },
         });
-        await channel.assertQueue(`${queue}.dlq`, {durable: true});
+        await channel.assertQueue(`${queue}.dlq`, { durable: true });
         await channel.bindQueue(`${queue}.dlq`, this.dlx, queue);
         for (const event of state.subscription.events) {
             // Versions live in the envelope; the routing key is the stable name.
             const binding = event === "*" ? "#" : event.replace(/@\d+$/, "");
             await channel.bindQueue(queue, this.exchange, binding);
         }
-        const prefetch = Math.max(1, state.subscription.prefetch ?? state.subscription.concurrency ?? this.options.prefetch ?? 1);
+        const prefetch = Math.max(
+            1,
+            state.subscription.prefetch ?? state.subscription.concurrency ?? this.options.prefetch ?? 1,
+        );
         await channel.prefetch(prefetch);
     }
 
@@ -220,10 +215,14 @@ export class RabbitMqEventTransport implements EventTransportInterface {
                 }
                 const channel = state.channel;
                 const queue = this.queueName(state.subscription);
-                state.consumerTag = await channel.consume(queue, (message: any) => {
-                    if (!message) return;
-                    void this.deliver(state, message);
-                }, {noAck: false});
+                state.consumerTag = await channel.consume(
+                    queue,
+                    (message: any) => {
+                        if (!message) return;
+                        void this.deliver(state, message);
+                    },
+                    { noAck: false },
+                );
                 // `consume` keeps the loop alive until cancelled; return now.
                 return;
             } catch (error: any) {
@@ -244,7 +243,7 @@ export class RabbitMqEventTransport implements EventTransportInterface {
         }
         const delivery: EventDeliveryInterface = {
             envelope,
-            receipt: {queue: this.queueName(state.subscription), message, envelope} satisfies RabbitReceipt,
+            receipt: { queue: this.queueName(state.subscription), message, envelope } satisfies RabbitReceipt,
             attempt: 1,
             redelivered: Boolean(message.fields?.redelivered),
             transport: this.name,
@@ -304,4 +303,4 @@ export class RabbitMqEventTransport implements EventTransportInterface {
     }
 }
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     EventDefinition,
     EventDeliveryInterface,
@@ -7,19 +7,25 @@ import type {
     EventSubscriberRegistrationInterface,
     NackOptionsInterface,
 } from "../../types/events.ts";
-import type {EventTransportInterface} from "../../types/events.ts";
-import {EventError} from "./errors.ts";
-import {createEventContext, assertEnvelopeSize, resolveOrderingKey, currentTraceparent, createEventEnvelope} from "./context.ts";
-import {runWithEventCorrelation} from "./correlation.ts";
-import {getEventDefinition} from "./registry.ts";
-import {resolveRetryPolicy, retryDelay, waitDelay, withTimeout} from "./retry.ts";
-import {idempotencyKey} from "./idempotency.ts";
-import type {DeadLetterQueue} from "./dlq.ts";
-import {createDeadLetterRecord} from "./dlq.ts";
-import type {IdempotencyStoreInterface} from "../../types/events.ts";
-import type {EventMiddlewarePipeline} from "./pipeline.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
-import {parseTraceparent, withSpan} from "../../framework/observability/trace.ts";
+import type { EventTransportInterface } from "../../types/events.ts";
+import { EventError } from "./errors.ts";
+import {
+    createEventContext,
+    assertEnvelopeSize,
+    resolveOrderingKey,
+    currentTraceparent,
+    createEventEnvelope,
+} from "./context.ts";
+import { runWithEventCorrelation } from "./correlation.ts";
+import { getEventDefinition } from "./registry.ts";
+import { resolveRetryPolicy, retryDelay, waitDelay, withTimeout } from "./retry.ts";
+import { idempotencyKey } from "./idempotency.ts";
+import type { DeadLetterQueue } from "./dlq.ts";
+import { createDeadLetterRecord } from "./dlq.ts";
+import type { IdempotencyStoreInterface } from "../../types/events.ts";
+import type { EventMiddlewarePipeline } from "./pipeline.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
+import { parseTraceparent, withSpan } from "../../framework/observability/trace.ts";
 
 export interface EventSubscriberRuntimeInterface {
     name: string;
@@ -54,12 +60,12 @@ function handlerMatches(handler: EventHandlerRegistrationInterface, name: string
     return handler.eventVersion === undefined || handler.eventVersion === version;
 }
 
-function errorRecord(error: unknown): {name: string; message: string; stack?: string} {
+function errorRecord(error: unknown): { name: string; message: string; stack?: string } {
     const value = error as any;
     return {
         name: value?.name ?? "Error",
         message: value?.message ?? String(error),
-        ...(value?.stack ? {stack: String(value.stack)} : {}),
+        ...(value?.stack ? { stack: String(value.stack) } : {}),
     };
 }
 
@@ -70,8 +76,7 @@ function errorRecord(error: unknown): {name: string; message: string; stack?: st
 export class EventDispatcher {
     private readonly chains = new Map<string, Promise<void>>();
 
-    constructor(private readonly host: EventDispatcherHost) {
-    }
+    constructor(private readonly host: EventDispatcherHost) {}
 
     async handle(runtime: EventSubscriberRuntimeInterface, delivery: EventDeliveryInterface): Promise<void> {
         const envelope = delivery.envelope;
@@ -84,7 +89,7 @@ export class EventDispatcher {
 
         const definition = getEventDefinition(envelope.name, envelope.version);
         const matching = runtime.handlers
-            .filter(handler => handlerMatches(handler, envelope.name, envelope.version))
+            .filter((handler) => handlerMatches(handler, envelope.name, envelope.version))
             .sort((left, right) => left.priority - right.priority);
 
         if (!matching.length) {
@@ -95,13 +100,18 @@ export class EventDispatcher {
                     subscriber: runtime.name,
                 });
             } else {
-                this.host.increment("events_unknown_total", {event: envelope.name, subscriber: runtime.name});
+                this.host.increment("events_unknown_total", { event: envelope.name, subscriber: runtime.name });
                 Logger.warn(`[events] unknown event "${envelope.name}" delivered to "${runtime.name}"`);
             }
-            await this.quarantine(runtime, delivery, new EventError("EVENT_UNKNOWN", {
-                event: envelope.name,
-                subscriber: runtime.name,
-            }), false);
+            await this.quarantine(
+                runtime,
+                delivery,
+                new EventError("EVENT_UNKNOWN", {
+                    event: envelope.name,
+                    subscriber: runtime.name,
+                }),
+                false,
+            );
             return;
         }
 
@@ -131,7 +141,10 @@ export class EventDispatcher {
         }
     }
 
-    private orderingKey(runtime: EventSubscriberRuntimeInterface, envelope: import("../../types/events.ts").EventEnvelope) {
+    private orderingKey(
+        runtime: EventSubscriberRuntimeInterface,
+        envelope: import("../../types/events.ts").EventEnvelope,
+    ) {
         for (const handler of runtime.handlers) {
             const value = handler.options.orderingKey ?? runtime.options.orderingKey;
             const key = resolveOrderingKey(value, envelope);
@@ -144,9 +157,11 @@ export class EventDispatcher {
         const previous = this.chains.get(key) ?? Promise.resolve();
         const next = previous.catch(() => undefined).then(callable);
         this.chains.set(key, next);
-        void next.finally(() => {
-            if (this.chains.get(key) === next) this.chains.delete(key);
-        }).catch(() => undefined);
+        void next
+            .finally(() => {
+                if (this.chains.get(key) === next) this.chains.delete(key);
+            })
+            .catch(() => undefined);
         return next;
     }
 
@@ -166,18 +181,19 @@ export class EventDispatcher {
         const store = idempotencyEnabled ? this.host.idempotencyFor(runtime.name) : undefined;
         const key = idempotencyKey(envelope.name, envelope.id, runtime.name);
         if (store) {
-            const ttl = typeof subscriberOptions.idempotency === "object"
-                ? subscriberOptions.idempotency.ttlMs ?? this.host.config.idempotency.ttlMs
-                : this.host.config.idempotency.ttlMs;
+            const ttl =
+                typeof subscriberOptions.idempotency === "object"
+                    ? (subscriberOptions.idempotency.ttlMs ?? this.host.config.idempotency.ttlMs)
+                    : this.host.config.idempotency.ttlMs;
             const status = await store.begin(key, ttl);
             if (status === "duplicate") {
-                this.host.increment("events_duplicate_total", {event: envelope.name, subscriber: runtime.name});
+                this.host.increment("events_duplicate_total", { event: envelope.name, subscriber: runtime.name });
                 await transport.ack(delivery);
                 return;
             }
             if (status === "in-progress") {
-                this.host.increment("events_duplicate_total", {event: envelope.name, subscriber: runtime.name});
-                await transport.nack(delivery, {requeue: true, delayMs: 500, reason: "in-progress"});
+                this.host.increment("events_duplicate_total", { event: envelope.name, subscriber: runtime.name });
+                await transport.nack(delivery, { requeue: true, delayMs: 500, reason: "in-progress" });
                 return;
             }
         }
@@ -185,32 +201,46 @@ export class EventDispatcher {
         const parent = parseTraceparent(envelope.traceparent);
         const spanName = `event.handle ${envelope.name}`;
         try {
-            await withSpan(spanName, async (span) => {
-                span.setAttribute("event.id", envelope.id);
-                span.setAttribute("event.name", envelope.name);
-                span.setAttribute("event.version", envelope.version);
-                span.setAttribute("event.subscriber", runtime.name);
-                span.setAttribute("event.transport", transport.name);
-                span.setAttribute("event.attempt", delivery.attempt);
+            await withSpan(
+                spanName,
+                async (span) => {
+                    span.setAttribute("event.id", envelope.id);
+                    span.setAttribute("event.name", envelope.name);
+                    span.setAttribute("event.version", envelope.version);
+                    span.setAttribute("event.subscriber", runtime.name);
+                    span.setAttribute("event.transport", transport.name);
+                    span.setAttribute("event.attempt", delivery.attempt);
 
-                await runWithEventCorrelation({
-                    correlationId: envelope.correlationId,
-                    causationId: envelope.id,
-                    traceparent: currentTraceparent(),
-                    eventId: envelope.id,
-                    eventName: envelope.name,
-                    subscriber: runtime.name,
-                }, async () => {
-                    await this.host.pipeline.run(
-                        this.contextFor(runtime, transport, delivery, payload, handlers[0]),
+                    await runWithEventCorrelation(
+                        {
+                            correlationId: envelope.correlationId,
+                            causationId: envelope.id,
+                            traceparent: currentTraceparent(),
+                            eventId: envelope.id,
+                            eventName: envelope.name,
+                            subscriber: runtime.name,
+                        },
                         async () => {
-                            for (const handler of handlers) {
-                                await this.executeHandler(runtime, transport, delivery, definition, payload, handler);
-                            }
+                            await this.host.pipeline.run(
+                                this.contextFor(runtime, transport, delivery, payload, handlers[0]),
+                                async () => {
+                                    for (const handler of handlers) {
+                                        await this.executeHandler(
+                                            runtime,
+                                            transport,
+                                            delivery,
+                                            definition,
+                                            payload,
+                                            handler,
+                                        );
+                                    }
+                                },
+                            );
                         },
                     );
-                });
-            }, parent ? {parent} : {});
+                },
+                parent ? { parent } : {},
+            );
         } catch (error: any) {
             this.host.increment("events_failed_total", {
                 event: envelope.name,
@@ -223,9 +253,10 @@ export class EventDispatcher {
         }
 
         if (store) {
-            const ttl = typeof subscriberOptions.idempotency === "object"
-                ? subscriberOptions.idempotency.ttlMs ?? this.host.config.idempotency.ttlMs
-                : this.host.config.idempotency.ttlMs;
+            const ttl =
+                typeof subscriberOptions.idempotency === "object"
+                    ? (subscriberOptions.idempotency.ttlMs ?? this.host.config.idempotency.ttlMs)
+                    : this.host.config.idempotency.ttlMs;
             await store.complete(key, ttl);
         }
 
@@ -245,7 +276,7 @@ export class EventDispatcher {
         this.host.recordHandled?.(runtime.name, envelope);
         Logger.debug(
             `[events] handled ${envelope.name}@${envelope.version} ` +
-            `event_id=${envelope.id} subscriber=${runtime.name} transport=${transport.name}`,
+                `event_id=${envelope.id} subscriber=${runtime.name} transport=${transport.name}`,
         );
     }
 
@@ -257,7 +288,7 @@ export class EventDispatcher {
         payload: unknown,
         handler: EventHandlerRegistrationInterface,
     ): Promise<void> {
-        const options = {...runtime.options, ...handler.options};
+        const options = { ...runtime.options, ...handler.options };
         const policy = resolveRetryPolicy(options.retry ?? this.host.config.retry);
         const timeout = options.timeout;
         let attempt = delivery.attempt;
@@ -275,14 +306,15 @@ export class EventDispatcher {
                 ack: () => transport.ack(delivery),
                 nack: (nackOptions?: NackOptionsInterface) => transport.nack(delivery, nackOptions),
                 extendLease: (ttlMs: number) => transport.extend?.(delivery, ttlMs) ?? Promise.resolve(),
-                publish: (event, eventPayload, publishOptions) => this.host.publishEnvelope(
-                    createEventEnvelope(event, eventPayload, {
-                        ...(publishOptions ?? {}),
-                        correlationId: publishOptions?.correlationId ?? delivery.envelope.correlationId,
-                        causationId: publishOptions?.causationId ?? delivery.envelope.id,
-                    }),
-                    publishOptions,
-                ),
+                publish: (event, eventPayload, publishOptions) =>
+                    this.host.publishEnvelope(
+                        createEventEnvelope(event, eventPayload, {
+                            ...(publishOptions ?? {}),
+                            correlationId: publishOptions?.correlationId ?? delivery.envelope.correlationId,
+                            causationId: publishOptions?.causationId ?? delivery.envelope.id,
+                        }),
+                        publishOptions,
+                    ),
             });
 
             try {
@@ -292,7 +324,10 @@ export class EventDispatcher {
                     `Event handler ${handler.propertyKey} timed out`,
                 );
                 const abortTimer = timeout
-                    ? setTimeout(() => controller.abort(new Error(`Event handler timed out after ${timeout}ms`)), timeout)
+                    ? setTimeout(
+                          () => controller.abort(new Error(`Event handler timed out after ${timeout}ms`)),
+                          timeout,
+                      )
                     : undefined;
                 if (abortTimer && typeof (abortTimer as any).unref === "function") (abortTimer as any).unref();
                 try {
@@ -320,7 +355,7 @@ export class EventDispatcher {
                 const delay = retryDelay(policy, retry + 1);
                 Logger.warn(
                     `[events] retry ${retry + 1}/${policy.attempts} for ${delivery.envelope.name} ` +
-                    `subscriber=${runtime.name} handler=${handler.propertyKey} delay=${delay}ms: ${error?.message ?? error}`,
+                        `subscriber=${runtime.name} handler=${handler.propertyKey} delay=${delay}ms: ${error?.message ?? error}`,
                 );
                 await waitDelay(delay);
             }
@@ -346,14 +381,15 @@ export class EventDispatcher {
             ack: () => transport.ack(delivery),
             nack: (options?: NackOptionsInterface) => transport.nack(delivery, options),
             extendLease: (ttlMs: number) => transport.extend?.(delivery, ttlMs) ?? Promise.resolve(),
-            publish: (event, eventPayload, options) => this.host.publishEnvelope(
-                createEventEnvelope(event, eventPayload, {
-                    ...(options ?? {}),
-                    correlationId: options?.correlationId ?? delivery.envelope.correlationId,
-                    causationId: options?.causationId ?? delivery.envelope.id,
-                }),
-                options,
-            ),
+            publish: (event, eventPayload, options) =>
+                this.host.publishEnvelope(
+                    createEventEnvelope(event, eventPayload, {
+                        ...(options ?? {}),
+                        correlationId: options?.correlationId ?? delivery.envelope.correlationId,
+                        causationId: options?.causationId ?? delivery.envelope.id,
+                    }),
+                    options,
+                ),
         });
     }
 
@@ -368,14 +404,16 @@ export class EventDispatcher {
         const dlq = options.dlq ?? this.host.config.dlq.enabled;
         if (deadLetter && dlq) {
             try {
-                this.host.deadLetters.add(createDeadLetterRecord({
-                    envelope: delivery.envelope,
-                    subscriber: runtime.name,
-                    transport: runtime.transport,
-                    error,
-                    attempts: delivery.attempt,
-                    includeStack: process.env.NODE_ENV !== "production",
-                }));
+                this.host.deadLetters.add(
+                    createDeadLetterRecord({
+                        envelope: delivery.envelope,
+                        subscriber: runtime.name,
+                        transport: runtime.transport,
+                        error,
+                        attempts: delivery.attempt,
+                        includeStack: process.env.NODE_ENV !== "production",
+                    }),
+                );
                 this.host.increment("events_dlq_total", {
                     event: delivery.envelope.name,
                     subscriber: runtime.name,
@@ -397,7 +435,7 @@ export class EventDispatcher {
         const errorValue: any = error;
         Logger.error(
             `[events] ${deadLetter ? "rejected" : "quarantined"} ${delivery.envelope.name} ` +
-            `event_id=${delivery.envelope.id} subscriber=${runtime.name}: ${errorValue?.message ?? error}`,
+                `event_id=${delivery.envelope.id} subscriber=${runtime.name}: ${errorValue?.message ?? error}`,
         );
         await transport?.nack(delivery, {
             requeue: false,
@@ -407,4 +445,4 @@ export class EventDispatcher {
     }
 }
 
-export {metrics};
+export { metrics };

@@ -19,7 +19,7 @@ export class BullQueueBackend implements JobQueueBackendInterface {
     private queues = new Map<string, any>();
     private module: any;
 
-    constructor(private readonly options: {url: string; prefix?: string}) {}
+    constructor(private readonly options: { url: string; prefix?: string }) {}
 
     private async load(): Promise<any> {
         if (this.module) return this.module;
@@ -30,10 +30,10 @@ export class BullQueueBackend implements JobQueueBackendInterface {
         } catch {
             throw new Error(
                 `The optional "bullmq" package is required for distributed queues. ` +
-                `Install it with "bun add bullmq" or "npm install bullmq".`,
+                    `Install it with "bun add bullmq" or "npm install bullmq".`,
             );
         }
-        const {Queue} = module;
+        const { Queue } = module;
         if (!Queue) {
             throw new Error(`"bullmq" does not expose the Queue class.`);
         }
@@ -44,9 +44,9 @@ export class BullQueueBackend implements JobQueueBackendInterface {
     private async queue(name: string): Promise<any> {
         const existing = this.queues.get(name);
         if (existing) return existing;
-        const {Queue} = await this.load();
+        const { Queue } = await this.load();
         const queue = new Queue(this.prefixed(name), {
-            connection: {url: this.options.url},
+            connection: { url: this.options.url },
             prefix: this.options.prefix ?? "raiton:jobs",
         });
         this.queues.set(name, queue);
@@ -59,7 +59,7 @@ export class BullQueueBackend implements JobQueueBackendInterface {
 
     async connect(): Promise<void> {
         await this.load();
-        this.connection = {url: this.options.url};
+        this.connection = { url: this.options.url };
     }
 
     async disconnect(): Promise<void> {
@@ -93,7 +93,7 @@ export class BullQueueBackend implements JobQueueBackendInterface {
                 removeOnComplete: raw.opts?.removeOnComplete,
                 removeOnFail: raw.opts?.removeOnFail,
             },
-            parent: raw.parent ? {id: String(raw.parent.id), queue: raw.parent.queue ?? queue} : undefined,
+            parent: raw.parent ? { id: String(raw.parent.id), queue: raw.parent.queue ?? queue } : undefined,
         };
     }
 
@@ -108,24 +108,29 @@ export class BullQueueBackend implements JobQueueBackendInterface {
             removeOnComplete: options.removeOnComplete,
             removeOnFail: options.removeOnFail,
             repeat: options.repeat as any,
-            ...(options.deduplicationId ? {deduplication: {id: options.deduplicationId}} : {}),
+            ...(options.deduplicationId ? { deduplication: { id: options.deduplicationId } } : {}),
         });
         return this.toJob(raw, queueName);
     }
 
-    async addBulk(queueName: string, jobs: Array<{name: string; data: any; options?: JobOptionsInterface}>): Promise<JobInterface[]> {
+    async addBulk(
+        queueName: string,
+        jobs: Array<{ name: string; data: any; options?: JobOptionsInterface }>,
+    ): Promise<JobInterface[]> {
         const queue = await this.queue(queueName);
-        const raw = await queue.addBulk(jobs.map(job => ({
-            name: job.name,
-            data: job.data,
-            opts: {
-                jobId: job.options?.jobId,
-                delay: job.options?.delay,
-                attempts: job.options?.attempts,
-                priority: job.options?.priority,
-                backoff: job.options?.backoff,
-            },
-        })));
+        const raw = await queue.addBulk(
+            jobs.map((job) => ({
+                name: job.name,
+                data: job.data,
+                opts: {
+                    jobId: job.options?.jobId,
+                    delay: job.options?.delay,
+                    attempts: job.options?.attempts,
+                    priority: job.options?.priority,
+                    backoff: job.options?.backoff,
+                },
+            })),
+        );
         return raw.map((job: any) => this.toJob(job, queueName));
     }
 
@@ -135,9 +140,9 @@ export class BullQueueBackend implements JobQueueBackendInterface {
     }
 
     async counts(queueName: string): Promise<QueueCountsInterface> {
-        const raw = await (await this.queue(queueName)).getJobCounts(
-            "waiting", "delayed", "active", "completed", "failed", "paused", "waiting-children",
-        );
+        const raw = await (
+            await this.queue(queueName)
+        ).getJobCounts("waiting", "delayed", "active", "completed", "failed", "paused", "waiting-children");
         return {
             waiting: raw.waiting ?? 0,
             delayed: raw.delayed ?? 0,

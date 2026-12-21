@@ -1,14 +1,13 @@
 import "reflect-metadata";
-import type {ConstructorType, ContainerDefinitionInterface} from "../../types/index.ts";
-import {LifetimeEnum, TextUtility} from "@protorians/core";
-import {Logger} from "@protorians/logger";
-import {METADATA_KEYS} from "../../framework/constants/index.ts";
-import {Throwable} from "../../framework/exceptions/index.ts";
+import type { ConstructorType, ContainerDefinitionInterface } from "../../types/index.ts";
+import { LifetimeEnum, TextUtility } from "@protorians/core";
+import { Logger } from "@protorians/logger";
+import { METADATA_KEYS } from "../../framework/constants/index.ts";
+import { Throwable } from "../../framework/exceptions/index.ts";
 
 const camelCase = TextUtility.camelCase;
 
 export class Injection {
-
     protected static _classes: Map<string, ContainerDefinitionInterface> = new Map();
     protected static _instances: Map<string, Map<any, any>> = new Map();
     protected static _values: Map<string, any> = new Map();
@@ -16,17 +15,20 @@ export class Injection {
     protected static _dependents: Map<string, Set<string>> = new Map();
     protected static _artifactPaths: Map<string, string> = new Map();
     protected static _normalizedNames: Map<string, string> = new Map();
-    protected static _parameterMetadata: WeakMap<Function, {
-        parameters: any[];
-        designParameters: any[];
-    }> = new WeakMap();
+    protected static _parameterMetadata: WeakMap<
+        Function,
+        {
+            parameters: any[];
+            designParameters: any[];
+        }
+    > = new WeakMap();
     protected static _instanceHooks: Set<(instance: any, construct: Function) => void> = new Set();
 
     static get classes(): Map<string, ContainerDefinitionInterface> {
         return this._classes;
     }
 
-    static defaultScope = Symbol('default');
+    static defaultScope = Symbol("default");
 
     static get instances(): Map<string, Map<any, any>> {
         return this._instances;
@@ -79,19 +81,22 @@ export class Injection {
         name: string;
         existing?: ContainerDefinitionInterface;
     } {
-        const metadata: ContainerDefinitionInterface | undefined = Reflect.getMetadata(METADATA_KEYS.CONTAINER, construct);
-        if (!metadata?.name) return {status: "unregistered", name: construct.name};
+        const metadata: ContainerDefinitionInterface | undefined = Reflect.getMetadata(
+            METADATA_KEYS.CONTAINER,
+            construct,
+        );
+        if (!metadata?.name) return { status: "unregistered", name: construct.name };
 
         const normalized = this.normalizeName(metadata.name);
         const existing = this._classes.get(normalized);
         if (!existing) {
             this.registry(metadata.name, construct, metadata.lifetime, metadata.scope);
-            return {status: "adopted", name: metadata.name};
+            return { status: "adopted", name: metadata.name };
         }
         if (existing.construct === construct) {
-            return {status: "existing", name: metadata.name, existing};
+            return { status: "existing", name: metadata.name, existing };
         }
-        return {status: "collision", name: metadata.name, existing};
+        return { status: "collision", name: metadata.name, existing };
     }
 
     /**
@@ -104,7 +109,7 @@ export class Injection {
         const definition = this._classes.get(name_);
         this.invalidate(name_);
         if (definition) {
-            this._classes.set(name_, {...definition, construct});
+            this._classes.set(name_, { ...definition, construct });
         } else {
             this.registry(name, construct);
         }
@@ -122,7 +127,7 @@ export class Injection {
     }
 
     static clear(): void {
-        Logger.info('Clearing injection container');
+        Logger.info("Clearing injection container");
         this._classes.clear();
         this._instances.clear();
         this._values.clear();
@@ -153,7 +158,7 @@ export class Injection {
             try {
                 hook(instance, construct);
             } catch (error: any) {
-                Logger.debug('Instance hook failed', error?.message ?? error);
+                Logger.debug("Instance hook failed", error?.message ?? error);
             }
         }
     }
@@ -172,12 +177,12 @@ export class Injection {
         name: string,
         construct: ConstructorType,
         lifetime: LifetimeEnum = LifetimeEnum.SINGLETON,
-        scope?: Symbol
+        scope?: Symbol,
     ): typeof this {
         if (!construct.name)
-            throw new Error('Le constructeur doit avoir un nom valide pour être enregistré dans le conteneur.');
+            throw new Error("Le constructeur doit avoir un nom valide pour être enregistré dans le conteneur.");
 
-        this._classes.set(this.normalizeName(name), {name, construct, lifetime, scope});
+        this._classes.set(this.normalizeName(name), { name, construct, lifetime, scope });
         return this;
     }
 
@@ -190,7 +195,7 @@ export class Injection {
         // Invalidate before swapping the constructor so a subsequent HMR
         // resolution can never return an instance of the previous class.
         this.invalidate(name_);
-        this._classes.set(name_, {...definition, construct});
+        this._classes.set(name_, { ...definition, construct });
         return this;
     }
 
@@ -199,8 +204,12 @@ export class Injection {
         if (this._instances.has(name_)) {
             const scopeInstances = this._instances.get(name_)!;
             for (const [scope, instance] of scopeInstances) {
-                if (typeof instance.onUnmount === 'function') {
-                    try { instance.onUnmount() } catch { /* noop */ }
+                if (typeof instance.onUnmount === "function") {
+                    try {
+                        instance.onUnmount();
+                    } catch {
+                        /* noop */
+                    }
                 }
             }
             this._instances.delete(name_);
@@ -243,15 +252,15 @@ export class Injection {
 
     static resolveArguments(definition: ContainerDefinitionInterface, scope?: any): any[] {
         try {
-            let metadata = this._parameterMetadata.get(definition.construct)
+            let metadata = this._parameterMetadata.get(definition.construct);
             if (!metadata) {
                 metadata = {
                     parameters: Reflect.getMetadata(METADATA_KEYS.INJECT_PARAMETERS, definition.construct) || [],
-                    designParameters: Reflect.getMetadata('design:paramtypes', definition.construct) || [],
-                }
-                this._parameterMetadata.set(definition.construct, metadata)
+                    designParameters: Reflect.getMetadata("design:paramtypes", definition.construct) || [],
+                };
+                this._parameterMetadata.set(definition.construct, metadata);
             }
-            const {parameters, designParameters} = metadata;
+            const { parameters, designParameters } = metadata;
             const effectiveScope = scope || definition.scope || this.defaultScope;
 
             const maxLen = Math.max(parameters.length, designParameters.length);
@@ -262,14 +271,17 @@ export class Injection {
                 const designParam = designParameters[i];
 
                 if (param && param !== true) {
-                    const token = typeof param === 'function' ? (param.name || param) : param;
-                    if (typeof token === 'string') {
+                    const token = typeof param === "function" ? param.name || param : param;
+                    if (typeof token === "string") {
                         this.addDependent(token, definition.name);
                         args.push(this.get(token, effectiveScope));
                         continue;
                     }
-                    if (typeof param === 'function') {
-                        const metadata: ContainerDefinitionInterface = Reflect.getMetadata(METADATA_KEYS.CONTAINER, param);
+                    if (typeof param === "function") {
+                        const metadata: ContainerDefinitionInterface = Reflect.getMetadata(
+                            METADATA_KEYS.CONTAINER,
+                            param,
+                        );
                         const token = metadata?.name || param.name;
                         this.addDependent(token, definition.name);
                         args.push(this.get(token, effectiveScope));
@@ -277,8 +289,11 @@ export class Injection {
                     }
                 }
 
-                if (designParam && typeof designParam === 'function' && designParam.name) {
-                    const metadata: ContainerDefinitionInterface = Reflect.getMetadata(METADATA_KEYS.CONTAINER, designParam);
+                if (designParam && typeof designParam === "function" && designParam.name) {
+                    const metadata: ContainerDefinitionInterface = Reflect.getMetadata(
+                        METADATA_KEYS.CONTAINER,
+                        designParam,
+                    );
                     const token = metadata?.name || designParam.name;
                     this.addDependent(token, definition.name);
                     args.push(this.get(token, effectiveScope));
@@ -289,7 +304,7 @@ export class Injection {
             }
             return args;
         } catch (e) {
-            Logger.error('Resolve', e);
+            Logger.error("Resolve", e);
             return [];
         }
     }
@@ -313,7 +328,7 @@ export class Injection {
 
         const effectiveScope = scope || cls.scope || this.defaultScope;
         if (this._resolutionStack.has(name_)) {
-            throw new Throwable(`Circular dependency detected: ${[...this._resolutionStack].join(' -> ')} -> ${name}`);
+            throw new Throwable(`Circular dependency detected: ${[...this._resolutionStack].join(" -> ")} -> ${name}`);
         }
 
         this._resolutionStack.add(name_);
@@ -351,15 +366,18 @@ export class Injection {
     }
 
     protected static injectProperties(instance: any, definition: ContainerDefinitionInterface, scope?: any): void {
-        const properties: Map<string | symbol, any> = Reflect.getMetadata(METADATA_KEYS.INJECT_PROPERTIES, definition.construct);
+        const properties: Map<string | symbol, any> = Reflect.getMetadata(
+            METADATA_KEYS.INJECT_PROPERTIES,
+            definition.construct,
+        );
 
         if (properties) {
             for (const [propertyKey, type] of properties) {
-                const token = typeof type === 'function' ? (type.name || type) : type;
-                if (typeof token === 'string') {
+                const token = typeof type === "function" ? type.name || type : type;
+                if (typeof token === "string") {
                     this.addDependent(token, definition.name);
                     instance[propertyKey] = this.get(token, scope);
-                } else if (typeof type === 'function') {
+                } else if (typeof type === "function") {
                     const metadata: ContainerDefinitionInterface = Reflect.getMetadata(METADATA_KEYS.CONTAINER, type);
                     const token_ = metadata?.name || type.name;
                     this.addDependent(token_, definition.name);
@@ -370,10 +388,10 @@ export class Injection {
     }
 
     protected static triggerLifecycle(instance: any): void {
-        if (typeof instance.onInit === 'function') {
+        if (typeof instance.onInit === "function") {
             instance.onInit();
         }
-        if (typeof instance.onMount === 'function') {
+        if (typeof instance.onMount === "function") {
             instance.onMount();
         }
     }
@@ -381,7 +399,7 @@ export class Injection {
     static async shutdown(): Promise<void> {
         for (const scopeInstances of this._instances.values()) {
             for (const instance of scopeInstances.values()) {
-                if (typeof instance.onUnmount === 'function') {
+                if (typeof instance.onUnmount === "function") {
                     await instance.onUnmount();
                 }
             }
@@ -391,10 +409,13 @@ export class Injection {
 
     static resolve<T>(construct: ConstructorType<T>): T {
         const metadata: ContainerDefinitionInterface = Reflect.getMetadata(METADATA_KEYS.CONTAINER, construct);
-        const name = metadata?.name || ('constructor' in construct ? construct.constructor.name || false : false) || construct.name;
+        const name =
+            metadata?.name ||
+            ("constructor" in construct ? construct.constructor.name || false : false) ||
+            construct.name;
 
         if (!metadata) {
-            if (typeof name === 'undefined') Logger.debug('Cannot resolve', name, ':', construct);
+            if (typeof name === "undefined") Logger.debug("Cannot resolve", name, ":", construct);
             throw new Throwable(`Cannot resolve ${name} as dependency`);
         }
 

@@ -1,8 +1,5 @@
-import { PluginInterface, PluginCallable } from '../../types/index.ts'
+import { PluginInterface, PluginCallable } from "../../types/index.ts";
 
-export function definePlugin(
-  setup: PluginCallable,
-  name?: string
-): PluginInterface {
-  return { setup, name }
+export function definePlugin(setup: PluginCallable, name?: string): PluginInterface {
+    return { setup, name };
 }

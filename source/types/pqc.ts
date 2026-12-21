@@ -5,15 +5,10 @@
  * provider layer loads `@noble/post-quantum` lazily, only when PQC is enabled
  * and an operation actually needs it.
  */
-import type {TSchema} from "@sinclair/typebox";
+import type { TSchema } from "@sinclair/typebox";
 
 /** Individual KEM primitives and the hybrid composition used by envelopes. */
-export type PqcKemAlgorithm =
-    | "x25519"
-    | "ml-kem-768"
-    | "ml-kem-1024"
-    | "x25519+ml-kem-768"
-    | "x25519+ml-kem-1024";
+export type PqcKemAlgorithm = "x25519" | "ml-kem-768" | "ml-kem-1024" | "x25519+ml-kem-768" | "x25519+ml-kem-1024";
 
 /** Detached signature algorithms exposed by the module. */
 export type PqcSignatureAlgorithm =
@@ -266,7 +261,7 @@ export interface PqcMigrationReport {
 
 export interface PqcMetricsSnapshot {
     counters: Record<string, number>;
-    durations: Record<string, {count: number; totalMs: number; maxMs: number}>;
+    durations: Record<string, { count: number; totalMs: number; maxMs: number }>;
 }
 
 export interface PqcProviderCapabilities {

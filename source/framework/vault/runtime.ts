@@ -1,6 +1,6 @@
-import type {VaultConfig, VaultService} from "../../types/vault.ts";
-import {createLocalVault, Vault} from "../../core/vault/vault.ts";
-import {LocalKeyProvider} from "../../core/vault/local-provider.ts";
+import type { VaultConfig, VaultService } from "../../types/vault.ts";
+import { createLocalVault, Vault } from "../../core/vault/vault.ts";
+import { LocalKeyProvider } from "../../core/vault/local-provider.ts";
 
 /**
  * Process-local vault registry. Applications may replace it with a KMS-backed
@@ -28,7 +28,7 @@ export class VaultRuntime {
     }
 
     static async configureFromProject(): Promise<VaultService> {
-        const {RaitonConfig} = await import("../../core/config/config.ts");
+        const { RaitonConfig } = await import("../../core/config/config.ts");
         const config = RaitonConfig.get("vault") ?? {};
         if (config.enabled === false) {
             return this.get();

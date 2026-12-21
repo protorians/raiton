@@ -1,4 +1,4 @@
-import type {RequestContext} from "../../core/context.ts";
+import type { RequestContext } from "../../core/context.ts";
 
 /**
  * Options de configuration du système de cache de routes et des ETag.
@@ -28,13 +28,15 @@ export interface ETagOptions {
      * Ajoute automatiquement un en-tête `Cache-Control` adapté aux ETag.
      * Peut être un booléen ou un objet de contrôle fin. (défaut: `false`)
      */
-    cacheControl?: boolean | {
-        maxAge?: number;
-        public?: boolean;
-        noCache?: boolean;
-        noStore?: boolean;
-        mustRevalidate?: boolean;
-    };
+    cacheControl?:
+        | boolean
+        | {
+              maxAge?: number;
+              public?: boolean;
+              noCache?: boolean;
+              noStore?: boolean;
+              mustRevalidate?: boolean;
+          };
 
     /**
      * Nom de l'en-tête de réponse qui portera la valeur d'ETag. (défaut: `ETag`)

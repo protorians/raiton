@@ -1,11 +1,11 @@
-import {Injectable} from "../../framework/decorators/injection.decorator.ts";
-import {LifetimeEnum} from "@protorians/core";
-import {EventBusManager} from "./manager.ts";
-import {getEventDefinition} from "./registry.ts";
-import {assertEnvelopeSize, createEventEnvelope, envelopeBytes} from "./context.ts";
-import {EventError, eventValidationError} from "./errors.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
-import {withSpan} from "../../framework/observability/trace.ts";
+import { Injectable } from "../../framework/decorators/injection.decorator.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { EventBusManager } from "./manager.ts";
+import { getEventDefinition } from "./registry.ts";
+import { assertEnvelopeSize, createEventEnvelope, envelopeBytes } from "./context.ts";
+import { EventError, eventValidationError } from "./errors.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
+import { withSpan } from "../../framework/observability/trace.ts";
 import type {
     EventDefinition,
     EventEnvelope,
@@ -44,10 +44,7 @@ export class EventBus {
     ): Promise<PublishReceiptInterface> {
         const validation = await event.validate(payload);
         if (!validation.success) {
-            throw eventValidationError(
-                `${event.name}@${event.version}`,
-                validation.issues,
-            );
+            throw eventValidationError(`${event.name}@${event.version}`, validation.issues);
         }
         const envelope = createEventEnvelope(event, validation.value, options);
         assertEnvelopeSize(envelope, this.manager.config.payloadLimitBytes);
@@ -62,7 +59,7 @@ export class EventBus {
                 span.setAttribute("event.payload_bytes", envelopeBytes(envelope));
                 return this.manager.publish(envelope, options);
             },
-            {attributes: {event_name: event.name, event_version: event.version}},
+            { attributes: { event_name: event.name, event_version: event.version } },
         );
         if (this.manager.metricsEnabled) {
             metrics.observe("event_publish_duration_seconds", (performance.now() - started) / 1000, {
@@ -122,13 +119,16 @@ export class EventBus {
         const transportName = options.transport ?? this.manager.config.defaultTransport;
         const transport = this.manager.getTransport(transportName);
         const configuredType = this.manager.config.transports[transportName]?.type;
-        if ((transport && !transport.capabilities.delay)
-            || (!transport && (configuredType === "redis-streams" || configuredType === "redis" || configuredType === "queue"))) {
+        if (
+            (transport && !transport.capabilities.delay) ||
+            (!transport &&
+                (configuredType === "redis-streams" || configuredType === "redis" || configuredType === "queue"))
+        ) {
             throw new EventError("EVENT_TRANSPORT_CAPABILITY", {
                 message: `Transport "${transportName}" does not support delayed publication`,
                 event: event.name,
                 transport: transportName,
-                details: {capability: "delay"},
+                details: { capability: "delay" },
             });
         }
         if (!Number.isFinite(delayMs) || delayMs < 0) {
@@ -137,7 +137,7 @@ export class EventBus {
                 event: event.name,
             });
         }
-        return this.publish(event, payload, {...options, delayMs});
+        return this.publish(event, payload, { ...options, delayMs });
     }
 
     async publishLocal<E extends EventDefinition<any>>(

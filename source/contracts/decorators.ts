@@ -1,11 +1,6 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../framework/constants/decorators.constant.ts";
-import {
-    type ContractSchema,
-    isContractSchema,
-    type ContractIssue,
-    validateContract,
-} from "./schema.ts";
+import { METADATA_KEYS } from "../framework/constants/decorators.constant.ts";
+import { type ContractSchema, isContractSchema, type ContractIssue, validateContract } from "./schema.ts";
 
 export interface RouteInputContract {
     body?: ContractSchema;
@@ -38,21 +33,12 @@ const INPUT_PARTS = ["body", "query", "params", "headers"] as const;
 export function isCompositeInput(input: any): input is RouteInputContract {
     if (!input || typeof input !== "object") return false;
     if (isContractSchema(input)) return false;
-    return INPUT_PARTS.some(part => part in input);
+    return INPUT_PARTS.some((part) => part in input);
 }
 
 function writeContract(target: any, propertyKey: string | symbol, patch: Partial<RouteContract>) {
-    const current: RouteContract = Reflect.getOwnMetadata(
-        METADATA_KEYS.CONTRACT_INPUT,
-        target,
-        propertyKey,
-    ) ?? {};
-    Reflect.defineMetadata(
-        METADATA_KEYS.CONTRACT_INPUT,
-        {...current, ...patch},
-        target,
-        propertyKey,
-    );
+    const current: RouteContract = Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, target, propertyKey) ?? {};
+    Reflect.defineMetadata(METADATA_KEYS.CONTRACT_INPUT, { ...current, ...patch }, target, propertyKey);
 }
 
 /**
@@ -114,26 +100,23 @@ export function Output(output: ContractSchema) {
  */
 export function Example(example: RouteExampleDeclaration) {
     return (target: any, propertyKey: string | symbol) => {
-        const current: RouteContract = Reflect.getOwnMetadata(
-            METADATA_KEYS.CONTRACT_INPUT,
-            target,
-            propertyKey,
-        ) ?? {};
+        const current: RouteContract = Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, target, propertyKey) ?? {};
         const examples = [...(current.examples ?? [])];
-        const index = examples.findIndex(item => item.name === example.name);
+        const index = examples.findIndex((item) => item.name === example.name);
         if (index >= 0) examples[index] = example;
         else examples.push(example);
-        writeContract(target, propertyKey, {examples});
+        writeContract(target, propertyKey, { examples });
     };
 }
 
 export function getRouteContract(target: any, propertyKey?: string | symbol): RouteContract | undefined {
     if (!target) return undefined;
     const holder = target.prototype ?? target;
-    const contract = propertyKey !== undefined
-        ? (Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, holder, propertyKey)
-            ?? Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, target, propertyKey))
-        : Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, holder);
+    const contract =
+        propertyKey !== undefined
+            ? (Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, holder, propertyKey) ??
+              Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, target, propertyKey))
+            : Reflect.getOwnMetadata(METADATA_KEYS.CONTRACT_INPUT, holder);
     return contract as RouteContract | undefined;
 }
 
@@ -158,7 +141,7 @@ export async function validateRouteInput(
     contract: RouteContract | undefined,
     ctx: any,
 ): Promise<RouteInputValidationResult> {
-    if (!contract?.input) return {success: true, issues: []};
+    if (!contract?.input) return { success: true, issues: [] };
 
     const issues: ContractIssue[] = [];
     let body = ctx?.req?.body;
@@ -167,17 +150,18 @@ export async function validateRouteInput(
         for (const part of INPUT_PARTS) {
             const schema = contract.input[part];
             if (!schema) continue;
-            const value = part === "body"
-                ? ctx?.req?.body
-                : part === "query"
-                    ? ctx?.req?.query
-                    : part === "params"
+            const value =
+                part === "body"
+                    ? ctx?.req?.body
+                    : part === "query"
+                      ? ctx?.req?.query
+                      : part === "params"
                         ? (ctx?.params ?? ctx?.req?.params)
                         : headersToObject(ctx?.req?.headers);
             const result = await validateContract(schema, value);
             if (!result.success) {
                 for (const issue of result.issues) {
-                    issues.push({...issue, path: issue.path ? `${part}.${issue.path}` : part});
+                    issues.push({ ...issue, path: issue.path ? `${part}.${issue.path}` : part });
                 }
             } else if (part === "body") {
                 body = result.value;
@@ -194,21 +178,20 @@ export async function validateRouteInput(
         }
     }
 
-    return {success: issues.length === 0, issues, body};
+    return { success: issues.length === 0, issues, body };
 }
 
 export async function validateRouteOutput(
     contract: RouteContract | undefined,
     value: any,
-): Promise<{success: boolean; issues: ContractIssue[]}> {
-    if (!contract?.output) return {success: true, issues: []};
+): Promise<{ success: boolean; issues: ContractIssue[] }> {
+    if (!contract?.output) return { success: true, issues: [] };
     // `@ApiResponse` style wrappers are unwrapped so the contract targets the
     // actual payload rather than transport metadata.
-    const candidate = value && typeof value === "object" && "data" in value && "statusCode" in value
-        ? (value as any).data
-        : value;
+    const candidate =
+        value && typeof value === "object" && "data" in value && "statusCode" in value ? (value as any).data : value;
     const result = await validateContract(contract.output, candidate);
-    return {success: result.success, issues: result.issues};
+    return { success: result.success, issues: result.issues };
 }
 
 export const RouteContractMetadata = {

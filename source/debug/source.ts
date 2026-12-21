@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import {Injection} from "../core/injection/index.ts";
-import {ArtifactRegistry} from "../core/bridge/registry.ts";
-import type {DebugRouteSource} from "./types.ts";
+import { Injection } from "../core/injection/index.ts";
+import { ArtifactRegistry } from "../core/bridge/registry.ts";
+import type { DebugRouteSource } from "./types.ts";
 
 const lineCache = new Map<string, number>();
 
@@ -32,8 +32,8 @@ function methodLine(filename: string, propertyKey: string): number {
         const escaped = propertyKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const pattern = new RegExp(`^\\s*(?:async\\s+)?${escaped}\\s*(?:<[^>]*>)?\\s*\\(`);
         const loose = new RegExp(`\\b${escaped}\\s*\\(`);
-        let index = lines.findIndex(line => pattern.test(line));
-        if (index < 0) index = lines.findIndex(line => loose.test(line));
+        let index = lines.findIndex((line) => pattern.test(line));
+        if (index < 0) index = lines.findIndex((line) => loose.test(line));
         const value = index >= 0 ? index + 1 : 0;
         lineCache.set(key, value);
         return value;
@@ -68,11 +68,13 @@ export function resolveRouteSource(
         controller,
         handler,
         decorator: `@${method.charAt(0)}${method.slice(1).toLowerCase()}("${routeMeta?.path ?? ""}")`,
-        ...(ownership ? {
-            origin: ownership.origin,
-            ...(ownership.package ? {package: ownership.package} : {}),
-            ...(ownership.module ? {module: ownership.module} : {}),
-        } : {}),
+        ...(ownership
+            ? {
+                  origin: ownership.origin,
+                  ...(ownership.package ? { package: ownership.package } : {}),
+                  ...(ownership.module ? { module: ownership.module } : {}),
+              }
+            : {}),
     };
 }
 

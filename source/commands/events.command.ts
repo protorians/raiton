@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout } from "../bin/cli-output.ts";
 import {
     CancelledError,
     canPrompt,
@@ -11,16 +11,16 @@ import {
     promptSelect,
     withSpinner,
 } from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {EventBus} from "../core/events/bus.ts";
-import {EventBusManager} from "../core/events/manager.ts";
-import {getEventDefinition} from "../core/events/registry.ts";
-import {createEventId} from "../contracts/event.ts";
-import {MemoryEventTransport} from "../core/events/transports/memory.transport.ts";
-import {generateAsyncApi} from "../manifest/asyncapi.ts";
-import {checkEventContracts} from "../manifest/events-contract.ts";
-import {readJsonFile} from "../bin/file-utils.ts";
-import type {EventCatalogInterface, EventEnvelope, EventTransportInfoInterface} from "../types/events.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { EventBus } from "../core/events/bus.ts";
+import { EventBusManager } from "../core/events/manager.ts";
+import { getEventDefinition } from "../core/events/registry.ts";
+import { createEventId } from "../contracts/event.ts";
+import { MemoryEventTransport } from "../core/events/transports/memory.transport.ts";
+import { generateAsyncApi } from "../manifest/asyncapi.ts";
+import { checkEventContracts } from "../manifest/events-contract.ts";
+import { readJsonFile } from "../bin/file-utils.ts";
+import type { EventCatalogInterface, EventEnvelope, EventTransportInfoInterface } from "../types/events.ts";
 
 interface CommonOptions {
     json?: boolean;
@@ -74,13 +74,13 @@ function relative(workdir: string, filename?: string): string | undefined {
 
 function catalog(manager: EventBusManager, workdir: string): EventCatalogInterface {
     return {
-        contracts: manager.getContractCatalog().map(contract => ({
+        contracts: manager.getContractCatalog().map((contract) => ({
             ...contract,
-            ...(contract.file ? {file: relative(workdir, contract.file)!} : {}),
+            ...(contract.file ? { file: relative(workdir, contract.file)! } : {}),
         })),
-        subscribers: manager.getSubscribers().map(subscriber => ({
+        subscribers: manager.getSubscribers().map((subscriber) => ({
             ...subscriber,
-            ...(subscriber.file ? {file: relative(workdir, subscriber.file)!} : {}),
+            ...(subscriber.file ? { file: relative(workdir, subscriber.file)! } : {}),
         })),
         transports: manager.getTransports(),
     };
@@ -112,7 +112,7 @@ function parsePayload(value: string): unknown {
 }
 
 function redactEnvelope(envelope: EventEnvelope): Record<string, unknown> {
-    const {payload: _payload, ...rest} = envelope;
+    const { payload: _payload, ...rest } = envelope;
     return rest;
 }
 
@@ -128,19 +128,21 @@ export default class EventsCommand extends RaitonCommand {
             .description("List event contracts, subscribers and transports")
             .option("--transport <name>", "Only list a transport")
             .option("--json", "Emit a machine-readable catalogue on stdout")
-            .action((options: ListOptions) => this.list(options).catch(error => fail(error, options.json)));
+            .action((options: ListOptions) => this.list(options).catch((error) => fail(error, options.json)));
 
         command
             .command("inspect [event]")
             .description("Describe one event contract and its subscribers")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((event: string | undefined, options: CommonOptions) => this.inspect(event, options).catch(error => fail(error, options.json)));
+            .action((event: string | undefined, options: CommonOptions) =>
+                this.inspect(event, options).catch((error) => fail(error, options.json)),
+            );
 
         command
             .command("graph")
             .description("Emit the producer/subscriber/transport graph")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: CommonOptions) => this.graph(options).catch(error => fail(error, options.json)));
+            .action((options: CommonOptions) => this.graph(options).catch((error) => fail(error, options.json)));
 
         command
             .command("publish <event>")
@@ -151,7 +153,9 @@ export default class EventsCommand extends RaitonCommand {
             .option("--dry-run", "Validate and print the envelope without publishing")
             .option("--allow-production", "Allow publishing when NODE_ENV=production")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((event: string, options: PublishOptions) => this.publish(event, options).catch(error => fail(error, options.json)));
+            .action((event: string, options: PublishOptions) =>
+                this.publish(event, options).catch((error) => fail(error, options.json)),
+            );
 
         command
             .command("tail")
@@ -159,35 +163,34 @@ export default class EventsCommand extends RaitonCommand {
             .option("--filter <pattern>", "Filter by event name or wildcard")
             .option("--limit <n>", "Maximum number of events", "20")
             .option("--json", "Emit one JSON document per event (NDJSON)")
-            .action((options: TailOptions) => this.tail(options).catch(error => fail(error, options.json)));
+            .action((options: TailOptions) => this.tail(options).catch((error) => fail(error, options.json)));
 
         const dlq = command.command("dlq").description("Operate the dead-letter queue");
-        dlq
-            .command("list")
+        dlq.command("list")
             .description("List dead-letter messages")
             .option("--subscriber <name>", "Filter by subscriber")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: DlqListOptions) => this.dlqList(options).catch(error => fail(error, options.json)));
-        dlq
-            .command("retry <id>")
+            .action((options: DlqListOptions) => this.dlqList(options).catch((error) => fail(error, options.json)));
+        dlq.command("retry <id>")
             .description("Republish a dead-letter message with a new event id")
             .option("--dry-run", "Print the plan without publishing")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((id: string, options: DlqRetryOptions) => this.dlqRetry(id, options).catch(error => fail(error, options.json)));
-        dlq
-            .command("purge")
+            .action((id: string, options: DlqRetryOptions) =>
+                this.dlqRetry(id, options).catch((error) => fail(error, options.json)),
+            );
+        dlq.command("purge")
             .description("Remove dead-letter messages")
             .option("--subscriber <name>", "Filter by subscriber")
             .option("--yes", "Confirm the purge")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: DlqPurgeOptions) => this.dlqPurge(options).catch(error => fail(error, options.json)));
+            .action((options: DlqPurgeOptions) => this.dlqPurge(options).catch((error) => fail(error, options.json)));
 
         command
             .command("check")
             .description("Detect breaking changes in event schemas")
             .option("--baseline <file>", "Baseline manifest file")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: CheckOptions) => this.check(options).catch(error => fail(error, options.json)));
+            .action((options: CheckOptions) => this.check(options).catch((error) => fail(error, options.json)));
 
         command
             .command("asyncapi")
@@ -198,7 +201,7 @@ export default class EventsCommand extends RaitonCommand {
             .option("--force", "Overwrite an existing output file")
             .option("--dry-run", "Print the output plan without writing")
             .option("--json", "Emit the document on stdout")
-            .action((options: AsyncApiOptions) => this.asyncapi(options).catch(error => fail(error, options.json)));
+            .action((options: AsyncApiOptions) => this.asyncapi(options).catch((error) => fail(error, options.json)));
     }
 
     private async list(options: ListOptions): Promise<void> {
@@ -206,20 +209,26 @@ export default class EventsCommand extends RaitonCommand {
         const manager = EventBusManager.current;
         const data = catalog(manager, this.workdir);
         if (options.transport) {
-            data.transports = data.transports.filter(transport => transport.name === options.transport);
-            data.subscribers = data.subscribers.filter(subscriber => subscriber.transport === options.transport);
+            data.transports = data.transports.filter((transport) => transport.name === options.transport);
+            data.subscribers = data.subscribers.filter((subscriber) => subscriber.transport === options.transport);
         }
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, ...data};
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, ...data };
         if (options.json) {
             print(payload, true);
             return;
         }
-        print(`Events ${payload.schemaVersion} · ${data.contracts.length} contract(s) · ${data.subscribers.length} subscriber(s)`);
+        print(
+            `Events ${payload.schemaVersion} · ${data.contracts.length} contract(s) · ${data.subscribers.length} subscriber(s)`,
+        );
         for (const contract of data.contracts) {
-            print(`  ${contract.name}@${contract.version}${contract.description ? ` — ${contract.description}` : ""}${contract.file ? ` (${contract.file}:${contract.line ?? 0})` : ""}`);
+            print(
+                `  ${contract.name}@${contract.version}${contract.description ? ` — ${contract.description}` : ""}${contract.file ? ` (${contract.file}:${contract.line ?? 0})` : ""}`,
+            );
         }
         for (const subscriber of data.subscribers) {
-            print(`  ↳ ${subscriber.name}: ${subscriber.events.join(", ")} · ${subscriber.transport}/${subscriber.queue}`);
+            print(
+                `  ↳ ${subscriber.name}: ${subscriber.events.join(", ")} · ${subscriber.transport}/${subscriber.queue}`,
+            );
         }
     }
 
@@ -243,7 +252,7 @@ export default class EventsCommand extends RaitonCommand {
             }
             reference = await promptSelect({
                 message: "Which event contract do you want to inspect?",
-                choices: contracts.map(contract => ({
+                choices: contracts.map((contract) => ({
                     name: `${contract.name}@${contract.version}`,
                     value: `${contract.name}@${contract.version}`,
                     description: contract.description,
@@ -253,23 +262,27 @@ export default class EventsCommand extends RaitonCommand {
         }
         const event = requireContract(reference);
         const manager = EventBusManager.current;
-        const entry = manager.getContractCatalog().find(item =>
-            item.name === event.name && item.version === event.version
-        );
-        const subscribers = manager.getSubscribers().filter(subscriber =>
-            subscriber.events.some(item => item === event.name || item === `${event.name}@${event.version}`)
-        );
+        const entry = manager
+            .getContractCatalog()
+            .find((item) => item.name === event.name && item.version === event.version);
+        const subscribers = manager
+            .getSubscribers()
+            .filter((subscriber) =>
+                subscriber.events.some((item) => item === event.name || item === `${event.name}@${event.version}`),
+            );
         const payload = {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,
-            contract: entry ? {
-                ...entry,
-                ...(entry.file ? {file: relative(this.workdir, entry.file)} : {}),
-            } : {
-                name: event.name,
-                version: event.version,
-                description: event.description,
-                payloadSchema: event.jsonSchema(),
-            },
+            contract: entry
+                ? {
+                      ...entry,
+                      ...(entry.file ? { file: relative(this.workdir, entry.file) } : {}),
+                  }
+                : {
+                      name: event.name,
+                      version: event.version,
+                      description: event.description,
+                      payloadSchema: event.jsonSchema(),
+                  },
             subscribers,
             producers: [],
         };
@@ -279,28 +292,30 @@ export default class EventsCommand extends RaitonCommand {
         }
         print(`${event.name}@${event.version}${event.description ? ` — ${event.description}` : ""}`);
         print(`Payload: ${JSON.stringify(event.jsonSchema())}`);
-        print(`Subscribers: ${subscribers.map(item => item.name).join(", ") || "none"}`);
+        print(`Subscribers: ${subscribers.map((item) => item.name).join(", ") || "none"}`);
     }
 
     private async graph(options: CommonOptions): Promise<void> {
         await loadProject(this.workdir, options.json);
         const manager = EventBusManager.current;
         const data = catalog(manager, this.workdir);
-        const nodes: Array<{id: string; type: string}> = [];
-        const edges: Array<{from: string; to: string; type: string}> = [];
+        const nodes: Array<{ id: string; type: string }> = [];
+        const edges: Array<{ from: string; to: string; type: string }> = [];
         for (const contract of data.contracts) {
             const id = `${contract.name}@${contract.version}`;
-            nodes.push({id, type: "event"});
+            nodes.push({ id, type: "event" });
             for (const subscriber of data.subscribers) {
                 if (!subscriber.events.includes(contract.name) && !subscriber.events.includes(id)) continue;
-                nodes.push({id: subscriber.name, type: "subscriber"});
-                nodes.push({id: subscriber.transport, type: "transport"});
-                edges.push({from: id, to: subscriber.name, type: "consumed-by"});
-                edges.push({from: subscriber.name, to: subscriber.transport, type: "uses"});
+                nodes.push({ id: subscriber.name, type: "subscriber" });
+                nodes.push({ id: subscriber.transport, type: "transport" });
+                edges.push({ from: id, to: subscriber.name, type: "consumed-by" });
+                edges.push({ from: subscriber.name, to: subscriber.transport, type: "uses" });
             }
         }
-        const dedupe = (items: Array<{id: string; type: string}>) => [...new Map(items.map(item => [`${item.type}:${item.id}`, item])).values()];
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, nodes: dedupe(nodes), edges};
+        const dedupe = (items: Array<{ id: string; type: string }>) => [
+            ...new Map(items.map((item) => [`${item.type}:${item.id}`, item])).values(),
+        ];
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, nodes: dedupe(nodes), edges };
         if (options.json) {
             print(payload, true);
             return;
@@ -309,7 +324,7 @@ export default class EventsCommand extends RaitonCommand {
     }
 
     private async publish(reference: string, options: PublishOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const event = requireContract(reference);
 
         let payloadInput = options.payload;
@@ -324,7 +339,7 @@ export default class EventsCommand extends RaitonCommand {
             payloadInput = await promptInput({
                 message: `JSON payload for ${event.name}@${event.version}`,
                 default: "{}",
-                validate: value => {
+                validate: (value) => {
                     try {
                         JSON.parse(value);
                         return true;
@@ -381,23 +396,24 @@ export default class EventsCommand extends RaitonCommand {
 
         const publishNow = async () => {
             await manager.start();
-            const receipt = delay !== undefined
-                ? await bus.publishLater(event, validation.value as any, delay, {
-                    ...(options.transport ? {transport: options.transport} : {}),
-                })
-                : await bus.publish(event, validation.value as any, {
-                    ...(options.transport ? {transport: options.transport} : {}),
-                });
+            const receipt =
+                delay !== undefined
+                    ? await bus.publishLater(event, validation.value as any, delay, {
+                          ...(options.transport ? { transport: options.transport } : {}),
+                      })
+                    : await bus.publish(event, validation.value as any, {
+                          ...(options.transport ? { transport: options.transport } : {}),
+                      });
             await manager.drain();
             return receipt;
         };
         try {
             const receipt = await withSpinner(
                 `Publishing ${event.name}@${event.version}...`,
-                () => options.json ? silenceStdout(publishNow) : publishNow(),
-                {json: options.json, successText: `Published ${event.name}@${event.version}.`},
+                () => (options.json ? silenceStdout(publishNow) : publishNow()),
+                { json: options.json, successText: `Published ${event.name}@${event.version}.` },
             );
-            const result = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "published", receipt};
+            const result = { schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "published", receipt };
             if (options.json) print(result, true);
             else print(`Published ${event.name}@${event.version} via ${receipt.transport} (${receipt.id}).`);
         } finally {
@@ -419,13 +435,15 @@ export default class EventsCommand extends RaitonCommand {
                     : `^${options.filter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
                 pattern = new RegExp(source);
             } catch {
-                throw new CliError("Invalid --filter pattern", {code: "INVALID_OPTION", exitCode: ExitCode.USAGE});
+                throw new CliError("Invalid --filter pattern", { code: "INVALID_OPTION", exitCode: ExitCode.USAGE });
             }
         }
-        const selected = events.filter(event => !pattern || pattern.test(event.name));
+        const selected = events.filter((event) => !pattern || pattern.test(event.name));
         if (options.json) {
             for (const event of selected) {
-                process.stdout.write(JSON.stringify({schemaVersion: CLI_JSON_SCHEMA_VERSION, ...redactEnvelope(event)}) + "\n");
+                process.stdout.write(
+                    JSON.stringify({ schemaVersion: CLI_JSON_SCHEMA_VERSION, ...redactEnvelope(event) }) + "\n",
+                );
             }
             return;
         }
@@ -437,7 +455,7 @@ export default class EventsCommand extends RaitonCommand {
 
     private async dlqList(options: DlqListOptions): Promise<void> {
         await loadProject(this.workdir, options.json);
-        const messages = EventBusManager.current.deadLetters.list(options.subscriber).map(record => ({
+        const messages = EventBusManager.current.deadLetters.list(options.subscriber).map((record) => ({
             id: record.id,
             event: record.original.name,
             eventId: record.original.id,
@@ -446,11 +464,14 @@ export default class EventsCommand extends RaitonCommand {
             failedAt: record.failedAt,
             error: record.error.message,
         }));
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, messages};
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, messages };
         if (options.json) print(payload, true);
         else {
             print(`${messages.length} dead-letter message(s).`);
-            for (const message of messages) print(`  ${message.id} ${message.event} → ${message.subscriber} (${message.attempts} attempt(s)): ${message.error}`);
+            for (const message of messages)
+                print(
+                    `  ${message.id} ${message.event} → ${message.subscriber} (${message.attempts} attempt(s)): ${message.error}`,
+                );
         }
     }
 
@@ -471,7 +492,12 @@ export default class EventsCommand extends RaitonCommand {
             occurredAt: new Date().toISOString(),
         };
         if (options.dryRun) {
-            const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "dry-run", envelope: redactEnvelope(envelope), replayOf: id};
+            const payload = {
+                schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                status: "dry-run",
+                envelope: redactEnvelope(envelope),
+                replayOf: id,
+            };
             if (options.json) print(payload, true);
             else print(JSON.stringify(payload, null, 2));
             return;
@@ -486,10 +512,10 @@ export default class EventsCommand extends RaitonCommand {
         try {
             const receipt = await withSpinner(
                 `Replaying ${record.original.name}@${record.original.version}...`,
-                () => options.json ? silenceStdout(replay) : replay(),
-                {json: options.json, successText: "Dead-letter message replayed."},
+                () => (options.json ? silenceStdout(replay) : replay()),
+                { json: options.json, successText: "Dead-letter message replayed." },
             );
-            const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "replayed", receipt, replayOf: id};
+            const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "replayed", receipt, replayOf: id };
             if (options.json) print(payload, true);
             else print(`Replayed ${envelope.name}@${envelope.version} as ${receipt.id}.`);
         } finally {
@@ -509,13 +535,13 @@ export default class EventsCommand extends RaitonCommand {
         if (!confirmed) throw new CancelledError();
         await loadProject(this.workdir, options.json);
         const removed = EventBusManager.current.deadLetters.purge(options.subscriber);
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "purged", removed};
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "purged", removed };
         if (options.json) print(payload, true);
         else print(`Purged ${removed} dead-letter message(s).`);
     }
 
     private async check(options: CheckOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         let baselineValue = options.baseline;
         if (!baselineValue) {
             if (!canPrompt(options)) {
@@ -528,7 +554,7 @@ export default class EventsCommand extends RaitonCommand {
             baselineValue = await promptInput({
                 message: "Baseline manifest file",
                 default: ".raiton/manifest.json",
-                validate: value => value.trim().length > 0 || "A baseline file is required.",
+                validate: (value) => value.trim().length > 0 || "A baseline file is required.",
                 json: options.json,
             });
         }
@@ -545,12 +571,14 @@ export default class EventsCommand extends RaitonCommand {
             });
         }
         const result = checkEventContracts(manifest, baseline);
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, ...result};
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, ...result };
         if (options.json) print(payload, true);
         else {
-            print(result.status === "breaking"
-                ? `Breaking event schema change(s) detected (${result.checked} contract(s) checked):`
-                : `Event contracts compatible (${result.checked} contract(s) checked).`);
+            print(
+                result.status === "breaking"
+                    ? `Breaking event schema change(s) detected (${result.checked} contract(s) checked):`
+                    : `Event contracts compatible (${result.checked} contract(s) checked).`,
+            );
             for (const change of result.changes) {
                 print(`  [${change.kind}] ${change.event}${change.path ? ` · ${change.path}` : ""}: ${change.message}`);
             }
@@ -559,7 +587,7 @@ export default class EventsCommand extends RaitonCommand {
     }
 
     private async asyncapi(options: AsyncApiOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const document = generateAsyncApi(manifest, {
             title: options.title,
             version: options.version,
@@ -589,17 +617,32 @@ export default class EventsCommand extends RaitonCommand {
                 });
             }
             if (options.dryRun) {
-                const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "planned", file: relative(this.workdir, filename), conflicts};
+                const payload = {
+                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                    status: "planned",
+                    file: relative(this.workdir, filename),
+                    conflicts,
+                };
                 if (options.json) print(payload, true);
                 else print(`Would write AsyncAPI document to ${payload.file}`);
                 return;
             }
-            fs.mkdirSync(path.dirname(filename), {recursive: true});
+            fs.mkdirSync(path.dirname(filename), { recursive: true });
             fs.writeFileSync(filename, JSON.stringify(document, null, 2) + "\n", "utf-8");
             if (options.json) {
-                print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "exported", file: relative(this.workdir, filename), channels: Object.keys(document.channels).length}, true);
+                print(
+                    {
+                        schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                        status: "exported",
+                        file: relative(this.workdir, filename),
+                        channels: Object.keys(document.channels).length,
+                    },
+                    true,
+                );
             } else {
-                print(`AsyncAPI document written to ${relative(this.workdir, filename)} (${Object.keys(document.channels).length} channel(s)).`);
+                print(
+                    `AsyncAPI document written to ${relative(this.workdir, filename)} (${Object.keys(document.channels).length} channel(s)).`,
+                );
             }
             return;
         }

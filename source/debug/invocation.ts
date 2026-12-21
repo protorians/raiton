@@ -1,6 +1,6 @@
-import type {ApplicationInterface} from "../types/application.ts";
-import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
-import type {ResolvedDebugConfig} from "./types.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import type { ProjectManifest, ProjectRouteManifest } from "../manifest/schema.ts";
+import type { ResolvedDebugConfig } from "./types.ts";
 import type {
     DebugContractStatus,
     DebugInvocationRequest,
@@ -8,12 +8,12 @@ import type {
     DebugResolvedRequest,
     DebugValidationIssue,
 } from "./types.ts";
-import {DEBUG_SCHEMA_VERSION} from "./types.ts";
-import {generateRequestId} from "../framework/observability/request.ts";
-import {DEFAULT_REDACT_KEYS, redactHeaders, redactValue, truncateValue} from "./redaction.ts";
-import {exampleForSchema} from "./examples.ts";
-import {sanitizeIssues} from "../contracts/errors.ts";
-import type {DebugJournalEntry, DebugReplayComparison} from "./types.ts";
+import { DEBUG_SCHEMA_VERSION } from "./types.ts";
+import { generateRequestId } from "../framework/observability/request.ts";
+import { DEFAULT_REDACT_KEYS, redactHeaders, redactValue, truncateValue } from "./redaction.ts";
+import { exampleForSchema } from "./examples.ts";
+import { sanitizeIssues } from "../contracts/errors.ts";
+import type { DebugJournalEntry, DebugReplayComparison } from "./types.ts";
 
 export class DebugInvocationError extends Error {
     public readonly code: string;
@@ -21,12 +21,15 @@ export class DebugInvocationError extends Error {
     public readonly location?: string;
     public readonly exitCode: number;
 
-    constructor(message: string, options: {
-        code?: string;
-        hint?: string;
-        location?: string;
-        exitCode?: number;
-    } = {}) {
+    constructor(
+        message: string,
+        options: {
+            code?: string;
+            hint?: string;
+            location?: string;
+            exitCode?: number;
+        } = {},
+    ) {
         super(message);
         this.name = "DebugInvocationError";
         this.code = options.code ?? "INVOCATION_FAILED";
@@ -66,7 +69,7 @@ function patternOf(routePath: string): RegExp {
 }
 
 function paramNames(routePath: string): string[] {
-    return [...normalize(routePath).matchAll(/:([A-Za-z0-9_]+)/g)].map(match => match[1]);
+    return [...normalize(routePath).matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => match[1]);
 }
 
 function splitPath(path: string): string {
@@ -89,17 +92,22 @@ function withoutPrefix(path: string, prefix: string): string {
     return path;
 }
 
-function matchRoute(manifest: ProjectManifest, method: string, path: string, application?: ApplicationInterface): ResolvedRoute | undefined {
+function matchRoute(
+    manifest: ProjectManifest,
+    method: string,
+    path: string,
+    application?: ApplicationInterface,
+): ResolvedRoute | undefined {
     const prefix = appPrefix(application);
     const candidates = new Set<string>([normalize(splitPath(path))]);
     if (prefix) candidates.add(normalize(withoutPrefix(normalize(splitPath(path)), prefix)));
 
     const entryMethod = method.toUpperCase();
-    const routes = manifest.routes.filter(route => route.method.toUpperCase() === entryMethod);
+    const routes = manifest.routes.filter((route) => route.method.toUpperCase() === entryMethod);
 
     for (const candidate of candidates) {
-        const exact = routes.find(route => normalize(route.path) === candidate);
-        if (exact) return {route: exact, params: {}};
+        const exact = routes.find((route) => normalize(route.path) === candidate);
+        if (exact) return { route: exact, params: {} };
     }
 
     for (const candidate of candidates) {
@@ -112,7 +120,7 @@ function matchRoute(manifest: ProjectManifest, method: string, path: string, app
             names.forEach((name, index) => {
                 params[name] = decodeURIComponent(match[index + 1]);
             });
-            return {route, params};
+            return { route, params };
         }
     }
 
@@ -129,7 +137,7 @@ function fillPath(routePath: string, params: Record<string, any>): string {
 function defaultBaseUrl(application?: ApplicationInterface): string {
     const app: any = application;
     const config = app?.config ?? {};
-    const protocol = app?.https?.enabled ? "https" : (config.protocole || "http");
+    const protocol = app?.https?.enabled ? "https" : config.protocole || "http";
     const host = config.hostname && config.hostname !== "0.0.0.0" ? config.hostname : "localhost";
     const port = config.port ? `:${config.port}` : "";
     const pathname = config.pathname && config.pathname !== "/" ? config.pathname.replace(/\/+$/, "") : "";
@@ -143,30 +151,39 @@ function joinUrl(base: string, routePath: string, query: Record<string, any>): s
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query ?? {})) {
         if (value === undefined || value === null) continue;
-        if (Array.isArray(value)) value.forEach(item => search.append(key, String(item)));
+        if (Array.isArray(value)) value.forEach((item) => search.append(key, String(item)));
         else search.append(key, String(value));
     }
     const serialized = search.toString();
     return `${root}${path}${serialized ? `?${serialized}` : ""}`;
 }
 
-function issueFromValidation(issues: Array<{path?: string; code?: string; message?: string; expected?: string; received?: string; location?: string}>): DebugValidationIssue[] {
-    return sanitizeIssues(issues as any[], {development: true}).map(issue => ({
+function issueFromValidation(
+    issues: Array<{
+        path?: string;
+        code?: string;
+        message?: string;
+        expected?: string;
+        received?: string;
+        location?: string;
+    }>,
+): DebugValidationIssue[] {
+    return sanitizeIssues(issues as any[], { development: true }).map((issue) => ({
         path: issue.path ? `/${issue.path.replace(/^\/+/, "")}` : "/",
         code: issue.code ?? "invalid_value",
         message: issue.message ?? "Invalid value",
-        ...(issue.expected !== undefined ? {expected: issue.expected} : {}),
-        ...(issue.received !== undefined ? {received: issue.received} : {}),
-        ...(issue.location !== undefined ? {location: issue.location} : {}),
+        ...(issue.expected !== undefined ? { expected: issue.expected } : {}),
+        ...(issue.received !== undefined ? { received: issue.received } : {}),
+        ...(issue.location !== undefined ? { location: issue.location } : {}),
     }));
 }
 
 async function validatePart(schema: any, value: any, part: string): Promise<DebugValidationIssue[]> {
     if (!schema) return [];
-    const {validateContract} = await import("../contracts/index.ts");
+    const { validateContract } = await import("../contracts/index.ts");
     const result = await validateContract(schema, value);
     if (result.success) return [];
-    return issueFromValidation(result.issues).map(issue => ({
+    return issueFromValidation(result.issues).map((issue) => ({
         ...issue,
         path: part ? `/${part}${issue.path === "/" ? "" : issue.path}` : issue.path,
     }));
@@ -211,27 +228,27 @@ export async function prepareInvocation(
 
     if (spec.example) {
         const exampleRoute = matchRoute(context.manifest, method, routePath, context.application);
-        const candidate = exampleRoute?.route ?? context.manifest.routes.find(item =>
-            item.method.toUpperCase() === method && normalize(item.path) === normalize(routePath));
-        const example = candidate?.examples?.find(item => item.name === spec.example);
-        if (!candidate || !example) {
-            throw new DebugInvocationError(
-                `Example '${spec.example}' not found for ${method} ${routePath}`,
-                {
-                    code: "EXAMPLE_NOT_FOUND",
-                    hint: candidate?.examples?.length
-                        ? `Available examples: ${candidate.examples.map(item => item.name).join(", ")}.`
-                        : "Declare an example with @Example() or omit --example to use the generated one.",
-                },
+        const candidate =
+            exampleRoute?.route ??
+            context.manifest.routes.find(
+                (item) => item.method.toUpperCase() === method && normalize(item.path) === normalize(routePath),
             );
+        const example = candidate?.examples?.find((item) => item.name === spec.example);
+        if (!candidate || !example) {
+            throw new DebugInvocationError(`Example '${spec.example}' not found for ${method} ${routePath}`, {
+                code: "EXAMPLE_NOT_FOUND",
+                hint: candidate?.examples?.length
+                    ? `Available examples: ${candidate.examples.map((item) => item.name).join(", ")}.`
+                    : "Declare an example with @Example() or omit --example to use the generated one.",
+            });
         }
         route = candidate;
-        params = {...(example.params ?? {}), ...(spec.params ?? {})};
+        params = { ...(example.params ?? {}), ...(spec.params ?? {}) };
         spec = {
             ...spec,
             body: spec.body === undefined ? example.body : spec.body,
-            query: {...(example.query ?? {}), ...(spec.query ?? {})},
-            headers: {...(example.headers ?? {}), ...(spec.headers ?? {})},
+            query: { ...(example.query ?? {}), ...(spec.query ?? {}) },
+            headers: { ...(example.headers ?? {}), ...(spec.headers ?? {}) },
             path: candidate.path,
         };
         routePath = candidate.path;
@@ -240,47 +257,42 @@ export async function prepareInvocation(
     const matched = matchRoute(context.manifest, method, routePath, context.application);
     if (matched) {
         route = matched.route;
-        params = {...matched.params, ...params, ...(spec.params ?? {})};
+        params = { ...matched.params, ...params, ...(spec.params ?? {}) };
         routePath = matched.route.path;
     } else if (route) {
-        params = {...params, ...(spec.params ?? {})};
+        params = { ...params, ...(spec.params ?? {}) };
     } else {
-        const {suggestRoute} = await import("../framework/utilities/route-suggestion.util.ts");
+        const { suggestRoute } = await import("../framework/utilities/route-suggestion.util.ts");
         const suggestion = suggestRoute(context.manifest.routes, method, splitPath(routePath));
-        throw new DebugInvocationError(
-            `Route ${method} ${splitPath(routePath)} was not registered`,
-            {
-                code: "ROUTE_NOT_FOUND",
-                hint: suggestion
-                    ? `Did you mean ${suggestion}? Run \`raiton routes\` to list every mounted route.`
-                    : "Run `raiton routes` to list every mounted route.",
-            },
-        );
+        throw new DebugInvocationError(`Route ${method} ${splitPath(routePath)} was not registered`, {
+            code: "ROUTE_NOT_FOUND",
+            hint: suggestion
+                ? `Did you mean ${suggestion}? Run \`raiton routes\` to list every mounted route.`
+                : "Run `raiton routes` to list every mounted route.",
+        });
     }
 
     const names = paramNames(route.path);
-    const missing = names.filter(name => params[name] === undefined || params[name] === null || params[name] === "");
+    const missing = names.filter((name) => params[name] === undefined || params[name] === null || params[name] === "");
     if (missing.length) {
         const expected = route.path.replace(/:([A-Za-z0-9_]+)/g, (_: string, name: string) =>
-            missing.includes(name) ? `{${name}}` : `{${name}}`);
-        throw new DebugInvocationError(
-            `Missing path parameter(s): ${missing.join(", ")}`,
-            {
-                code: "MISSING_PATH_PARAMETER",
-                hint: `Expected path: ${expected}. Provide ${missing.map(name => `--param ${name}=<value>`).join(" ")}.`,
-                location: route.file ? `${route.file}:${route.line}` : undefined,
-            },
+            missing.includes(name) ? `{${name}}` : `{${name}}`,
         );
+        throw new DebugInvocationError(`Missing path parameter(s): ${missing.join(", ")}`, {
+            code: "MISSING_PATH_PARAMETER",
+            hint: `Expected path: ${expected}. Provide ${missing.map((name) => `--param ${name}=<value>`).join(" ")}.`,
+            location: route.file ? `${route.file}:${route.line}` : undefined,
+        });
     }
 
-    const query = {...inlineQuery, ...(spec.query ?? {})};
+    const query = { ...inlineQuery, ...(spec.query ?? {}) };
     const headers: Record<string, string> = {};
     for (const [key, value] of Object.entries(spec.headers ?? {})) {
         if (value === undefined || value === null) continue;
         headers[key.toLowerCase()] = String(value);
     }
     const body = spec.body;
-    if (body !== undefined && !Object.keys(headers).some(key => key === "content-type")) {
+    if (body !== undefined && !Object.keys(headers).some((key) => key === "content-type")) {
         headers["content-type"] = "application/json";
     }
     if (spec.baseUrl) headers.accept ??= "application/json";
@@ -290,16 +302,16 @@ export async function prepareInvocation(
     if (route?.inputSchema || route?.querySchema || route?.paramsSchema || route?.headersSchema) {
         inputStatus = "valid";
         if (route.inputSchema) {
-            issues.push(...await validatePart(route.inputSchema, body, "body"));
+            issues.push(...(await validatePart(route.inputSchema, body, "body")));
         }
         if (route.querySchema) {
-            issues.push(...await validatePart(route.querySchema, query, "query"));
+            issues.push(...(await validatePart(route.querySchema, query, "query")));
         }
         if (route.paramsSchema) {
-            issues.push(...await validatePart(route.paramsSchema, params, "params"));
+            issues.push(...(await validatePart(route.paramsSchema, params, "params")));
         }
         if (route.headersSchema) {
-            issues.push(...await validatePart(route.headersSchema, headers, "headers"));
+            issues.push(...(await validatePart(route.headersSchema, headers, "headers")));
         }
         if (issues.length) inputStatus = "invalid";
     }
@@ -317,7 +329,7 @@ export async function prepareInvocation(
         params,
         query,
         headers: redactHeaders(headers, keys),
-        ...(body !== undefined ? {body: redactValue(body, {keys})} : {}),
+        ...(body !== undefined ? { body: redactValue(body, { keys }) } : {}),
     };
 
     return {
@@ -326,7 +338,7 @@ export async function prepareInvocation(
             headers,
             query,
             params,
-            ...(body !== undefined ? {body} : {}),
+            ...(body !== undefined ? { body } : {}),
         },
         route,
         contract: {
@@ -395,7 +407,7 @@ async function executeInProcess(
     application: ApplicationInterface,
     prepared: PreparedInvocation,
     timeoutMs: number,
-): Promise<{status: number; body: any; headers: Record<string, string>; durationMs: number}> {
+): Promise<{ status: number; body: any; headers: Record<string, string>; durationMs: number }> {
     const reply = mockReply();
     const headers = new Headers();
     for (const [key, value] of Object.entries(prepared.raw.headers ?? {})) {
@@ -416,22 +428,22 @@ async function executeInProcess(
     const started = performance.now();
     let timer: any;
     const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new DebugInvocationError(
-            `Invocation timed out after ${timeoutMs}ms`,
-            {
-                code: "INVOCATION_TIMEOUT",
-                hint: "Raise --timeout or check that the handler is not blocked.",
-                exitCode: 2,
-            },
-        )), timeoutMs);
+        timer = setTimeout(
+            () =>
+                reject(
+                    new DebugInvocationError(`Invocation timed out after ${timeoutMs}ms`, {
+                        code: "INVOCATION_TIMEOUT",
+                        hint: "Raise --timeout or check that the handler is not blocked.",
+                        exitCode: 2,
+                    }),
+                ),
+            timeoutMs,
+        );
         (timer as any)?.unref?.();
     });
 
     try {
-        await Promise.race([
-            (application as any).handle(req, reply),
-            timeout,
-        ]);
+        await Promise.race([(application as any).handle(req, reply), timeout]);
     } finally {
         clearTimeout(timer);
     }
@@ -447,7 +459,7 @@ async function executeInProcess(
 async function executeOverHttp(
     prepared: PreparedInvocation,
     timeoutMs: number,
-): Promise<{status: number; body: any; headers: Record<string, string>; durationMs: number}> {
+): Promise<{ status: number; body: any; headers: Record<string, string>; durationMs: number }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     (timer as any)?.unref?.();
@@ -457,8 +469,13 @@ async function executeOverHttp(
         const response = await fetch(prepared.resolved.url, {
             method: prepared.resolved.method,
             headers: prepared.raw.headers as any,
-            ...(prepared.raw.body !== undefined && prepared.resolved.method !== "GET" && prepared.resolved.method !== "HEAD"
-                ? {body: typeof prepared.raw.body === "string" ? prepared.raw.body : JSON.stringify(prepared.raw.body)}
+            ...(prepared.raw.body !== undefined &&
+            prepared.resolved.method !== "GET" &&
+            prepared.resolved.method !== "HEAD"
+                ? {
+                      body:
+                          typeof prepared.raw.body === "string" ? prepared.raw.body : JSON.stringify(prepared.raw.body),
+                  }
                 : {}),
             signal: controller.signal,
         });
@@ -475,26 +492,20 @@ async function executeOverHttp(
         response.headers.forEach((value, key) => {
             headers[key.toLowerCase()] = value;
         });
-        return {status: response.status, body, headers, durationMs: performance.now() - started};
+        return { status: response.status, body, headers, durationMs: performance.now() - started };
     } catch (error: any) {
         if (error?.name === "AbortError") {
-            throw new DebugInvocationError(
-                `Invocation timed out after ${timeoutMs}ms`,
-                {
-                    code: "INVOCATION_TIMEOUT",
-                    hint: "Raise --timeout or verify the target application is responsive.",
-                    exitCode: 2,
-                },
-            );
-        }
-        throw new DebugInvocationError(
-            `Cannot reach ${prepared.resolved.url}: ${error?.message ?? error}`,
-            {
-                code: "CONNECTION_FAILED",
-                hint: "Start the application or pass --url <base> to target a running instance.",
+            throw new DebugInvocationError(`Invocation timed out after ${timeoutMs}ms`, {
+                code: "INVOCATION_TIMEOUT",
+                hint: "Raise --timeout or verify the target application is responsive.",
                 exitCode: 2,
-            },
-        );
+            });
+        }
+        throw new DebugInvocationError(`Cannot reach ${prepared.resolved.url}: ${error?.message ?? error}`, {
+            code: "CONNECTION_FAILED",
+            hint: "Start the application or pass --url <base> to target a running instance.",
+            exitCode: 2,
+        });
     } finally {
         clearTimeout(timer);
     }
@@ -531,8 +542,8 @@ export async function invokeRoute(
                 url: prepared.resolved.url,
                 headers: prepared.resolved.headers,
                 query: prepared.resolved.query,
-                ...(Object.keys(prepared.resolved.params ?? {}).length ? {params: prepared.resolved.params} : {}),
-                ...(prepared.resolved.body !== undefined ? {body: prepared.resolved.body} : {}),
+                ...(Object.keys(prepared.resolved.params ?? {}).length ? { params: prepared.resolved.params } : {}),
+                ...(prepared.resolved.body !== undefined ? { body: prepared.resolved.body } : {}),
                 dryRun: true,
             },
             response: {
@@ -541,10 +552,14 @@ export async function invokeRoute(
                 requestId,
                 traceId: generateTraceId(),
             },
-            contract: {...prepared.contract, output: "unknown"},
+            contract: { ...prepared.contract, output: "unknown" },
             nextActions: [
                 `raiton call ${prepared.resolved.method} ${prepared.resolved.path} --dry-run`,
-                ...(prepared.route?.examples?.length ? [`raiton call ${prepared.resolved.method} ${prepared.resolved.path} --example ${prepared.route.examples[0].name}`] : []),
+                ...(prepared.route?.examples?.length
+                    ? [
+                          `raiton call ${prepared.resolved.method} ${prepared.resolved.path} --example ${prepared.route.examples[0].name}`,
+                      ]
+                    : []),
             ],
         };
     }
@@ -558,8 +573,8 @@ export async function invokeRoute(
                 url: prepared.resolved.url,
                 headers: prepared.resolved.headers,
                 query: prepared.resolved.query,
-                ...(Object.keys(prepared.resolved.params ?? {}).length ? {params: prepared.resolved.params} : {}),
-                ...(prepared.resolved.body !== undefined ? {body: prepared.resolved.body} : {}),
+                ...(Object.keys(prepared.resolved.params ?? {}).length ? { params: prepared.resolved.params } : {}),
+                ...(prepared.resolved.body !== undefined ? { body: prepared.resolved.body } : {}),
                 dryRun: true,
             },
             response: {
@@ -568,22 +583,23 @@ export async function invokeRoute(
                 requestId,
                 traceId: generateTraceId(),
             },
-            contract: {...prepared.contract, output: "unknown"},
+            contract: { ...prepared.contract, output: "unknown" },
             nextActions: nextActions(prepared.resolved.method, prepared.resolved.path, undefined, spec.example),
         };
     }
 
-    const executed = context.baseUrl && !context.application
-        ? await executeOverHttp(prepared, timeoutMs)
-        : context.application
-            ? await executeInProcess(context.application, prepared, timeoutMs)
-            : await executeOverHttp(prepared, timeoutMs);
+    const executed =
+        context.baseUrl && !context.application
+            ? await executeOverHttp(prepared, timeoutMs)
+            : context.application
+              ? await executeInProcess(context.application, prepared, timeoutMs)
+              : await executeOverHttp(prepared, timeoutMs);
 
     let outputStatus: DebugContractStatus["output"] = "absent";
     const outputIssues: DebugValidationIssue[] = [];
     if (prepared.route?.outputSchema) {
         outputStatus = "valid";
-        const {validateContract} = await import("../contracts/index.ts");
+        const { validateContract } = await import("../contracts/index.ts");
         const result = await validateContract(prepared.route.outputSchema as any, executed.body);
         if (!result.success) {
             outputStatus = "invalid";
@@ -592,9 +608,10 @@ export async function invokeRoute(
     }
 
     const responseRequestId = readHeader(executed.headers, "x-request-id") ?? requestId;
-    const responseTraceId = parseTraceparent(readHeader(executed.headers, "traceparent"))
-        ?? readHeader(executed.headers, "x-trace-id")
-        ?? generateTraceId();
+    const responseTraceId =
+        parseTraceparent(readHeader(executed.headers, "traceparent")) ??
+        readHeader(executed.headers, "x-trace-id") ??
+        generateTraceId();
 
     return {
         schemaVersion: DEBUG_SCHEMA_VERSION,
@@ -604,8 +621,8 @@ export async function invokeRoute(
             url: prepared.resolved.url,
             headers: prepared.resolved.headers,
             query: prepared.resolved.query,
-                ...(Object.keys(prepared.resolved.params ?? {}).length ? {params: prepared.resolved.params} : {}),
-            ...(prepared.resolved.body !== undefined ? {body: prepared.resolved.body} : {}),
+            ...(Object.keys(prepared.resolved.params ?? {}).length ? { params: prepared.resolved.params } : {}),
+            ...(prepared.resolved.body !== undefined ? { body: prepared.resolved.body } : {}),
         },
         response: {
             status: executed.status,
@@ -613,29 +630,26 @@ export async function invokeRoute(
             requestId: responseRequestId,
             traceId: responseTraceId,
             ...(executed.body !== undefined
-                ? {body: truncateValue(redactValue(executed.body, {keys}), maxBodyBytes)}
+                ? { body: truncateValue(redactValue(executed.body, { keys }), maxBodyBytes) }
                 : {}),
         },
         contract: {
             input: prepared.contract.input,
             output: outputStatus,
             issues: [...prepared.contract.issues, ...outputIssues],
-            ...(prepared.contract.route ? {route: prepared.contract.route} : {}),
+            ...(prepared.contract.route ? { route: prepared.contract.route } : {}),
         },
-        nextActions: nextActions(
-            prepared.resolved.method,
-            prepared.resolved.path,
-            responseRequestId,
-            spec.example,
-        ),
-        ...(spec.replayedFrom ? {replayedFrom: spec.replayedFrom} : {}),
+        nextActions: nextActions(prepared.resolved.method, prepared.resolved.path, responseRequestId, spec.example),
+        ...(spec.replayedFrom ? { replayedFrom: spec.replayedFrom } : {}),
     };
 }
 
 function generateTraceId(): string {
     let output = "";
     while (output.length < 32) {
-        output += Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
+        output += Math.floor(Math.random() * 0xffffffff)
+            .toString(16)
+            .padStart(8, "0");
     }
     return output.slice(0, 32);
 }
@@ -653,10 +667,7 @@ function stableStringify(value: any): string | undefined {
  * Compare a replay with the original journal entry. Captured bodies may be
  * absent in metadata mode, in which case the body comparison is `unknown`.
  */
-export function compareReplay(
-    previous: DebugJournalEntry,
-    result: DebugInvocationResult,
-): DebugReplayComparison {
+export function compareReplay(previous: DebugJournalEntry, result: DebugInvocationResult): DebugReplayComparison {
     const differences: string[] = [];
     const previousStatus = previous.response.status;
     const currentStatus = result.response.status;
@@ -670,17 +681,26 @@ export function compareReplay(
         differences.push(`error code: ${previousCode} → ${currentCode}`);
     }
 
-    const previousIssues = (previous.validation?.issues ?? []).map(issue => issue.path).sort().join(",");
-    const currentIssues = (result.contract.issues ?? []).map(issue => issue.path).sort().join(",");
+    const previousIssues = (previous.validation?.issues ?? [])
+        .map((issue) => issue.path)
+        .sort()
+        .join(",");
+    const currentIssues = (result.contract.issues ?? [])
+        .map((issue) => issue.path)
+        .sort()
+        .join(",");
     if (previousIssues !== currentIssues) {
         differences.push(`validation fields: [${previousIssues}] → [${currentIssues}]`);
     }
 
     const previousBody = stableStringify(previous.response.body);
     const currentBody = stableStringify(result.response.body);
-    const body = previousBody === undefined || currentBody === undefined
-        ? "unknown"
-        : previousBody === currentBody ? "same" : "changed";
+    const body =
+        previousBody === undefined || currentBody === undefined
+            ? "unknown"
+            : previousBody === currentBody
+              ? "same"
+              : "changed";
     if (body === "changed") differences.push("response body changed");
 
     return {
@@ -692,4 +712,4 @@ export function compareReplay(
     };
 }
 
-export {DEFAULT_REDACT_KEYS, exampleForSchema};
+export { DEFAULT_REDACT_KEYS, exampleForSchema };

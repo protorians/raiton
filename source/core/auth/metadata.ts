@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import type {AuthPolicyInterface} from "../../types/auth.ts";
+import type { AuthPolicyInterface } from "../../types/auth.ts";
 
 /**
  * Route-level authentication policy metadata.
@@ -24,7 +24,7 @@ function read(target: any, propertyKey?: string): AuthPolicyMetadata | undefined
 }
 
 function write(target: any, patch: Partial<AuthPolicyMetadata>, propertyKey?: string): AuthPolicyMetadata {
-    const current = read(target, propertyKey) ?? {strategies: []};
+    const current = read(target, propertyKey) ?? { strategies: [] };
     const merged: AuthPolicyMetadata = {
         ...current,
         ...patch,
@@ -42,8 +42,8 @@ function write(target: any, patch: Partial<AuthPolicyMetadata>, propertyKey?: st
 }
 
 export function setClassAuthPolicy(target: any, policy: Partial<AuthPolicyMetadata>): void {
-    write(target, {...policy, scope: "class"});
-    if (target?.prototype) write(target.prototype, {...policy, scope: "class"});
+    write(target, { ...policy, scope: "class" });
+    if (target?.prototype) write(target.prototype, { ...policy, scope: "class" });
 }
 
 export function setRouteAuthPolicy(target: any, propertyKey: string, policy: Partial<AuthPolicyMetadata>): void {
@@ -53,14 +53,14 @@ export function setRouteAuthPolicy(target: any, propertyKey: string, policy: Par
 export function markPublic(target: any, propertyKey?: string): void {
     if (propertyKey) {
         Reflect.defineMetadata(AUTH_PUBLIC_METADATA, true, target, propertyKey);
-        write(target, {public: true}, propertyKey);
+        write(target, { public: true }, propertyKey);
         return;
     }
     Reflect.defineMetadata(AUTH_PUBLIC_METADATA, true, target);
-    write(target, {public: true});
+    write(target, { public: true });
     if (target?.prototype) {
         Reflect.defineMetadata(AUTH_PUBLIC_METADATA, true, target.prototype);
-        write(target.prototype, {public: true});
+        write(target.prototype, { public: true });
     }
 }
 
@@ -72,36 +72,24 @@ function unique(values: Array<string | undefined>): string[] {
  * Merge class and method policies. Method strategies replace class strategies;
  * an empty method list inherits the class list. Roles and scopes accumulate.
  */
-export function resolveAuthPolicy(
-    controllerClass: any,
-    propertyKey?: string,
-): AuthPolicyInterface | undefined {
+export function resolveAuthPolicy(controllerClass: any, propertyKey?: string): AuthPolicyInterface | undefined {
     const classTarget = controllerClass?.prototype ?? controllerClass;
     const classPolicy = read(classTarget) ?? read(controllerClass);
     const methodTarget = controllerClass?.prototype;
     const methodPolicy = propertyKey && methodTarget ? read(methodTarget, propertyKey) : undefined;
 
     const publicRoute = Boolean(
-        classPolicy?.public
-        || methodPolicy?.public
-        || (methodTarget && propertyKey && Reflect.getMetadata(AUTH_PUBLIC_METADATA, methodTarget, propertyKey))
-        || read(classTarget)?.public
+        classPolicy?.public ||
+        methodPolicy?.public ||
+        (methodTarget && propertyKey && Reflect.getMetadata(AUTH_PUBLIC_METADATA, methodTarget, propertyKey)) ||
+        read(classTarget)?.public,
     );
 
     if (!classPolicy && !methodPolicy && !publicRoute) return undefined;
 
-    const strategies = unique([
-        ...(methodPolicy?.strategies ?? []),
-        ...(classPolicy?.strategies ?? []),
-    ]);
-    const roles = unique([
-        ...(classPolicy?.roles ?? []),
-        ...(methodPolicy?.roles ?? []),
-    ]);
-    const scopes = unique([
-        ...(classPolicy?.scopes ?? []),
-        ...(methodPolicy?.scopes ?? []),
-    ]);
+    const strategies = unique([...(methodPolicy?.strategies ?? []), ...(classPolicy?.strategies ?? [])]);
+    const roles = unique([...(classPolicy?.roles ?? []), ...(methodPolicy?.roles ?? [])]);
+    const scopes = unique([...(classPolicy?.scopes ?? []), ...(methodPolicy?.scopes ?? [])]);
 
     return {
         strategies,
@@ -109,10 +97,7 @@ export function resolveAuthPolicy(
         public: publicRoute || undefined,
         roles: roles.length ? roles : undefined,
         scopes: scopes.length ? scopes : undefined,
-        schemes: unique([
-            ...(methodPolicy?.schemes ?? []),
-            ...(classPolicy?.schemes ?? []),
-        ]),
+        schemes: unique([...(methodPolicy?.schemes ?? []), ...(classPolicy?.schemes ?? [])]),
         realm: methodPolicy?.realm ?? classPolicy?.realm,
         schemeStrategy: methodPolicy?.schemeStrategy ?? classPolicy?.schemeStrategy,
     };

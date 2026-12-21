@@ -1,5 +1,5 @@
-import {Logger} from "@protorians/logger";
-import type {McpAuditEvent} from "../../types/index.ts";
+import { Logger } from "@protorians/logger";
+import type { McpAuditEvent } from "../../types/index.ts";
 
 const SENSITIVE = /(authorization|token|secret|password|passphrase|api[-_]?key|credential|cookie)/i;
 
@@ -7,7 +7,7 @@ export function redact(value: any, depth = 0): any {
     if (depth > 6) return "[truncated]";
     if (value === null || value === undefined) return value;
     if (typeof value === "string") return value.length > 512 ? `${value.slice(0, 512)}…` : value;
-    if (Array.isArray(value)) return value.map(item => redact(item, depth + 1));
+    if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));
     if (typeof value === "object") {
         const output: Record<string, any> = {};
         for (const [key, child] of Object.entries(value)) {
@@ -45,8 +45,8 @@ export class McpAudit {
         }
         Logger.info(
             `[mcp:audit] ${safe.server}.${safe.tool} call=${safe.callId} ` +
-            `actor=${safe.actor ?? "anonymous"} transport=${safe.transport ?? "unknown"} ` +
-            `duration=${safe.durationMs}ms success=${safe.success}`
+                `actor=${safe.actor ?? "anonymous"} transport=${safe.transport ?? "unknown"} ` +
+                `duration=${safe.durationMs}ms success=${safe.success}`,
         );
         return safe;
     }

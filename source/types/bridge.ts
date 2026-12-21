@@ -1,8 +1,8 @@
-import type {ConstructorType} from "./contruct.ts";
-import type {HookHandlerCallable, HookNameType} from "./core.ts";
-import type {MiddlewareType} from "./middleware.ts";
-import type {PluginConstructType, PluginInterface} from "./plugin.ts";
-import type {Route} from "../core/router/route.ts";
+import type { ConstructorType } from "./contruct.ts";
+import type { HookHandlerCallable, HookNameType } from "./core.ts";
+import type { MiddlewareType } from "./middleware.ts";
+import type { PluginConstructType, PluginInterface } from "./plugin.ts";
+import type { Route } from "../core/router/route.ts";
 
 /**
  * Semantic kind of an artifact resolved by the framework.

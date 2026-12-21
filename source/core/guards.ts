@@ -1,5 +1,5 @@
-import {GuardDeclaration} from "../types/index.ts";
-import {Logger} from "@protorians/logger";
+import { GuardDeclaration } from "../types/index.ts";
+import { Logger } from "@protorians/logger";
 
 export class RaitonGuards {
     protected static _map: Map<string, GuardDeclaration> = new Map();
@@ -19,25 +19,25 @@ export class RaitonGuards {
     }
 
     static removeAll(): typeof this {
-        Logger.error('Removing all guards');
+        Logger.error("Removing all guards");
         this._map.clear();
         return this;
     }
 
     static enabled(name: string): boolean {
         const guard = this.get(name);
-        return (!guard) ? false : guard.enabled;
+        return !guard ? false : guard.enabled;
     }
 
     static enable(name: string): typeof this {
         const guard = this.get(name);
-        if(guard) guard.enabled = true;
+        if (guard) guard.enabled = true;
         return this;
     }
 
-    static disable(name: string){
+    static disable(name: string) {
         const guard = this.get(name);
-        if(guard) guard.enabled = false;
+        if (guard) guard.enabled = false;
         return this;
     }
 }

@@ -1,49 +1,45 @@
 import fs from "node:fs";
-import {BuilderHMRDeclarationInterface} from "../../types/index.ts";
-import {LBadge, Logger} from "@protorians/logger";
-import {RaitonThread} from "../thread.ts";
-import {Injection} from "../injection/index.ts";
-import {Artifacts, type ArtifactClassification} from "../../framework/artifacts.ts";
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
+import { BuilderHMRDeclarationInterface } from "../../types/index.ts";
+import { LBadge, Logger } from "@protorians/logger";
+import { RaitonThread } from "../thread.ts";
+import { Injection } from "../injection/index.ts";
+import { Artifacts, type ArtifactClassification } from "../../framework/artifacts.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
 import path from "node:path";
-import {ControllerRouteTracker} from "./tracker.ts";
-import {ArtifactRegistry} from "../bridge/registry.ts";
-import {isMountableClassification, kindForClassification, mountArtifact} from "../artifact-mount.ts";
-import {compileController} from "./compiler.ts";
-import {discoverEventContracts} from "../events/builder.ts";
-import {isHookForConstruct} from "../artifact-hooks/metadata.ts";
+import { ControllerRouteTracker } from "./tracker.ts";
+import { ArtifactRegistry } from "../bridge/registry.ts";
+import { isMountableClassification, kindForClassification, mountArtifact } from "../artifact-mount.ts";
+import { compileController } from "./compiler.ts";
+import { discoverEventContracts } from "../events/builder.ts";
+import { isHookForConstruct } from "../artifact-hooks/metadata.ts";
 
 export class ControllerBuilder {
-
     static async scan(workdir: string) {
-        const files = fs.readdirSync(workdir, {recursive: true})
-            .map(file => file.toString());
-        const output: any[] = []
-        const timestamp = Date.now()
+        const files = fs.readdirSync(workdir, { recursive: true }).map((file) => file.toString());
+        const output: any[] = [];
+        const timestamp = Date.now();
 
         // One classification per file, reused by both passes. The source
         // directory is read exactly once. The bridge file and the local files
         // it declares are excluded so they are mounted only once.
         const entries = files
-            .map(file => {
+            .map((file) => {
                 const filename = path.join(workdir, file);
-                return {filename, classification: Artifacts.classify(filename)}
+                return { filename, classification: Artifacts.classify(filename) };
             })
-            .filter(({filename}) =>
-                !Artifacts.isBridge(filename) && !ArtifactRegistry.isExcludedFile(filename)
-            )
+            .filter(({ filename }) => !Artifacts.isBridge(filename) && !ArtifactRegistry.isExcludedFile(filename));
 
-        for (const {filename, classification} of entries) {
-            if (classification?.channel !== 'hmr:di') continue;
+        for (const { filename, classification } of entries) {
+            if (classification?.channel !== "hmr:di") continue;
             await this.loadDiArtifact(filename, 1, timestamp);
         }
 
         // Event contracts must be imported before subscribers are compiled so
         // every `@OnEvent(contract)` can be resolved by name and version.
-        for (const {filename, classification} of entries) {
-            if (classification?.channel !== 'hmr:event-contract') continue;
-            const imported = await import(`${filename}?v=1&t=${timestamp}`)
-            discoverEventContracts(imported, filename, 'scan')
+        for (const { filename, classification } of entries) {
+            if (classification?.channel !== "hmr:event-contract") continue;
+            const imported = await import(`${filename}?v=1&t=${timestamp}`);
+            discoverEventContracts(imported, filename, "scan");
         }
 
         // Artifact hooks must be registered before any controller compiles so
@@ -52,14 +48,14 @@ export class ControllerBuilder {
         // explicitly carry @HookFor: they remain lifecycle listeners.
         const application = RaitonThread.current?.application;
         if (application) {
-            for (const {filename, classification} of entries) {
-                if (classification?.channel !== 'hmr:hook') continue;
-                if (classification.artifactType !== 'hook') continue;
-                const imported = await import(`${filename}?v=1&t=${timestamp}`)
+            for (const { filename, classification } of entries) {
+                if (classification?.channel !== "hmr:hook") continue;
+                if (classification.artifactType !== "hook") continue;
+                const imported = await import(`${filename}?v=1&t=${timestamp}`);
                 for (const mod of Object.values(imported)) {
-                    if (typeof mod !== 'function' || !isHookForConstruct(mod)) continue;
-                    await mountArtifact(mod as any, 'artifact-hook', application, {
-                        origin: 'scan',
+                    if (typeof mod !== "function" || !isHookForConstruct(mod)) continue;
+                    await mountArtifact(mod as any, "artifact-hook", application, {
+                        origin: "scan",
                         file: filename,
                     });
                 }
@@ -67,57 +63,56 @@ export class ControllerBuilder {
             (application as any).artifactHooks?.apply?.();
         }
 
-        for (const {filename, classification} of entries) {
+        for (const { filename, classification } of entries) {
             if (!classification) continue;
-            output.push(await this.build<any>({filename, version: 1, timestamp}, classification))
+            output.push(await this.build<any>({ filename, version: 1, timestamp }, classification));
         }
 
-        return output.filter(f => typeof f !== 'undefined');
+        return output.filter((f) => typeof f !== "undefined");
     }
 
     static async loadDiArtifact(filename: string, version = 1, timestamp = Date.now()): Promise<void> {
-        const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+        const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`);
 
         for (const mod of Object.values(imported)) {
-            const name = (mod && typeof mod === 'object' && 'name' in mod) ? mod.name : (
-                typeof mod === 'function' ? mod.name ?? mod.constructor.name : undefined
-            );
+            const name =
+                mod && typeof mod === "object" && "name" in mod
+                    ? mod.name
+                    : typeof mod === "function"
+                      ? (mod.name ?? mod.constructor.name)
+                      : undefined;
 
-            if (typeof name === 'string' && Injection.has(name)) {
-                Injection.registerArtifactPath(name, filename)
+            if (typeof name === "string" && Injection.has(name)) {
+                Injection.registerArtifactPath(name, filename);
             }
         }
     }
 
     static async build<T>(
-        {filename, version, timestamp}: BuilderHMRDeclarationInterface,
+        { filename, version, timestamp }: BuilderHMRDeclarationInterface,
         classification?: ArtifactClassification | null,
     ): Promise<T | undefined> {
-        const resolvedClassification = classification === undefined
-            ? Artifacts.classify(filename)
-            : classification
+        const resolvedClassification = classification === undefined ? Artifacts.classify(filename) : classification;
 
-        if (!resolvedClassification)
-            return undefined;
+        if (!resolvedClassification) return undefined;
 
-        if (!isMountableClassification(resolvedClassification))
-            return undefined;
+        if (!isMountableClassification(resolvedClassification)) return undefined;
 
-        const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`)
+        const imported = await import(`${filename}?v=${version || 1}&t=${timestamp || Date.now()}`);
         const artifact = resolveArtifact(imported, {
-            isController: resolvedClassification.channel === 'hmr:controller',
-            isSocket: resolvedClassification.channel === 'hmr:socket',
-            isMcp: resolvedClassification.channel === 'hmr:mcp',
-            isScheduler: resolvedClassification.channel === 'hmr:scheduler',
-            isEvent: resolvedClassification.channel === 'hmr:event',
-            isPlugin: resolvedClassification.channel === 'hmr:plugin',
-            isModule: resolvedClassification.channel === 'hmr:module',
-            isAgent: resolvedClassification.channel === 'hmr:agent',
-            isKit: resolvedClassification.channel === 'hmr:kit',
+            isController: resolvedClassification.channel === "hmr:controller",
+            isSocket: resolvedClassification.channel === "hmr:socket",
+            isMcp: resolvedClassification.channel === "hmr:mcp",
+            isScheduler: resolvedClassification.channel === "hmr:scheduler",
+            isEvent: resolvedClassification.channel === "hmr:event",
+            isPlugin: resolvedClassification.channel === "hmr:plugin",
+            isModule: resolvedClassification.channel === "hmr:module",
+            isAgent: resolvedClassification.channel === "hmr:agent",
+            isKit: resolvedClassification.channel === "hmr:kit",
         });
 
         if (!artifact) return undefined;
-        return await this.buildArtifact<T>(artifact, resolvedClassification, "scan", {file: filename});
+        return await this.buildArtifact<T>(artifact, resolvedClassification, "scan", { file: filename });
     }
 
     /**
@@ -129,7 +124,7 @@ export class ControllerBuilder {
         artifact: any,
         classification: ArtifactClassification,
         origin: "scan" | "bridge" = "scan",
-        options: {file?: string; package?: string} = {},
+        options: { file?: string; package?: string } = {},
     ): Promise<T | undefined> {
         if (!artifact || !isMountableClassification(classification)) return undefined;
         if (!RaitonThread.current?.application) return undefined;
@@ -137,52 +132,58 @@ export class ControllerBuilder {
         const existing = ArtifactRegistry.getByConstruct(artifact);
         if (existing) {
             if (origin === "bridge" && existing.origin !== "bridge" && existing.origin !== "package") {
-                Logger.debug(
-                    `[bridge] ${artifact.name ?? "artifact"} already mounted by the scan; skipping duplicate`
-                );
+                Logger.debug(`[bridge] ${artifact.name ?? "artifact"} already mounted by the scan; skipping duplicate`);
             }
             return existing as unknown as T;
         }
 
-        const record = await mountArtifact(artifact, kindForClassification(classification), RaitonThread.current.application, {
-            origin,
-            file: options.file,
-            package: options.package,
-        });
+        const record = await mountArtifact(
+            artifact,
+            kindForClassification(classification),
+            RaitonThread.current.application,
+            {
+                origin,
+                file: options.file,
+                package: options.package,
+            },
+        );
         return record as unknown as T;
     }
 
     static async recompile(modulo: any, filename: string): Promise<void> {
-        const app = RaitonThread.current?.application
-        if (!app) return
+        const app = RaitonThread.current?.application;
+        if (!app) return;
 
-        const rootScope = (app as any).root
+        const rootScope = (app as any).root;
 
         // A controller edit may rename the class. Remove routes tracked under
         // the previous name(s) for this file before compiling the new class.
         if (rootScope?.router && filename) {
             for (const previousName of Injection.getArtifactNames(filename)) {
-                ControllerRouteTracker.removeRoutes(previousName, rootScope.router)
-                Injection.invalidateCascade(previousName)
+                ControllerRouteTracker.removeRoutes(previousName, rootScope.router);
+                Injection.invalidateCascade(previousName);
             }
         }
 
         for (const mod of Object.values(modulo)) {
-            const name = (mod && typeof mod === 'object' && 'name' in mod) ? mod.name : (
-                typeof mod === 'function' ? mod.name ?? mod.constructor.name : undefined
-            );
+            const name =
+                mod && typeof mod === "object" && "name" in mod
+                    ? mod.name
+                    : typeof mod === "function"
+                      ? (mod.name ?? mod.constructor.name)
+                      : undefined;
 
-            if (typeof name === 'string' && typeof mod === 'function') {
-                Injection.invalidateCascade(name)
+            if (typeof name === "string" && typeof mod === "function") {
+                Injection.invalidateCascade(name);
                 if (rootScope?.router) {
-                    ControllerRouteTracker.removeRoutes(name, rootScope.router)
+                    ControllerRouteTracker.removeRoutes(name, rootScope.router);
                 }
-                Injection.updateConstruct(name, mod as any)
-                if (filename) Injection.registerArtifactPath(name, filename)
+                Injection.updateConstruct(name, mod as any);
+                if (filename) Injection.registerArtifactPath(name, filename);
                 // Reapply hooks declared for the previous class object to the
                 // freshly compiled target without manual re-registration.
-                ;(app as any).artifactHooks?.rebindTargetName?.(name, mod)
-                compileController(mod, app)
+                (app as any).artifactHooks?.rebindTargetName?.(name, mod);
+                compileController(mod, app);
             }
         }
     }
@@ -210,7 +211,7 @@ interface ArtifactKinds {
  * serveur fantôme (nom et métadonnées vides) sur le même chemin HTTP.
  */
 export function resolveArtifact(imported: any, kinds: ArtifactKinds): any {
-    if (!imported || typeof imported !== 'object') return imported;
+    if (!imported || typeof imported !== "object") return imported;
 
     const keys: symbol[] = [];
     if (kinds.isController) keys.push(METADATA_KEYS.CONTROLLERS);
@@ -223,34 +224,39 @@ export function resolveArtifact(imported: any, kinds: ArtifactKinds): any {
     if (kinds.isAgent) keys.push(METADATA_KEYS.AGENT);
     if (kinds.isKit) keys.push(METADATA_KEYS.KIT);
 
-    const decorated = Object.values(imported)
-        .find((candidate) => isDecoratedArtifact(candidate, keys));
+    const decorated = Object.values(imported).find((candidate) => isDecoratedArtifact(candidate, keys));
     if (decorated) return decorated;
 
     // Declarative artifacts (`defineModule`, `defineAgent`) are plain objects.
     if (kinds.isModule) {
-        const definition = findDefinition(imported, importedValue =>
-            typeof importedValue?.setup === "function"
-            || Array.isArray(importedValue?.capabilities)
-            || Array.isArray(importedValue?.requires),
+        const definition = findDefinition(
+            imported,
+            (importedValue) =>
+                typeof importedValue?.setup === "function" ||
+                Array.isArray(importedValue?.capabilities) ||
+                Array.isArray(importedValue?.requires),
         );
         if (definition) return definition;
     }
     if (kinds.isAgent) {
-        const definition = findDefinition(imported, importedValue =>
-            Boolean(importedValue?.instructions)
-            || Array.isArray(importedValue?.tools)
-            || Array.isArray(importedValue?.guardrails)
-            || typeof importedValue?.provider === "string"
-            || typeof importedValue?.model === "string",
+        const definition = findDefinition(
+            imported,
+            (importedValue) =>
+                Boolean(importedValue?.instructions) ||
+                Array.isArray(importedValue?.tools) ||
+                Array.isArray(importedValue?.guardrails) ||
+                typeof importedValue?.provider === "string" ||
+                typeof importedValue?.model === "string",
         );
         if (definition) return definition;
     }
     if (kinds.isKit) {
-        const definition = findDefinition(imported, importedValue =>
-            Array.isArray(importedValue?.capabilities)
-            || Array.isArray(importedValue?.resources)
-            || Array.isArray(importedValue?.compliance),
+        const definition = findDefinition(
+            imported,
+            (importedValue) =>
+                Array.isArray(importedValue?.capabilities) ||
+                Array.isArray(importedValue?.resources) ||
+                Array.isArray(importedValue?.compliance),
         );
         if (definition) return definition;
     }
@@ -260,19 +266,18 @@ export function resolveArtifact(imported: any, kinds: ArtifactKinds): any {
 
 function findDefinition(imported: any, predicate: (value: any) => boolean): any | undefined {
     const candidates = [...Object.values(imported), imported.default];
-    return candidates.find(candidate =>
-        candidate
-        && typeof candidate === "object"
-        && typeof candidate.name === "string"
-        && predicate(candidate),
+    return candidates.find(
+        (candidate) =>
+            candidate && typeof candidate === "object" && typeof candidate.name === "string" && predicate(candidate),
     );
 }
 
 function isDecoratedArtifact(candidate: any, keys: symbol[]): boolean {
-    if (typeof candidate !== 'function') return false;
+    if (typeof candidate !== "function") return false;
     const prototype = candidate.prototype;
-    return keys.some((key) =>
-        (prototype ? Boolean(Reflect.getMetadata(key, prototype)) : false)
-        || Boolean(Reflect.getMetadata(key, candidate)),
+    return keys.some(
+        (key) =>
+            (prototype ? Boolean(Reflect.getMetadata(key, prototype)) : false) ||
+            Boolean(Reflect.getMetadata(key, candidate)),
     );
 }

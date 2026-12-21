@@ -1,7 +1,7 @@
-import type {PqcProvider} from "./provider.ts";
-import {PqcError} from "./errors.ts";
-import {NoblePqcProvider} from "./noble-provider.ts";
-import {WebCryptoPqcProvider} from "./web-crypto-provider.ts";
+import type { PqcProvider } from "./provider.ts";
+import { PqcError } from "./errors.ts";
+import { NoblePqcProvider } from "./noble-provider.ts";
+import { WebCryptoPqcProvider } from "./web-crypto-provider.ts";
 
 const REGISTRY_SYMBOL = Symbol.for("raiton:pqc:providers");
 
@@ -49,8 +49,7 @@ export async function resolvePqcProvider(name = "auto"): Promise<PqcProvider> {
     if (normalized === "auto") {
         const webcrypto = await instantiate(() => new WebCryptoPqcProvider());
         const capabilities = webcrypto.capabilities();
-        if (capabilities.kem.includes("x25519+ml-kem-768")
-            && capabilities.signature.includes("ml-dsa-65")) {
+        if (capabilities.kem.includes("x25519+ml-kem-768") && capabilities.signature.includes("ml-dsa-65")) {
             return webcrypto;
         }
         await webcrypto.close?.();
@@ -63,7 +62,7 @@ export async function resolvePqcProvider(name = "auto"): Promise<PqcProvider> {
                 {
                     cause: error,
                     details: {
-                        action: 'Install the optional dependency with `bun add @noble/post-quantum` (or set pqc.provider).',
+                        action: "Install the optional dependency with `bun add @noble/post-quantum` (or set pqc.provider).",
                     },
                 },
             );
@@ -77,7 +76,7 @@ export async function resolvePqcProvider(name = "auto"): Promise<PqcProvider> {
             throw new PqcError(
                 "PQC_ALGORITHM_UNAVAILABLE",
                 "WebCrypto on this runtime does not expose post-quantum algorithms",
-                {details: {provider: "webcrypto", action: "Use pqc.provider: 'auto' or 'noble'."}},
+                { details: { provider: "webcrypto", action: "Use pqc.provider: 'auto' or 'noble'." } },
             );
         }
         return provider;

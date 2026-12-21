@@ -5,10 +5,10 @@ import type {
     QueueCountsInterface,
     QueueHarnessInterface,
 } from "../../types/queues.ts";
-import {QueueManager} from "../../core/queues/manager.ts";
-import {QueueRegistry} from "../../core/queues/registry.ts";
-import {QueueService} from "../../core/queues/service.ts";
-import {MemoryJobBackend} from "../../core/queues/memory.backend.ts";
+import { QueueManager } from "../../core/queues/manager.ts";
+import { QueueRegistry } from "../../core/queues/registry.ts";
+import { QueueService } from "../../core/queues/service.ts";
+import { MemoryJobBackend } from "../../core/queues/memory.backend.ts";
 
 /**
  * Queue harness (spec 008 T028). It uses the in-memory backend and the real

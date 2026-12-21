@@ -1,5 +1,5 @@
-import {LBadge, Logger} from "@protorians/logger";
-import {EventBus, EventBusEnum} from "@protorians/events-bus";
+import { LBadge, Logger } from "@protorians/logger";
+import { EventBus, EventBusEnum } from "@protorians/events-bus";
 
 /**
  * Represents a throwable error that extends the built-in JavaScript Error class.
@@ -11,11 +11,15 @@ import {EventBus, EventBusEnum} from "@protorians/events-bus";
  * or the provided parameters.
  */
 export class Throwable extends Error {
-    constructor(message: string, protected statusCode: number = 500, label?: string) {
+    constructor(
+        message: string,
+        protected statusCode: number = 500,
+        label?: string,
+    ) {
         super(message);
-        this.name = 'Throwable';
+        this.name = "Throwable";
         if (label) Logger.debug(LBadge.debug(label), message);
-        EventBus.dispatch(EventBusEnum.SERVER_THROW, {error: this})
+        EventBus.dispatch(EventBusEnum.SERVER_THROW, { error: this });
     }
 
     /**
@@ -27,8 +31,8 @@ export class Throwable extends Error {
      * @return {void} This method does not return a value.
      */
     static error(message: string, soft: boolean = true, statusCode: number = 500): void {
-        EventBus.dispatch(EventBusEnum.SERVER_ERROR, {message, soft})
-        if (!soft) throw new Throwable(message, statusCode, 'ERR');
+        EventBus.dispatch(EventBusEnum.SERVER_ERROR, { message, soft });
+        if (!soft) throw new Throwable(message, statusCode, "ERR");
     }
 
     /**
@@ -40,8 +44,8 @@ export class Throwable extends Error {
      * @return {void} This method does not return a value.
      */
     static warning(message: string, soft: boolean = true, statusCode: number = 500): void {
-        EventBus.dispatch(EventBusEnum.SERVER_WARNING, {message, soft})
-        if (!soft) throw new Throwable(message, statusCode, 'WRN');
+        EventBus.dispatch(EventBusEnum.SERVER_WARNING, { message, soft });
+        if (!soft) throw new Throwable(message, statusCode, "WRN");
     }
 
     /**
@@ -51,8 +55,8 @@ export class Throwable extends Error {
      * @return {void} This method does not return a value as it terminates the process.
      */
     static critical(message: string): void {
-        Logger.debug(LBadge.debug('CRITICAL'), message);
-        EventBus.dispatch(EventBusEnum.SERVER_CRITICAL, {message})
+        Logger.debug(LBadge.debug("CRITICAL"), message);
+        EventBus.dispatch(EventBusEnum.SERVER_CRITICAL, { message });
         process.exit(1);
     }
 }
@@ -66,7 +70,8 @@ export class Throwable extends Error {
  * @param statusCode
  * @returns {void}
  */
-export const throwError = (message: string, soft: boolean = true, statusCode: number = 500): void => Throwable.error(message, soft, statusCode);
+export const throwError = (message: string, soft: boolean = true, statusCode: number = 500): void =>
+    Throwable.error(message, soft, statusCode);
 
 /**
  * Function to throw an error with a specified message.
@@ -75,7 +80,8 @@ export const throwError = (message: string, soft: boolean = true, statusCode: nu
  * @param statusCode
  * @throws {Throwable} always throw an error with the provided message.
  */
-export const throwException = (message: string, statusCode: number = 500): void => throwError(message, false, statusCode);
+export const throwException = (message: string, statusCode: number = 500): void =>
+    throwError(message, false, statusCode);
 
 /**
  * Emits a warning with the specified message and behavior.

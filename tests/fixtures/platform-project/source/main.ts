@@ -1,7 +1,7 @@
 import "reflect-metadata";
-import {Application} from "../../../../source/core/index.ts";
-import {RuntimeType} from "../../../../source/framework/enums/index.ts";
-import type {ThreadInterface} from "../../../../source/types/index.ts";
+import { Application } from "../../../../source/core/index.ts";
+import { RuntimeType } from "../../../../source/framework/enums/index.ts";
+import type { ThreadInterface } from "../../../../source/types/index.ts";
 
 export default async (thread: ThreadInterface) => {
     const app = new Application({
@@ -9,8 +9,10 @@ export default async (thread: ThreadInterface) => {
         prefix: "/api",
     });
 
-    return await thread.setup({
-        application: app,
-        runtime: RuntimeType.Bun,
-    }).run();
+    return await thread
+        .setup({
+            application: app,
+            runtime: RuntimeType.Bun,
+        })
+        .run();
 };

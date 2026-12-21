@@ -52,8 +52,7 @@ export const QUEUE_TRANSPORT_CAPABILITIES: EventTransportCapabilitiesInterface =
 };
 
 export function subscriptionId(subscription: EventSubscriptionInterface): string {
-    return subscription.id
-        || `${subscription.subscriber}:${subscription.queue}:${subscription.group ?? "broadcast"}`;
+    return subscription.id || `${subscription.subscriber}:${subscription.queue}:${subscription.group ?? "broadcast"}`;
 }
 
 /** Does a subscription event pattern (`name` or `name@version` or `*`) match? */
@@ -62,17 +61,11 @@ export function eventMatches(pattern: string, envelope: Pick<EventEnvelope, "nam
     return pattern === `${envelope.name}@${envelope.version}`;
 }
 
-export function subscriptionMatches(
-    events: string[],
-    envelope: Pick<EventEnvelope, "name" | "version">,
-): boolean {
-    return events.some(pattern => eventMatches(pattern, envelope));
+export function subscriptionMatches(events: string[], envelope: Pick<EventEnvelope, "name" | "version">): boolean {
+    return events.some((pattern) => eventMatches(pattern, envelope));
 }
 
-export function acceptedReceipt(
-    envelope: EventEnvelope,
-    transport: string,
-): PublishReceiptInterface {
+export function acceptedReceipt(envelope: EventEnvelope, transport: string): PublishReceiptInterface {
     return {
         id: envelope.id,
         name: envelope.name,

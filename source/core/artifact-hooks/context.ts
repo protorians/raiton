@@ -1,5 +1,5 @@
-import {AsyncLocalStorage} from "node:async_hooks";
-import type {ContextInterface} from "../../types/index.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { ContextInterface } from "../../types/index.ts";
 
 type AsyncStorageLike = {
     getStore(): ContextInterface | undefined;

@@ -159,9 +159,9 @@ export function updateKind(from: string, to: string): "none" | "patch" | "minor"
 /** Release notes often carry the conventional-changelog breaking section. */
 export function releaseNotesHaveBreakingChanges(body: string | null | undefined): boolean {
     if (!body) return false;
-    return /^#{1,6}\s+Breaking Changes\b/im.test(body)
-        || /\bBREAKING[ -]CHANGE\b/i.test(body)
-        || /^###\s+💥/m.test(body);
+    return (
+        /^#{1,6}\s+Breaking Changes\b/im.test(body) || /\bBREAKING[ -]CHANGE\b/i.test(body) || /^###\s+💥/m.test(body)
+    );
 }
 
 /**

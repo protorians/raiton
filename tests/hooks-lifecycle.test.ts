@@ -1,8 +1,8 @@
 import "reflect-metadata";
-import {afterEach, describe, expect, it} from "bun:test";
-import {Application} from "../source/core/application.ts";
-import {HttpException} from "../source/framework/exceptions/http-exception.ts";
-import {HttpStatus} from "../source/framework/enums/http-status.enum.ts";
+import { afterEach, describe, expect, it } from "bun:test";
+import { Application } from "../source/core/application.ts";
+import { HttpException } from "../source/framework/exceptions/http-exception.ts";
+import { HttpStatus } from "../source/framework/enums/http-status.enum.ts";
 
 class MockReply {
     statusCode = 200;
@@ -31,25 +31,24 @@ class MockReply {
         this.send(json);
     }
 
-    type() {
-    }
+    type() {}
 }
 
-function request(method: string, url: string, options: {body?: any; headers?: Record<string, string>} = {}) {
+function request(method: string, url: string, options: { body?: any; headers?: Record<string, string> } = {}) {
     const reply = new MockReply();
     const input: any = {
         method,
         url,
         headers: new Headers(options.headers ?? {}),
-        ...(options.body !== undefined ? {body: options.body} : {}),
+        ...(options.body !== undefined ? { body: options.body } : {}),
     };
-    return {input, reply};
+    return { input, reply };
 }
 
 const applications: Application[] = [];
 
 function application(options: any = {}): Application {
-    const app = new Application({port: 0, ...options});
+    const app = new Application({ port: 0, ...options });
     applications.push(app);
     return app;
 }
@@ -67,16 +66,16 @@ describe("lifecycle hooks", () => {
                 events.push(phase);
             });
         }
-        app.post("/body", (ctx: any) => ({name: ctx.req.body.name}));
+        app.post("/body", (ctx: any) => ({ name: ctx.req.body.name }));
 
-        const {input, reply} = request("POST", "/body", {
-            body: JSON.stringify({name: "Ada"}),
-            headers: {"content-type": "application/json"},
+        const { input, reply } = request("POST", "/body", {
+            body: JSON.stringify({ name: "Ada" }),
+            headers: { "content-type": "application/json" },
         });
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({name: "Ada"});
+        expect(reply.body).toEqual({ name: "Ada" });
         expect(events).toEqual(["onRequest", "preParsing", "preHandler", "onSend", "onResponse"]);
         expect(reply.sent).toBe(1);
     });
@@ -93,7 +92,7 @@ describe("lifecycle hooks", () => {
             throw new Error("boom");
         });
 
-        const {input, reply} = request("GET", "/boom");
+        const { input, reply } = request("GET", "/boom");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(500);
@@ -107,7 +106,7 @@ describe("lifecycle hooks", () => {
         app.root.hooks.add("preHandler", () => events.push("preHandler"));
         app.root.hooks.add("onSend", () => events.push("onSend"));
         app.root.hooks.add("onResponse", () => events.push("onResponse"));
-        app.get("/only-get", () => ({ok: true}));
+        app.get("/only-get", () => ({ ok: true }));
 
         const missing = request("GET", "/missing");
         await app.handle(missing.input, missing.reply);
@@ -129,10 +128,10 @@ describe("lifecycle hooks", () => {
         });
         app.get("/private", () => {
             handled += 1;
-            return {ok: true};
+            return { ok: true };
         });
 
-        const {input, reply} = request("GET", "/private");
+        const { input, reply } = request("GET", "/private");
         await app.handle(input, reply);
 
         expect(handled).toBe(0);
@@ -142,13 +141,13 @@ describe("lifecycle hooks", () => {
     it("orders hooks by priority then registration order", async () => {
         const app = application();
         const order: string[] = [];
-        app.root.hooks.add("onRequest", () => order.push("ten"), {priority: 10});
-        app.root.hooks.add("onRequest", () => order.push("zero-a"), {priority: 0});
-        app.root.hooks.add("onRequest", () => order.push("five"), {priority: 5});
-        app.root.hooks.add("onRequest", () => order.push("zero-b"), {priority: 0});
-        app.get("/", () => ({ok: true}));
+        app.root.hooks.add("onRequest", () => order.push("ten"), { priority: 10 });
+        app.root.hooks.add("onRequest", () => order.push("zero-a"), { priority: 0 });
+        app.root.hooks.add("onRequest", () => order.push("five"), { priority: 5 });
+        app.root.hooks.add("onRequest", () => order.push("zero-b"), { priority: 0 });
+        app.get("/", () => ({ ok: true }));
 
-        const {input, reply} = request("GET", "/");
+        const { input, reply } = request("GET", "/");
         await app.handle(input, reply);
 
         expect(order).toEqual(["zero-a", "zero-b", "five", "ten"]);
@@ -162,13 +161,13 @@ describe("lifecycle hooks", () => {
         app.root.hooks.add("onResponse", () => {
             throw new Error("response failed");
         });
-        app.get("/", () => ({ok: true}));
+        app.get("/", () => ({ ok: true }));
 
-        const {input, reply} = request("GET", "/");
+        const { input, reply } = request("GET", "/");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({ok: true});
+        expect(reply.body).toEqual({ ok: true });
         expect(reply.sent).toBe(1);
     });
 
@@ -181,7 +180,7 @@ describe("lifecycle hooks", () => {
             throw new Error("original");
         });
 
-        const {input, reply} = request("GET", "/");
+        const { input, reply } = request("GET", "/");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(418);
@@ -192,13 +191,13 @@ describe("lifecycle hooks", () => {
     it("accepts an onError hook through the bridge", async () => {
         const app = application();
         const events: string[] = [];
-        const {BridgeLoader} = await import("../source/core/bridge/loader.ts");
+        const { BridgeLoader } = await import("../source/core/bridge/loader.ts");
         void BridgeLoader;
         app.root.hooks.add("onError", () => events.push("error"));
         app.get("/", () => {
             throw new Error("x");
         });
-        const {input, reply} = request("GET", "/");
+        const { input, reply } = request("GET", "/");
         await app.handle(input, reply);
         expect(events).toEqual(["error"]);
         expect(reply.statusCode).toBe(500);

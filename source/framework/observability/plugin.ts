@@ -1,11 +1,11 @@
-import type {PluginInterface} from "../../types/plugin.ts";
-import type {ContextInterface} from "../../types/core.ts";
-import type {PluginScope} from "../../core/plugins/scope.ts";
-import {Logger} from "@protorians/logger";
-import {metrics} from "./metrics.ts";
-import {configureTraceExporter, parseTraceparent, traceparent, withSpan} from "./trace.ts";
-import {readHeader, resolveRequestId} from "./request.ts";
-import type {ObservabilityMode} from "../../types/config.ts";
+import type { PluginInterface } from "../../types/plugin.ts";
+import type { ContextInterface } from "../../types/core.ts";
+import type { PluginScope } from "../../core/plugins/scope.ts";
+import { Logger } from "@protorians/logger";
+import { metrics } from "./metrics.ts";
+import { configureTraceExporter, parseTraceparent, traceparent, withSpan } from "./trace.ts";
+import { readHeader, resolveRequestId } from "./request.ts";
+import type { ObservabilityMode } from "../../types/config.ts";
 
 export interface ObservabilityOptions {
     mode?: ObservabilityMode;
@@ -68,7 +68,7 @@ export function observabilityPlugin(options: ObservabilityOptions = {}): PluginI
             metrics.counter("http_requests_total", "Total HTTP requests");
             metrics.histogram("http_request_duration_seconds", "HTTP request duration in seconds");
 
-            scope.use(async ({context, next}: any) => {
+            scope.use(async ({ context, next }: any) => {
                 const started = performance.now();
                 const method = String(context.req?.method ?? "GET").toUpperCase();
                 let requestId = context.state.requestId;
@@ -89,16 +89,20 @@ export function observabilityPlugin(options: ObservabilityOptions = {}): PluginI
                 try {
                     if (shouldUseTraces(config.mode)) {
                         const parent = parseTraceparent(readHeader(context.req?.headers, "traceparent"));
-                        await withSpan(`HTTP ${method}`, async (span) => {
-                            span.setAttribute("http.method", method);
-                            span.setAttribute("http.request_id", requestId);
-                            context.state.traceId = span.traceId;
-                            context.state.spanId = span.spanId;
-                            await next();
-                        }, {
-                            parent,
-                            attributes: {http_method: method, request_id: requestId},
-                        });
+                        await withSpan(
+                            `HTTP ${method}`,
+                            async (span) => {
+                                span.setAttribute("http.method", method);
+                                span.setAttribute("http.request_id", requestId);
+                                context.state.traceId = span.traceId;
+                                context.state.spanId = span.spanId;
+                                await next();
+                            },
+                            {
+                                parent,
+                                attributes: { http_method: method, request_id: requestId },
+                            },
+                        );
                     } else {
                         await next();
                     }
@@ -113,8 +117,8 @@ export function observabilityPlugin(options: ObservabilityOptions = {}): PluginI
                     if (process.env.RAITON_ACCESS_LOG === "1") {
                         Logger.info(
                             `[request] ${method} ${route} ${status} ${Math.round(duration * 1000)}ms ` +
-                            `request_id=${requestId}` +
-                            (context.state.traceId ? ` trace_id=${context.state.traceId}` : "")
+                                `request_id=${requestId}` +
+                                (context.state.traceId ? ` trace_id=${context.state.traceId}` : ""),
                         );
                     }
 
@@ -124,20 +128,16 @@ export function observabilityPlugin(options: ObservabilityOptions = {}): PluginI
                             route,
                             status,
                         });
-                        metrics.observe(
-                            "http_request_duration_seconds",
-                            duration,
-                            {method, route},
-                        );
+                        metrics.observe("http_request_duration_seconds", duration, { method, route });
                         if (status >= 500) {
-                            metrics.increment("http_errors_total", {method, route, status});
+                            metrics.increment("http_errors_total", { method, route, status });
                         }
                     }
                 }
             });
 
             if (shouldUseMetrics(config.mode)) {
-                const handler = async ({reply}: ContextInterface) => {
+                const handler = async ({ reply }: ContextInterface) => {
                     reply.type("text/plain; version=0.0.4; charset=utf-8");
                     return metrics.render();
                 };
@@ -148,4 +148,4 @@ export function observabilityPlugin(options: ObservabilityOptions = {}): PluginI
     };
 }
 
-export {traceparent};
+export { traceparent };

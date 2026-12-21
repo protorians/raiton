@@ -1,8 +1,4 @@
-import {
-    McpArg,
-    McpServer,
-    McpTool,
-} from "../../../../../source/framework/index.ts";
+import { McpArg, McpServer, McpTool } from "../../../../../source/framework/index.ts";
 
 @McpServer({
     name: "math",
@@ -14,21 +10,18 @@ export class MathServer {
     @McpTool({
         name: "add",
         description: "Add two numbers",
-        annotations: {readOnlyHint: true, destructiveHint: false},
+        annotations: { readOnlyHint: true, destructiveHint: false },
     })
-    add(
-        @McpArg("a", "First operand", Number) a: number,
-        @McpArg("b", "Second operand", Number) b: number,
-    ) {
-        return {result: a + b};
+    add(@McpArg("a", "First operand", Number) a: number, @McpArg("b", "Second operand", Number) b: number) {
+        return { result: a + b };
     }
 
     @McpTool({
         name: "drop",
         description: "Destructive tool",
-        annotations: {readOnlyHint: false, destructiveHint: true},
+        annotations: { readOnlyHint: false, destructiveHint: true },
     })
     drop() {
-        return {dropped: true};
+        return { dropped: true };
     }
 }

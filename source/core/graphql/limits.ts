@@ -1,9 +1,5 @@
-import type {
-    GraphQLDocumentNode,
-    GraphQLLimitsInterface,
-    GraphQLSelectionNode,
-} from "../../types/graphql.ts";
-import {GraphQLError, GRAPHQL_ERROR_CODES} from "./errors.ts";
+import type { GraphQLDocumentNode, GraphQLLimitsInterface, GraphQLSelectionNode } from "../../types/graphql.ts";
+import { GraphQLError, GRAPHQL_ERROR_CODES } from "./errors.ts";
 
 const DEFAULT_LIMITS: Required<GraphQLLimitsInterface> = {
     depth: 10,
@@ -16,7 +12,7 @@ const DEFAULT_LIMITS: Required<GraphQLLimitsInterface> = {
 };
 
 export function resolveLimits(limits?: GraphQLLimitsInterface): Required<GraphQLLimitsInterface> {
-    return {...DEFAULT_LIMITS, ...(limits ?? {})};
+    return { ...DEFAULT_LIMITS, ...(limits ?? {}) };
 }
 
 function byteLength(value: string | undefined): number {
@@ -28,7 +24,7 @@ function walk(
     selections: GraphQLSelectionNode[],
     document: GraphQLDocumentNode,
     depth: number,
-    state: {maxDepth: number; fields: number; aliases: number},
+    state: { maxDepth: number; fields: number; aliases: number },
 ): void {
     state.maxDepth = Math.max(state.maxDepth, depth);
     for (const selection of selections) {
@@ -60,7 +56,7 @@ export function enforceLimits(
             GRAPHQL_ERROR_CODES.GRAPHQL_LIMIT_EXCEEDED,
             `Document exceeds ${limits.documentBytes} bytes`,
             400,
-            {limit: "documentBytes", max: limits.documentBytes},
+            { limit: "documentBytes", max: limits.documentBytes },
         );
     }
     if (byteLength(JSON.stringify(variables)) > limits.variableBytes) {
@@ -68,11 +64,11 @@ export function enforceLimits(
             GRAPHQL_ERROR_CODES.GRAPHQL_LIMIT_EXCEEDED,
             `Variables exceed ${limits.variableBytes} bytes`,
             400,
-            {limit: "variableBytes", max: limits.variableBytes},
+            { limit: "variableBytes", max: limits.variableBytes },
         );
     }
 
-    const state = {maxDepth: 0, fields: 0, aliases: 0};
+    const state = { maxDepth: 0, fields: 0, aliases: 0 };
     for (const operation of document.operations) {
         walk(operation.selections, document, 1, state);
     }
@@ -82,7 +78,7 @@ export function enforceLimits(
             GRAPHQL_ERROR_CODES.GRAPHQL_LIMIT_EXCEEDED,
             `Query depth ${state.maxDepth} exceeds limit ${limits.depth}`,
             400,
-            {limit: "depth", max: limits.depth, actual: state.maxDepth},
+            { limit: "depth", max: limits.depth, actual: state.maxDepth },
         );
     }
     if (state.fields > limits.complexity) {
@@ -90,7 +86,7 @@ export function enforceLimits(
             GRAPHQL_ERROR_CODES.GRAPHQL_LIMIT_EXCEEDED,
             `Query complexity ${state.fields} exceeds limit ${limits.complexity}`,
             400,
-            {limit: "complexity", max: limits.complexity, actual: state.fields},
+            { limit: "complexity", max: limits.complexity, actual: state.fields },
         );
     }
     if (state.aliases > limits.aliases) {
@@ -98,29 +94,27 @@ export function enforceLimits(
             GRAPHQL_ERROR_CODES.GRAPHQL_LIMIT_EXCEEDED,
             `Query aliases ${state.aliases} exceed limit ${limits.aliases}`,
             400,
-            {limit: "aliases", max: limits.aliases, actual: state.aliases},
+            { limit: "aliases", max: limits.aliases, actual: state.aliases },
         );
     }
 }
 
-const buckets = new Map<string, {count: number; resetAt: number}>();
+const buckets = new Map<string, { count: number; resetAt: number }>();
 
 export function enforceRateLimit(identity: string, limits: Required<GraphQLLimitsInterface>): void {
     if (!limits.rateLimitPerMinute) return;
     const now = Date.now();
     const bucket = buckets.get(identity);
     if (!bucket || bucket.resetAt <= now) {
-        buckets.set(identity, {count: 1, resetAt: now + 60_000});
+        buckets.set(identity, { count: 1, resetAt: now + 60_000 });
         return;
     }
     bucket.count += 1;
     if (bucket.count > limits.rateLimitPerMinute) {
-        throw new GraphQLError(
-            GRAPHQL_ERROR_CODES.GRAPHQL_RATE_LIMITED,
-            "Too many GraphQL operations",
-            429,
-            {limit: "rateLimitPerMinute", max: limits.rateLimitPerMinute},
-        );
+        throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_RATE_LIMITED, "Too many GraphQL operations", 429, {
+            limit: "rateLimitPerMinute",
+            max: limits.rateLimitPerMinute,
+        });
     }
 }
 

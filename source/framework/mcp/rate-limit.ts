@@ -16,7 +16,7 @@ export class McpRateLimiter {
         let bucket = this.buckets.get(key);
 
         if (!bucket || bucket.resetAt <= now) {
-            bucket = {count: 0, resetAt: now + 60_000};
+            bucket = { count: 0, resetAt: now + 60_000 };
             this.buckets.set(key, bucket);
         }
 

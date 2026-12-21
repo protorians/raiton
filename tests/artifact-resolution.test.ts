@@ -1,9 +1,9 @@
 import "reflect-metadata";
-import {describe, expect, it} from "bun:test";
-import {resolveArtifact} from "../source/core/controller/builder.ts";
-import {METADATA_KEYS} from "../source/framework/constants/decorators.constant.ts";
+import { describe, expect, it } from "bun:test";
+import { resolveArtifact } from "../source/core/controller/builder.ts";
+import { METADATA_KEYS } from "../source/framework/constants/decorators.constant.ts";
 
-const ALL = {isController: false, isSocket: false, isMcp: false, isScheduler: false};
+const ALL = { isController: false, isSocket: false, isMcp: false, isScheduler: false };
 
 function serverMetadata(path = "/mcp") {
     return {
@@ -27,7 +27,7 @@ describe("résolution des artefacts exportés", () => {
 
         Reflect.defineMetadata(METADATA_KEYS.MCP, serverMetadata(), MathServer.prototype);
 
-        const artifact = resolveArtifact({MathServer}, {...ALL, isMcp: true});
+        const artifact = resolveArtifact({ MathServer }, { ...ALL, isMcp: true });
 
         expect(artifact).toBe(MathServer);
     });
@@ -36,11 +36,15 @@ describe("résolution des artefacts exportés", () => {
         class ListUsersController {}
         class Unused {}
 
-        Reflect.defineMetadata(METADATA_KEYS.CONTROLLERS, {prefix: "/users", routes: [], middlewares: {}}, ListUsersController.prototype);
+        Reflect.defineMetadata(
+            METADATA_KEYS.CONTROLLERS,
+            { prefix: "/users", routes: [], middlewares: {} },
+            ListUsersController.prototype,
+        );
 
         const artifact = resolveArtifact(
-            {ListUsersController, Unused, helper: () => undefined},
-            {...ALL, isController: true},
+            { ListUsersController, Unused, helper: () => undefined },
+            { ...ALL, isController: true },
         );
 
         expect(artifact).toBe(ListUsersController);
@@ -49,12 +53,12 @@ describe("résolution des artefacts exportés", () => {
     it("conserve l’export default quand aucun artefact n’est décoré", () => {
         class Plain {}
 
-        expect(resolveArtifact({default: Plain, other: 1}, {...ALL, isMcp: true})).toBe(Plain);
+        expect(resolveArtifact({ default: Plain, other: 1 }, { ...ALL, isMcp: true })).toBe(Plain);
     });
 
     it("retombe sur le module importé quand aucun export n’est exploitable", () => {
-        const imported = {helper: () => undefined};
+        const imported = { helper: () => undefined };
 
-        expect(resolveArtifact(imported, {...ALL, isMcp: true})).toBe(imported);
+        expect(resolveArtifact(imported, { ...ALL, isMcp: true })).toBe(imported);
     });
 });

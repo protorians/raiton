@@ -1,5 +1,5 @@
-import {BaseQueueBackend, wait} from "./backend.ts";
-import type {QueueDequeueOptionsInterface, QueueMessageInterface} from "../../../types/index.ts";
+import { BaseQueueBackend, wait } from "./backend.ts";
+import type { QueueDequeueOptionsInterface, QueueMessageInterface } from "../../../types/index.ts";
 
 export interface RedisQueueBackendOptions {
     url?: string;
@@ -21,7 +21,7 @@ export interface RedisQueueBackendOptions {
  * ```
  */
 export class RedisQueueBackend extends BaseQueueBackend {
-    readonly name = 'redis';
+    readonly name = "redis";
     private client: any;
     private readonly options: RedisQueueBackendOptions;
     private readonly prefix: string;
@@ -29,7 +29,7 @@ export class RedisQueueBackend extends BaseQueueBackend {
     constructor(options: RedisQueueBackendOptions = {}) {
         super();
         this.options = options;
-        this.prefix = options.prefix ?? 'raiton:queue:';
+        this.prefix = options.prefix ?? "raiton:queue:";
     }
 
     async connect(): Promise<void> {
@@ -38,12 +38,12 @@ export class RedisQueueBackend extends BaseQueueBackend {
             this.client = this.options.client;
         } else {
             const redis = await importRedis();
-            this.client = redis.createClient({url: this.options.url, ...this.options});
-            this.client.on?.('error', (err: any) => {
+            this.client = redis.createClient({ url: this.options.url, ...this.options });
+            this.client.on?.("error", (err: any) => {
                 // Keep the process alive on transient redis errors.
             });
         }
-        if (typeof this.client.connect === 'function' && !this.client.isOpen) {
+        if (typeof this.client.connect === "function" && !this.client.isOpen) {
             await this.client.connect();
         }
         this.connected = true;
@@ -51,9 +51,9 @@ export class RedisQueueBackend extends BaseQueueBackend {
 
     async disconnect(): Promise<void> {
         if (!this.connected) return;
-        if (typeof this.client.disconnect === 'function') {
+        if (typeof this.client.disconnect === "function") {
             await this.client.disconnect();
-        } else if (typeof this.client.quit === 'function') {
+        } else if (typeof this.client.quit === "function") {
             await this.client.quit();
         }
         this.connected = false;
@@ -74,12 +74,7 @@ export class RedisQueueBackend extends BaseQueueBackend {
         const results: QueueMessageInterface[] = [];
 
         while (results.length < count) {
-            const raw = await this.client.lMove(
-                this.key(queue),
-                this.processingKey(queue),
-                'RIGHT',
-                'LEFT',
-            );
+            const raw = await this.client.lMove(this.key(queue), this.processingKey(queue), "RIGHT", "LEFT");
 
             if (raw !== null && raw !== undefined) {
                 const message = JSON.parse(raw) as QueueMessageInterface;
@@ -135,7 +130,7 @@ export class RedisQueueBackend extends BaseQueueBackend {
 async function importRedis(): Promise<any> {
     try {
         // @ts-ignore - optional peer dependency, imported lazily
-        return await import('redis');
+        return await import("redis");
     } catch (e: any) {
         throw new Error(
             'RedisQueueBackend requires the "redis" package. Install it with `bun add redis` or `npm install redis`.',

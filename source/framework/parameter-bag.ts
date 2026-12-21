@@ -1,10 +1,8 @@
-import {ParseableEntriesType, ParseablePrimitiveType} from "../types/index.ts";
-import {stabilizeJson} from "./utilities/index.ts";
-import {DynamicParameter, IDynamicParameters, IDynamicProps, IParameter,} from "@protorians/parameters";
-
+import { ParseableEntriesType, ParseablePrimitiveType } from "../types/index.ts";
+import { stabilizeJson } from "./utilities/index.ts";
+import { DynamicParameter, IDynamicParameters, IDynamicProps, IParameter } from "@protorians/parameters";
 
 export class ParameterBag<T extends ParseableEntriesType> {
-
     protected _bag: IDynamicParameters<any>;
 
     constructor(data: T) {
@@ -12,15 +10,15 @@ export class ParameterBag<T extends ParseableEntriesType> {
     }
 
     protected initializeData(data: T): any {
-        const prepared = {} as IDynamicProps<T>
+        const prepared = {} as IDynamicProps<T>;
 
         for (const [key, value] of Object.entries(data)) {
             prepared[key as keyof T] = {
                 value,
-            } as IParameter<T[keyof T]>
+            } as IParameter<T[keyof T]>;
         }
 
-        return prepared
+        return prepared;
     }
 
     get bag(): IDynamicParameters<any> {
@@ -28,8 +26,7 @@ export class ParameterBag<T extends ParseableEntriesType> {
     }
 
     records(data: T): this {
-        for (const [key, value] of Object.entries(data))
-            this._bag.update(key as keyof T, value);
+        for (const [key, value] of Object.entries(data)) this._bag.update(key as keyof T, value);
         return this;
     }
 
@@ -49,7 +46,10 @@ export class ParameterBag<T extends ParseableEntriesType> {
         return new ParameterBag<T>(data);
     }
 
-    static records<T extends IDynamicProps<T>>(support: ParameterBag<T>, data: ParseablePrimitiveType<T>): ParameterBag<T> {
+    static records<T extends IDynamicProps<T>>(
+        support: ParameterBag<T>,
+        data: ParseablePrimitiveType<T>,
+    ): ParameterBag<T> {
         return support.records(this.stabilize(data));
     }
 }

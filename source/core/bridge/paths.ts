@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import {RaitonConfig} from "../config/config.ts";
-import {RaitonDirectories} from "../directories.ts";
-import {isNodeUsed} from "../../bin/constants.ts";
+import { RaitonConfig } from "../config/config.ts";
+import { RaitonDirectories } from "../directories.ts";
+import { isNodeUsed } from "../../bin/constants.ts";
 
 export const BRIDGE_FILENAME = "artifacts.bridge";
 export const COMPILED_BRIDGE_FILENAME = "artifacts.bridge.mjs";
@@ -28,12 +28,9 @@ function candidatesFor(base: string): string[] {
     const extension = path.extname(base).toLowerCase();
     if (BRIDGE_EXTENSIONS.includes(extension as any)) {
         const stem = base.slice(0, -extension.length);
-        return [...new Set([
-            base,
-            ...BRIDGE_EXTENSIONS.map(candidate => `${stem}${candidate}`),
-        ])];
+        return [...new Set([base, ...BRIDGE_EXTENSIONS.map((candidate) => `${stem}${candidate}`)])];
     }
-    return BRIDGE_EXTENSIONS.map(candidate => `${base}${candidate}`);
+    return BRIDGE_EXTENSIONS.map((candidate) => `${base}${candidate}`);
 }
 
 function firstExisting(candidates: string[]): string | null {
@@ -57,19 +54,14 @@ export function resolveBridgeSource(workdir = process.cwd()): BridgeSourceResolu
     const configured = RaitonConfig.get("artifacts")?.bridge;
 
     if (configured === false) {
-        return {file: null, workdir, rootDir, explicit: false, disabled: true, expected: null};
+        return { file: null, workdir, rootDir, explicit: false, disabled: true, expected: null };
     }
 
     if (typeof configured === "string" && configured.trim()) {
-        const absolute = path.isAbsolute(configured)
-            ? configured
-            : null;
+        const absolute = path.isAbsolute(configured) ? configured : null;
         const bases = absolute
             ? [absolute]
-            : [...new Set([
-                path.resolve(workdir, configured),
-                path.resolve(rootDir, configured),
-            ])];
+            : [...new Set([path.resolve(workdir, configured), path.resolve(rootDir, configured)])];
 
         const candidates = bases.flatMap(candidatesFor);
         return {
@@ -124,10 +116,10 @@ export function resolveRuntimeBridge(workdir = process.cwd()): RuntimeBridgeReso
         }
     }
     if (!source.file) {
-        return {...source, runtimeFile: null, requiresCompiled: isNodeUsed};
+        return { ...source, runtimeFile: null, requiresCompiled: isNodeUsed };
     }
     if (!isNodeUsed) {
-        return {...source, runtimeFile: source.file, requiresCompiled: false};
+        return { ...source, runtimeFile: source.file, requiresCompiled: false };
     }
     return {
         ...source,

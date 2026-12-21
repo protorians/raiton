@@ -1,10 +1,20 @@
-import {afterEach, describe, expect, it} from "bun:test";
-import type {PqcAlgorithm, PqcKemAlgorithm, PqcProviderCapabilities, PqcSignatureAlgorithm} from "../source/types/pqc.ts";
-import {resolvePqcProvider, registerPqcProvider, listPqcProviders, unregisterPqcProvider} from "../source/core/pqc/provider-registry.ts";
-import {NoblePqcProvider} from "../source/core/pqc/noble-provider.ts";
-import {WebCryptoPqcProvider} from "../source/core/pqc/web-crypto-provider.ts";
-import {assertProviderSupports, type PqcProvider} from "../source/core/pqc/provider.ts";
-import {PqcError} from "../source/core/pqc/errors.ts";
+import { afterEach, describe, expect, it } from "bun:test";
+import type {
+    PqcAlgorithm,
+    PqcKemAlgorithm,
+    PqcProviderCapabilities,
+    PqcSignatureAlgorithm,
+} from "../source/types/pqc.ts";
+import {
+    resolvePqcProvider,
+    registerPqcProvider,
+    listPqcProviders,
+    unregisterPqcProvider,
+} from "../source/core/pqc/provider-registry.ts";
+import { NoblePqcProvider } from "../source/core/pqc/noble-provider.ts";
+import { WebCryptoPqcProvider } from "../source/core/pqc/web-crypto-provider.ts";
+import { assertProviderSupports, type PqcProvider } from "../source/core/pqc/provider.ts";
+import { PqcError } from "../source/core/pqc/errors.ts";
 
 class FakeProvider implements PqcProvider {
     public readonly name = "fake";
@@ -12,9 +22,7 @@ class FakeProvider implements PqcProvider {
     capabilities(): PqcProviderCapabilities {
         return {
             provider: this.name,
-            algorithms: [
-                {id: "x25519", family: "kem", standard: "RFC 7748", available: true},
-            ],
+            algorithms: [{ id: "x25519", family: "kem", standard: "RFC 7748", available: true }],
             kem: ["x25519"],
             signature: [],
         };
@@ -22,12 +30,12 @@ class FakeProvider implements PqcProvider {
 
     async generateKeyPair(algorithm: PqcAlgorithm) {
         if (algorithm !== "x25519") throw new PqcError("PQC_ALGORITHM_UNAVAILABLE", "unsupported");
-        return {publicKey: new Uint8Array(32), secretKey: new Uint8Array(32)};
+        return { publicKey: new Uint8Array(32), secretKey: new Uint8Array(32) };
     }
 
     async encapsulate(algorithm: PqcKemAlgorithm) {
         if (algorithm !== "x25519") throw new PqcError("PQC_ALGORITHM_UNAVAILABLE", "unsupported");
-        return {ciphertext: new Uint8Array(32), sharedSecret: new Uint8Array(32)};
+        return { ciphertext: new Uint8Array(32), sharedSecret: new Uint8Array(32) };
     }
 
     async decapsulate(algorithm: PqcKemAlgorithm) {

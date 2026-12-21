@@ -1,15 +1,15 @@
 import "reflect-metadata";
-import {afterEach, beforeEach, describe, expect, it} from "bun:test";
-import {Application} from "../source/core/application.ts";
-import {compileController} from "../source/core/controller/compiler.ts";
-import {Injection} from "../source/core/injection/injection.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {RaitonThread} from "../source/core/thread.ts";
-import {Raiton} from "../source/core/raiton.ts";
-import {Body, Controllable, Get, Post} from "../source/framework/decorators/index.ts";
-import {Input, Output, t} from "../source/contracts/index.ts";
-import {validateContract} from "../source/contracts/schema.ts";
-import {generateOpenApiSpec} from "../source/framework/utilities/openapi.utils.ts";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { Application } from "../source/core/application.ts";
+import { compileController } from "../source/core/controller/compiler.ts";
+import { Injection } from "../source/core/injection/injection.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { RaitonThread } from "../source/core/thread.ts";
+import { Raiton } from "../source/core/raiton.ts";
+import { Body, Controllable, Get, Post } from "../source/framework/decorators/index.ts";
+import { Input, Output, t } from "../source/contracts/index.ts";
+import { validateContract } from "../source/contracts/schema.ts";
+import { generateOpenApiSpec } from "../source/framework/utilities/openapi.utils.ts";
 
 const CreateItem = t.object({
     name: t.string().min(2),
@@ -26,17 +26,17 @@ let handlerCalls = 0;
 @Controllable("/items")
 class ItemsController {
     @Get("/")
-    @Output(t.object({ok: t.boolean()}))
+    @Output(t.object({ ok: t.boolean() }))
     list() {
-        return {ok: true};
+        return { ok: true };
     }
 
     @Post("/")
     @Input(CreateItem)
     @Output(Item)
-    create(@Body() input: {name: string}) {
+    create(@Body() input: { name: string }) {
         handlerCalls += 1;
-        return {id: 1, name: input.name};
+        return { id: 1, name: input.name };
     }
 }
 
@@ -45,7 +45,7 @@ class BrokenController {
     @Get("/")
     @Output(Item)
     list() {
-        return {id: "not-an-integer", name: "broken"};
+        return { id: "not-an-integer", name: "broken" };
     }
 }
 
@@ -86,7 +86,7 @@ function request(method: string, url: string, body?: any) {
     if (body !== undefined) headers.set("content-type", "application/json");
     return {
         reply,
-        input: {method, url, headers, body},
+        input: { method, url, headers, body },
     };
 }
 
@@ -94,7 +94,7 @@ async function buildApp(): Promise<Application> {
     RaitonConfig.reset();
     RaitonThread.reset();
     Raiton.resetThread();
-    const app = new Application({port: 5711, prefix: "/api"});
+    const app = new Application({ port: 5711, prefix: "/api" });
     compileController(ItemsController, app);
     compileController(BrokenController, app);
     return app;
@@ -112,18 +112,18 @@ describe("contrats schema-first", () => {
 
     it("valide une charge valide et exécute le handler", async () => {
         const app = await buildApp();
-        const {input, reply} = request("POST", "/api/items", {name: "Raiton"});
+        const { input, reply } = request("POST", "/api/items", { name: "Raiton" });
 
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({id: 1, name: "Raiton"});
+        expect(reply.body).toEqual({ id: 1, name: "Raiton" });
         expect(handlerCalls).toBe(1);
     });
 
     it("rejette une charge invalide avant le handler avec un format stable", async () => {
         const app = await buildApp();
-        const {input, reply} = request("POST", "/api/items", {name: "x", email: "nope"});
+        const { input, reply } = request("POST", "/api/items", { name: "x", email: "nope" });
 
         await app.handle(input, reply);
 
@@ -139,7 +139,7 @@ describe("contrats schema-first", () => {
     it("signale une sortie invalide en développement", async () => {
         process.env.NODE_ENV = "development";
         const app = await buildApp();
-        const {input, reply} = request("GET", "/api/broken");
+        const { input, reply } = request("GET", "/api/broken");
 
         await app.handle(input, reply);
 
@@ -152,12 +152,12 @@ describe("contrats schema-first", () => {
     it("désactive la validation de sortie hors développement", async () => {
         process.env.NODE_ENV = "production";
         const app = await buildApp();
-        const {input, reply} = request("GET", "/api/broken");
+        const { input, reply } = request("GET", "/api/broken");
 
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({id: "not-an-integer", name: "broken"});
+        expect(reply.body).toEqual({ id: "not-an-integer", name: "broken" });
     });
 
     it("dérive l'OpenAPI des mêmes schémas", async () => {
@@ -174,11 +174,14 @@ describe("contrats schema-first", () => {
     });
 
     it("accepte des schémas JSON simples (MCP / baselines)", async () => {
-        const result = await validateContract({
-            type: "object",
-            properties: {a: {type: "number"}, b: {type: "number"}},
-            required: ["a", "b"],
-        }, {a: 1, b: 2});
+        const result = await validateContract(
+            {
+                type: "object",
+                properties: { a: { type: "number" }, b: { type: "number" } },
+                required: ["a", "b"],
+            },
+            { a: 1, b: 2 },
+        );
         expect(result.success).toBe(true);
     });
 });

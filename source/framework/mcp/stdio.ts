@@ -1,13 +1,13 @@
-import {createInterface, type Interface} from "node:readline";
-import type {Readable, Writable} from "node:stream";
+import { createInterface, type Interface } from "node:readline";
+import type { Readable, Writable } from "node:stream";
 import type {
     JsonRpcRequest,
     JsonRpcResponse,
     McpInvocationContext,
     McpServerRegistrationInterface,
 } from "../../types/index.ts";
-import {handleMcpRequest} from "./handler.ts";
-import {JsonRpcErrorCode, rpcError, rpcFailure} from "./protocol.ts";
+import { handleMcpRequest } from "./handler.ts";
+import { JsonRpcErrorCode, rpcError, rpcFailure } from "./protocol.ts";
 
 export interface McpStdioOptions {
     input?: Readable;
@@ -28,10 +28,13 @@ export class McpStdioServer {
     private readonly context: McpInvocationContext;
     private readline?: Interface;
     private nextId = 1;
-    private pending = new Map<string | number, {
-        resolve: (value: any) => void;
-        reject: (error: Error) => void;
-    }>();
+    private pending = new Map<
+        string | number,
+        {
+            resolve: (value: any) => void;
+            reject: (error: Error) => void;
+        }
+    >();
     private closed = false;
 
     constructor(
@@ -41,12 +44,12 @@ export class McpStdioServer {
         this.input = options.input ?? process.stdin;
         this.output = options.output ?? process.stdout;
         this.error = options.error ?? process.stderr;
-        this.context = {...options.context, transport: "stdio"};
+        this.context = { ...options.context, transport: "stdio" };
     }
 
     start(): this {
-        this.readline = createInterface({input: this.input, crlfDelay: Infinity});
-        this.readline.on("line", line => {
+        this.readline = createInterface({ input: this.input, crlfDelay: Infinity });
+        this.readline.on("line", (line) => {
             void this.handleLine(line);
         });
         this.readline.on("close", () => {
@@ -86,10 +89,12 @@ export class McpStdioServer {
         } catch (error: any) {
             this.error.write(`[raiton:mcp] ${error?.message ?? error}\n`);
             if (body && typeof body === "object" && !Array.isArray(body)) {
-                this.write(rpcFailure((body as JsonRpcRequest).id ?? null, rpcError(
-                    JsonRpcErrorCode.INTERNAL_ERROR,
-                    error?.message ?? "Internal error",
-                )));
+                this.write(
+                    rpcFailure(
+                        (body as JsonRpcRequest).id ?? null,
+                        rpcError(JsonRpcErrorCode.INTERNAL_ERROR, error?.message ?? "Internal error"),
+                    ),
+                );
             }
         }
     }
@@ -115,16 +120,16 @@ export class McpStdioServer {
     request(method: string, params?: any): Promise<any> {
         if (this.closed) return Promise.reject(new Error("MCP stdio transport closed"));
         const id = this.nextId++;
-        const message: JsonRpcRequest = {jsonrpc: "2.0", id, method, params};
+        const message: JsonRpcRequest = { jsonrpc: "2.0", id, method, params };
         return new Promise<any>((resolve, reject) => {
-            this.pending.set(id, {resolve, reject});
+            this.pending.set(id, { resolve, reject });
             // Feed the request through the same line handler a real client would.
             void this.handleLine(JSON.stringify(message));
         });
     }
 
     notify(method: string, params?: any): void {
-        this.output.write(`${JSON.stringify({jsonrpc: "2.0", method, params})}\n`);
+        this.output.write(`${JSON.stringify({ jsonrpc: "2.0", method, params })}\n`);
     }
 
     stop(): void {
@@ -141,7 +146,7 @@ export async function serveMcpStdio(
     options: McpStdioOptions = {},
 ): Promise<void> {
     const server = new McpStdioServer(entry, options).start();
-    await new Promise<void>(resolve => {
+    await new Promise<void>((resolve) => {
         const input = options.input ?? process.stdin;
         input.once("end", resolve);
         input.once("close", resolve);

@@ -1,19 +1,19 @@
 import "reflect-metadata";
-import {afterEach, describe, expect, it} from "bun:test";
-import {defineEvent, t} from "../source/contracts/index.ts";
-import {EventSubscriber, OnEvent} from "../source/framework/decorators/event.decorator.ts";
-import {createEventHarness} from "../source/framework/events/testing.ts";
-import {EventBusManager} from "../source/core/events/manager.ts";
-import {MemoryOutboxStore, OutboxRelay, outboxRecord} from "../source/core/events/outbox.ts";
-import type {OutboxStoreInterface} from "../source/types/events.ts";
-import {getEventSubscribers, clearEventSubscriberRegistry} from "../source/core/events/metadata.ts";
-import {Injection} from "../source/core/injection/injection.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import type {EventContextInterface} from "../source/types/events.ts";
+import { afterEach, describe, expect, it } from "bun:test";
+import { defineEvent, t } from "../source/contracts/index.ts";
+import { EventSubscriber, OnEvent } from "../source/framework/decorators/event.decorator.ts";
+import { createEventHarness } from "../source/framework/events/testing.ts";
+import { EventBusManager } from "../source/core/events/manager.ts";
+import { MemoryOutboxStore, OutboxRelay, outboxRecord } from "../source/core/events/outbox.ts";
+import type { OutboxStoreInterface } from "../source/types/events.ts";
+import { getEventSubscribers, clearEventSubscriberRegistry } from "../source/core/events/metadata.ts";
+import { Injection } from "../source/core/injection/injection.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import type { EventContextInterface } from "../source/types/events.ts";
 
 let sequence = 0;
 const name = (base: string) => `outbox${++sequence}.${base}`;
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 afterEach(async () => {
     await EventBusManager.reset();
@@ -29,31 +29,35 @@ describe("outbox", () => {
         const relay = new OutboxRelay(store, {
             intervalMs: 5,
             batchSize: 10,
-            publish: async envelope => { published.push(envelope.id); },
+            publish: async (envelope) => {
+                published.push(envelope.id);
+            },
         });
 
-        const event = defineEvent({name: name("relay.event"), payload: t.object({id: t.string()})});
-        await store.enqueue(outboxRecord(event.create({id: "1"}, {id: "e1"})));
-        await store.enqueue(outboxRecord(event.create({id: "2"}, {id: "e2"})));
+        const event = defineEvent({ name: name("relay.event"), payload: t.object({ id: t.string() }) });
+        await store.enqueue(outboxRecord(event.create({ id: "1" }, { id: "e1" })));
+        await store.enqueue(outboxRecord(event.create({ id: "2" }, { id: "e2" })));
 
         relay.start();
         await sleep(40);
         await relay.stop();
 
         expect(published.sort()).toEqual(["e1", "e2"]);
-        expect(await store.stats!()).toEqual({pending: 0, sent: 2, failed: 0});
+        expect(await store.stats!()).toEqual({ pending: 0, sent: 2, failed: 0 });
         const rows = await store.list!();
-        expect(rows.every(row => row.status === "sent" && Boolean(row.sentAt))).toBe(true);
+        expect(rows.every((row) => row.status === "sent" && Boolean(row.sentAt))).toBe(true);
     });
 
     it("keeps failed records claimable and exposes the error", async () => {
         const store = new MemoryOutboxStore();
         const relay = new OutboxRelay(store, {
             intervalMs: 5,
-            publish: async () => { throw new Error("broker down"); },
+            publish: async () => {
+                throw new Error("broker down");
+            },
         });
-        const event = defineEvent({name: name("failed.event"), payload: t.object({id: t.string()})});
-        await store.enqueue(outboxRecord(event.create({id: "1"}, {id: "e1"})));
+        const event = defineEvent({ name: name("failed.event"), payload: t.object({ id: t.string() }) });
+        await store.enqueue(outboxRecord(event.create({ id: "1" }, { id: "e1" })));
         relay.start();
         await sleep(20);
         await relay.stop();
@@ -67,23 +71,25 @@ describe("outbox", () => {
     });
 
     it("publishes through the bus when { outbox: true } is used", async () => {
-        const event = defineEvent({name: name("bus.event"), payload: t.object({id: t.string()})});
+        const event = defineEvent({ name: name("bus.event"), payload: t.object({ id: t.string() }) });
         const handled: string[] = [];
 
-        @EventSubscriber({name: `bus-outbox-${sequence}`})
+        @EventSubscriber({ name: `bus-outbox-${sequence}` })
         class BusOutboxSubscriber {
             @OnEvent(event)
-            handle(ctx: EventContextInterface<{id: string}>) { handled.push(ctx.payload.id); }
+            handle(ctx: EventContextInterface<{ id: string }>) {
+                handled.push(ctx.payload.id);
+            }
         }
 
         const store = new MemoryOutboxStore();
         const harness = createEventHarness({
             subscribers: [BusOutboxSubscriber],
             outboxStore: store,
-            config: {outbox: {enabled: true, intervalMs: 5, batchSize: 10}},
+            config: { outbox: { enabled: true, intervalMs: 5, batchSize: 10 } },
         });
 
-        const receipt = await harness.publish(event, {id: "1"}, {outbox: true});
+        const receipt = await harness.publish(event, { id: "1" }, { outbox: true });
         expect(receipt.transport).toBe("outbox");
         expect(handled).toEqual([]);
 
@@ -108,26 +114,30 @@ class CrashAfterPublishStore extends MemoryOutboxStore {
 
 describe("load and recovery", () => {
     it("processes 500 events fanned out to two subscribers without loss", async () => {
-        const event = defineEvent({name: name("load.event"), payload: t.object({index: t.number()})});
+        const event = defineEvent({ name: name("load.event"), payload: t.object({ index: t.number() }) });
         const first: number[] = [];
         const second: number[] = [];
 
-        @EventSubscriber({name: `load-a-${sequence}`, concurrency: 16, maxInFlight: 200})
+        @EventSubscriber({ name: `load-a-${sequence}`, concurrency: 16, maxInFlight: 200 })
         class LoadA {
             @OnEvent(event)
-            handle(ctx: EventContextInterface<{index: number}>) { first.push(ctx.payload.index); }
+            handle(ctx: EventContextInterface<{ index: number }>) {
+                first.push(ctx.payload.index);
+            }
         }
 
-        @EventSubscriber({name: `load-b-${sequence}`, concurrency: 16, maxInFlight: 200})
+        @EventSubscriber({ name: `load-b-${sequence}`, concurrency: 16, maxInFlight: 200 })
         class LoadB {
             @OnEvent(event)
-            handle(ctx: EventContextInterface<{index: number}>) { second.push(ctx.payload.index); }
+            handle(ctx: EventContextInterface<{ index: number }>) {
+                second.push(ctx.payload.index);
+            }
         }
 
-        const harness = createEventHarness({subscribers: [LoadA, LoadB]});
+        const harness = createEventHarness({ subscribers: [LoadA, LoadB] });
         const total = 500;
         const started = performance.now();
-        for (let index = 0; index < total; index++) await harness.publish(event, {index});
+        for (let index = 0; index < total; index++) await harness.publish(event, { index });
         await harness.drain(20_000);
         const elapsed = performance.now() - started;
 
@@ -140,23 +150,25 @@ describe("load and recovery", () => {
     });
 
     it("recovers a pending outbox record after a crash before publication", async () => {
-        const event = defineEvent({name: name("pending.event"), payload: t.object({id: t.string()})});
+        const event = defineEvent({ name: name("pending.event"), payload: t.object({ id: t.string() }) });
         let calls = 0;
 
-        @EventSubscriber({name: `pending-${sequence}`, idempotency: true})
+        @EventSubscriber({ name: `pending-${sequence}`, idempotency: true })
         class PendingSubscriber {
             @OnEvent(event)
-            handle() { calls += 1; }
+            handle() {
+                calls += 1;
+            }
         }
 
         const store = new MemoryOutboxStore();
-        const harness = createEventHarness({subscribers: [PendingSubscriber], outboxStore: store});
-        await harness.publish(event, {id: "1"}, {outbox: true});
+        const harness = createEventHarness({ subscribers: [PendingSubscriber], outboxStore: store });
+        await harness.publish(event, { id: "1" }, { outbox: true });
         expect(calls).toBe(0);
 
         const relay = new OutboxRelay(store, {
             intervalMs: 1,
-            publish: envelope => harness.bus.publishEnvelope(envelope),
+            publish: (envelope) => harness.bus.publishEnvelope(envelope),
         });
         relay.start();
         await sleep(25);
@@ -168,21 +180,23 @@ describe("load and recovery", () => {
     });
 
     it("neutralizes duplicates when a crash happens after publication", async () => {
-        const event = defineEvent({name: name("crash.event"), payload: t.object({id: t.string()})});
+        const event = defineEvent({ name: name("crash.event"), payload: t.object({ id: t.string() }) });
         let calls = 0;
 
-        @EventSubscriber({name: `crash-${sequence}`, idempotency: true})
+        @EventSubscriber({ name: `crash-${sequence}`, idempotency: true })
         class CrashSubscriber {
             @OnEvent(event)
-            handle() { calls += 1; }
+            handle() {
+                calls += 1;
+            }
         }
 
         const store = new CrashAfterPublishStore();
-        const harness = createEventHarness({subscribers: [CrashSubscriber], outboxStore: store});
-        await harness.publish(event, {id: "1"}, {outbox: true});
+        const harness = createEventHarness({ subscribers: [CrashSubscriber], outboxStore: store });
+        await harness.publish(event, { id: "1" }, { outbox: true });
 
         const publish = (envelope: any) => harness.bus.publishEnvelope(envelope);
-        const firstRelay = new OutboxRelay(store, {intervalMs: 60_000, publish});
+        const firstRelay = new OutboxRelay(store, { intervalMs: 60_000, publish });
         firstRelay.start();
         await firstRelay.tick();
         await firstRelay.stop();
@@ -192,7 +206,7 @@ describe("load and recovery", () => {
         expect(failed.status).toBe("failed");
         expect(failed.attempts).toBe(1);
 
-        const secondRelay = new OutboxRelay(store, {intervalMs: 60_000, publish});
+        const secondRelay = new OutboxRelay(store, { intervalMs: 60_000, publish });
         secondRelay.start();
         await secondRelay.tick();
         await secondRelay.stop();
@@ -207,21 +221,21 @@ describe("load and recovery", () => {
 
 describe("shutdown", () => {
     it("processes a burst without loss", async () => {
-        const event = defineEvent({name: name("burst.event"), payload: t.object({index: t.number()})});
+        const event = defineEvent({ name: name("burst.event"), payload: t.object({ index: t.number() }) });
         const seen: number[] = [];
 
-        @EventSubscriber({name: `burst-${sequence}`, concurrency: 8, maxInFlight: 100})
+        @EventSubscriber({ name: `burst-${sequence}`, concurrency: 8, maxInFlight: 100 })
         class BurstSubscriber {
             @OnEvent(event)
-            async handle(ctx: EventContextInterface<{index: number}>) {
+            async handle(ctx: EventContextInterface<{ index: number }>) {
                 await sleep(1);
                 seen.push(ctx.payload.index);
             }
         }
 
-        const harness = createEventHarness({subscribers: [BurstSubscriber]});
+        const harness = createEventHarness({ subscribers: [BurstSubscriber] });
         for (let index = 0; index < 100; index++) {
-            await harness.publish(event, {index});
+            await harness.publish(event, { index });
         }
         await harness.drain(10_000);
         expect(seen).toHaveLength(100);
@@ -230,10 +244,10 @@ describe("shutdown", () => {
     });
 
     it("drains in-flight handlers before returning", async () => {
-        const event = defineEvent({name: name("shutdown.event"), payload: t.object({id: t.string()})});
+        const event = defineEvent({ name: name("shutdown.event"), payload: t.object({ id: t.string() }) });
         let completed = false;
 
-        @EventSubscriber({name: `shutdown-${sequence}`})
+        @EventSubscriber({ name: `shutdown-${sequence}` })
         class ShutdownSubscriber {
             @OnEvent(event)
             async handle() {
@@ -242,8 +256,8 @@ describe("shutdown", () => {
             }
         }
 
-        const harness = createEventHarness({subscribers: [ShutdownSubscriber]});
-        await harness.publish(event, {id: "1"});
+        const harness = createEventHarness({ subscribers: [ShutdownSubscriber] });
+        await harness.publish(event, { id: "1" });
         await sleep(5);
         await harness.stop();
         expect(completed).toBe(true);

@@ -29,8 +29,8 @@ import UpdateCommand from "../commands/update.command.ts";
 import VaultCommand from "../commands/vault.command.ts";
 import VerifyCommand from "../commands/verify.command.ts";
 import WhyCommand from "../commands/why.command.ts";
-import type {Command} from "commander";
-import type {RaitonCommand} from "../core/index.ts";
+import type { Command } from "commander";
+import type { RaitonCommand } from "../core/index.ts";
 
 export type RaitonCommandConstructor = new (cli: Command, workdir: string, appdir: string) => RaitonCommand;
 

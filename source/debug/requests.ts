@@ -1,8 +1,8 @@
-import {getDebugJournal, getDebugRuntime} from "./runtime.ts";
-import {loadSessionJournal, readSessionEntries} from "./session.ts";
-import {matchStatus} from "./journal.ts";
-import type {DebugJournalEntry, DebugRequestsList} from "./types.ts";
-import {DEBUG_SCHEMA_VERSION} from "./types.ts";
+import { getDebugJournal, getDebugRuntime } from "./runtime.ts";
+import { loadSessionJournal, readSessionEntries } from "./session.ts";
+import { matchStatus } from "./journal.ts";
+import type { DebugJournalEntry, DebugRequestsList } from "./types.ts";
+import { DEBUG_SCHEMA_VERSION } from "./types.ts";
 
 export interface ListRequestsOptions {
     since?: string | number;
@@ -25,7 +25,8 @@ export function parseSince(value?: string | number): number | undefined {
     if (!match) return undefined;
     const amount = Number(match[1]);
     const unit = match[2] ?? "ms";
-    const factor = unit === "ms" ? 1 : unit === "s" ? 1_000 : unit === "m" ? 60_000 : unit === "h" ? 3_600_000 : 86_400_000;
+    const factor =
+        unit === "ms" ? 1 : unit === "s" ? 1_000 : unit === "m" ? 60_000 : unit === "h" ? 3_600_000 : 86_400_000;
     return amount * factor;
 }
 
@@ -41,10 +42,10 @@ export interface RequestLookup {
 export function findRequest(requestId: string, workdir?: string): RequestLookup | undefined {
     const journal = getDebugJournal();
     const entry = journal?.get(requestId);
-    if (entry) return {entry, origin: "journal"};
+    if (entry) return { entry, origin: "journal" };
 
     for (const candidate of readSessionEntries(workdir ?? getDebugRuntime()?.workdir)) {
-        if (candidate.requestId === requestId) return {entry: candidate, origin: "session"};
+        if (candidate.requestId === requestId) return { entry: candidate, origin: "session" };
     }
     return undefined;
 }
@@ -52,11 +53,11 @@ export function findRequest(requestId: string, workdir?: string): RequestLookup 
 export function lastRequest(workdir?: string): RequestLookup | undefined {
     const journal = getDebugJournal();
     const inMemory = journal?.last();
-    if (inMemory) return {entry: inMemory, origin: "journal"};
+    if (inMemory) return { entry: inMemory, origin: "journal" };
 
     const entries = readSessionEntries(workdir ?? getDebugRuntime()?.workdir);
     const last = entries[entries.length - 1];
-    return last ? {entry: last, origin: "session"} : undefined;
+    return last ? { entry: last, origin: "session" } : undefined;
 }
 
 function summary(entry: DebugJournalEntry) {
@@ -68,10 +69,14 @@ function summary(entry: DebugJournalEntry) {
         route: entry.request.route,
         status: entry.response.status,
         durationMs: entry.response.durationMs,
-        ...(entry.source?.package ? {origin: "package" as const} : entry.source?.origin ? {origin: entry.source.origin} : {}),
-        ...(entry.source?.package ? {package: entry.source.package} : {}),
-        ...(entry.source?.module ? {module: entry.source.module} : {}),
-        ...(entry.stale ? {stale: true} : {}),
+        ...(entry.source?.package
+            ? { origin: "package" as const }
+            : entry.source?.origin
+              ? { origin: entry.source.origin }
+              : {}),
+        ...(entry.source?.package ? { package: entry.source.package } : {}),
+        ...(entry.source?.module ? { module: entry.source.module } : {}),
+        ...(entry.stale ? { stale: true } : {}),
     };
 }
 
@@ -82,23 +87,22 @@ function summary(entry: DebugJournalEntry) {
 export function listRequests(options: ListRequestsOptions = {}): DebugRequestsList {
     const runtime = getDebugRuntime();
     const journal = getDebugJournal();
-    const session = !journal
-        ? loadSessionJournal(options.workdir ?? runtime?.workdir)
-        : undefined;
+    const session = !journal ? loadSessionJournal(options.workdir ?? runtime?.workdir) : undefined;
     const source = journal ?? session;
 
     const limit = Math.max(0, Math.floor(Number.isFinite(Number(options.limit)) ? Number(options.limit) : 20));
     const sinceMs = parseSince(options.since);
 
-    const entries = source?.recent({
-        sinceMs,
-        status: options.status,
-        route: options.route,
-        package: options.package,
-        module: options.module,
-        origin: options.origin,
-        limit,
-    }) ?? [];
+    const entries =
+        source?.recent({
+            sinceMs,
+            status: options.status,
+            route: options.route,
+            package: options.package,
+            module: options.module,
+            origin: options.origin,
+            limit,
+        }) ?? [];
 
     return {
         schemaVersion: DEBUG_SCHEMA_VERSION,
@@ -110,21 +114,24 @@ export function listRequests(options: ListRequestsOptions = {}): DebugRequestsLi
 }
 
 /** Used by the HTTP surface when `includeBodies` is requested. */
-export function listRequestsWithBodies(options: ListRequestsOptions = {}): DebugRequestsList & {entries: DebugJournalEntry[]} {
+export function listRequestsWithBodies(
+    options: ListRequestsOptions = {},
+): DebugRequestsList & { entries: DebugJournalEntry[] } {
     const runtime = getDebugRuntime();
     const journal = getDebugJournal();
     const session = !journal ? loadSessionJournal(options.workdir ?? runtime?.workdir) : undefined;
     const source = journal ?? session;
     const limit = Math.max(0, Math.floor(Number.isFinite(Number(options.limit)) ? Number(options.limit) : 20));
-    const entries = source?.recent({
-        sinceMs: parseSince(options.since),
-        status: options.status,
-        route: options.route,
-        package: options.package,
-        module: options.module,
-        origin: options.origin,
-        limit,
-    }) ?? [];
+    const entries =
+        source?.recent({
+            sinceMs: parseSince(options.since),
+            status: options.status,
+            route: options.route,
+            package: options.package,
+            module: options.module,
+            origin: options.origin,
+            limit,
+        }) ?? [];
     return {
         schemaVersion: DEBUG_SCHEMA_VERSION,
         count: entries.length,
@@ -135,7 +142,7 @@ export function listRequestsWithBodies(options: ListRequestsOptions = {}): Debug
     };
 }
 
-export {matchStatus};
+export { matchStatus };
 
 /**
  * Resolve the invocation path for a captured entry. Metadata capture omits

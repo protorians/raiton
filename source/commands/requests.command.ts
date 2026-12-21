@@ -1,12 +1,12 @@
-import {RaitonCommand} from "../core/command.ts";
-import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
-import {withSpinner} from "../bin/cli-ui.ts";
-import {RaitonConfig} from "../core/config/config.ts";
-import {resolveDebugConfig} from "../debug/config.ts";
-import {remoteDebug} from "../debug/cli.ts";
-import {listRequests} from "../debug/requests.ts";
-import type {DebugRequestsList} from "../debug/types.ts";
-import {asCliError, parsePositiveInteger} from "./debug.shared.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CliError, ExitCode, fail, print, silenceStdout } from "../bin/cli-output.ts";
+import { withSpinner } from "../bin/cli-ui.ts";
+import { RaitonConfig } from "../core/config/config.ts";
+import { resolveDebugConfig } from "../debug/config.ts";
+import { remoteDebug } from "../debug/cli.ts";
+import { listRequests } from "../debug/requests.ts";
+import type { DebugRequestsList } from "../debug/types.ts";
+import { asCliError, parsePositiveInteger } from "./debug.shared.ts";
 
 interface RequestsOptions {
     since?: string;
@@ -45,9 +45,7 @@ export default class RequestsCommand extends RaitonCommand {
     private async action(options: RequestsOptions): Promise<void> {
         const json = options.json === true;
         try {
-            const output = json
-                ? await silenceStdout(() => this.run(options, true))
-                : await this.run(options, false);
+            const output = json ? await silenceStdout(() => this.run(options, true)) : await this.run(options, false);
             if (json) print(output.list, true);
             else print(output.text);
         } catch (error) {
@@ -55,7 +53,7 @@ export default class RequestsCommand extends RaitonCommand {
         }
     }
 
-    private async run(options: RequestsOptions, json: boolean): Promise<{list: DebugRequestsList; text: string}> {
+    private async run(options: RequestsOptions, json: boolean): Promise<{ list: DebugRequestsList; text: string }> {
         const limit = parsePositiveInteger(options.limit, 20, "limit");
         const origin = options.origin?.toLowerCase();
         if (origin && !["scan", "bridge", "package"].includes(origin)) {
@@ -65,8 +63,8 @@ export default class RequestsCommand extends RaitonCommand {
                 exitCode: ExitCode.USAGE,
             });
         }
-        await RaitonConfig.sync(this.workdir, {force: true});
-        const debugConfig = resolveDebugConfig({development: true, workdir: this.workdir});
+        await RaitonConfig.sync(this.workdir, { force: true });
+        const debugConfig = resolveDebugConfig({ development: true, workdir: this.workdir });
 
         // Build the target URL from the project configuration when no running
         // application is explicitly targeted.
@@ -85,11 +83,12 @@ export default class RequestsCommand extends RaitonCommand {
         try {
             const response = await withSpinner(
                 "Fetching captured requests...",
-                () => remoteDebug(
-                    {baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300},
-                    `/__raiton/requests?${query.toString()}`,
-                ),
-                {json, successText: "Captured requests fetched."},
+                () =>
+                    remoteDebug(
+                        { baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300 },
+                        `/__raiton/requests?${query.toString()}`,
+                    ),
+                { json, successText: "Captured requests fetched." },
             );
             if (response.status === 200 && response.body && Array.isArray(response.body.requests)) {
                 remote = response.body;
@@ -105,16 +104,18 @@ export default class RequestsCommand extends RaitonCommand {
             // No running application: fall back to the bounded CLI session.
         }
 
-        const list: DebugRequestsList = remote ?? listRequests({
-            since: options.since,
-            status: options.status,
-            route: options.route,
-            package: options.package,
-            module: options.module,
-            origin: origin as "scan" | "bridge" | "package" | undefined,
-            limit,
-            workdir: this.workdir,
-        });
+        const list: DebugRequestsList =
+            remote ??
+            listRequests({
+                since: options.since,
+                status: options.status,
+                route: options.route,
+                package: options.package,
+                module: options.module,
+                origin: origin as "scan" | "bridge" | "package" | undefined,
+                limit,
+                workdir: this.workdir,
+            });
 
         if (!list.enabled) {
             if (!debugConfig.journal.enabled) {
@@ -143,13 +144,13 @@ export default class RequestsCommand extends RaitonCommand {
             const owner = entry.package ?? entry.module ?? entry.origin;
             lines.push(
                 `${entry.startedAt}  ${entry.method.padEnd(6)} ${entry.route.padEnd(28)} ` +
-                `${String(entry.status).padEnd(4)} ${entry.durationMs}ms  ${entry.requestId}` +
-                (owner ? ` [${owner}]` : "") +
-                (entry.stale ? " [stale]" : ""),
+                    `${String(entry.status).padEnd(4)} ${entry.durationMs}ms  ${entry.requestId}` +
+                    (owner ? ` [${owner}]` : "") +
+                    (entry.stale ? " [stale]" : ""),
             );
         }
         lines.push("Use `raiton explain <requestId>` for the timeline and root cause.");
-        return {list, text: lines.join("\n")};
+        return { list, text: lines.join("\n") };
     }
 }
 

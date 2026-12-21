@@ -1,4 +1,1 @@
-
-export class DelegateController {
-
-}
+export class DelegateController {}

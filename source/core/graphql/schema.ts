@@ -1,5 +1,5 @@
-import type {TSchema} from "@sinclair/typebox";
-import {createHash} from "node:crypto";
+import type { TSchema } from "@sinclair/typebox";
+import { createHash } from "node:crypto";
 import type {
     GraphQLArgumentDefinition,
     GraphQLOperationDefinition,
@@ -39,7 +39,12 @@ export function scalarFor(schema: any): string {
 
 export function isEnumSchema(schema: any): boolean {
     if (!schema) return false;
-    if (Array.isArray(schema.enum) && schema.enum.length && schema.enum.every((value: any) => typeof value === "string")) return true;
+    if (
+        Array.isArray(schema.enum) &&
+        schema.enum.length &&
+        schema.enum.every((value: any) => typeof value === "string")
+    )
+        return true;
     if (Array.isArray(schema.anyOf) && schema.anyOf.length) {
         return schema.anyOf.every((item: any) => typeof item?.const === "string");
     }
@@ -67,9 +72,7 @@ export class GraphQLSchemaBuilder {
 
     registerType(name: string, schema: TSchema, kind: "object" | "input" = "object"): string {
         const safe = sanitize(name);
-        const sdl = kind === "input"
-            ? this.buildInputObject(safe, schema)
-            : this.buildObject(safe, schema);
+        const sdl = kind === "input" ? this.buildInputObject(safe, schema) : this.buildObject(safe, schema);
         this.types.set(safe, sdl);
         this.typeNames.add(safe);
         return safe;
@@ -149,7 +152,7 @@ export class GraphQLSchemaBuilder {
         const typeName = sanitize(schema.title ?? name);
         if (!this.typeNames.has(typeName)) {
             const values = enumValues(schema).map(sanitize);
-            this.types.set(typeName, `enum ${typeName} {\n${values.map(value => `  ${value}`).join("\n")}\n}`);
+            this.types.set(typeName, `enum ${typeName} {\n${values.map((value) => `  ${value}`).join("\n")}\n}`);
             this.typeNames.add(typeName);
         }
         return typeName;
@@ -158,9 +161,7 @@ export class GraphQLSchemaBuilder {
     argSDL(name: string, argument: GraphQLArgumentDefinition, operationHint: string): string {
         const type = this.typeFor(argument.schema, `${operationHint}${capitalize(name)}Input`, true);
         const required = argument.required !== false;
-        const defaultPart = argument.defaultValue !== undefined
-            ? ` = ${JSON.stringify(argument.defaultValue)}`
-            : "";
+        const defaultPart = argument.defaultValue !== undefined ? ` = ${JSON.stringify(argument.defaultValue)}` : "";
         return `${sanitize(name)}: ${type}${required ? "!" : ""}${defaultPart}`;
     }
 
@@ -202,7 +203,7 @@ export class GraphQLSchemaBuilder {
             sdl,
             hash,
             types: [...this.typeNames].sort(),
-            operations: operations.map(operation => `${operation.type}:${operation.name}`).sort(),
+            operations: operations.map((operation) => `${operation.type}:${operation.name}`).sort(),
         };
     }
 }

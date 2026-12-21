@@ -1,4 +1,8 @@
-import type {QueueBackendInterface, QueueDequeueOptionsInterface, QueueMessageInterface} from "../../../types/index.ts";
+import type {
+    QueueBackendInterface,
+    QueueDequeueOptionsInterface,
+    QueueMessageInterface,
+} from "../../../types/index.ts";
 
 export abstract class BaseQueueBackend implements QueueBackendInterface {
     abstract readonly name: string;
@@ -26,7 +30,7 @@ export abstract class BaseQueueBackend implements QueueBackendInterface {
 }
 
 export function wait(milliseconds: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, milliseconds));
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 interface MemoryEntry {
@@ -46,11 +50,11 @@ interface MemoryReceipt {
  * configured. Supports blocking dequeue, visibility timeout and ack/nack.
  */
 export class MemoryQueueBackend extends BaseQueueBackend {
-    readonly name = 'memory';
+    readonly name = "memory";
     private readonly queues = new Map<string, MemoryEntry[]>();
     private readonly visibilityMs: number;
 
-    constructor(options: {visibilityMs?: number} = {}) {
+    constructor(options: { visibilityMs?: number } = {}) {
         super();
         this.visibilityMs = options.visibilityMs ?? 30_000;
     }
@@ -66,7 +70,7 @@ export class MemoryQueueBackend extends BaseQueueBackend {
     async enqueue(queue: string, message: QueueMessageInterface): Promise<string> {
         const entry: MemoryEntry = {
             message,
-            receipt: {queue, id: message.id},
+            receipt: { queue, id: message.id },
             availableAt: message.availableAt ?? Date.now(),
             locked: false,
         };
@@ -89,13 +93,13 @@ export class MemoryQueueBackend extends BaseQueueBackend {
 
     async acknowledge(_queue: string, receipt: MemoryReceipt): Promise<void> {
         const list = this.list(receipt.queue);
-        const index = list.findIndex(e => e.receipt.id === receipt.id);
+        const index = list.findIndex((e) => e.receipt.id === receipt.id);
         if (index !== -1) list.splice(index, 1);
     }
 
     async reject(queue: string, receipt: MemoryReceipt, requeue = true): Promise<void> {
         const list = this.list(queue);
-        const index = list.findIndex(e => e.receipt.id === receipt.id);
+        const index = list.findIndex((e) => e.receipt.id === receipt.id);
         if (index === -1) return;
         const entry = list[index];
         if (requeue) {
@@ -134,7 +138,7 @@ export class MemoryQueueBackend extends BaseQueueBackend {
             if (entry.locked || entry.availableAt > now) continue;
             entry.locked = true;
             entry.availableAt = now + this.visibilityMs;
-            result.push({...entry.message, receipt: entry.receipt});
+            result.push({ ...entry.message, receipt: entry.receipt });
         }
 
         return result;

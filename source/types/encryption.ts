@@ -1,4 +1,3 @@
-
 export type EncryptionResultType = string;
 
 export interface DerivationOptionsInterface {

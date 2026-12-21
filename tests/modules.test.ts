@@ -1,15 +1,11 @@
 import "reflect-metadata";
-import {afterEach, describe, expect, it} from "bun:test";
-import {
-    createModuleHarness,
-    defineModule,
-    Module,
-} from "../source/framework/modules/index.ts";
-import {ModuleRegistry} from "../source/core/modules/registry.ts";
-import {ModuleManager} from "../source/core/modules/manager.ts";
-import {resolveCapabilities, resolveModuleOrder} from "../source/core/modules/capabilities.ts";
-import {ModuleError} from "../source/core/modules/errors.ts";
-import {Artifacts} from "../source/framework/artifacts.ts";
+import { afterEach, describe, expect, it } from "bun:test";
+import { createModuleHarness, defineModule, Module } from "../source/framework/modules/index.ts";
+import { ModuleRegistry } from "../source/core/modules/registry.ts";
+import { ModuleManager } from "../source/core/modules/manager.ts";
+import { resolveCapabilities, resolveModuleOrder } from "../source/core/modules/capabilities.ts";
+import { ModuleError } from "../source/core/modules/errors.ts";
+import { Artifacts } from "../source/framework/artifacts.ts";
 
 afterEach(() => {
     ModuleRegistry.clear();
@@ -21,25 +17,29 @@ describe("module kernel", () => {
         const definition = defineModule({
             name: "identity",
             capabilities: [
-                {name: "identity", default: true},
-                {name: "organizations", requires: ["identity"]},
-                {name: "federation", default: false},
+                { name: "identity", default: true },
+                { name: "organizations", requires: ["identity"] },
+                { name: "federation", default: false },
             ],
         });
 
         expect([...resolveCapabilities(definition)]).toEqual(["identity"]);
-        expect([...resolveCapabilities(definition, {capabilities: ["organizations"]})].sort())
-            .toEqual(["identity", "organizations"]);
-        expect([...resolveCapabilities(definition, {capabilities: {identity: true, federation: true}})].sort())
-            .toEqual(["federation", "identity"]);
-        expect(() => resolveCapabilities(definition, {capabilities: {organizations: true, identity: false}}))
-            .toThrow(ModuleError);
+        expect([...resolveCapabilities(definition, { capabilities: ["organizations"] })].sort()).toEqual([
+            "identity",
+            "organizations",
+        ]);
+        expect(
+            [...resolveCapabilities(definition, { capabilities: { identity: true, federation: true } })].sort(),
+        ).toEqual(["federation", "identity"]);
+        expect(() =>
+            resolveCapabilities(definition, { capabilities: { organizations: true, identity: false } }),
+        ).toThrow(ModuleError);
     });
 
     it("orders module dependencies before dependants", () => {
-        const a = defineModule({name: "a"});
-        const b = defineModule({name: "b", requires: ["a"]});
-        expect(resolveModuleOrder([b, a]).map(module => module.name)).toEqual(["a", "b"]);
+        const a = defineModule({ name: "a" });
+        const b = defineModule({ name: "b", requires: ["a"] });
+        expect(resolveModuleOrder([b, a]).map((module) => module.name)).toEqual(["a", "b"]);
         expect(() => resolveModuleOrder([b])).toThrow(ModuleError);
     });
 
@@ -48,26 +48,32 @@ describe("module kernel", () => {
         const definition = defineModule({
             name: "notifications",
             provides: ["notifications:service"],
-            capabilities: [{name: "email", default: true}],
+            capabilities: [{ name: "email", default: true }],
             adapter: {
                 name: "memory",
                 create: () => ({
                     name: "memory",
-                    health: () => ({status: "ok" as const, message: "ready"}),
-                    close: () => { events.push("close"); },
+                    health: () => ({ status: "ok" as const, message: "ready" }),
+                    close: () => {
+                        events.push("close");
+                    },
                 }),
             },
-            setup: () => { events.push("setup"); },
-            teardown: () => { events.push("teardown"); },
+            setup: () => {
+                events.push("setup");
+            },
+            teardown: () => {
+                events.push("teardown");
+            },
         });
 
         const harness = createModuleHarness();
         const result = await harness.install(definition);
-        expect(result).toMatchObject({name: "notifications", installed: true, capabilities: ["email"]});
+        expect(result).toMatchObject({ name: "notifications", installed: true, capabilities: ["email"] });
         expect(events).toEqual(["setup"]);
         expect(harness.services.get("notifications:service")).toBeDefined();
         expect(await harness.manager.health()).toEqual({
-            notifications: {status: "ok", message: "ready"},
+            notifications: { status: "ok", message: "ready" },
         });
 
         await harness.manager.stop("notifications");
@@ -77,10 +83,14 @@ describe("module kernel", () => {
     it("supports class modules through the decorator", async () => {
         const calls: string[] = [];
 
-        @Module({name: "audit", capabilities: [{name: "trail", default: true}]})
+        @Module({ name: "audit", capabilities: [{ name: "trail", default: true }] })
         class AuditModule {
-            setup() { calls.push("setup"); }
-            teardown() { calls.push("teardown"); }
+            setup() {
+                calls.push("setup");
+            }
+            teardown() {
+                calls.push("teardown");
+            }
         }
 
         void AuditModule;

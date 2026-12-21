@@ -8,7 +8,6 @@ export function tryParseJson<T>(obj: any): T | null {
     }
 }
 
-
 export class JsonUtil {
     static trying = tryParseJson;
     static parse = JSON.parse;

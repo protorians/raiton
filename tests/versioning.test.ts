@@ -1,15 +1,15 @@
 import "reflect-metadata";
-import {afterEach, beforeEach, describe, expect, it} from "bun:test";
-import {Application} from "../source/core/application.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {compileController} from "../source/core/controller/compiler.ts";
-import {Controllable} from "../source/framework/decorators/controllable.decorator.ts";
-import {Get, Post} from "../source/framework/decorators/routable.decorator.ts";
-import {Param} from "../source/framework/decorators/parametrable.decorator.ts";
-import {Version, VersionRedirect} from "../source/framework/decorators/version.decorator.ts";
-import {VERSION_NEUTRAL} from "../source/framework/constants/versioning.constant.ts";
-import {generateOpenApiSpec} from "../source/framework/utilities/openapi.utils.ts";
-import {CacheManager} from "../source/framework/cache/cache.ts";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { Application } from "../source/core/application.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { compileController } from "../source/core/controller/compiler.ts";
+import { Controllable } from "../source/framework/decorators/controllable.decorator.ts";
+import { Get, Post } from "../source/framework/decorators/routable.decorator.ts";
+import { Param } from "../source/framework/decorators/parametrable.decorator.ts";
+import { Version, VersionRedirect } from "../source/framework/decorators/version.decorator.ts";
+import { VERSION_NEUTRAL } from "../source/framework/constants/versioning.constant.ts";
+import { generateOpenApiSpec } from "../source/framework/utilities/openapi.utils.ts";
+import { CacheManager } from "../source/framework/cache/cache.ts";
 
 class MockReply {
     statusCode = 200;
@@ -45,7 +45,7 @@ class MockReply {
 function request(method: string, url: string, body?: any) {
     return {
         reply: new MockReply(),
-        input: {method, url, headers: new Headers(), body},
+        input: { method, url, headers: new Headers(), body },
     };
 }
 
@@ -55,8 +55,8 @@ function routesOf(app: Application) {
 
 function directRouteKeys(app: Application) {
     return routesOf(app)
-        .filter(route => !(route.handler as any)?._raitonRedirect)
-        .map(route => `${route.method} ${route.fullPath}`);
+        .filter((route) => !(route.handler as any)?._raitonRedirect)
+        .map((route) => `${route.method} ${route.fullPath}`);
 }
 
 function redirectsOf(app: Application) {
@@ -84,16 +84,16 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
 
             @Get("/:id")
             show() {
-                return {id: 1}
+                return { id: 1 };
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         expect(directRouteKeys(app)).toEqual([
@@ -106,22 +106,18 @@ describe("versionnement des contrôleurs et des routes", () => {
     });
 
     it("accepte un objet d'options sur @Controllable", () => {
-        @Controllable({prefix: "/catalog", version: ["v1", "v2"]})
+        @Controllable({ prefix: "/catalog", version: ["v1", "v2"] })
         class CatalogController {
             @Post("/")
             create() {
-                return {ok: true}
+                return { ok: true };
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "POST /v1/catalog",
-            "POST /v2/catalog",
-            "POST /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["POST /v1/catalog", "POST /v2/catalog", "POST /catalog"]);
     });
 
     it("applique @Version sur la classe, quel que soit l'ordre des décorateurs", () => {
@@ -130,7 +126,7 @@ describe("versionnement des contrôleurs et des routes", () => {
         class BeforeController {
             @Get("/")
             index() {
-                return "before"
+                return "before";
             }
         }
 
@@ -139,20 +135,15 @@ describe("versionnement des contrôleurs et des routes", () => {
         class AfterController {
             @Get("/")
             index() {
-                return "after"
+                return "after";
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(BeforeController, app);
         compileController(AfterController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v1/before",
-            "GET /before",
-            "GET /v1/after",
-            "GET /after",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v1/before", "GET /before", "GET /v1/after", "GET /after"]);
     });
 
     it("fait primer la version de méthode et redirige v1 vers le chemin neutre", () => {
@@ -161,16 +152,16 @@ describe("versionnement des contrôleurs et des routes", () => {
             @Version("v2")
             @Get("/")
             listV2() {
-                return "v2"
+                return "v2";
             }
 
             @Get("/legacy")
             listV1() {
-                return "v1"
+                return "v1";
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         expect(directRouteKeys(app)).toEqual([
@@ -187,26 +178,21 @@ describe("versionnement des contrôleurs et des routes", () => {
     it("accepte une version passée au décorateur de route", () => {
         @Controllable("/catalog", "v1")
         class CatalogController {
-            @Get("/", {version: "v2"})
+            @Get("/", { version: "v2" })
             listObject() {
-                return "object"
+                return "object";
             }
 
             @Post("/", "v3")
             createString() {
-                return "string"
+                return "string";
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v2/catalog",
-            "GET /catalog",
-            "POST /v3/catalog",
-            "POST /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v2/catalog", "GET /catalog", "POST /v3/catalog", "POST /catalog"]);
         expect(redirectsOf(app)).toEqual({
             "GET /v1/catalog": "/catalog",
             "POST /v1/catalog": "/catalog",
@@ -217,19 +203,19 @@ describe("versionnement des contrôleurs et des routes", () => {
         @Controllable("/catalog", "v1")
         class CatalogController {
             @Version("v2")
-            @Get("/above", {version: "v3"})
+            @Get("/above", { version: "v3" })
             above() {
-                return "above"
+                return "above";
             }
 
-            @Get("/below", {version: "v3"})
+            @Get("/below", { version: "v3" })
             @Version("v2")
             below() {
-                return "below"
+                return "below";
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         expect(directRouteKeys(app)).toEqual([
@@ -250,18 +236,14 @@ describe("versionnement des contrôleurs et des routes", () => {
         class UsersController {
             @Get("/me")
             me() {
-                return {ok: true}
+                return { ok: true };
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(UsersController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v2/users/me",
-            "GET /v3/users/me",
-            "GET /users/me",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v2/users/me", "GET /v3/users/me", "GET /users/me"]);
         expect(redirectsOf(app)).toEqual({
             "GET /v1/users/me": "/users/me",
         });
@@ -272,18 +254,14 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v1/catalog",
-            "GET /v2/catalog",
-            "GET /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v1/catalog", "GET /v2/catalog", "GET /catalog"]);
         expect(redirectsOf(app)).toEqual({});
     });
 
@@ -292,11 +270,11 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         expect(directRouteKeys(app)).toEqual(["GET /catalog"]);
@@ -305,15 +283,15 @@ describe("versionnement des contrôleurs et des routes", () => {
     });
 
     it("désactive le chemin neutre avec neutral: false", () => {
-        @Controllable({prefix: "/catalog", version: "v2", neutral: false})
+        @Controllable({ prefix: "/catalog", version: "v2", neutral: false })
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         expect(directRouteKeys(app)).toEqual(["GET /v2/catalog"]);
@@ -321,22 +299,19 @@ describe("versionnement des contrôleurs et des routes", () => {
     });
 
     it("désactive la redirection v1 avec legacyRedirect: false", () => {
-        @Version("v2", {legacyRedirect: false})
+        @Version("v2", { legacyRedirect: false })
         @Controllable("/catalog")
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v2/catalog",
-            "GET /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v2/catalog", "GET /catalog"]);
         expect(redirectsOf(app)).toEqual({});
     });
 
@@ -346,11 +321,11 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         expect(directRouteKeys(app)).toEqual(["GET /catalog"]);
@@ -364,17 +339,14 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v2/catalog",
-            "GET /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v2/catalog", "GET /catalog"]);
         expect(redirectsOf(app)).toEqual({
             "GET /v1/catalog": "/v2/catalog",
         });
@@ -387,17 +359,14 @@ describe("versionnement des contrôleurs et des routes", () => {
             @VersionRedirect("v2", "v3")
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v3/catalog",
-            "GET /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v3/catalog", "GET /catalog"]);
         expect(redirectsOf(app)).toEqual({
             "GET /v1/catalog": "/catalog",
             "GET /v2/catalog": "/v3/catalog",
@@ -409,22 +378,22 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/:id")
             show(@Param("id") id: string) {
-                return {id}
+                return { id };
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
         const versioned = request("GET", "/v2/catalog/42");
         await app.handle(versioned.input, versioned.reply);
         expect(versioned.reply.statusCode).toBe(200);
-        expect(versioned.reply.body).toEqual({id: "42"});
+        expect(versioned.reply.body).toEqual({ id: "42" });
 
         const neutral = request("GET", "/catalog/42");
         await app.handle(neutral.input, neutral.reply);
         expect(neutral.reply.statusCode).toBe(200);
-        expect(neutral.reply.body).toEqual({id: "42"});
+        expect(neutral.reply.body).toEqual({ id: "42" });
     });
 
     it("redirige v1 vers le chemin neutre en conservant la query", async () => {
@@ -433,11 +402,11 @@ describe("versionnement des contrôleurs et des routes", () => {
         class UsersController {
             @Get("/me")
             me() {
-                return {ok: true}
+                return { ok: true };
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(UsersController, app);
 
         const redirected = request("GET", "/v1/users/me?expand=team");
@@ -453,11 +422,11 @@ describe("versionnement des contrôleurs et des routes", () => {
         class UsersController {
             @Get("/me")
             me() {
-                return {ok: true}
+                return { ok: true };
             }
         }
 
-        const app = new Application({port: 5711, prefix: "/api"});
+        const app = new Application({ port: 5711, prefix: "/api" });
         compileController(UsersController, app);
 
         const redirected = request("GET", "/api/v1/users/me");
@@ -472,26 +441,23 @@ describe("versionnement des contrôleurs et des routes", () => {
         class LegacyCatalogController {
             @Get("/")
             legacy() {
-                return "legacy"
+                return "legacy";
             }
         }
 
-        @Controllable({prefix: "/catalog", version: "v2", neutral: false})
+        @Controllable({ prefix: "/catalog", version: "v2", neutral: false })
         class V2CatalogController {
             @Get("/")
             v2() {
-                return "v2"
+                return "v2";
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(LegacyCatalogController, app);
         compileController(V2CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /catalog",
-            "GET /v2/catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /catalog", "GET /v2/catalog"]);
         expect(redirectsOf(app)).toEqual({});
     });
 
@@ -501,20 +467,16 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/")
             list() {
-                return []
+                return [];
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
         compileController(CatalogController, app);
         compileController(CatalogController, app);
 
-        expect(directRouteKeys(app)).toEqual([
-            "GET /v2/catalog",
-            "GET /v3/catalog",
-            "GET /catalog",
-        ]);
+        expect(directRouteKeys(app)).toEqual(["GET /v2/catalog", "GET /v3/catalog", "GET /catalog"]);
         expect(redirectsOf(app)).toEqual({
             "GET /v1/catalog": "/catalog",
         });
@@ -525,14 +487,14 @@ describe("versionnement des contrôleurs et des routes", () => {
         class CatalogController {
             @Get("/:id")
             show() {
-                return {id: 1}
+                return { id: 1 };
             }
         }
 
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         compileController(CatalogController, app);
 
-        const spec = await generateOpenApiSpec((app as any).root, {title: "Test", version: "1.0.0"});
+        const spec = await generateOpenApiSpec((app as any).root, { title: "Test", version: "1.0.0" });
         expect(Object.keys(spec.paths)).toContain("/v2/catalog/:id");
         expect(Object.keys(spec.paths)).toContain("/catalog/:id");
         expect(Object.keys(spec.paths)).not.toContain("/v1/catalog/:id");

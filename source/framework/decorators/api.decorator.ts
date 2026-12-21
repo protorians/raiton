@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
 
 /**
  * Tag metadata for OpenAPI grouping
@@ -31,9 +31,7 @@ export interface ApiTagOptions {
 export function ApiTags(...tags: (string | ApiTagOptions)[]) {
     return function (target: any, propertyKey?: string | symbol) {
         // Convert string tags to objects
-        const processedTags = tags.map(tag =>
-            typeof tag === 'string' ? {name: tag} : tag
-        );
+        const processedTags = tags.map((tag) => (typeof tag === "string" ? { name: tag } : tag));
 
         if (propertyKey) {
             // Method-level decorator
@@ -87,7 +85,7 @@ export interface ApiOperationOptions {
 export function ApiOperation(options: ApiOperationOptions = {}) {
     return function (target: any, propertyKey: string | symbol) {
         const existing = Reflect.getMetadata(METADATA_KEYS.API_OPERATION, target, propertyKey) || {};
-        Reflect.defineMetadata(METADATA_KEYS.API_OPERATION, {...existing, ...options}, target, propertyKey);
+        Reflect.defineMetadata(METADATA_KEYS.API_OPERATION, { ...existing, ...options }, target, propertyKey);
     };
 }
 
@@ -127,11 +125,16 @@ export function ApiSecurity(...security: ApiSecurityOptions[]) {
  */
 export function ApiBody(type: any, description?: string, required: boolean = true) {
     return function (target: any, propertyKey: string | symbol) {
-        Reflect.defineMetadata(METADATA_KEYS.API_REQUEST_BODY, {
-            type,
-            description,
-            required
-        }, target, propertyKey);
+        Reflect.defineMetadata(
+            METADATA_KEYS.API_REQUEST_BODY,
+            {
+                type,
+                description,
+                required,
+            },
+            target,
+            propertyKey,
+        );
     };
 }
 
@@ -140,47 +143,50 @@ export function ApiBody(type: any, description?: string, required: boolean = tru
  * @param name Parameter name
  * @param options Parameter options
  */
-export function ApiParam(name: string, options: {
-    /**
-     * Parameter location (path, query, header, cookie)
-     */
-    in: 'path' | 'query' | 'header' | 'cookie';
+export function ApiParam(
+    name: string,
+    options: {
+        /**
+         * Parameter location (path, query, header, cookie)
+         */
+        in: "path" | "query" | "header" | "cookie";
 
-    /**
-     * Parameter description
-     */
-    description?: string;
+        /**
+         * Parameter description
+         */
+        description?: string;
 
-    /**
-     * Whether the parameter is required
-     */
-    required?: boolean;
+        /**
+         * Whether the parameter is required
+         */
+        required?: boolean;
 
-    /**
-     * Parameter type (for schema generation)
-     */
-    type?: any;
+        /**
+         * Parameter type (for schema generation)
+         */
+        type?: any;
 
-    /**
-     * Default value (optional)
-     */
-    default?: any;
+        /**
+         * Default value (optional)
+         */
+        default?: any;
 
-    /**
-     * Whether this parameter should be excluded from documentation (deprecated)
-     * @deprecated
-     */
-    deprecated?: boolean;
+        /**
+         * Whether this parameter should be excluded from documentation (deprecated)
+         * @deprecated
+         */
+        deprecated?: boolean;
 
-    /**
-     * enums values (optional)
-     */
-    enum?: any[]
-}) {
+        /**
+         * enums values (optional)
+         */
+        enum?: any[];
+    },
+) {
     return function (target: any, propertyKey: string | symbol) {
         const params = Reflect.getOwnMetadata(METADATA_KEYS.API_PARAMETERS, target, propertyKey) || {};
         const methodParams = params[propertyKey] ? [...params[propertyKey]] : [];
-        methodParams.push({name, ...options});
+        methodParams.push({ name, ...options });
         params[propertyKey] = methodParams;
 
         if (options.enum) {
@@ -196,20 +202,22 @@ export function ApiParam(name: string, options: {
  * Decorator to define a property of a DTO for OpenAPI
  * @param options Property options
  */
-export function ApiProperty(options: {
-    type?: any;
-    description?: string;
-    example?: any;
-    required?: boolean;
-    enum?: any[];
-    isArray?: boolean;
-} = {}) {
+export function ApiProperty(
+    options: {
+        type?: any;
+        description?: string;
+        example?: any;
+        required?: boolean;
+        enum?: any[];
+        isArray?: boolean;
+    } = {},
+) {
     return function (target: any, propertyKey: string | symbol) {
         const properties = Reflect.getOwnMetadata(METADATA_KEYS.API_PROPERTY, target.constructor) || {};
         properties[propertyKey] = {
             ...options,
             // If type is not provided, try to infer it using design:type
-            type: options.type || Reflect.getMetadata('design:type', target, propertyKey)
+            type: options.type || Reflect.getMetadata("design:type", target, propertyKey),
         };
         Reflect.defineMetadata(METADATA_KEYS.API_PROPERTY, properties, target.constructor);
     };
@@ -220,37 +228,40 @@ export function ApiProperty(options: {
  * @param name Parameter name
  * @param options Parameter options (description, required, type, default, deprecated)
  */
-export function ApiQuery(name: string, options: {
-    /**
-     * Parameter description
-     */
-    description?: string;
+export function ApiQuery(
+    name: string,
+    options: {
+        /**
+         * Parameter description
+         */
+        description?: string;
 
-    /**
-     * Whether the parameter is required
-     */
-    required?: boolean;
+        /**
+         * Whether the parameter is required
+         */
+        required?: boolean;
 
-    /**
-     * Parameter type (for schema generation)
-     */
-    type?: any;
+        /**
+         * Parameter type (for schema generation)
+         */
+        type?: any;
 
-    /**
-     * Default value (optional)
-     */
-    default?: any;
+        /**
+         * Default value (optional)
+         */
+        default?: any;
 
-    /**
-     * Whether this parameter should be excluded from documentation (deprecated)
-     * @deprecated
-     */
-    deprecated?: boolean;
+        /**
+         * Whether this parameter should be excluded from documentation (deprecated)
+         * @deprecated
+         */
+        deprecated?: boolean;
 
-    /**
-     * enums values (optional)
-     */
-    enum?: any[]
-}) {
-    return ApiParam(name, {...options, in: 'query'});
+        /**
+         * enums values (optional)
+         */
+        enum?: any[];
+    },
+) {
+    return ApiParam(name, { ...options, in: "query" });
 }

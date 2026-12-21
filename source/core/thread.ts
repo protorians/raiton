@@ -8,37 +8,35 @@ import type {
     ThreadSetupOptionsInterface,
     ThreadWaitCallable,
 } from "../types/index.ts";
-import {EventMessageEnum, RuntimeType} from "../framework/enums/index.ts";
-import {ProcessUtility} from "@protorians/core";
-import {until} from "./process.util.ts";
-import {ApplicationInterface} from "../types/application.ts";
-import {Runtime} from "../framework/runtime/index.ts";
-import {LBadge, Logger} from "@protorians/logger";
-import {ControllerBuilder} from "./controller/index.ts";
-import {registerDefaultHealthCheck, HealthCheckManager} from "../framework/health-check.ts";
-import {registerEventsHealthCheck} from "./events/health.ts";
-import {EventBusManager} from "./events/manager.ts";
-import {SchedulerManager} from "./scheduler/index.ts";
-import {bodyParserPlugin} from "../framework/plugins/body-parser.plugin.ts";
-import {Injection} from "./injection/injection.ts";
-import {Throwable} from "../framework/exceptions/index.ts";
-import {isBunUsed, isDenoUsed, isNodeUsed} from "../bin/constants.ts";
-import {getLanIp} from "../framework/utilities/ip.util.ts";
-import {RaitonConfig} from "./config/config.ts";
-import {ConfigValidationError, validateConfig} from "./config/schema.ts";
-import {Readiness} from "../framework/observability/readiness.ts";
-import {shutdown} from "../framework/observability/shutdown.ts";
-import {ArtifactRegistry} from "./bridge/registry.ts";
-import {BridgeLoader} from "./bridge/loader.ts";
-import {AuthManager} from "./auth/manager.ts";
-import {QueueManager} from "./queues/manager.ts";
-import {ModuleManager} from "./modules/manager.ts";
-import {VaultRuntime} from "../framework/vault/runtime.ts";
-import {PqcRuntime} from "./pqc/runtime.ts";
-
+import { EventMessageEnum, RuntimeType } from "../framework/enums/index.ts";
+import { ProcessUtility } from "@protorians/core";
+import { until } from "./process.util.ts";
+import { ApplicationInterface } from "../types/application.ts";
+import { Runtime } from "../framework/runtime/index.ts";
+import { LBadge, Logger } from "@protorians/logger";
+import { ControllerBuilder } from "./controller/index.ts";
+import { registerDefaultHealthCheck, HealthCheckManager } from "../framework/health-check.ts";
+import { registerEventsHealthCheck } from "./events/health.ts";
+import { EventBusManager } from "./events/manager.ts";
+import { SchedulerManager } from "./scheduler/index.ts";
+import { bodyParserPlugin } from "../framework/plugins/body-parser.plugin.ts";
+import { Injection } from "./injection/injection.ts";
+import { Throwable } from "../framework/exceptions/index.ts";
+import { isBunUsed, isDenoUsed, isNodeUsed } from "../bin/constants.ts";
+import { getLanIp } from "../framework/utilities/ip.util.ts";
+import { RaitonConfig } from "./config/config.ts";
+import { ConfigValidationError, validateConfig } from "./config/schema.ts";
+import { Readiness } from "../framework/observability/readiness.ts";
+import { shutdown } from "../framework/observability/shutdown.ts";
+import { ArtifactRegistry } from "./bridge/registry.ts";
+import { BridgeLoader } from "./bridge/loader.ts";
+import { AuthManager } from "./auth/manager.ts";
+import { QueueManager } from "./queues/manager.ts";
+import { ModuleManager } from "./modules/manager.ts";
+import { VaultRuntime } from "../framework/vault/runtime.ts";
+import { PqcRuntime } from "./pqc/runtime.ts";
 
 export class RaitonThread implements ThreadInterface {
-
     protected static instance: RaitonThread | null = null;
 
     public static get current(): RaitonThread | null {
@@ -58,7 +56,7 @@ export class RaitonThread implements ThreadInterface {
 
     constructor(
         public readonly builder: BuilderInterface,
-        protected _options: ThreadOptionsInterface = {}
+        protected _options: ThreadOptionsInterface = {},
     ) {
         this.appDir = isDenoUsed ? (globalThis as any).Deno.cwd() : process.cwd();
         RaitonThread.instance = this;
@@ -66,35 +64,35 @@ export class RaitonThread implements ThreadInterface {
 
     public restart(): void {
         if (isDenoUsed) {
-            (globalThis as any).Deno.emit?.(EventMessageEnum.RESTART)
-            return
+            (globalThis as any).Deno.emit?.(EventMessageEnum.RESTART);
+            return;
         }
         try {
-            if (typeof process.send === 'function' && process.connected) {
-                process.send(EventMessageEnum.RESTART)
+            if (typeof process.send === "function" && process.connected) {
+                process.send(EventMessageEnum.RESTART);
             }
         } catch (e: any) {
-            Logger.debug('Restart IPC unavailable', e?.message ?? e)
+            Logger.debug("Restart IPC unavailable", e?.message ?? e);
         }
     }
 
     public async stop(): Promise<void> {
         // Readiness fails immediately, before any new request is accepted.
-        Readiness.markNotReady('shutting down')
-        const timeout = RaitonConfig.getShutdownTimeout()
-        const result = await shutdown.drain(timeout)
+        Readiness.markNotReady("shutting down");
+        const timeout = RaitonConfig.getShutdownTimeout();
+        const result = await shutdown.drain(timeout);
         Logger.info(
-            `Shutdown: drained ${result.drained ? 'all' : 'partially'} ` +
-            `(${result.remaining} request(s) remaining, timeout ${timeout}ms)`
-        )
+            `Shutdown: drained ${result.drained ? "all" : "partially"} ` +
+                `(${result.remaining} request(s) remaining, timeout ${timeout}ms)`,
+        );
 
         try {
-            await this.runtimeServer?.close()
+            await this.runtimeServer?.close();
         } catch (error: any) {
-            Logger.debug('Server close failed', error?.message ?? error)
+            Logger.debug("Server close failed", error?.message ?? error);
         }
 
-        this.builder.close?.()
+        this.builder.close?.();
 
         await SchedulerManager.current.stop();
         await QueueManager.current.stop();
@@ -102,10 +100,10 @@ export class RaitonThread implements ThreadInterface {
         await ModuleManager.current.stopAll();
         await Injection.shutdown();
         if (isDenoUsed) {
-            (globalThis as any).Deno.exit(0)
-            return
+            (globalThis as any).Deno.exit(0);
+            return;
         }
-        process.exit(0)
+        process.exit(0);
     }
 
     public async sleep(milliseconds: number): Promise<unknown> {
@@ -113,43 +111,37 @@ export class RaitonThread implements ThreadInterface {
     }
 
     public async wait(condition: ThreadWaitCallable): Promise<void> {
-        return await until(condition)
+        return await until(condition);
     }
 
     protected getNetworkIp(): string | null {
         return getLanIp() ?? null;
     }
 
-    public setup({application, runtime}: ThreadSetupOptionsInterface): this {
-        const defaultRuntime = isBunUsed
-            ? RuntimeType.Bun
-            : (isDenoUsed ? RuntimeType.Deno : RuntimeType.Node);
+    public setup({ application, runtime }: ThreadSetupOptionsInterface): this {
+        const defaultRuntime = isBunUsed ? RuntimeType.Bun : isDenoUsed ? RuntimeType.Deno : RuntimeType.Node;
         this.runtime = new Runtime(runtime || defaultRuntime);
         this.application = application;
         // Idempotent: `Application.initialize()` already installs it, but
         // custom ApplicationInterface implementations rely on this setup hook.
-        this.application.use(bodyParserPlugin())
+        this.application.use(bodyParserPlugin());
         return this;
     }
 
     async run(): Promise<this> {
-        if (!this.application)
-            throw new Throwable('Application not defined');
+        if (!this.application) throw new Throwable("Application not defined");
 
-        if (!this.runtime)
-            throw new Throwable('Runtime not defined');
+        if (!this.runtime) throw new Throwable("Runtime not defined");
 
         // Configuration is validated before any socket is opened.
-        if (RaitonConfig.errors.length) throw new ConfigValidationError(RaitonConfig.errors)
-        const applicationValidation = validateConfig(this.application.config as any)
-        if (!applicationValidation.valid) throw new ConfigValidationError(applicationValidation.errors)
+        if (RaitonConfig.errors.length) throw new ConfigValidationError(RaitonConfig.errors);
+        const applicationValidation = validateConfig(this.application.config as any);
+        if (!applicationValidation.valid) throw new ConfigValidationError(applicationValidation.errors);
 
         // Load only the adapter of the selected runtime.
-        await (this.runtime as any).prepare?.()
+        await (this.runtime as any).prepare?.();
 
-        const scanRoot = isNodeUsed
-            ? (this.builder.out || this.builder.source)
-            : this.builder.source;
+        const scanRoot = isNodeUsed ? this.builder.out || this.builder.source : this.builder.source;
 
         // Artifact identity is per application instance: reset it before the
         // bridge and the scan register what they mount.
@@ -167,17 +159,17 @@ export class RaitonThread implements ThreadInterface {
         // Artifact hooks are mounted first: controller handlers capture their
         // chain once at compile time, whether they come from the scan or the
         // bridge.
-        await BridgeLoader.mountHooks(this.application)
+        await BridgeLoader.mountHooks(this.application);
 
         if (scanRoot) {
-            await ControllerBuilder.scan(scanRoot)
+            await ControllerBuilder.scan(scanRoot);
         }
 
         if (BridgeLoader.state.loaded) {
-            await BridgeLoader.mount(this.application)
+            await BridgeLoader.mount(this.application);
         }
 
-        (this.application as any).artifactHooks?.apply?.()
+        (this.application as any).artifactHooks?.apply?.();
 
         // Capability-based modules are installed once the scan and the bridge
         // have registered their definitions. The module manager owns adapter
@@ -220,7 +212,7 @@ export class RaitonThread implements ThreadInterface {
         }
 
         if (scanRoot) {
-            registerDefaultHealthCheck(this.application)
+            registerDefaultHealthCheck(this.application);
         }
         if (RaitonConfig.get("bull")?.enabled) {
             HealthCheckManager.registerCheck({
@@ -232,7 +224,7 @@ export class RaitonThread implements ThreadInterface {
                         message: `${health.queues} queue(s), ${health.processors} processor(s), running=${health.running}`,
                     };
                 },
-            })
+            });
         }
         if (RaitonConfig.get("pqc")?.enabled) {
             HealthCheckManager.registerCheck({
@@ -240,39 +232,44 @@ export class RaitonThread implements ThreadInterface {
                 check: async () => {
                     const health = await PqcRuntime.health();
                     return {
-                        status: health.status === "ok"
-                            ? "healthy"
-                            : health.status === "degraded"
-                                ? "degraded"
-                                : "unhealthy",
+                        status:
+                            health.status === "ok"
+                                ? "healthy"
+                                : health.status === "degraded"
+                                  ? "degraded"
+                                  : "unhealthy",
                         message: health.reason ?? `${health.keys} PQC key(s), provider=${health.provider}`,
                     };
                 },
-            })
+            });
         }
         if (EventBusManager.current.enabled) {
-            registerEventsHealthCheck()
+            registerEventsHealthCheck();
         }
 
         // The event runtime starts after scan and bridge mounting. Introspection
         // (`serve: false`, `events` unset) never connects a transport.
         if (this._options.serve || this._options.events) {
-            await EventBusManager.current.start()
+            await EventBusManager.current.start();
         }
 
         if (this._options.serve || this._options.events) {
             if (isDenoUsed) {
                 const addSignalListener = (globalThis as any).Deno.addSignalListener;
-                if (typeof addSignalListener === 'function') {
-                    addSignalListener('SIGINT', async () => { await this.stop(); });
-                    addSignalListener('SIGTERM', async () => { await this.stop(); });
+                if (typeof addSignalListener === "function") {
+                    addSignalListener("SIGINT", async () => {
+                        await this.stop();
+                    });
+                    addSignalListener("SIGTERM", async () => {
+                        await this.stop();
+                    });
                 }
             } else {
-                process.on('SIGINT', async () => {
+                process.on("SIGINT", async () => {
                     await this.stop();
                 });
 
-                process.on('SIGTERM', async () => {
+                process.on("SIGTERM", async () => {
                     await this.stop();
                 });
             }
@@ -280,56 +277,56 @@ export class RaitonThread implements ThreadInterface {
 
         if (this._options.serve) {
             const port = this.application.config.port || 5712;
-            const hostname = this.application.config.hostname || '0.0.0.0';
-            const displayHostname = (hostname === '0.0.0.0') ? (this.getNetworkIp() || 'localhost') : hostname;
-            const prefix = this.application.config.prefix
-            const httpsConfig = this.application.https
+            const hostname = this.application.config.hostname || "0.0.0.0";
+            const displayHostname = hostname === "0.0.0.0" ? this.getNetworkIp() || "localhost" : hostname;
+            const prefix = this.application.config.prefix;
+            const httpsConfig = this.application.https;
 
             const httpsServerOptions: RuntimeServerHttpsInterface | undefined = httpsConfig?.enabled
                 ? {
-                    enabled: true,
-                    environment: httpsConfig.environment,
-                    certificate: httpsConfig.certificate!,
-                }
-                : undefined
+                      enabled: true,
+                      environment: httpsConfig.environment,
+                      certificate: httpsConfig.certificate!,
+                  }
+                : undefined;
 
-            this.runtimeServer = this.runtime.createServer(
-                this.application.handle.bind(this.application),
-                {prefix, https: httpsServerOptions}
-            )
+            this.runtimeServer = this.runtime.createServer(this.application.handle.bind(this.application), {
+                prefix,
+                https: httpsServerOptions,
+            });
 
-            const protocol = httpsConfig?.enabled ? 'https' : 'http'
+            const protocol = httpsConfig?.enabled ? "https" : "http";
 
             try {
-                await this.runtimeServer.listen(port, hostname)
+                await this.runtimeServer.listen(port, hostname);
             } catch (error) {
-                Readiness.markNotReady('failed to listen')
+                Readiness.markNotReady("failed to listen");
                 try {
-                    await this.runtimeServer?.close()
+                    await this.runtimeServer?.close();
                 } catch {
                     // Keep the original listen error.
                 }
                 // Stop the HMR watchers: otherwise the process stays alive with
                 // no server listening, which looks like a hang to the CLI user.
-                this.builder.close?.()
-                throw error
+                this.builder.close?.();
+                throw error;
             }
 
             // Jobs must not start before the HTTP server accepts traffic: a
             // failed listen would otherwise leave the scheduler running.
-            await SchedulerManager.current.start()
-            await QueueManager.current.start()
-            Readiness.markReady()
+            await SchedulerManager.current.start();
+            await QueueManager.current.start();
+            Readiness.markReady();
 
-            Logger.log(LBadge.info('Local access:'), `${protocol}://localhost:${port}${prefix ?? ''}`,)
-            Logger.log(LBadge.info('LAN access:'), `${protocol}://${displayHostname}:${port}${prefix ?? ''}`,)
+            Logger.log(LBadge.info("Local access:"), `${protocol}://localhost:${port}${prefix ?? ""}`);
+            Logger.log(LBadge.info("LAN access:"), `${protocol}://${displayHostname}:${port}${prefix ?? ""}`);
 
             if (httpsConfig?.enabled) {
-                Logger.log(LBadge.info('HTTPS:'), `enabled (${httpsConfig.environment ?? 'custom'})`,)
+                Logger.log(LBadge.info("HTTPS:"), `enabled (${httpsConfig.environment ?? "custom"})`);
             }
         } else {
             // Non-serving runs (build/bootstrap) are usable immediately.
-            Readiness.markReady()
+            Readiness.markReady();
         }
 
         return this;

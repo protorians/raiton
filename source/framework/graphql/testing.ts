@@ -3,11 +3,11 @@ import type {
     GraphQLHarnessOptionsInterface,
     GraphQLExecutionResult,
 } from "../../types/graphql.ts";
-import {GraphQLRegistry} from "../../core/graphql/registry.ts";
-import {GraphQLExecutor} from "../../core/graphql/executor.ts";
-import {Injection} from "../../core/injection/index.ts";
-import {LifetimeEnum} from "@protorians/core";
-import {Injectable} from "../decorators/injection.decorator.ts";
+import { GraphQLRegistry } from "../../core/graphql/registry.ts";
+import { GraphQLExecutor } from "../../core/graphql/executor.ts";
+import { Injection } from "../../core/injection/index.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { Injectable } from "../decorators/injection.decorator.ts";
 
 function mockContext(extra: Partial<import("../../types/graphql.ts").GraphQLContextInterface> = {}) {
     const state: Record<string, any> = {};
@@ -38,7 +38,7 @@ function mockContext(extra: Partial<import("../../types/graphql.ts").GraphQLCont
             return body;
         },
     };
-    return {request: context, principal: null, correlationId: "graphql-harness", state, ...extra};
+    return { request: context, principal: null, correlationId: "graphql-harness", state, ...extra };
 }
 
 /**
@@ -61,7 +61,7 @@ export function createGraphQLHarness(options: GraphQLHarnessOptionsInterface = {
                 introspection: true,
                 authorize: async () => undefined,
             });
-            return executor.execute({query, variables, operationName});
+            return executor.execute({ query, variables, operationName });
         },
         sdl() {
             return GraphQLRegistry.sdl();
@@ -72,4 +72,4 @@ export function createGraphQLHarness(options: GraphQLHarnessOptionsInterface = {
     };
 }
 
-export {mockContext as createGraphQLContext};
+export { mockContext as createGraphQLContext };

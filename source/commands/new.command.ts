@@ -1,9 +1,9 @@
 import path from "node:path";
 import fs from "node:fs";
-import {spawnSync} from "node:child_process";
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {writeFiles} from "../bin/file-utils.ts";
+import { spawnSync } from "node:child_process";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { writeFiles } from "../bin/file-utils.ts";
 import {
     assertRuntime,
     assertTemplate,
@@ -11,15 +11,9 @@ import {
     type ProjectRuntime,
     type ProjectTemplate,
 } from "../generators/project.templates.ts";
-import {isBunUsed, isDenoUsed} from "../bin/constants.ts";
-import {kebab} from "../bin/name-utils.ts";
-import {
-    canPrompt,
-    promptConfirm,
-    promptInput,
-    promptSelect,
-    withSpinner,
-} from "../bin/cli-ui.ts";
+import { isBunUsed, isDenoUsed } from "../bin/constants.ts";
+import { kebab } from "../bin/name-utils.ts";
+import { canPrompt, promptConfirm, promptInput, promptSelect, withSpinner } from "../bin/cli-ui.ts";
 
 interface NewOptions {
     template?: string;
@@ -39,8 +33,12 @@ function detectRuntime(): ProjectRuntime {
     return "node";
 }
 
-function install(target: string, runtime: ProjectRuntime, json: boolean): {ran: boolean; command: string; status: number} {
-    if (runtime === "deno") return {ran: false, command: "deno (imports resolved at runtime)", status: 0};
+function install(
+    target: string,
+    runtime: ProjectRuntime,
+    json: boolean,
+): { ran: boolean; command: string; status: number } {
+    if (runtime === "deno") return { ran: false, command: "deno (imports resolved at runtime)", status: 0 };
 
     const command = runtime === "bun" ? "bun" : "npm";
     const result = spawnSync(command, ["install"], {
@@ -49,7 +47,7 @@ function install(target: string, runtime: ProjectRuntime, json: boolean): {ran: 
         env: process.env,
     });
 
-    return {ran: true, command: `${command} install`, status: result.status ?? 1};
+    return { ran: true, command: `${command} install`, status: result.status ?? 1 };
 }
 
 export default class NewCommand extends RaitonCommand {
@@ -69,7 +67,9 @@ export default class NewCommand extends RaitonCommand {
             .option("--force", "Overwrite existing files explicitly")
             .option("--dry-run", "Print the file plan without writing anything")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((name: string | undefined, options: NewOptions) => this.run(name, options).catch(error => fail(error, options.json)));
+            .action((name: string | undefined, options: NewOptions) =>
+                this.run(name, options).catch((error) => fail(error, options.json)),
+            );
     }
 
     private async run(nameInput: string | undefined, options: NewOptions): Promise<void> {
@@ -90,7 +90,7 @@ export default class NewCommand extends RaitonCommand {
                 message: "Project name",
                 default: "my-app",
                 placeholder: "my-app",
-                validate: value => kebab(value).length > 0 || "Use at least one letter or digit.",
+                validate: (value) => kebab(value).length > 0 || "Use at least one letter or digit.",
                 json: options.json,
             });
         }
@@ -99,9 +99,9 @@ export default class NewCommand extends RaitonCommand {
             templateInput ??= await promptSelect({
                 message: "Project template",
                 choices: [
-                    {name: "api", value: "api", description: "REST API with a controller and tests"},
-                    {name: "minimal", value: "minimal", description: "Smallest runnable application"},
-                    {name: "mcp-agent", value: "mcp-agent", description: "MCP server with an AI-ready test"},
+                    { name: "api", value: "api", description: "REST API with a controller and tests" },
+                    { name: "minimal", value: "minimal", description: "Smallest runnable application" },
+                    { name: "mcp-agent", value: "mcp-agent", description: "MCP server with an AI-ready test" },
                 ],
                 default: "api",
                 json: options.json,
@@ -109,9 +109,9 @@ export default class NewCommand extends RaitonCommand {
             runtimeInput ??= await promptSelect({
                 message: "Target runtime",
                 choices: [
-                    {name: "bun", value: "bun", description: "Native TypeScript execution"},
-                    {name: "node", value: "node", description: "Compiled JavaScript bundle"},
-                    {name: "deno", value: "deno", description: "Native TypeScript execution with permissions"},
+                    { name: "bun", value: "bun", description: "Native TypeScript execution" },
+                    { name: "node", value: "node", description: "Compiled JavaScript bundle" },
+                    { name: "deno", value: "deno", description: "Native TypeScript execution with permissions" },
                 ],
                 default: detectRuntime(),
                 json: options.json,
@@ -130,9 +130,7 @@ export default class NewCommand extends RaitonCommand {
                 exitCode: ExitCode.USAGE,
             });
         }
-        const target = options.dir
-            ? path.resolve(this.workdir, options.dir)
-            : path.resolve(this.workdir, name);
+        const target = options.dir ? path.resolve(this.workdir, options.dir) : path.resolve(this.workdir, name);
 
         if (fs.existsSync(target) && !fs.statSync(target).isDirectory()) {
             throw new CliError(`Target exists and is not a directory: ${target}`, {
@@ -143,8 +141,8 @@ export default class NewCommand extends RaitonCommand {
             });
         }
 
-        const files = projectFiles({name: kebab(name), template, runtime});
-        const plan = writeFiles(target, files, {dryRun: true, force: true});
+        const files = projectFiles({ name: kebab(name), template, runtime });
+        const plan = writeFiles(target, files, { dryRun: true, force: true });
 
         let force = options.force === true;
         if (plan.conflicts.length && !force && !options.dryRun) {
@@ -165,29 +163,29 @@ export default class NewCommand extends RaitonCommand {
         }
 
         const result = options.dryRun
-            ? writeFiles(target, files, {force, dryRun: true})
-            : await withSpinner(
-                "Writing project files...",
-                () => writeFiles(target, files, {force}),
-                {json: options.json, successText: "Project files written."},
-            );
+            ? writeFiles(target, files, { force, dryRun: true })
+            : await withSpinner("Writing project files...", () => writeFiles(target, files, { force }), {
+                  json: options.json,
+                  successText: "Project files written.",
+              });
 
-        let installation: {ran: boolean; command: string; status: number} = {
+        let installation: { ran: boolean; command: string; status: number } = {
             ran: false,
             command: "",
             status: 0,
         };
 
         const installRequested = options.install !== false;
-        const shouldInstall = !options.dryRun
-            && options.offline !== true
-            && installRequested
-            && (interactive
+        const shouldInstall =
+            !options.dryRun &&
+            options.offline !== true &&
+            installRequested &&
+            (interactive
                 ? await promptConfirm({
-                    message: `Install dependencies with ${runtime === "bun" ? "bun" : "npm"} now?`,
-                    default: true,
-                    json: options.json,
-                })
+                      message: `Install dependencies with ${runtime === "bun" ? "bun" : "npm"} now?`,
+                      default: true,
+                      json: options.json,
+                  })
                 : true);
 
         if (shouldInstall) {
@@ -237,6 +235,8 @@ export default class NewCommand extends RaitonCommand {
         } else if (!installation.ran) {
             print("Dependencies were not installed (--offline, --no-install or declined).");
         }
-        print(`Next: cd ${path.relative(process.cwd(), target) || "."} && ${runtime === "node" ? "npx raiton dev" : runtime === "deno" ? "deno task dev" : "bun raiton dev"}`);
+        print(
+            `Next: cd ${path.relative(process.cwd(), target) || "."} && ${runtime === "node" ? "npx raiton dev" : runtime === "deno" ? "deno task dev" : "bun raiton dev"}`,
+        );
     }
 }

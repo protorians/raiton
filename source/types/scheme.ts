@@ -1,5 +1,4 @@
-import {TObject, TProperties, TSchema} from "@sinclair/typebox";
-
+import { TObject, TProperties, TSchema } from "@sinclair/typebox";
 
 export interface ISchemePropertyOptions {
     optional?: boolean;
@@ -19,7 +18,7 @@ export interface IScheme<
     TBody extends TSchema | undefined = undefined,
     TParams extends TSchema | undefined = undefined,
     TQuery extends TSchema | undefined = undefined,
-    TResponse extends Record<number, TSchema> | undefined = undefined
+    TResponse extends Record<number, TSchema> | undefined = undefined,
 > {
     /**
      * Retrieves the value of the `$body` property.
@@ -114,7 +113,7 @@ export interface ISchemeConfig<
     TBody extends TSchema | undefined = undefined,
     TParams extends TSchema | undefined = undefined,
     TQuery extends TSchema | undefined = undefined,
-    TResponse extends Record<number, TSchema> | undefined = undefined
+    TResponse extends Record<number, TSchema> | undefined = undefined,
 > {
     body?: TBody;
     params?: TParams;
@@ -144,7 +143,7 @@ export interface ISchemeOptions<
     TBody extends TSchema | undefined = undefined,
     TParams extends TSchema | undefined = undefined,
     TQuery extends TSchema | undefined = undefined,
-    TResponse extends Record<number, TSchema> | undefined = undefined
+    TResponse extends Record<number, TSchema> | undefined = undefined,
 > {
     body?: TObject<NonNullable<TBody>> | undefined;
     params?: TObject<NonNullable<TParams>> | undefined;

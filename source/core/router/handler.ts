@@ -1,8 +1,8 @@
-import {ControllerMetaInterface, RouteMetaInterface} from "../../types/index.ts";
-import {Logger} from "@protorians/logger";
-import {Raiton} from "../raiton.ts";
-import {HttpException} from "../../framework/exceptions/http-exception.ts";
-import {ThrowableResponse} from "../../framework/responses/http-throwable.ts";
+import { ControllerMetaInterface, RouteMetaInterface } from "../../types/index.ts";
+import { Logger } from "@protorians/logger";
+import { Raiton } from "../raiton.ts";
+import { HttpException } from "../../framework/exceptions/http-exception.ts";
+import { ThrowableResponse } from "../../framework/responses/http-throwable.ts";
 import {
     collectArguments,
     createResponseValidator,
@@ -10,9 +10,9 @@ import {
     validateDtoArguments,
     runMiddlewares,
 } from "./handler.utils.ts";
-import {RouteCache, getCacheMetadata} from "../../framework/cache/index.ts";
-import {HttpStatus} from "../../framework/enums/http-status.enum.ts";
-import {RaitonConfig} from "../config/index.ts";
+import { RouteCache, getCacheMetadata } from "../../framework/cache/index.ts";
+import { HttpStatus } from "../../framework/enums/http-status.enum.ts";
+import { RaitonConfig } from "../config/index.ts";
 import {
     ContractValidationError,
     getRouteContract,
@@ -20,40 +20,34 @@ import {
     validateRouteInput,
     validateRouteOutput,
 } from "../../contracts/index.ts";
-import {enrichErrorPayload, errorPayload, hintFor} from "../../framework/errors/catalog.ts";
-import {getDebugCollector, getDebugRuntime, recordDebugLog} from "../../debug/runtime.ts";
-import {resolveAuthPolicy} from "../auth/metadata.ts";
-import {resolveRouteSource, firstUserFrame, stackLines, relativeLocation} from "../../debug/source.ts";
-import {toDebugIssues} from "../../debug/collector.ts";
-import type {ContractIssue} from "../../contracts/index.ts";
+import { enrichErrorPayload, errorPayload, hintFor } from "../../framework/errors/catalog.ts";
+import { getDebugCollector, getDebugRuntime, recordDebugLog } from "../../debug/runtime.ts";
+import { resolveAuthPolicy } from "../auth/metadata.ts";
+import { resolveRouteSource, firstUserFrame, stackLines, relativeLocation } from "../../debug/source.ts";
+import { toDebugIssues } from "../../debug/collector.ts";
+import type { ContractIssue } from "../../contracts/index.ts";
 
 function isDevelopment(): boolean {
     return Boolean(
-        Raiton.thread?.builder?.options?.hmr
-        || RaitonConfig.get("develop")
-        || process.env.NODE_ENV === "development"
+        Raiton.thread?.builder?.options?.hmr || RaitonConfig.get("develop") || process.env.NODE_ENV === "development",
     );
 }
 
-export function createHandler(
-    instance: any,
-    routeMeta: RouteMetaInterface,
-    controllerMeta: ControllerMetaInterface,
-) {
+export function createHandler(instance: any, routeMeta: RouteMetaInterface, controllerMeta: ControllerMetaInterface) {
     // Everything that does not depend on the request is resolved exactly once,
     // at handler compilation (including on every HMR recompile).
     const development = isDevelopment();
-    const handlerName = `${instance.constructor.name}.${routeMeta.propertyKey}`
+    const handlerName = `${instance.constructor.name}.${routeMeta.propertyKey}`;
     const routeLabel = `${routeMeta.method} ${controllerMeta.prefix ?? ""}${routeMeta.path}`;
     const cacheOptions = getCacheMetadata(instance, routeMeta.propertyKey);
     const routeCache = cacheOptions
-        ? new RouteCache(`${controllerMeta.prefix ?? ''}${routeMeta.path}`, cacheOptions)
+        ? new RouteCache(`${controllerMeta.prefix ?? ""}${routeMeta.path}`, cacheOptions)
         : undefined;
-    const cacheEnabled = Boolean(routeCache?.enabled)
+    const cacheEnabled = Boolean(routeCache?.enabled);
     const contract = getRouteContract(instance.constructor, routeMeta.propertyKey);
     const parameters = getRouteParameters(instance, routeMeta);
     const middlewares = [
-        ...(controllerMeta.middlewares['@'] || []),
+        ...(controllerMeta.middlewares["@"] || []),
         ...(controllerMeta.middlewares[routeMeta.propertyKey] || []),
     ];
     const responseValidator = RaitonConfig.shouldValidateResponses(development)
@@ -79,8 +73,8 @@ export function createHandler(
     // Resolved once per compiled handler. When no hook is declared this stays
     // `undefined` and the method is invoked directly: no wrapper, no lookup
     // and no context allocation on the hot path.
-    const artifactHooks = (Raiton.thread?.application as any)?.artifactHooks
-    const hookChain = artifactHooks?.chainFor?.(instance.constructor, routeMeta.propertyKey)
+    const artifactHooks = (Raiton.thread?.application as any)?.artifactHooks;
+    const hookChain = artifactHooks?.chainFor?.(instance.constructor, routeMeta.propertyKey);
 
     const locationOf = (location?: string): string | undefined => {
         if (!development || !location) return undefined;
@@ -89,9 +83,11 @@ export function createHandler(
 
     const journalIssues = (issues: ContractIssue[] | undefined, location?: string) => {
         if (!issues?.length) return [];
-        return toDebugIssues(issues, redactKeys).map(issue => ({
+        return toDebugIssues(issues, redactKeys).map((issue) => ({
             ...issue,
-            ...(development && !issue.location && location ? {location: relativeLocation(location, debugWorkdir)} : {}),
+            ...(development && !issue.location && location
+                ? { location: relativeLocation(location, debugWorkdir) }
+                : {}),
         }));
     };
 
@@ -100,9 +96,8 @@ export function createHandler(
         if (collector) collector.setSource(ctx, routeSource());
 
         try {
-            const cacheKey = (cacheEnabled && routeCache!.matchesMethod(ctx.req?.method))
-                ? await routeCache!.key(ctx)
-                : undefined;
+            const cacheKey =
+                cacheEnabled && routeCache!.matchesMethod(ctx.req?.method) ? await routeCache!.key(ctx) : undefined;
 
             if (cacheKey) {
                 if (collector) {
@@ -165,12 +160,12 @@ export function createHandler(
                     throw new ContractValidationError(input.issues);
                 }
                 if (collector) {
-                    collector.setValidation(ctx, {ok: true, issues: []});
+                    collector.setValidation(ctx, { ok: true, issues: [] });
                     collector.step(ctx, "validation:input", "ok", performance.now() - startedValidation);
                 }
                 if (input.body !== undefined) ctx.req.body = input.body;
             } else if (collector) {
-                collector.setValidation(ctx, {ok: true, absent: true, issues: []});
+                collector.setValidation(ctx, { ok: true, absent: true, issues: [] });
                 collector.step(ctx, "validation:input", "absent");
             }
 
@@ -208,8 +203,9 @@ export function createHandler(
                     }
                     Logger.error(
                         `[contract] ${routeLabel} returned an invalid response` +
-                        (ctx.state?.requestId ? ` request_id=${ctx.state.requestId}` : '') +
-                        `: ` + output.issues.map(issue => `${issue.path || "<root>"} (${issue.code})`).join(", ")
+                            (ctx.state?.requestId ? ` request_id=${ctx.state.requestId}` : "") +
+                            `: ` +
+                            output.issues.map((issue) => `${issue.path || "<root>"} (${issue.code})`).join(", "),
                     );
                     if (development) throw new OutputContractError(routeLabel, output.issues);
                 } else if (collector) {
@@ -227,46 +223,57 @@ export function createHandler(
         } catch (err: any) {
             // Signals the lifecycle `onError` phase in the application response
             // writer. The controller error envelope is still rendered here.
-            ctx.state.__raitonError = err
-            const requestId = ctx.state?.requestId
-            Logger.info(`${ctx.req?.method} ${ctx.req?.url}${requestId ? ` request_id=${requestId}` : ''}`)
+            ctx.state.__raitonError = err;
+            const requestId = ctx.state?.requestId;
+            Logger.info(`${ctx.req?.method} ${ctx.req?.url}${requestId ? ` request_id=${requestId}` : ""}`);
 
             if (err instanceof ContractValidationError || err instanceof OutputContractError) {
-                Logger.warn(`[contract] ${routeLabel} rejected request${requestId ? ` request_id=${requestId}` : ''}`);
-                const location = err instanceof OutputContractError
-                    ? locationOf(contract?.outputLocation)
-                    : locationOf(contract?.inputLocation);
+                Logger.warn(`[contract] ${routeLabel} rejected request${requestId ? ` request_id=${requestId}` : ""}`);
+                const location =
+                    err instanceof OutputContractError
+                        ? locationOf(contract?.outputLocation)
+                        : locationOf(contract?.inputLocation);
                 const issues = journalIssues(err.issues, location);
                 if (collector) {
                     collector.setValidation(ctx, {
                         ok: false,
-                        issues: err instanceof OutputContractError
-                            ? journalIssues(err.issues, contract?.outputLocation)
-                            : journalIssues(err.issues, contract?.inputLocation),
+                        issues:
+                            err instanceof OutputContractError
+                                ? journalIssues(err.issues, contract?.outputLocation)
+                                : journalIssues(err.issues, contract?.inputLocation),
                     });
                     collector.setError(ctx, {
                         code: err instanceof OutputContractError ? "OUTPUT_VALIDATION_ERROR" : "VALIDATION_ERROR",
                         message: err.message,
                         statusCode: err.statusCode,
-                        ...(development && err.stack ? {stack: stackLines(err)} : {}),
-                        ...(location ? {location} : {}),
+                        ...(development && err.stack ? { stack: stackLines(err) } : {}),
+                        ...(location ? { location } : {}),
                     });
                 }
                 recordDebugLog("warn", `[contract] ${routeLabel} rejected request ${requestId ?? ""}`);
                 ctx.reply.status(err.statusCode);
-                return enrichErrorPayload(err.render({
+                return enrichErrorPayload(
+                    err.render({
+                        requestId,
+                        hint:
+                            err instanceof OutputContractError
+                                ? `The handler ran but its response does not match the @Output contract of ${routeLabel}.`
+                                : "The handler was not executed. Fix the listed fields and retry.",
+                        location,
+                        redact: redactKeys,
+                        development,
+                    }),
+                    err.statusCode,
                     requestId,
-                    hint: err instanceof OutputContractError
-                        ? `The handler ran but its response does not match the @Output contract of ${routeLabel}.`
-                        : "The handler was not executed. Fix the listed fields and retry.",
-                    location,
-                    redact: redactKeys,
-                    development,
-                }), err.statusCode, requestId, {redact: redactKeys});
+                    { redact: redactKeys },
+                );
             }
 
             if (err instanceof HttpException || err instanceof ThrowableResponse) {
-                Logger.error(`Failed to execute ${handlerName} handler${requestId ? ` request_id=${requestId}` : ''}`, err.message ?? err);
+                Logger.error(
+                    `Failed to execute ${handlerName} handler${requestId ? ` request_id=${requestId}` : ""}`,
+                    err.message ?? err,
+                );
                 const status = err.statusCode ?? 500;
                 const location = development ? firstUserFrame(err.stack) : undefined;
                 if (collector) {
@@ -274,19 +281,19 @@ export function createHandler(
                         code: typeof (err as any).code === "string" ? (err as any).code : "INTERNAL_SERVER_ERROR",
                         message: String(err.message ?? err),
                         statusCode: status,
-                        ...(development ? {stack: stackLines(err)} : {}),
-                        ...(location ? {location} : {}),
+                        ...(development ? { stack: stackLines(err) } : {}),
+                        ...(location ? { location } : {}),
                     });
                     collector.step(ctx, "handler", "error", undefined, String(err.message ?? err));
                 }
                 recordDebugLog("error", `${handlerName}: ${err.message ?? err}`);
-                ctx.reply.status(status)
+                ctx.reply.status(status);
                 return enrichErrorPayload(err.render(), status, requestId, {
                     hint: hintFor("INTERNAL_SERVER_ERROR"),
                     location,
                     stack: development ? stackLines(err) : undefined,
                     redact: redactKeys,
-                })
+                });
             }
 
             const location = development ? firstUserFrame(err?.stack) : undefined;
@@ -295,8 +302,8 @@ export function createHandler(
                     code: "INTERNAL_SERVER_ERROR",
                     message: String(err?.message ?? err),
                     statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-                    ...(development ? {stack: stackLines(err)} : {}),
-                    ...(location ? {location} : {}),
+                    ...(development ? { stack: stackLines(err) } : {}),
+                    ...(location ? { location } : {}),
                 });
                 collector.step(ctx, "handler", "error", undefined, String(err?.message ?? err));
             }
@@ -306,11 +313,13 @@ export function createHandler(
                 requestId,
                 hint: hintFor("INTERNAL_SERVER_ERROR"),
                 redact: redactKeys,
-                ...(development ? {
-                    details: {message: String(err?.message ?? err)},
-                    location,
-                    stack: stackLines(err),
-                } : {}),
+                ...(development
+                    ? {
+                          details: { message: String(err?.message ?? err) },
+                          location,
+                          stack: stackLines(err),
+                      }
+                    : {}),
             });
         }
     };
@@ -319,7 +328,7 @@ export function createHandler(
     (handler as any)._raitonMeta = {
         routeMeta,
         controllerMeta,
-        controllerClass: instance.constructor
+        controllerClass: instance.constructor,
     };
     (handler as any)._raitonContract = contract;
     (handler as any)._raitonAuth = authPolicy;

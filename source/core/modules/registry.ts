@@ -1,5 +1,5 @@
-import type {ModuleDefinition} from "../../types/module.ts";
-import {ModuleError} from "./errors.ts";
+import type { ModuleDefinition } from "../../types/module.ts";
+import { ModuleError } from "./errors.ts";
 
 const GLOBAL_KEY = Symbol.for("raiton:module:registry");
 
@@ -9,7 +9,7 @@ interface ModuleRegistryStore {
 
 function store(): ModuleRegistryStore {
     const global = globalThis as any;
-    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = {entries: new Map()} satisfies ModuleRegistryStore;
+    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = { entries: new Map() } satisfies ModuleRegistryStore;
     return global[GLOBAL_KEY] as ModuleRegistryStore;
 }
 
@@ -41,8 +41,7 @@ export class ModuleRegistry {
     }
 
     static list(): ModuleDefinition[] {
-        return [...store().entries.values()]
-            .sort((left, right) => left.name.localeCompare(right.name));
+        return [...store().entries.values()].sort((left, right) => left.name.localeCompare(right.name));
     }
 
     static clear(): void {

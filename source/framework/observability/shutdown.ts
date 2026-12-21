@@ -1,4 +1,4 @@
-import {Readiness} from "./readiness.ts";
+import { Readiness } from "./readiness.ts";
 
 /**
  * Tracks in-flight requests and drains them with a configurable upper bound.
@@ -39,22 +39,22 @@ export class ShutdownManager {
         for (const resolve of waiters) resolve();
     }
 
-    async drain(timeoutMs = 10_000): Promise<{drained: boolean; remaining: number}> {
+    async drain(timeoutMs = 10_000): Promise<{ drained: boolean; remaining: number }> {
         this.draining = true;
         Readiness.markNotReady("shutting down");
 
         if (this.inFlight === 0) {
             this.completedDrains += 1;
-            return {drained: true, remaining: 0};
+            return { drained: true, remaining: 0 };
         }
 
         await Promise.race([
-            new Promise<void>(resolve => this.waiters.push(resolve)),
-            new Promise<void>(resolve => setTimeout(resolve, Math.max(0, timeoutMs))),
+            new Promise<void>((resolve) => this.waiters.push(resolve)),
+            new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, timeoutMs))),
         ]);
 
         this.completedDrains += 1;
-        return {drained: this.inFlight === 0, remaining: this.inFlight};
+        return { drained: this.inFlight === 0, remaining: this.inFlight };
     }
 
     reset(): void {

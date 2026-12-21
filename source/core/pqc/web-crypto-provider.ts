@@ -1,19 +1,9 @@
-import type {
-    PqcAlgorithm,
-    PqcKemAlgorithm,
-    PqcProviderCapabilities,
-    PqcSignatureAlgorithm,
-} from "../../types/pqc.ts";
-import {algorithmInfo, PQC_ALGORITHM_META, isKemAlgorithm} from "./constants.ts";
-import {
-    assertKnownAlgorithm,
-    exportPublicKeyValue,
-    importPublicKeyValue,
-    type PqcProvider,
-} from "./provider.ts";
-import {PqcError, throwIfAborted} from "./errors.ts";
-import {x25519Generate, x25519Shared} from "./crypto.ts";
-import {wipe} from "./bytes.ts";
+import type { PqcAlgorithm, PqcKemAlgorithm, PqcProviderCapabilities, PqcSignatureAlgorithm } from "../../types/pqc.ts";
+import { algorithmInfo, PQC_ALGORITHM_META, isKemAlgorithm } from "./constants.ts";
+import { assertKnownAlgorithm, exportPublicKeyValue, importPublicKeyValue, type PqcProvider } from "./provider.ts";
+import { PqcError, throwIfAborted } from "./errors.ts";
+import { x25519Generate, x25519Shared } from "./crypto.ts";
+import { wipe } from "./bytes.ts";
 
 /**
  * Native WebCrypto provider.
@@ -49,7 +39,7 @@ export class WebCryptoPqcProvider implements PqcProvider {
         return {
             provider: this.name,
             version: this.version,
-            algorithms: algorithms.map(algorithm => algorithmInfo(algorithm, true)),
+            algorithms: algorithms.map((algorithm) => algorithmInfo(algorithm, true)),
             kem: algorithms.filter(isKemAlgorithm) as PqcKemAlgorithm[],
             signature: [] as PqcSignatureAlgorithm[],
         };
@@ -57,8 +47,8 @@ export class WebCryptoPqcProvider implements PqcProvider {
 
     async generateKeyPair(
         algorithm: PqcAlgorithm,
-        options: {signal?: AbortSignal} = {},
-    ): Promise<{publicKey: Uint8Array; secretKey: Uint8Array}> {
+        options: { signal?: AbortSignal } = {},
+    ): Promise<{ publicKey: Uint8Array; secretKey: Uint8Array }> {
         await this.ready();
         throwIfAborted(options.signal);
         assertKnownAlgorithm(algorithm);
@@ -66,26 +56,26 @@ export class WebCryptoPqcProvider implements PqcProvider {
             throw new PqcError(
                 "PQC_ALGORITHM_UNAVAILABLE",
                 `WebCrypto does not support "${algorithm}" on this runtime`,
-                {details: {provider: this.name, algorithm}},
+                { details: { provider: this.name, algorithm } },
             );
         }
-        return x25519Generate({signal: options.signal});
+        return x25519Generate({ signal: options.signal });
     }
 
     async encapsulate(
         algorithm: PqcKemAlgorithm,
         publicKey: Uint8Array,
-        options: {signal?: AbortSignal} = {},
-    ): Promise<{ciphertext: Uint8Array; sharedSecret: Uint8Array}> {
+        options: { signal?: AbortSignal } = {},
+    ): Promise<{ ciphertext: Uint8Array; sharedSecret: Uint8Array }> {
         await this.ready();
         throwIfAborted(options.signal);
         if (algorithm !== "x25519" || !this.supportsX25519) {
             throw new PqcError("PQC_ALGORITHM_UNAVAILABLE", `WebCrypto does not support KEM "${algorithm}"`);
         }
-        const ephemeral = await x25519Generate({signal: options.signal});
+        const ephemeral = await x25519Generate({ signal: options.signal });
         try {
-            const sharedSecret = await x25519Shared(ephemeral.secretKey, publicKey, {signal: options.signal});
-            return {ciphertext: ephemeral.publicKey, sharedSecret};
+            const sharedSecret = await x25519Shared(ephemeral.secretKey, publicKey, { signal: options.signal });
+            return { ciphertext: ephemeral.publicKey, sharedSecret };
         } finally {
             wipe(ephemeral.secretKey);
         }
@@ -95,21 +85,21 @@ export class WebCryptoPqcProvider implements PqcProvider {
         algorithm: PqcKemAlgorithm,
         secretKey: Uint8Array,
         ciphertext: Uint8Array,
-        options: {signal?: AbortSignal} = {},
+        options: { signal?: AbortSignal } = {},
     ): Promise<Uint8Array> {
         await this.ready();
         throwIfAborted(options.signal);
         if (algorithm !== "x25519" || !this.supportsX25519) {
             throw new PqcError("PQC_ALGORITHM_UNAVAILABLE", `WebCrypto does not support KEM "${algorithm}"`);
         }
-        return x25519Shared(secretKey, ciphertext, {signal: options.signal});
+        return x25519Shared(secretKey, ciphertext, { signal: options.signal });
     }
 
     async sign(
         algorithm: PqcSignatureAlgorithm,
         _secretKey: Uint8Array,
         _message: Uint8Array,
-        options: {signal?: AbortSignal} = {},
+        options: { signal?: AbortSignal } = {},
     ): Promise<Uint8Array> {
         throwIfAborted(options.signal);
         throw new PqcError(
@@ -123,7 +113,7 @@ export class WebCryptoPqcProvider implements PqcProvider {
         _publicKey: Uint8Array,
         _message: Uint8Array,
         _signature: Uint8Array,
-        options: {signal?: AbortSignal} = {},
+        options: { signal?: AbortSignal } = {},
     ): Promise<boolean> {
         throwIfAborted(options.signal);
         throw new PqcError(

@@ -1,15 +1,15 @@
 import fs from "node:fs";
-import {Injection} from "../injection/index.ts";
+import { Injection } from "../injection/index.ts";
 import {
     getEventSubscriber,
     getEventSubscriberMetadata,
     registerEventSubscriber,
     unregisterEventSubscriber,
 } from "./metadata.ts";
-import {EventBusManager} from "./manager.ts";
-import {attachEventSource, getEventEntry, isEventDefinition} from "./registry.ts";
-import {EventError} from "./errors.ts";
-import type {EventSubscriberRegistrationInterface} from "../../types/events.ts";
+import { EventBusManager } from "./manager.ts";
+import { attachEventSource, getEventEntry, isEventDefinition } from "./registry.ts";
+import { EventError } from "./errors.ts";
+import type { EventSubscriberRegistrationInterface } from "../../types/events.ts";
 
 export interface CompileEventSubscriberOptions {
     file?: string;
@@ -31,11 +31,13 @@ export async function compileEventSubscriber(
     if (!name) return undefined;
 
     const existing = getEventSubscriber(name);
-    if (existing
-        && existing.construct !== SubscriberClass
-        && existing.file
-        && options.file
-        && existing.file !== options.file) {
+    if (
+        existing &&
+        existing.construct !== SubscriberClass &&
+        existing.file &&
+        options.file &&
+        existing.file !== options.file
+    ) {
         throw new EventError("EVENT_SUBSCRIBER_DUPLICATE", {
             message: `Subscriber "${name}" is declared by two different files`,
             subscriber: name,
@@ -69,19 +71,12 @@ export function discoverEventContracts(
     packageName?: string,
 ): number {
     if (!imported) return 0;
-    const candidates = [
-        ...Object.values(imported),
-        ...(imported.default !== undefined ? [imported.default] : []),
-    ];
+    const candidates = [...Object.values(imported), ...(imported.default !== undefined ? [imported.default] : [])];
     let count = 0;
     for (const candidate of candidates) {
         if (!isEventDefinition(candidate)) continue;
         const existing = getEventEntry(candidate.name, candidate.version);
-        if (existing
-            && existing.definition !== candidate
-            && existing.file
-            && filename
-            && existing.file !== filename) {
+        if (existing && existing.definition !== candidate && existing.file && filename && existing.file !== filename) {
             throw new EventError("EVENT_CONTRACT_INVALID", {
                 message: `Event contract ${candidate.name}@${candidate.version} is declared by two different files`,
                 event: `${candidate.name}@${candidate.version}`,
@@ -89,9 +84,9 @@ export function discoverEventContracts(
             });
         }
         attachEventSource(candidate, {
-            ...(filename ? {file: filename, line: contractLine(filename, candidate.name)} : {}),
+            ...(filename ? { file: filename, line: contractLine(filename, candidate.name) } : {}),
             origin,
-            ...(packageName ? {package: packageName} : {}),
+            ...(packageName ? { package: packageName } : {}),
         });
         count++;
     }
@@ -104,7 +99,9 @@ function contractLine(filename: string, name: string): number {
         const lines = fs.readFileSync(filename, "utf-8").split(/\r?\n/);
         const needle = `"${name}"`;
         const single = `'${name}'`;
-        const index = lines.findIndex(line => line.includes(needle) || line.includes(single) || line.includes("defineEvent"));
+        const index = lines.findIndex(
+            (line) => line.includes(needle) || line.includes(single) || line.includes("defineEvent"),
+        );
         return index >= 0 ? index + 1 : 0;
     } catch {
         return 0;

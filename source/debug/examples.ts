@@ -52,8 +52,10 @@ function numberFor(schema: any): number {
     const min = Number.isFinite(schema?.minimum)
         ? schema.minimum
         : Number.isFinite(schema?.exclusiveMinimum)
-            ? Number(schema.exclusiveMinimum) + 1
-            : schema?.type === "integer" ? 1 : 1;
+          ? Number(schema.exclusiveMinimum) + 1
+          : schema?.type === "integer"
+            ? 1
+            : 1;
     if (Number.isFinite(schema?.multipleOf) && schema.multipleOf > 0) {
         return Math.ceil(min / schema.multipleOf) * schema.multipleOf;
     }
@@ -77,18 +79,21 @@ export function exampleForSchema(schema: any, depth = 0): any {
         return exampleForSchema(nonNull ?? schema.anyOf[0], depth + 1);
     }
     if (Array.isArray(schema.allOf) && schema.allOf.length) {
-        const merged = schema.allOf.reduce((acc: any, item: any) => ({
-            ...acc,
-            ...item,
-            properties: {...(acc.properties ?? {}), ...(item.properties ?? {})},
-            required: [...(acc.required ?? []), ...(item.required ?? [])],
-        }), {});
+        const merged = schema.allOf.reduce(
+            (acc: any, item: any) => ({
+                ...acc,
+                ...item,
+                properties: { ...(acc.properties ?? {}), ...(item.properties ?? {}) },
+                required: [...(acc.required ?? []), ...(item.required ?? [])],
+            }),
+            {},
+        );
         return exampleForSchema(merged, depth + 1);
     }
 
     if (Array.isArray(schema.type)) {
         const type = schema.type.find((item: string) => item !== "null") ?? schema.type[0];
-        return exampleForSchema({...schema, type}, depth + 1);
+        return exampleForSchema({ ...schema, type }, depth + 1);
     }
 
     switch (schema.type) {
@@ -104,7 +109,7 @@ export function exampleForSchema(schema: any, depth = 0): any {
         case "array": {
             const min = Number.isFinite(schema.minItems) ? Math.max(0, schema.minItems) : 0;
             const length = Math.max(1, min);
-            return Array.from({length}, () => exampleForSchema(schema.items, depth + 1));
+            return Array.from({ length }, () => exampleForSchema(schema.items, depth + 1));
         }
         case "object":
         default: {
@@ -152,16 +157,16 @@ export function defaultExample(input: {
  * used (valid for strings and integers alike).
  */
 export function fillPathParams(example: RouteExample, routePath: string, paramsSchema?: any): RouteExample {
-    const names = [...String(routePath).matchAll(/:([A-Za-z0-9_]+)/g)].map(match => match[1]);
+    const names = [...String(routePath).matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => match[1]);
     if (!names.length) return example;
-    const params: Record<string, any> = {...(example.params ?? {})};
+    const params: Record<string, any> = { ...(example.params ?? {}) };
     for (const name of names) {
         if (params[name] !== undefined) continue;
         const property = paramsSchema?.properties?.[name];
         const generated = property ? exampleForSchema(property) : undefined;
         params[name] = generated !== undefined ? generated : "1";
     }
-    return {...example, params};
+    return { ...example, params };
 }
 
 export interface RouteErrorDocumentation {
@@ -171,10 +176,14 @@ export interface RouteErrorDocumentation {
 }
 
 /** Documented error codes for a route, derived from its contracts. */
-export function errorsForRoute(contract?: {input?: any; output?: any}): RouteErrorDocumentation[] {
+export function errorsForRoute(contract?: { input?: any; output?: any }): RouteErrorDocumentation[] {
     const errors: RouteErrorDocumentation[] = [];
     if (contract?.input) {
-        errors.push({code: "VALIDATION_ERROR", status: 400, description: "The request does not match the input contract."});
+        errors.push({
+            code: "VALIDATION_ERROR",
+            status: 400,
+            description: "The request does not match the input contract.",
+        });
     }
     if (contract?.output) {
         errors.push({
@@ -183,6 +192,6 @@ export function errorsForRoute(contract?: {input?: any; output?: any}): RouteErr
             description: "The response does not match the output contract.",
         });
     }
-    errors.push({code: "INTERNAL_SERVER_ERROR", status: 500, description: "An unexpected error occurred."});
+    errors.push({ code: "INTERNAL_SERVER_ERROR", status: 500, description: "An unexpected error occurred." });
     return errors;
 }

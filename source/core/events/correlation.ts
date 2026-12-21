@@ -1,4 +1,4 @@
-import {AsyncLocalStorage} from "node:async_hooks";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 export interface EventCorrelationContext {
     requestId?: string;
@@ -16,10 +16,7 @@ export function currentEventCorrelation(): EventCorrelationContext | undefined {
     return storage.getStore();
 }
 
-export function runWithEventCorrelation<T>(
-    context: EventCorrelationContext,
-    callable: () => T,
-): T {
+export function runWithEventCorrelation<T>(context: EventCorrelationContext, callable: () => T): T {
     return storage.run(context, callable);
 }
 

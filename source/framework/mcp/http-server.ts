@@ -1,6 +1,6 @@
-import type {McpInvocationContext, McpServerRegistrationInterface} from "../../types/index.ts";
-import {SESSION_HEADER, mcpHandleGet, mcpHandlePost} from "./streamable-http.ts";
-import {isBunUsed, isDenoUsed} from "../../bin/constants.ts";
+import type { McpInvocationContext, McpServerRegistrationInterface } from "../../types/index.ts";
+import { SESSION_HEADER, mcpHandleGet, mcpHandlePost } from "./streamable-http.ts";
+import { isBunUsed, isDenoUsed } from "../../bin/constants.ts";
 
 export interface McpHttpServerOptions {
     hostname?: string;
@@ -52,9 +52,9 @@ function readToken(headers: any): string | undefined {
 }
 
 function jsonResponse(body: any, status = 200, sessionId?: string): Response {
-    const headers: Record<string, string> = {"content-type": "application/json"};
+    const headers: Record<string, string> = { "content-type": "application/json" };
     if (sessionId) headers[SESSION_HEADER] = sessionId;
-    return new Response(typeof body === "string" ? body : JSON.stringify(body), {status, headers});
+    return new Response(typeof body === "string" ? body : JSON.stringify(body), { status, headers });
 }
 
 /**
@@ -81,19 +81,22 @@ export async function serveMcpHttp(
     const handler = async (request: Request): Promise<Response> => {
         const url = new URL(request.url);
         if (!paths.includes(url.pathname)) {
-            return new Response(JSON.stringify({error: "Not Found"}), {
+            return new Response(JSON.stringify({ error: "Not Found" }), {
                 status: 404,
-                headers: {"content-type": "application/json"},
+                headers: { "content-type": "application/json" },
             });
         }
         if (options.token) {
             const supplied = readToken(request.headers);
             if (!supplied || !safeCompare(supplied, options.token)) {
-                return jsonResponse({
-                    jsonrpc: "2.0",
-                    id: null,
-                    error: {code: -32001, message: "A valid MCP token is required"},
-                }, 401);
+                return jsonResponse(
+                    {
+                        jsonrpc: "2.0",
+                        id: null,
+                        error: { code: -32001, message: "A valid MCP token is required" },
+                    },
+                    401,
+                );
             }
         }
 
@@ -104,14 +107,14 @@ export async function serveMcpHttp(
         }
 
         if (request.method !== "POST") {
-            return new Response("Method Not Allowed", {status: 405});
+            return new Response("Method Not Allowed", { status: 405 });
         }
 
         let body: any;
         try {
             body = await request.json();
         } catch {
-            return jsonResponse({jsonrpc: "2.0", id: null, error: {code: -32700, message: "Parse error"}}, 400);
+            return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
         }
 
         const session = request.headers.get(SESSION_HEADER) ?? undefined;
@@ -120,7 +123,7 @@ export async function serveMcpHttp(
     };
 
     if (isBunUsed && typeof (globalThis as any).Bun?.serve === "function") {
-        const server = (globalThis as any).Bun.serve({hostname, port, fetch: handler});
+        const server = (globalThis as any).Bun.serve({ hostname, port, fetch: handler });
         return {
             url: `http://${displayHostname}:${server.port ?? port}${advertised}`,
             async close() {
@@ -131,12 +134,15 @@ export async function serveMcpHttp(
 
     if (isDenoUsed && typeof (globalThis as any).Deno?.serve === "function") {
         const controller = new AbortController();
-        const server = (globalThis as any).Deno.serve({
-            hostname,
-            port,
-            signal: controller.signal,
-            onListen: () => undefined,
-        }, handler);
+        const server = (globalThis as any).Deno.serve(
+            {
+                hostname,
+                port,
+                signal: controller.signal,
+                onListen: () => undefined,
+            },
+            handler,
+        );
         return {
             url: `http://${displayHostname}:${(server as any).addr?.port ?? port}${advertised}`,
             async close() {
@@ -159,7 +165,7 @@ export async function serveMcpHttp(
         const webRequest = new Request(`http://${hostname}:${port}${request.url}`, {
             method: request.method,
             headers,
-            ...(body ? {body} : {}),
+            ...(body ? { body } : {}),
         });
         const webResponse = await handler(webRequest);
         response.statusCode = webResponse.status;
@@ -177,8 +183,7 @@ export async function serveMcpHttp(
     return {
         url: `http://${displayHostname}:${actualPort}${advertised}`,
         async close() {
-            await new Promise<void>((resolve, reject) =>
-                server.close(error => error ? reject(error) : resolve()));
+            await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
         },
     };
 }

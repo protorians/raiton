@@ -1,7 +1,7 @@
 import "reflect-metadata";
-import {LifetimeEnum} from "@protorians/core";
-import {Injectable} from "../decorators/injection.decorator.ts";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { Injectable } from "../decorators/injection.decorator.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
 import {
     getAgentMetadata,
     pushAgentGuardrail,
@@ -10,8 +10,8 @@ import {
     type AgentMetadata,
     type AgentToolMetadata,
 } from "../../core/agents/metadata.ts";
-import {agentFromConstruct, isAgentConstruct} from "../../core/agents/builder.ts";
-import {AgentRegistry} from "../../core/agents/store.ts";
+import { agentFromConstruct, isAgentConstruct } from "../../core/agents/builder.ts";
+import { AgentRegistry } from "../../core/agents/store.ts";
 
 export interface AgentOptions extends AgentMetadata {
     name?: string;
@@ -29,7 +29,7 @@ export function Agent(options: AgentOptions = {}) {
 
         Injectable(LifetimeEnum.SINGLETON, name)(target);
         const metadata = getAgentMetadata(target.prototype ?? target);
-        Object.assign(metadata, options, {name});
+        Object.assign(metadata, options, { name });
         Reflect.defineMetadata(METADATA_KEYS.AGENT, metadata, target.prototype ?? target);
 
         AgentRegistry.register(agentFromConstruct(target));
@@ -38,17 +38,17 @@ export function Agent(options: AgentOptions = {}) {
 
 export function AgentTool(options: Omit<AgentToolMetadata, "propertyKey"> = {}) {
     return (target: any, propertyKey: string) => {
-        pushAgentTool(target, {propertyKey, ...options});
+        pushAgentTool(target, { propertyKey, ...options });
     };
 }
 
 export function AgentGuardrail(options: Omit<AgentGuardrailMetadata, "propertyKey"> = {}) {
     return (target: any, propertyKey: string) => {
-        pushAgentGuardrail(target, {propertyKey, ...options});
+        pushAgentGuardrail(target, { propertyKey, ...options });
     };
 }
 
-export {getAgentMetadata, isAgentConstruct};
+export { getAgentMetadata, isAgentConstruct };
 
 /** Re-register an agent class after a bridge or HMR reload. */
 export function registerAgentConstruct(construct: any): void {

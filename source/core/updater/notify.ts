@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import {spawn} from "node:child_process";
-import {isDenoUsed, isNodeUsed} from "../../bin/constants.ts";
-import {isUpdateCacheFresh, readUpdateCache, updateCachePath, updateCacheTtlMs} from "./cache.ts";
-import {DEFAULT_REPOSITORY} from "./releases.ts";
-import {isNewerVersion, type ReleaseChannel} from "./version.ts";
+import { spawn } from "node:child_process";
+import { isDenoUsed, isNodeUsed } from "../../bin/constants.ts";
+import { isUpdateCacheFresh, readUpdateCache, updateCachePath, updateCacheTtlMs } from "./cache.ts";
+import { DEFAULT_REPOSITORY } from "./releases.ts";
+import { isNewerVersion, type ReleaseChannel } from "./version.ts";
 
 export interface NotificationOptions {
     currentVersion: string;
@@ -34,9 +34,9 @@ export function shouldCheckForUpdates(argv: string[] = process.argv): boolean {
 
     const args = commandArguments(argv);
     if (args.includes("--json")) return false;
-    if (args.some(arg => ["--help", "-h", "--version", "-V"].includes(arg))) return false;
+    if (args.some((arg) => ["--help", "-h", "--version", "-V"].includes(arg))) return false;
 
-    const command = args.find(arg => !arg.startsWith("-"));
+    const command = args.find((arg) => !arg.startsWith("-"));
     if (!command) return false;
     if (["update", "upgrade"].includes(command)) return false;
     if (command === "version") return false;
@@ -46,7 +46,7 @@ export function shouldCheckForUpdates(argv: string[] = process.argv): boolean {
 
 /** Name of the first command invoked, used to avoid recursion and noise. */
 export function invokedCommand(argv: string[] = process.argv): string | null {
-    return commandArguments(argv).find(arg => !arg.startsWith("-")) ?? null;
+    return commandArguments(argv).find((arg) => !arg.startsWith("-")) ?? null;
 }
 
 export function notifyCachedUpdate(options: NotificationOptions): NotificationResult {
@@ -54,30 +54,26 @@ export function notifyCachedUpdate(options: NotificationOptions): NotificationRe
     const cacheFile = options.cacheFile ?? updateCachePath();
     const cache = readUpdateCache(cacheFile);
     const fresh = isUpdateCacheFresh(cache, updateCacheTtlMs());
-    const matching = Boolean(
-        cache
-        && cache.repo === repo
-        && cache.channel === options.channel,
-    );
+    const matching = Boolean(cache && cache.repo === repo && cache.channel === options.channel);
 
     if (!matching || !fresh) {
-        return {notified: false, needsRefresh: true};
+        return { notified: false, needsRefresh: true };
     }
 
     const latest = cache!.latest;
     if (!latest || !isNewerVersion(latest.version, options.currentVersion)) {
-        return {notified: false, needsRefresh: false};
+        return { notified: false, needsRefresh: false };
     }
 
     const output = options.stdout ?? process.stderr;
     const breaking = latest.breaking ? " ⚠ possible breaking changes" : "";
     output.write(
-        `\n[raiton] Update available on ${options.channel}: `
-        + `${latest.version} (current ${options.currentVersion})${breaking}\n`
-        + `[raiton] Run \`raiton update\` to install it, or \`raiton update check\` for details.\n`,
+        `\n[raiton] Update available on ${options.channel}: ` +
+            `${latest.version} (current ${options.currentVersion})${breaking}\n` +
+            `[raiton] Run \`raiton update\` to install it, or \`raiton update check\` for details.\n`,
     );
 
-    return {notified: true, needsRefresh: false};
+    return { notified: true, needsRefresh: false };
 }
 
 /**
@@ -150,7 +146,7 @@ export function refreshUpdateCacheInBackground(options: NotificationOptions): bo
  */
 export function maybeNotifyUpdate(options: NotificationOptions): NotificationResult {
     if (!shouldCheckForUpdates(options.argv)) {
-        return {notified: false, needsRefresh: false};
+        return { notified: false, needsRefresh: false };
     }
 
     const result = notifyCachedUpdate(options);

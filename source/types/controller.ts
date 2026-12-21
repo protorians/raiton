@@ -1,6 +1,6 @@
-import {HttpMethod, Parametrable} from "../framework/enums/index.ts";
-import {ContextInterface} from "./core.ts";
-import {MiddlewareCallable, MiddlewareType} from "./middleware.ts";
+import { HttpMethod, Parametrable } from "../framework/enums/index.ts";
+import { ContextInterface } from "./core.ts";
+import { MiddlewareCallable, MiddlewareType } from "./middleware.ts";
 
 /**
  * Version(s) accepted by the versioning decorators.
@@ -99,7 +99,7 @@ export interface ControllerMetaInterface {
     middlewares: Record<string, MiddlewareCallable[]>;
 }
 
-export type ControllerDecoratorCallable = (metadata: ControllerMetaInterface) => void
+export type ControllerDecoratorCallable = (metadata: ControllerMetaInterface) => void;
 
 export interface RouteMetaInterface {
     method: HttpMethod;

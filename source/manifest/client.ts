@@ -1,4 +1,4 @@
-import type {ProjectManifest, ProjectRouteManifest} from "./schema.ts";
+import type { ProjectManifest, ProjectRouteManifest } from "./schema.ts";
 
 export interface ClientGenerationOptions {
     /** Client class/function prefix. Defaults to `RaitonClient`. */
@@ -12,7 +12,7 @@ function pascal(value: string): string {
         .replace(/[^a-zA-Z0-9]+/g, " ")
         .split(" ")
         .filter(Boolean)
-        .map(part => part[0].toUpperCase() + part.slice(1))
+        .map((part) => part[0].toUpperCase() + part.slice(1))
         .join("");
 }
 
@@ -33,16 +33,20 @@ function typeFromSchema(schema: any, models: Map<string, string>, hint: string):
         return name ? pascal(name) : "unknown";
     }
     if (Array.isArray(schema.anyOf)) {
-        return [...new Set(schema.anyOf.map((item: any) => typeFromSchema(item, models, hint)))].join(" | ") || "unknown";
+        return (
+            [...new Set(schema.anyOf.map((item: any) => typeFromSchema(item, models, hint)))].join(" | ") || "unknown"
+        );
     }
     if (Array.isArray(schema.oneOf)) {
-        return [...new Set(schema.oneOf.map((item: any) => typeFromSchema(item, models, hint)))].join(" | ") || "unknown";
+        return (
+            [...new Set(schema.oneOf.map((item: any) => typeFromSchema(item, models, hint)))].join(" | ") || "unknown"
+        );
     }
     if (Array.isArray(schema.allOf)) {
         return schema.allOf.map((item: any) => typeFromSchema(item, models, hint)).join(" & ");
     }
     if (Array.isArray(schema.type)) {
-        return schema.type.map((type: string) => typeFromSchema({...schema, type}, models, hint)).join(" | ");
+        return schema.type.map((type: string) => typeFromSchema({ ...schema, type }, models, hint)).join(" | ");
     }
     if (Array.isArray(schema.enum)) {
         return schema.enum.map((value: any) => JSON.stringify(value)).join(" | ");
@@ -93,7 +97,7 @@ function safeProperty(key: string): string {
 }
 
 function pathParams(route: ProjectRouteManifest): string[] {
-    return [...route.path.matchAll(/:([A-Za-z0-9_]+)/g)].map(match => match[1]);
+    return [...route.path.matchAll(/:([A-Za-z0-9_]+)/g)].map((match) => match[1]);
 }
 
 function routeFunctionName(route: ProjectRouteManifest, used: Set<string>): string {
@@ -109,17 +113,19 @@ const GENERIC_SCHEMA_NAMES = new Set(["object", "array", "string", "number", "in
 
 function bodyModel(route: ProjectRouteManifest): string | undefined {
     if (!route.inputSchema) return undefined;
-    const explicit = route.input && !GENERIC_SCHEMA_NAMES.has(route.input.toLowerCase())
-        ? route.input
-        : `${route.controller}${pascal(route.handler)}Input`;
+    const explicit =
+        route.input && !GENERIC_SCHEMA_NAMES.has(route.input.toLowerCase())
+            ? route.input
+            : `${route.controller}${pascal(route.handler)}Input`;
     return pascal(explicit);
 }
 
 function outputModel(route: ProjectRouteManifest): string | undefined {
     if (!route.outputSchema) return undefined;
-    const explicit = route.output && !GENERIC_SCHEMA_NAMES.has(route.output.toLowerCase())
-        ? route.output
-        : `${route.controller}${pascal(route.handler)}Output`;
+    const explicit =
+        route.output && !GENERIC_SCHEMA_NAMES.has(route.output.toLowerCase())
+            ? route.output
+            : `${route.controller}${pascal(route.handler)}Output`;
     return pascal(explicit);
 }
 
@@ -134,7 +140,8 @@ export function generateClient(manifest: ProjectManifest, options: ClientGenerat
     const typeDeclarations: string[] = [];
 
     const sorted = [...manifest.routes].sort((left, right) =>
-        `${left.path}:${left.method}`.localeCompare(`${right.path}:${method(right)}`));
+        `${left.path}:${left.method}`.localeCompare(`${right.path}:${method(right)}`),
+    );
 
     for (const route of sorted) {
         const inputName = bodyModel(route);
@@ -146,17 +153,22 @@ export function generateClient(manifest: ProjectManifest, options: ClientGenerat
             ? typeFromSchema(route.outputSchema, models, outputName ?? "Output")
             : "unknown";
 
-        if (inputName && !models.has(inputName) && route.inputSchema?.type === "object" && !route.inputSchema.properties) {
+        if (
+            inputName &&
+            !models.has(inputName) &&
+            route.inputSchema?.type === "object" &&
+            !route.inputSchema.properties
+        ) {
             models.set(inputName, `export type ${inputName} = ${inputType};`);
         }
-        if (outputName && !models.has(outputName) && (!route.outputSchema?.properties)) {
+        if (outputName && !models.has(outputName) && !route.outputSchema?.properties) {
             models.set(outputName, `export type ${outputName} = ${outputType};`);
         }
 
         const name = routeFunctionName(route, used);
         const params = pathParams(route);
         const paramsType = params.length
-            ? `{${params.map(param => `${safeProperty(param)}: string | number;`).join(" ")}}`
+            ? `{${params.map((param) => `${safeProperty(param)}: string | number;`).join(" ")}}`
             : "undefined";
 
         const signature: string[] = [];
@@ -170,21 +182,26 @@ export function generateClient(manifest: ProjectManifest, options: ClientGenerat
             ? "`" + route.path.replace(/:([A-Za-z0-9_]+)/g, "${encodeURIComponent(String(params.$1))}") + "`"
             : JSON.stringify(route.path);
 
-        const query = route.method === "GET"
-            ? `  const query = options.query ? \`?\${new URLSearchParams(Object.entries(options.query).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)])).toString()}\` : '';\n`
-            : "";
+        const query =
+            route.method === "GET"
+                ? `  const query = options.query ? \`?\${new URLSearchParams(Object.entries(options.query).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)])).toString()}\` : '';\n`
+                : "";
 
-        functions.push([
-            `/** ${route.method} ${route.path}${route.controller ? ` — ${route.controller}.${route.handler}` : ""} */`,
-            `export async function ${name}(${signature.join(", ")}): Promise<${outputType}> {`,
-            query + `  return request<${outputType}>({`,
-            `    method: ${JSON.stringify(route.method)},`,
-            `    path: ${pathExpression} + (${route.method === "GET" ? "query" : "''"}),`,
-            route.method !== "GET" && route.method !== "HEAD" && route.inputSchema ? "    body," : "",
-            `    options,`,
-            `  });`,
-            `}`,
-        ].filter(Boolean).join("\n"));
+        functions.push(
+            [
+                `/** ${route.method} ${route.path}${route.controller ? ` — ${route.controller}.${route.handler}` : ""} */`,
+                `export async function ${name}(${signature.join(", ")}): Promise<${outputType}> {`,
+                query + `  return request<${outputType}>({`,
+                `    method: ${JSON.stringify(route.method)},`,
+                `    path: ${pathExpression} + (${route.method === "GET" ? "query" : "''"}),`,
+                route.method !== "GET" && route.method !== "HEAD" && route.inputSchema ? "    body," : "",
+                `    options,`,
+                `  });`,
+                `}`,
+            ]
+                .filter(Boolean)
+                .join("\n"),
+        );
     }
 
     // Models may reference each other; emit declarations lazily until stable.

@@ -1,29 +1,29 @@
-import {RouteHandlerCallable} from '../../types/index.ts'
-import {HttpMethod} from "../../framework/enums/http-method.enum.ts";
-import {Route} from './route.ts'
-import {RouteMatcher} from './matcher.ts'
+import { RouteHandlerCallable } from "../../types/index.ts";
+import { HttpMethod } from "../../framework/enums/http-method.enum.ts";
+import { Route } from "./route.ts";
+import { RouteMatcher } from "./matcher.ts";
 
 export class Router {
-    private matcher = new RouteMatcher()
+    private matcher = new RouteMatcher();
 
     add(method: HttpMethod, path: string, handler: RouteHandlerCallable, version?: string) {
         const route = new Route({
             method,
             path,
             handler,
-            version
-        })
-        this.matcher.add(route)
-        return route
+            version,
+        });
+        this.matcher.add(route);
+        return route;
     }
 
     remove(route: Route) {
-        this.matcher.remove(route)
+        this.matcher.remove(route);
     }
 
     replace(route: Route) {
-        this.matcher.replace(route)
-        return route
+        this.matcher.replace(route);
+        return route;
     }
 
     /**
@@ -31,12 +31,12 @@ export class Router {
      * plus stockés sur l'instance ; utilisez `resolve()` pour les obtenir.
      */
     match(method: string, url: string) {
-        return this.matcher.match(method, url)
+        return this.matcher.match(method, url);
     }
 
     /** Résout la route et les paramètres propres à cette requête. */
     resolve(method: string, url: string) {
-        return this.matcher.resolve(method, url)
+        return this.matcher.resolve(method, url);
     }
 
     /**
@@ -51,10 +51,10 @@ export class Router {
     }
 
     reset() {
-        this.matcher.clear()
+        this.matcher.clear();
     }
 
     getRoutes(): Route[] {
-        return Array.from(this.matcher.routes.values())
+        return Array.from(this.matcher.routes.values());
     }
 }

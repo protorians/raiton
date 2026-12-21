@@ -1,9 +1,9 @@
-import type {PluginInterface} from "../../types/plugin.ts";
-import type {ContextInterface} from "../../types/core.ts";
-import type {PluginScope} from "../../core/plugins/scope.ts";
-import {HealthCheckManager} from "../health-check.ts";
-import {Readiness} from "../observability/readiness.ts";
-import {Raiton} from "../../core/raiton.ts";
+import type { PluginInterface } from "../../types/plugin.ts";
+import type { ContextInterface } from "../../types/core.ts";
+import type { PluginScope } from "../../core/plugins/scope.ts";
+import { HealthCheckManager } from "../health-check.ts";
+import { Readiness } from "../observability/readiness.ts";
+import { Raiton } from "../../core/raiton.ts";
 
 export interface DevPageOptions {
     path?: string;
@@ -37,18 +37,29 @@ function escape(value: unknown): string {
 }
 
 function routesTable(routes: any[]): string {
-    return routes.map(route => `<tr>
+    return routes
+        .map(
+            (route) => `<tr>
       <td><code>${escape(route.method)}</code></td>
       <td><code>${escape(route.path)}</code></td>
       <td>${escape(route.controller)}.${escape(route.handler)}</td>
       <td><code>${escape(route.file)}${route.line ? `:${route.line}` : ""}</code></td>
-    </tr>`).join("");
+    </tr>`,
+        )
+        .join("");
 }
 
 function injectionList(injection: Record<string, string[]>): string {
-    return Object.entries(injection).map(([name, dependencies]) => `<li><code>${escape(name)}</code>${
-        dependencies.length ? ` → ${dependencies.map(dep => `<code>${escape(dep)}</code>`).join(", ")}` : ""
-    }</li>`).join("");
+    return Object.entries(injection)
+        .map(
+            ([name, dependencies]) =>
+                `<li><code>${escape(name)}</code>${
+                    dependencies.length
+                        ? ` → ${dependencies.map((dep) => `<code>${escape(dep)}</code>`).join(", ")}`
+                        : ""
+                }</li>`,
+        )
+        .join("");
 }
 
 function publicPath(path: string): string {
@@ -57,12 +68,12 @@ function publicPath(path: string): string {
 }
 
 async function renderPage(path: string): Promise<string> {
-    const [{generateManifest}, {SchedulerManager}, {EventBusManager}] = await Promise.all([
+    const [{ generateManifest }, { SchedulerManager }, { EventBusManager }] = await Promise.all([
         import("../../manifest/manifest.ts"),
         import("../../core/scheduler/manager.ts"),
         import("../../core/events/manager.ts"),
-    ])
-    const manifest = generateManifest({refresh: true});
+    ]);
+    const manifest = generateManifest({ refresh: true });
     const health = HealthCheckManager.getConfig();
     const readiness = Readiness.snapshot();
     const routes = manifest.routes;
@@ -111,7 +122,7 @@ async function renderPage(path: string): Promise<string> {
     </div>
     <div class="card">
       <h2 style="margin-top:0">MCP</h2>
-      <p>${manifest.mcp.length ? manifest.mcp.map(server => `<a href="${escape(publicPath(server.path))}">${escape(server.server)}</a>`).join(" · ") : "no server registered"}</p>
+      <p>${manifest.mcp.length ? manifest.mcp.map((server) => `<a href="${escape(publicPath(server.path))}">${escape(server.server)}</a>`).join(" · ") : "no server registered"}</p>
     </div>
     <div class="card">
       <h2 style="margin-top:0">Scheduler</h2>
@@ -120,7 +131,12 @@ async function renderPage(path: string): Promise<string> {
     <div class="card">
       <h2 style="margin-top:0">Events</h2>
       <p class="muted">${eventCatalog.contracts.length} contract(s) · ${eventCatalog.subscribers.length} subscriber(s) · ${eventCatalog.transports.length} transport(s)</p>
-      <p>${eventCatalog.contracts.slice(0, 8).map(contract => `<code>${escape(contract.name)}@${contract.version}</code>`).join(" ") || "no contract"}</p>
+      <p>${
+          eventCatalog.contracts
+              .slice(0, 8)
+              .map((contract) => `<code>${escape(contract.name)}@${contract.version}</code>`)
+              .join(" ") || "no contract"
+      }</p>
     </div>
     <div class="card">
       <h2 style="margin-top:0">Manifest</h2>
@@ -137,20 +153,20 @@ async function renderPage(path: string): Promise<string> {
   <ul>${injectionList(manifest.injection) || `<li class="muted">No registered dependency</li>`}</ul>
 
   <h2>Artifacts</h2>
-  <p>${manifest.artifacts.map(artifact => `<code>${escape(artifact)}</code>`).join(" ") || `<span class="muted">none</span>`}</p>
+  <p>${manifest.artifacts.map((artifact) => `<code>${escape(artifact)}</code>`).join(" ") || `<span class="muted">none</span>`}</p>
 
   <h2>Recent HMR events</h2>
-  <ul>${hmrEvents.map(event => `<li>${escape(event.time)} · <code>${escape(event.artifact)}</code> · ${escape(event.file)}</li>`).join("") || `<li class="muted">No reload since start</li>`}</ul>
+  <ul>${hmrEvents.map((event) => `<li>${escape(event.time)} · <code>${escape(event.artifact)}</code> · ${escape(event.file)}</li>`).join("") || `<li class="muted">No reload since start</li>`}</ul>
 
   <h2>Event subscribers</h2>
   <table><thead><tr><th>Subscriber</th><th>Events</th><th>Transport</th><th>Status</th></tr></thead>
-  <tbody>${eventCatalog.subscribers.map(subscriber => `<tr><td><code>${escape(subscriber.name)}</code></td><td>${subscriber.events.map(event => `<code>${escape(event)}</code>`).join(" ")}</td><td>${escape(subscriber.transport)}</td><td>${escape(subscriber.status)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No subscriber</td></tr>`}</tbody></table>
+  <tbody>${eventCatalog.subscribers.map((subscriber) => `<tr><td><code>${escape(subscriber.name)}</code></td><td>${subscriber.events.map((event) => `<code>${escape(event)}</code>`).join(" ")}</td><td>${escape(subscriber.transport)}</td><td>${escape(subscriber.status)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No subscriber</td></tr>`}</tbody></table>
 
   <h2>Dead-letter queue</h2>
-  <ul>${eventDlq.map(record => `<li><code>${escape(record.id)}</code> · ${escape(record.original.name)} · ${escape(record.subscriber)} · ${escape(record.error.message)}</li>`).join("") || `<li class="muted">Empty</li>`}</ul>
+  <ul>${eventDlq.map((record) => `<li><code>${escape(record.id)}</code> · ${escape(record.original.name)} · ${escape(record.subscriber)} · ${escape(record.error.message)}</li>`).join("") || `<li class="muted">Empty</li>`}</ul>
 
   <h2>Environment variables (names only)</h2>
-  <p>${manifest.env.map(name => `<code>${escape(name)}</code>`).join(" ") || `<span class="muted">none detected</span>`}</p>
+  <p>${manifest.env.map((name) => `<code>${escape(name)}</code>`).join(" ") || `<span class="muted">none detected</span>`}</p>
 
   <script>
     document.getElementById('copy')?.addEventListener('click', async () => {
@@ -165,12 +181,12 @@ async function renderPage(path: string): Promise<string> {
 }
 
 async function routeOrigin(method: string, path: string) {
-    const {generateManifest} = await import("../../manifest/manifest.ts")
-    const manifest = generateManifest({refresh: true});
+    const { generateManifest } = await import("../../manifest/manifest.ts");
+    const manifest = generateManifest({ refresh: true });
     const normalized = path.replace(/\/+$/, "") || "/";
-    const route = manifest.routes.find(item =>
-        item.method.toUpperCase() === method.toUpperCase()
-        && (item.path.replace(/\/+$/, "") || "/") === normalized
+    const route = manifest.routes.find(
+        (item) =>
+            item.method.toUpperCase() === method.toUpperCase() && (item.path.replace(/\/+$/, "") || "/") === normalized,
     );
     if (!route) return undefined;
     return {
@@ -196,36 +212,36 @@ export function devPagePlugin(options: DevPageOptions = {}): PluginInterface {
         setup: (scope: PluginScope) => {
             if (options.enabled === false) return;
 
-            scope.get(route, async ({reply}: ContextInterface) => {
+            scope.get(route, async ({ reply }: ContextInterface) => {
                 reply.type("text/html; charset=utf-8");
                 return await renderPage(route);
             });
 
-            scope.get(`${route}/manifest`, async ({reply}: ContextInterface) => {
+            scope.get(`${route}/manifest`, async ({ reply }: ContextInterface) => {
                 reply.type("application/json");
-                const {generateManifest} = await import("../../manifest/manifest.ts")
-                return generateManifest({refresh: true});
+                const { generateManifest } = await import("../../manifest/manifest.ts");
+                return generateManifest({ refresh: true });
             });
 
-            scope.get(`${route}/routes`, async ({reply}: ContextInterface) => {
+            scope.get(`${route}/routes`, async ({ reply }: ContextInterface) => {
                 reply.type("application/json");
-                const {generateManifest} = await import("../../manifest/manifest.ts")
-                return generateManifest({refresh: true}).routes;
+                const { generateManifest } = await import("../../manifest/manifest.ts");
+                return generateManifest({ refresh: true }).routes;
             });
 
-            scope.get(`${route}/why`, async ({req, reply}: ContextInterface) => {
+            scope.get(`${route}/why`, async ({ req, reply }: ContextInterface) => {
                 const method = String((req as any).query?.method ?? "GET");
                 const path = String((req as any).query?.path ?? req.url.split("?")[0]);
                 const origin = await routeOrigin(method, path);
                 reply.type("application/json");
                 reply.status(origin ? 200 : 404);
-                return origin ?? {error: true, code: "NOT_FOUND", message: `Route ${method} ${path} not found`};
+                return origin ?? { error: true, code: "NOT_FOUND", message: `Route ${method} ${path} not found` };
             });
 
-            scope.get(`${route}/openapi`, async ({reply}: ContextInterface) => {
+            scope.get(`${route}/openapi`, async ({ reply }: ContextInterface) => {
                 reply.type("application/json");
-                const {generateOpenApiSpec} = await import("../utilities/openapi.utils.ts")
-                return generateOpenApiSpec(scope, {title: "API", version: "1.0.0", description: ""});
+                const { generateOpenApiSpec } = await import("../utilities/openapi.utils.ts");
+                return generateOpenApiSpec(scope, { title: "API", version: "1.0.0", description: "" });
             });
         },
     };
@@ -237,8 +253,8 @@ let watchingHmr = false;
 export function watchDevPageHmr(): void {
     if (watchingHmr) return;
     watchingHmr = true;
-    Raiton.signals.listen("hmr:controller", async ({filename}) => recordHmrEvent(filename, "controller"));
-    Raiton.signals.listen("hmr:di", async ({filename}) => recordHmrEvent(filename, "di"));
-    Raiton.signals.listen("hmr:plugin", async ({filename}) => recordHmrEvent(filename, "plugin"));
-    Raiton.signals.listen("hmr:mcp", async ({filename}) => recordHmrEvent(filename, "mcp"));
+    Raiton.signals.listen("hmr:controller", async ({ filename }) => recordHmrEvent(filename, "controller"));
+    Raiton.signals.listen("hmr:di", async ({ filename }) => recordHmrEvent(filename, "di"));
+    Raiton.signals.listen("hmr:plugin", async ({ filename }) => recordHmrEvent(filename, "plugin"));
+    Raiton.signals.listen("hmr:mcp", async ({ filename }) => recordHmrEvent(filename, "mcp"));
 }

@@ -1,4 +1,4 @@
-import type {ProjectManifest} from "./schema.ts";
+import type { ProjectManifest } from "./schema.ts";
 
 export interface EventSchemaChange {
     event: string;
@@ -47,13 +47,7 @@ function typeOf(schema: any): string | undefined {
     return schema.type;
 }
 
-function compareSchema(
-    event: string,
-    path: string,
-    before: any,
-    after: any,
-    changes: EventSchemaChange[],
-): void {
+function compareSchema(event: string, path: string, before: any, after: any, changes: EventSchemaChange[]): void {
     if (!before || !after) return;
 
     const beforeType = typeOf(before);
@@ -207,7 +201,7 @@ export function checkEventContracts(manifest: ProjectManifest, baseline: any): E
     }
 
     return {
-        status: changes.some(change => change.breaking) ? "breaking" : "compatible",
+        status: changes.some((change) => change.breaking) ? "breaking" : "compatible",
         checked: current.size,
         changes,
     };

@@ -1,11 +1,8 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import {VERSION_NEUTRAL} from "../constants/versioning.constant.ts";
-import {getControllerMetadata} from "../../core/controller/metadata.ts";
-import {
-    normalizeRouteVersions,
-    parseVersionDecoratorInputs,
-} from "../../core/controller/versioning.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import { VERSION_NEUTRAL } from "../constants/versioning.constant.ts";
+import { getControllerMetadata } from "../../core/controller/metadata.ts";
+import { normalizeRouteVersions, parseVersionDecoratorInputs } from "../../core/controller/versioning.ts";
 import type {
     RouteVersionDeclarationInterface,
     RouteVersionInput,
@@ -82,10 +79,8 @@ export function Version(...inputs: (RouteVersionInput | VersionOptionsInterface)
             setRouteVersionMetadata(target, propertyKey, {
                 ...existing,
                 versions: normalizeRouteVersions([...(existing?.versions ?? []), ...parsed.versions]),
-                ...(parsed.legacyRedirect !== undefined ? {legacyRedirect: parsed.legacyRedirect} : {}),
-                ...(parsed.redirects
-                    ? {redirects: {...existing?.redirects, ...parsed.redirects}}
-                    : {}),
+                ...(parsed.legacyRedirect !== undefined ? { legacyRedirect: parsed.legacyRedirect } : {}),
+                ...(parsed.redirects ? { redirects: { ...existing?.redirects, ...parsed.redirects } } : {}),
             });
             return;
         }
@@ -96,7 +91,7 @@ export function Version(...inputs: (RouteVersionInput | VersionOptionsInterface)
         }
         if (parsed.legacyRedirect !== undefined) metadata.legacyRedirect = parsed.legacyRedirect;
         if (parsed.redirects) {
-            metadata.redirects = {...metadata.redirects, ...parsed.redirects};
+            metadata.redirects = { ...metadata.redirects, ...parsed.redirects };
         }
     };
 }
@@ -114,10 +109,7 @@ export function Version(...inputs: (RouteVersionInput | VersionOptionsInterface)
  * The automatic `v1` → neutral redirect already covers the common migration
  * case; this decorator is useful for custom mappings (`v2` → `v3`, …).
  */
-export function VersionRedirect(
-    from: RouteVersionInput,
-    to: RouteVersionInput = VERSION_NEUTRAL,
-) {
+export function VersionRedirect(from: RouteVersionInput, to: RouteVersionInput = VERSION_NEUTRAL) {
     const source = normalizeRouteVersions(from)[0];
     const targetVersion = normalizeRouteVersions(to)[0];
 
@@ -129,12 +121,12 @@ export function VersionRedirect(
             setRouteVersionMetadata(target, propertyKey, {
                 versions: existing?.versions ?? [],
                 ...existing,
-                redirects: {...existing?.redirects, [source]: targetVersion},
+                redirects: { ...existing?.redirects, [source]: targetVersion },
             });
             return;
         }
 
         const metadata = getControllerMetadata(target.prototype || target);
-        metadata.redirects = {...metadata.redirects, [source]: targetVersion};
+        metadata.redirects = { ...metadata.redirects, [source]: targetVersion };
     };
 }

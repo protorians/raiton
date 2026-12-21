@@ -5,12 +5,11 @@ import type {
     CqrsHandlerCallable,
     CqrsMessageMetadataInterface,
 } from "../../types/cqrs.ts";
-import {CqrsRegistry} from "../../core/cqrs/registry.ts";
-import {CommandBus, QueryBus} from "../../core/cqrs/buses.ts";
-import {defaultMiddlewares} from "../../framework/cqrs/middleware/index.ts";
+import { CqrsRegistry } from "../../core/cqrs/registry.ts";
+import { CommandBus, QueryBus } from "../../core/cqrs/buses.ts";
+import { defaultMiddlewares } from "../../framework/cqrs/middleware/index.ts";
 
-class HarnessHandler {
-}
+class HarnessHandler {}
 
 /**
  * CQRS test harness (spec 009 T029). No HTTP server, no queue, no external
@@ -40,17 +39,14 @@ export function createCqrsHarness(options: CqrsHarnessOptionsInterface = {}): Cq
             propertyKey: "handle",
         });
         const registration = CqrsRegistry.handler(contract.kind, contract.name, contract.version)!;
-        registration.instance = {handle: handler};
+        registration.instance = { handle: handler };
     };
 
     for (const entry of options.handlers ?? []) {
         if (typeof entry === "function") {
             // Re-register the decorated handler: the harness starts from a
             // clean registry so tests never leak handlers.
-            const metadata = Reflect.getMetadata(
-                Symbol.for("raiton:cqrs:handler"),
-                (entry as any).prototype ?? entry,
-            );
+            const metadata = Reflect.getMetadata(Symbol.for("raiton:cqrs:handler"), (entry as any).prototype ?? entry);
             if (!metadata) {
                 throw new Error(`${(entry as any).name} is not decorated with @CommandHandler/@QueryHandler.`);
             }

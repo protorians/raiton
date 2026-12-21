@@ -14,22 +14,22 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {spawnSync} from "node:child_process";
-import {Application} from "../source/core/application.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {Router} from "../source/core/router/router.ts";
-import {compileController} from "../source/core/controller/compiler.ts";
-import {Injection} from "../source/core/injection/injection.ts";
-import {RaitonThread} from "../source/core/thread.ts";
-import {Raiton} from "../source/core/raiton.ts";
-import {Artifacts} from "../source/framework/artifacts.ts";
-import {CacheManager} from "../source/framework/cache/cache.ts";
-import {Controllable} from "../source/framework/decorators/controllable.decorator.ts";
-import {Get, Post} from "../source/framework/decorators/routable.decorator.ts";
-import {ApiOkResponse} from "../source/framework/decorators/api-response.decorator.ts";
-import {Body} from "../source/framework/decorators/parametrable.decorator.ts";
-import {readRawBody} from "../source/framework/plugins/body-parser.plugin.ts";
-import {IsBoolean, IsEmail, IsInt, IsString, Length, Max, Min} from "class-validator";
+import { spawnSync } from "node:child_process";
+import { Application } from "../source/core/application.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { Router } from "../source/core/router/router.ts";
+import { compileController } from "../source/core/controller/compiler.ts";
+import { Injection } from "../source/core/injection/injection.ts";
+import { RaitonThread } from "../source/core/thread.ts";
+import { Raiton } from "../source/core/raiton.ts";
+import { Artifacts } from "../source/framework/artifacts.ts";
+import { CacheManager } from "../source/framework/cache/cache.ts";
+import { Controllable } from "../source/framework/decorators/controllable.decorator.ts";
+import { Get, Post } from "../source/framework/decorators/routable.decorator.ts";
+import { ApiOkResponse } from "../source/framework/decorators/api-response.decorator.ts";
+import { Body } from "../source/framework/decorators/parametrable.decorator.ts";
+import { readRawBody } from "../source/framework/plugins/body-parser.plugin.ts";
+import { IsBoolean, IsEmail, IsInt, IsString, Length, Max, Min } from "class-validator";
 
 type Mode = "off" | "metrics" | "traces";
 
@@ -41,8 +41,7 @@ class BenchReply {
         this.statusCode = code;
     }
 
-    header() {
-    }
+    header() {}
 
     send(body: any) {
         this.body = body;
@@ -56,8 +55,7 @@ class BenchReply {
         this.body = json;
     }
 
-    type() {
-    }
+    type() {}
 }
 
 const WARMUP_ROUTES = 2_000;
@@ -74,7 +72,12 @@ function median(samples: number[]): number {
     return percentile(samples, 0.5);
 }
 
-function measureSync(fn: () => void, iterations = ROUTE_ITERATIONS, rounds = 7, warmup = WARMUP_ROUTES): {
+function measureSync(
+    fn: () => void,
+    iterations = ROUTE_ITERATIONS,
+    rounds = 7,
+    warmup = WARMUP_ROUTES,
+): {
     p50: number;
     p90: number;
     iterations: number;
@@ -95,7 +98,11 @@ function measureSync(fn: () => void, iterations = ROUTE_ITERATIONS, rounds = 7, 
     };
 }
 
-async function measureHttp(app: Application, request: any, iterations = HTTP_ITERATIONS): Promise<{
+async function measureHttp(
+    app: Application,
+    request: any,
+    iterations = HTTP_ITERATIONS,
+): Promise<{
     p50: number;
     p90: number;
     throughput: number;
@@ -129,13 +136,13 @@ function resetRuntime() {
 
 function createRouter(routeCount: number, targetPosition: "first" | "middle" | "last") {
     const router = new Router();
-    const target = () => ({ok: true});
+    const target = () => ({ ok: true });
     const addTarget = () => router.add("GET" as any, "/health", target);
 
     if (targetPosition === "first") addTarget();
 
     for (let index = 0; index < routeCount; index++) {
-        router.add("GET" as any, `/res${index}/:id`, () => ({ok: true}));
+        router.add("GET" as any, `/res${index}/:id`, () => ({ ok: true }));
         if (targetPosition === "middle" && index === Math.floor(routeCount / 2)) addTarget();
     }
 
@@ -168,22 +175,22 @@ function routingScenario() {
     const orderRatio = first.p50 > 0 ? last.p50 / first.p50 : 0;
     const scaleRatio = hundred.p50 > 0 ? thousand.p50 / hundred.p50 : 0;
 
-    return {first, middle, last, param, hundred, thousand, orderRatio, scaleRatio};
+    return { first, middle, last, param, hundred, thousand, orderRatio, scaleRatio };
 }
 
 async function httpScenario() {
     const sample = async (routeCount: number, targetPosition: "first" | "last") => {
         resetRuntime();
-        const app = new Application({port: 5711});
-        const addTarget = () => app.get("/health", () => ({ok: true}));
+        const app = new Application({ port: 5711 });
+        const addTarget = () => app.get("/health", () => ({ ok: true }));
 
         if (targetPosition === "first") addTarget();
         for (let index = 0; index < routeCount; index++) {
-            app.get(`/res${index}/:id`, () => ({ok: true}));
+            app.get(`/res${index}/:id`, () => ({ ok: true }));
         }
         if (targetPosition === "last") addTarget();
 
-        const request = {method: "GET", url: "/health", headers: new Headers()};
+        const request = { method: "GET", url: "/health", headers: new Headers() };
         return await measureHttp(app, request);
     };
 
@@ -256,18 +263,18 @@ async function validationScenario() {
     const measure = async (nodeEnv: string) => {
         process.env.NODE_ENV = nodeEnv;
         resetRuntime();
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         for (let index = 0; index < 300; index++) {
-            app.get(`/res${index}/:id`, () => ({ok: true}));
+            app.get(`/res${index}/:id`, () => ({ ok: true }));
         }
         compileController(BenchValidationController, app);
-        const request = {method: "GET", url: "/bench-validation", headers: new Headers()};
+        const request = { method: "GET", url: "/bench-validation", headers: new Headers() };
         return await measureHttp(app, request, 2_000);
     };
 
     const development = await measure("development");
     const production = await measure("production");
-    return {development, production, dtoFields: 8, sample: entry};
+    return { development, production, dtoFields: 8, sample: entry };
 }
 
 @Controllable("/bench-body")
@@ -281,20 +288,20 @@ class BenchBodyController {
 
 async function bodyScenario() {
     resetRuntime();
-    const app = new Application({port: 5711});
+    const app = new Application({ port: 5711 });
     compileController(BenchBodyController, app);
 
-    const payload = JSON.stringify({message: "x".repeat(520)});
+    const payload = JSON.stringify({ message: "x".repeat(520) });
     const bytes = new TextEncoder().encode(payload).byteLength;
 
     const measure = async (size: number) => {
-        const raw = JSON.stringify({message: "x".repeat(Math.max(0, size - 30))});
+        const raw = JSON.stringify({ message: "x".repeat(Math.max(0, size - 30)) });
         const samples: number[] = [];
         for (let index = 0; index < HTTP_WARMUP; index++) {
             const request = {
                 method: "POST",
                 url: "/bench-body",
-                headers: new Headers({"content-type": "application/json"}),
+                headers: new Headers({ "content-type": "application/json" }),
                 body: new Blob([raw]).stream(),
             };
             await app.handle(request, new BenchReply());
@@ -303,14 +310,18 @@ async function bodyScenario() {
             const request = {
                 method: "POST",
                 url: "/bench-body",
-                headers: new Headers({"content-type": "application/json"}),
+                headers: new Headers({ "content-type": "application/json" }),
                 body: new Blob([raw]).stream(),
             };
             const before = performance.now();
             await app.handle(request, new BenchReply());
             samples.push((performance.now() - before) * 1000);
         }
-        return {p50: percentile(samples, 0.5), p90: percentile(samples, 0.95), bytes: new TextEncoder().encode(raw).byteLength};
+        return {
+            p50: percentile(samples, 0.5),
+            p90: percentile(samples, 0.95),
+            bytes: new TextEncoder().encode(raw).byteLength,
+        };
     };
 
     const readSamples: number[] = [];
@@ -353,18 +364,20 @@ function startupScenario() {
     const framework = coldImport("./source/framework/index.ts");
     const decorators = coldImport("./source/framework/decorators/index.ts");
     return {
-        framework: {samples: framework, p50: median(framework)},
-        decorators: {samples: decorators, p50: median(decorators)},
+        framework: { samples: framework, p50: median(framework) },
+        decorators: { samples: decorators, p50: median(decorators) },
     };
 }
 
 async function hmrScenario() {
     resetRuntime();
-    const app = new Application({port: 5711});
+    const app = new Application({ port: 5711 });
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "raiton-bench-hmr-"));
-    const file = path.join(directory, "bench.controller.ts")
-    const decoratorsBase = path.resolve("./source/framework/decorators").replace(/\\/g, "/")
-    fs.writeFileSync(file, `
+    const file = path.join(directory, "bench.controller.ts");
+    const decoratorsBase = path.resolve("./source/framework/decorators").replace(/\\/g, "/");
+    fs.writeFileSync(
+        file,
+        `
 import {Controllable} from "file://${decoratorsBase}/controllable.decorator.ts";
 import {Get} from "file://${decoratorsBase}/routable.decorator.ts";
 
@@ -374,18 +387,20 @@ export class BenchHmrController {
     @Get("/b") b() { return "b" }
     @Get("/c") c() { return "c" }
 }
-`, "utf-8")
+`,
+        "utf-8",
+    );
 
     const samples: number[] = [];
     try {
         for (let index = 0; index < 30; index++) {
             const before = performance.now();
-            const imported = await import(`${file}?v=1&t=${Date.now()}-${index}`)
-            compileController(imported.BenchHmrController, app)
+            const imported = await import(`${file}?v=1&t=${Date.now()}-${index}`);
+            compileController(imported.BenchHmrController, app);
             samples.push(performance.now() - before);
         }
     } finally {
-        fs.rmSync(directory, {recursive: true, force: true});
+        fs.rmSync(directory, { recursive: true, force: true });
     }
 
     const routes = (app as any).root.router.getRoutes();
@@ -398,10 +413,15 @@ export class BenchHmrController {
 }
 
 function classificationScenario() {
-    const filenames = Array.from({length: 5000}, (_, index) => `/app/module-${index}.service.ts`);
-    const measured = measureSync(() => {
-        for (const filename of filenames) Artifacts.classify(filename);
-    }, 1, 5, 3);
+    const filenames = Array.from({ length: 5000 }, (_, index) => `/app/module-${index}.service.ts`);
+    const measured = measureSync(
+        () => {
+            for (const filename of filenames) Artifacts.classify(filename);
+        },
+        1,
+        5,
+        3,
+    );
     // measureSync returns microseconds per iteration; a classification batch is
     // one iteration, so convert back to milliseconds.
     return {
@@ -417,12 +437,12 @@ async function observabilityScenario() {
         process.env.RAITON_OBSERVABILITY = mode;
         delete process.env.RAITON_OTEL_ENDPOINT;
         resetRuntime();
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         for (let index = 0; index < 300; index++) {
-            app.get(`/res${index}/:id`, () => ({ok: true}));
+            app.get(`/res${index}/:id`, () => ({ ok: true }));
         }
-        app.get("/health", () => ({ok: true}));
-        const request = {method: "GET", url: "/health", headers: new Headers()};
+        app.get("/health", () => ({ ok: true }));
+        const request = { method: "GET", url: "/health", headers: new Headers() };
         return await measureHttp(app, request, 2_000);
     };
 
@@ -457,7 +477,7 @@ async function main() {
     const hmr = await hmrScenario();
     const classification = classificationScenario();
     const observability = await observabilityScenario();
-    const memory = process.memoryUsage()
+    const memory = process.memoryUsage();
 
     const report = {
         generatedAt: new Date().toISOString(),
@@ -466,7 +486,7 @@ async function main() {
             node: process.version,
             platform: `${process.platform}-${process.arch}`,
             cpus: os.cpus().length,
-            iterations: {routing: ROUTE_ITERATIONS, http: HTTP_ITERATIONS},
+            iterations: { routing: ROUTE_ITERATIONS, http: HTTP_ITERATIONS },
         },
         memory: {
             rssMB: memory.rss / (1024 * 1024),
@@ -489,45 +509,121 @@ async function main() {
         "",
         `Mémoire : **${report.memory.rssMB.toFixed(1)} Mo RSS** · **${report.memory.heapUsedMB.toFixed(1)} Mo heap**`,
         "",
-        formatTable("Routage (µs / requête)", [
-            ["Cible en premier (300 routes)", routing.first.p50.toFixed(3), routing.first.p90.toFixed(3)],
-            ["Cible au milieu (300 routes)", routing.middle.p50.toFixed(3), routing.middle.p90.toFixed(3)],
-            ["Cible en dernier (300 routes)", routing.last.p50.toFixed(3), routing.last.p90.toFixed(3)],
-            ["Paramétrique /res299/:id", routing.param.p50.toFixed(3), routing.param.p90.toFixed(3)],
-            ["100 routes statiques", routing.hundred.p50.toFixed(3), routing.hundred.p90.toFixed(3)],
-            ["1 000 routes statiques", routing.thousand.p50.toFixed(3), routing.thousand.p90.toFixed(3)],
-        ], ["Scénario", "p50", "p90"]),
+        formatTable(
+            "Routage (µs / requête)",
+            [
+                ["Cible en premier (300 routes)", routing.first.p50.toFixed(3), routing.first.p90.toFixed(3)],
+                ["Cible au milieu (300 routes)", routing.middle.p50.toFixed(3), routing.middle.p90.toFixed(3)],
+                ["Cible en dernier (300 routes)", routing.last.p50.toFixed(3), routing.last.p90.toFixed(3)],
+                ["Paramétrique /res299/:id", routing.param.p50.toFixed(3), routing.param.p90.toFixed(3)],
+                ["100 routes statiques", routing.hundred.p50.toFixed(3), routing.hundred.p90.toFixed(3)],
+                ["1 000 routes statiques", routing.thousand.p50.toFixed(3), routing.thousand.p90.toFixed(3)],
+            ],
+            ["Scénario", "p50", "p90"],
+        ),
         `Ratio ordre (dernier / premier) : **${routing.orderRatio.toFixed(2)}×** · ratio échelle (1 000 / 100) : **${routing.scaleRatio.toFixed(2)}×**`,
         "",
-        formatTable("Pile HTTP complète (µs / requête)", [
-            ["0 route + cible", http.zero.p50.toFixed(3), http.zero.p90.toFixed(3), Math.round(http.zero.throughput).toString()],
-            ["100 routes, cible en premier", http.hundredFirst.p50.toFixed(3), http.hundredFirst.p90.toFixed(3), Math.round(http.hundredFirst.throughput).toString()],
-            ["100 routes, cible en dernier", http.hundredLast.p50.toFixed(3), http.hundredLast.p90.toFixed(3), Math.round(http.hundredLast.throughput).toString()],
-            ["300 routes, cible en premier", http.threeHundredFirst.p50.toFixed(3), http.threeHundredFirst.p90.toFixed(3), Math.round(http.threeHundredFirst.throughput).toString()],
-            ["300 routes, cible en dernier", http.threeHundredLast.p50.toFixed(3), http.threeHundredLast.p90.toFixed(3), Math.round(http.threeHundredLast.throughput).toString()],
-        ], ["Scénario", "p50", "p90", "req/s"]),
-        formatTable("Validation de réponse (µs / requête)", [
-            ["Développement (validation active)", validation.development.p50.toFixed(3), validation.development.p90.toFixed(3)],
-            ["Production (validation désactivée)", validation.production.p50.toFixed(3), validation.production.p90.toFixed(3)],
-        ], ["Scénario", "p50", "p90"]),
-        formatTable("Body parser (µs / requête)", [
-            ["Lecture native JSON 547 octets", body.read.p50.toFixed(3), body.read.p90.toFixed(3), String(body.read.bytes)],
-            ["POST JSON 547 octets (pile complète)", body.small.p50.toFixed(3), body.small.p90.toFixed(3), String(body.small.bytes)],
-            ["POST JSON 10 Ko (pile complète)", body.large.p50.toFixed(3), body.large.p90.toFixed(3), String(body.large.bytes)],
-        ], ["Scénario", "p50", "p90", "Octets"]),
-        formatTable("Démarrage à froid (ms)", [
-            ["Import framework", startup.framework.p50.toFixed(1)],
-            ["Import decorators", startup.decorators.p50.toFixed(1)],
-        ], ["Entrée", "p50"]),
-        formatTable("HMR et classification", [
-            ["Reload contrôleur 3 routes (ms)", hmr.p50.toFixed(3), hmr.p90.toFixed(3)],
-            ["Classification 5 000 fichiers (ms)", classification.p50.toFixed(3), classification.p90.toFixed(3)],
-        ], ["Scénario", "p50", "p90"]),
-        formatTable("Observabilité", [
-            ["off", observability.off.p50.toFixed(3), "0.00 %"],
-            ["metrics", observability.metrics.p50.toFixed(3), `${observability.metricsOverhead.toFixed(2)} %`],
-            ["traces", observability.traces.p50.toFixed(3), `${observability.tracesOverhead.toFixed(2)} %`],
-        ], ["Mode", "p50 (µs)", "Surcoût p50"]),
+        formatTable(
+            "Pile HTTP complète (µs / requête)",
+            [
+                [
+                    "0 route + cible",
+                    http.zero.p50.toFixed(3),
+                    http.zero.p90.toFixed(3),
+                    Math.round(http.zero.throughput).toString(),
+                ],
+                [
+                    "100 routes, cible en premier",
+                    http.hundredFirst.p50.toFixed(3),
+                    http.hundredFirst.p90.toFixed(3),
+                    Math.round(http.hundredFirst.throughput).toString(),
+                ],
+                [
+                    "100 routes, cible en dernier",
+                    http.hundredLast.p50.toFixed(3),
+                    http.hundredLast.p90.toFixed(3),
+                    Math.round(http.hundredLast.throughput).toString(),
+                ],
+                [
+                    "300 routes, cible en premier",
+                    http.threeHundredFirst.p50.toFixed(3),
+                    http.threeHundredFirst.p90.toFixed(3),
+                    Math.round(http.threeHundredFirst.throughput).toString(),
+                ],
+                [
+                    "300 routes, cible en dernier",
+                    http.threeHundredLast.p50.toFixed(3),
+                    http.threeHundredLast.p90.toFixed(3),
+                    Math.round(http.threeHundredLast.throughput).toString(),
+                ],
+            ],
+            ["Scénario", "p50", "p90", "req/s"],
+        ),
+        formatTable(
+            "Validation de réponse (µs / requête)",
+            [
+                [
+                    "Développement (validation active)",
+                    validation.development.p50.toFixed(3),
+                    validation.development.p90.toFixed(3),
+                ],
+                [
+                    "Production (validation désactivée)",
+                    validation.production.p50.toFixed(3),
+                    validation.production.p90.toFixed(3),
+                ],
+            ],
+            ["Scénario", "p50", "p90"],
+        ),
+        formatTable(
+            "Body parser (µs / requête)",
+            [
+                [
+                    "Lecture native JSON 547 octets",
+                    body.read.p50.toFixed(3),
+                    body.read.p90.toFixed(3),
+                    String(body.read.bytes),
+                ],
+                [
+                    "POST JSON 547 octets (pile complète)",
+                    body.small.p50.toFixed(3),
+                    body.small.p90.toFixed(3),
+                    String(body.small.bytes),
+                ],
+                [
+                    "POST JSON 10 Ko (pile complète)",
+                    body.large.p50.toFixed(3),
+                    body.large.p90.toFixed(3),
+                    String(body.large.bytes),
+                ],
+            ],
+            ["Scénario", "p50", "p90", "Octets"],
+        ),
+        formatTable(
+            "Démarrage à froid (ms)",
+            [
+                ["Import framework", startup.framework.p50.toFixed(1)],
+                ["Import decorators", startup.decorators.p50.toFixed(1)],
+            ],
+            ["Entrée", "p50"],
+        ),
+        formatTable(
+            "HMR et classification",
+            [
+                ["Reload contrôleur 3 routes (ms)", hmr.p50.toFixed(3), hmr.p90.toFixed(3)],
+                ["Classification 5 000 fichiers (ms)", classification.p50.toFixed(3), classification.p90.toFixed(3)],
+            ],
+            ["Scénario", "p50", "p90"],
+        ),
+        formatTable(
+            "Observabilité",
+            [
+                ["off", observability.off.p50.toFixed(3), "0.00 %"],
+                ["metrics", observability.metrics.p50.toFixed(3), `${observability.metricsOverhead.toFixed(2)} %`],
+                ["traces", observability.traces.p50.toFixed(3), `${observability.tracesOverhead.toFixed(2)} %`],
+            ],
+            ["Mode", "p50 (µs)", "Surcoût p50"],
+        ),
     ].join("\n");
 
     console.log(markdown);
@@ -536,7 +632,7 @@ async function main() {
         ? path.resolve(process.argv[process.argv.indexOf("--out") + 1])
         : path.resolve("benchmarks");
     if (!process.argv.includes("--no-write")) {
-        fs.mkdirSync(outDir, {recursive: true});
+        fs.mkdirSync(outDir, { recursive: true });
         fs.writeFileSync(path.join(outDir, "latest.md"), markdown + "\n", "utf-8");
         fs.writeFileSync(path.join(outDir, "latest.json"), JSON.stringify(report, null, 2) + "\n", "utf-8");
     }
@@ -556,16 +652,46 @@ async function main() {
         // Spec 001, scénario A/B/SC-002/SC-003.
         check("ratio ordre de routage", routing.orderRatio, 2, "×");
         check("ratio échelle 1000/100 routes", routing.scaleRatio, 2, "×");
-        check("HTTP 300 routes cible en dernier (p50)", http.threeHundredLast.p50, Number(process.env.BENCH_HTTP_BUDGET_US ?? 5), " µs");
-        check("validation production (p50)", validation.production.p50, Number(process.env.BENCH_VALIDATION_BUDGET_US ?? 5), " µs");
-        check("lecture corps JSON 547 octets (p50)", body.read.p50, Number(process.env.BENCH_BODY_READ_BUDGET_US ?? 2.5), " µs");
+        check(
+            "HTTP 300 routes cible en dernier (p50)",
+            http.threeHundredLast.p50,
+            Number(process.env.BENCH_HTTP_BUDGET_US ?? 5),
+            " µs",
+        );
+        check(
+            "validation production (p50)",
+            validation.production.p50,
+            Number(process.env.BENCH_VALIDATION_BUDGET_US ?? 5),
+            " µs",
+        );
+        check(
+            "lecture corps JSON 547 octets (p50)",
+            body.read.p50,
+            Number(process.env.BENCH_BODY_READ_BUDGET_US ?? 2.5),
+            " µs",
+        );
         check("POST JSON 547 octets (p50)", body.small.p50, Number(process.env.BENCH_BODY_BUDGET_US ?? 12), " µs");
-        check("import framework (p50)", startup.framework.p50, Number(process.env.BENCH_FRAMEWORK_IMPORT_MS ?? 60), " ms");
-        check("import decorators (p50)", startup.decorators.p50, Number(process.env.BENCH_DECORATORS_IMPORT_MS ?? 30), " ms");
+        check(
+            "import framework (p50)",
+            startup.framework.p50,
+            Number(process.env.BENCH_FRAMEWORK_IMPORT_MS ?? 60),
+            " ms",
+        );
+        check(
+            "import decorators (p50)",
+            startup.decorators.p50,
+            Number(process.env.BENCH_DECORATORS_IMPORT_MS ?? 30),
+            " ms",
+        );
         check("reload HMR (p50)", hmr.p50, Number(process.env.BENCH_HMR_BUDGET_MS ?? 2), " ms");
 
         if (hmr.routes !== 3) failures.push(`routes après 30 reloads: ${hmr.routes} != 3`);
-        check("classification 5 000 fichiers (p50)", classification.p50, Number(process.env.BENCH_CLASSIFICATION_BUDGET_MS ?? 5.3), " ms");
+        check(
+            "classification 5 000 fichiers (p50)",
+            classification.p50,
+            Number(process.env.BENCH_CLASSIFICATION_BUDGET_MS ?? 5.3),
+            " ms",
+        );
 
         // Spec 002 : garde-fous reportés (opt-in via --check-observability).
         if (process.argv.includes("--check-observability")) {

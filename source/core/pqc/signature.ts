@@ -1,4 +1,4 @@
-import type {PqcSignature, PqcSignatureAlgorithm} from "../../types/pqc.ts";
+import type { PqcSignature, PqcSignatureAlgorithm } from "../../types/pqc.ts";
 import {
     PQC_ALGORITHM_META,
     PQC_SIGNATURE_ALGORITHMS,
@@ -6,8 +6,8 @@ import {
     PQC_SIGNATURE_VERSION,
     isSignatureAlgorithm,
 } from "./constants.ts";
-import {PqcError} from "./errors.ts";
-import {asBytes, decodeBase64Url, encodeBase64Url, isBase64Url, utf8} from "./bytes.ts";
+import { PqcError } from "./errors.ts";
+import { asBytes, decodeBase64Url, encodeBase64Url, isBase64Url, utf8 } from "./bytes.ts";
 
 export interface BuildSignatureOptions {
     algorithm: PqcSignatureAlgorithm;
@@ -35,25 +35,23 @@ export function parsePqcSignature(value: unknown): PqcSignature {
         try {
             input = JSON.parse(input);
         } catch (error) {
-            throw new PqcError("PQC_SIGNATURE_MALFORMED", "The signature is not valid JSON", {cause: error});
+            throw new PqcError("PQC_SIGNATURE_MALFORMED", "The signature is not valid JSON", { cause: error });
         }
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) {
         throw new PqcError("PQC_SIGNATURE_MALFORMED", "The signature must be an object");
     }
     if (input.v !== PQC_SIGNATURE_VERSION) {
-        throw new PqcError(
-            "PQC_SIGNATURE_MALFORMED",
-            `Signature version "${String(input.v)}" is not supported`,
-            {details: {supported: [PQC_SIGNATURE_VERSION]}},
-        );
+        throw new PqcError("PQC_SIGNATURE_MALFORMED", `Signature version "${String(input.v)}" is not supported`, {
+            details: { supported: [PQC_SIGNATURE_VERSION] },
+        });
     }
     if (input.kind !== "pqc-signature") {
         throw new PqcError("PQC_SIGNATURE_MALFORMED", "The object is not a PQC signature");
     }
     if (!isSignatureAlgorithm(input.algorithm)) {
         throw new PqcError("PQC_UNKNOWN_ALGORITHM", `Unknown signature algorithm "${String(input.algorithm)}"`, {
-            details: {supported: PQC_SIGNATURE_ALGORITHMS},
+            details: { supported: PQC_SIGNATURE_ALGORITHMS },
         });
     }
     if (typeof input.keyId !== "string" || !input.keyId.length) {
@@ -71,11 +69,11 @@ export function parsePqcSignature(value: unknown): PqcSignature {
     try {
         signature = decodeBase64Url(input.signature);
     } catch (error) {
-        throw new PqcError("PQC_SIGNATURE_MALFORMED", "The signature is not valid base64url", {cause: error});
+        throw new PqcError("PQC_SIGNATURE_MALFORMED", "The signature is not valid base64url", { cause: error });
     }
     if (expected !== undefined && signature.length !== expected) {
         throw new PqcError("PQC_SIGNATURE_MALFORMED", `Signature for "${algorithm}" must be ${expected} bytes`, {
-            details: {algorithm, length: signature.length, expected},
+            details: { algorithm, length: signature.length, expected },
         });
     }
     return {

@@ -2,9 +2,9 @@
  * GraphQL API types (spec 007). The runtime consumes TypeBox contracts; the
  * `graphql` package is optional and loaded lazily.
  */
-import type {TSchema} from "@sinclair/typebox";
-import type {ContextInterface} from "./core.ts";
-import type {AuthPrincipal} from "./auth.ts";
+import type { TSchema } from "@sinclair/typebox";
+import type { ContextInterface } from "./core.ts";
+import type { AuthPrincipal } from "./auth.ts";
 
 export type GraphQLOperationType = "query" | "mutation" | "subscription";
 
@@ -187,11 +187,7 @@ export interface GraphQLHarnessOptionsInterface {
 }
 
 export interface GraphQLHarnessInterface {
-    execute(
-        query: string,
-        variables?: Record<string, any>,
-        operationName?: string,
-    ): Promise<GraphQLExecutionResult>;
+    execute(query: string, variables?: Record<string, any>, operationName?: string): Promise<GraphQLExecutionResult>;
     sdl(): string;
     reset(): void;
 }

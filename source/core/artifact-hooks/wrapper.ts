@@ -1,6 +1,6 @@
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
-import {currentRequestContext} from "./context.ts";
-import type {ArtifactHookRegistry} from "./registry.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
+import { currentRequestContext } from "./context.ts";
+import type { ArtifactHookRegistry } from "./registry.ts";
 
 const WRAPPED = Symbol.for("raiton:artifact-hook:wrapped");
 
@@ -15,10 +15,13 @@ const prototypes = new WeakMap<object, Map<string, WrappedMethod>>();
 function isControllerClass(target: any): boolean {
     const prototype = target?.prototype;
     if (!prototype) return false;
-    const metadata = Reflect.getMetadata(METADATA_KEYS.CONTROLLERS, prototype)
-        ?? Reflect.getMetadata(METADATA_KEYS.CONTROLLERS, target);
-    return Boolean(metadata)
-        && (Array.isArray(metadata.routes) || Object.prototype.hasOwnProperty.call(metadata, "prefix"));
+    const metadata =
+        Reflect.getMetadata(METADATA_KEYS.CONTROLLERS, prototype) ??
+        Reflect.getMetadata(METADATA_KEYS.CONTROLLERS, target);
+    return (
+        Boolean(metadata) &&
+        (Array.isArray(metadata.routes) || Object.prototype.hasOwnProperty.call(metadata, "prefix"))
+    );
 }
 
 function isGenerator(fn: any): boolean {
@@ -30,7 +33,7 @@ function findDescriptor(target: any, method: string): WrappedMethod | undefined 
     while (prototype && prototype !== Object.prototype) {
         const descriptor = Object.getOwnPropertyDescriptor(prototype, method);
         if (descriptor) {
-            return {owner: prototype, method, original: descriptor};
+            return { owner: prototype, method, original: descriptor };
         }
         prototype = Object.getPrototypeOf(prototype);
     }
@@ -77,8 +80,8 @@ export function wrapTarget(registry: ArtifactHookRegistry, targetClass: any): vo
             });
         };
 
-        Object.defineProperty(wrapper, "name", {value: original.name, configurable: true});
-        Object.defineProperty(wrapper, "length", {value: original.length, configurable: true});
+        Object.defineProperty(wrapper, "name", { value: original.name, configurable: true });
+        Object.defineProperty(wrapper, "length", { value: original.length, configurable: true });
         (wrapper as any)[WRAPPED] = true;
 
         Object.defineProperty(found.owner, method, {
@@ -109,11 +112,7 @@ export function unwrapTarget(targetClass: any): void {
  * Patch instance arrow-function properties. Prototype patching cannot reach
  * `method = () => …`; this runs for every instance created by the container.
  */
-export function wrapInstance(
-    registry: ArtifactHookRegistry,
-    instance: any,
-    construct: Function,
-): void {
+export function wrapInstance(registry: ArtifactHookRegistry, instance: any, construct: Function): void {
     if (!instance || typeof instance !== "object") return;
     if (isControllerClass(construct)) return;
 
@@ -136,7 +135,7 @@ export function wrapInstance(
             });
         };
         (wrapper as any)[WRAPPED] = true;
-        Object.defineProperty(wrapper, "name", {value: original.name, configurable: true});
+        Object.defineProperty(wrapper, "name", { value: original.name, configurable: true });
         instance[method] = wrapper;
     }
 }

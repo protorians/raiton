@@ -4,8 +4,8 @@ import type {
     AuthStrategyInterface,
     AuthStrategyResult,
 } from "../../../types/auth.ts";
-import {readCookie} from "../../../core/auth/passport.adapter.ts";
-import type {AuthSessionManager} from "../session.ts";
+import { readCookie } from "../../../core/auth/passport.adapter.ts";
+import type { AuthSessionManager } from "../session.ts";
 
 /**
  * Session strategy (spec 006 FR-016..FR-021). It is registered automatically
@@ -23,13 +23,13 @@ export function createSessionStrategy(sessions: AuthSessionManager): AuthStrateg
         challenge: () => `Cookie realm="raiton"`,
         extract(context: AuthRequestContext): AuthCredential | undefined {
             const raw = readCookie(context, sessions.cookie.name);
-            return raw ? {kind: "session", token: raw, source: sessions.cookie.name} : undefined;
+            return raw ? { kind: "session", token: raw, source: sessions.cookie.name } : undefined;
         },
         async authenticate(context): Promise<AuthStrategyResult> {
             try {
                 const session = await sessions.restore(context);
                 if (!session) {
-                    return {success: false, reason: "expired"};
+                    return { success: false, reason: "expired" };
                 }
                 context.state.authSessionId = session.id;
                 context.state.csrfToken = session.csrfToken;
@@ -42,7 +42,7 @@ export function createSessionStrategy(sessions: AuthSessionManager): AuthStrateg
                     },
                 };
             } catch (error: any) {
-                return {success: false, reason: "store-unavailable", error};
+                return { success: false, reason: "store-unavailable", error };
             }
         },
     };

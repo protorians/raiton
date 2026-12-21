@@ -1,11 +1,11 @@
 import path from "node:path";
 import fs from "node:fs";
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {canPrompt, promptConfirm, promptInput} from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {checkContracts} from "../manifest/contract.ts";
-import {readJsonFile} from "../bin/file-utils.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { canPrompt, promptConfirm, promptInput } from "../bin/cli-ui.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { checkContracts } from "../manifest/contract.ts";
+import { readJsonFile } from "../bin/file-utils.ts";
 
 interface CheckOptions {
     baseline?: string;
@@ -24,16 +24,14 @@ export default class ContractCommand extends RaitonCommand {
     public readonly description = "Check published route contracts for breaking changes";
 
     public register(): void {
-        const command = this.cli
-            .command("contract")
-            .description(this.description);
+        const command = this.cli.command("contract").description(this.description);
 
         command
             .command("check")
             .description("Compare current contracts to a baseline")
             .option("--baseline <file>", "Baseline manifest or OpenAPI document")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: CheckOptions) => this.check(options).catch(error => fail(error, options.json)));
+            .action((options: CheckOptions) => this.check(options).catch((error) => fail(error, options.json)));
 
         command
             .command("snapshot")
@@ -42,11 +40,11 @@ export default class ContractCommand extends RaitonCommand {
             .option("--force", "Overwrite an existing baseline")
             .option("--dry-run", "Print the output plan without writing")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: SnapshotOptions) => this.snapshot(options).catch(error => fail(error, options.json)));
+            .action((options: SnapshotOptions) => this.snapshot(options).catch((error) => fail(error, options.json)));
     }
 
     private async check(options: CheckOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         let baselineValue = options.baseline;
         if (!baselineValue) {
             if (!canPrompt(options)) {
@@ -78,19 +76,24 @@ export default class ContractCommand extends RaitonCommand {
         }
 
         if (options.json) {
-            print({
-                schemaVersion: CLI_JSON_SCHEMA_VERSION,
-                compatible: result.compatible,
-                checked: result.checked,
-                breaking: result.breaking,
-            }, true);
+            print(
+                {
+                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                    compatible: result.compatible,
+                    checked: result.checked,
+                    breaking: result.breaking,
+                },
+                true,
+            );
         } else {
             if (result.compatible) {
                 print(`Contracts compatible (${result.checked} route(s) checked).`);
             } else {
                 print(`Breaking contract change(s) detected:`);
                 for (const change of result.breaking) {
-                    print(`  [${change.kind}] ${change.route}${change.field ? ` · ${change.field}` : ""}: ${change.message}`);
+                    print(
+                        `  [${change.kind}] ${change.route}${change.field ? ` · ${change.field}` : ""}: ${change.message}`,
+                    );
                 }
             }
         }
@@ -101,7 +104,7 @@ export default class ContractCommand extends RaitonCommand {
     }
 
     private async snapshot(options: SnapshotOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         let out = options.out;
         if (!out) {
             if (!canPrompt(options)) {
@@ -142,7 +145,15 @@ export default class ContractCommand extends RaitonCommand {
         }
         if (options.dryRun) {
             if (options.json) {
-                print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "planned", file: path.relative(this.workdir, filename), conflicts}, true);
+                print(
+                    {
+                        schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                        status: "planned",
+                        file: path.relative(this.workdir, filename),
+                        conflicts,
+                    },
+                    true,
+                );
             } else {
                 print(`Would write contract baseline to ${path.relative(process.cwd(), filename)}`);
                 if (conflicts.length) {
@@ -152,11 +163,20 @@ export default class ContractCommand extends RaitonCommand {
             }
             return;
         }
-        fs.mkdirSync(path.dirname(filename), {recursive: true});
+        fs.mkdirSync(path.dirname(filename), { recursive: true });
         fs.writeFileSync(filename, JSON.stringify(manifest, null, 2) + "\n", "utf-8");
 
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, status: "snapshot", file: path.relative(this.workdir, filename), routes: manifest.routes.length, conflicts}, true);
+            print(
+                {
+                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                    status: "snapshot",
+                    file: path.relative(this.workdir, filename),
+                    routes: manifest.routes.length,
+                    conflicts,
+                },
+                true,
+            );
         } else {
             print(`Contract baseline written to ${path.relative(process.cwd(), filename)}`);
         }

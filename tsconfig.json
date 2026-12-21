@@ -1,37 +1,27 @@
 {
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "esModuleInterop": true,
-    "strict": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "resolveJsonModule": true,
-    "declaration": true,
-    "sourceMap": true,
-    "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "types": [
-      "node",
-      "bun",
-      "deno",
-      "bun-types"
-    ],
-    "rootDir": "source",
-    "ignoreDeprecations": "6.0",
-    "paths": {
-      "@/*": ["./source/*"]
-    }
-  },
-  "include": [
-    "source"
-  ],
-  "exclude": [
-    "node_modules",
-    "build"
-  ]
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "esModuleInterop": true,
+        "strict": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "resolveJsonModule": true,
+        "declaration": true,
+        "sourceMap": true,
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
+        "types": ["node", "bun", "deno", "bun-types"],
+        "rootDir": "source",
+        "ignoreDeprecations": "6.0",
+        "paths": {
+            "@/*": ["./source/*"]
+        }
+    },
+    "include": ["source"],
+    "exclude": ["node_modules", "build"]
 }

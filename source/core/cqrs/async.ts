@@ -1,11 +1,7 @@
-import type {
-    CqrsAsyncReceiptInterface,
-    CqrsMessage,
-    CqrsResultStoreInterface,
-} from "../../types/cqrs.ts";
-import type {CqrsBusBase, CqrsExecuteOptions} from "./buses.ts";
-import {MemoryCqrsResultStore} from "./events.ts";
-import {CQRS_ERROR_CODES} from "./errors.ts";
+import type { CqrsAsyncReceiptInterface, CqrsMessage, CqrsResultStoreInterface } from "../../types/cqrs.ts";
+import type { CqrsBusBase, CqrsExecuteOptions } from "./buses.ts";
+import { MemoryCqrsResultStore } from "./events.ts";
+import { CQRS_ERROR_CODES } from "./errors.ts";
 
 export const cqrsResults: CqrsResultStoreInterface = new MemoryCqrsResultStore();
 

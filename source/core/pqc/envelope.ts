@@ -1,9 +1,4 @@
-import type {
-    PqcAlgorithm,
-    PqcEnvelope,
-    PqcKeyUsage,
-    PqcScheme,
-} from "../../types/pqc.ts";
+import type { PqcAlgorithm, PqcEnvelope, PqcKeyUsage, PqcScheme } from "../../types/pqc.ts";
 import {
     PQC_AAD_CHECK_BYTES,
     PQC_AAD_DOMAIN,
@@ -19,7 +14,7 @@ import {
     isPqcScheme,
     schemeInfo,
 } from "./constants.ts";
-import {PqcError, throwIfAborted} from "./errors.ts";
+import { PqcError, throwIfAborted } from "./errors.ts";
 import {
     asBytes,
     concatBytes,
@@ -30,8 +25,8 @@ import {
     utf8,
     wipe,
 } from "./bytes.ts";
-import {aesGcmDecrypt, aesGcmEncrypt, hkdfSha256, hmacSha256, randomBytes} from "./crypto.ts";
-import type {PqcProvider} from "./provider.ts";
+import { aesGcmDecrypt, aesGcmEncrypt, hkdfSha256, hmacSha256, randomBytes } from "./crypto.ts";
+import type { PqcProvider } from "./provider.ts";
 
 export interface PqcResolvedKey {
     id: string;
@@ -63,23 +58,11 @@ export interface PqcParseOptions {
     maxBytes?: number;
 }
 
-export function kdfInfo(
-    scheme: PqcScheme,
-    keyId: string,
-    keyVersion: number,
-): Uint8Array {
+export function kdfInfo(scheme: PqcScheme, keyId: string, keyVersion: number): Uint8Array {
     const info = PQC_SCHEMES[scheme];
     return concatBytes([
         utf8(PQC_KDF_DOMAIN),
-        utf8(JSON.stringify([
-            PQC_ENVELOPE_VERSION,
-            info.id,
-            info.kem,
-            info.dem,
-            keyId,
-            keyVersion,
-            "kem",
-        ])),
+        utf8(JSON.stringify([PQC_ENVELOPE_VERSION, info.id, info.kem, info.dem, keyId, keyVersion, "kem"])),
     ]);
 }
 
@@ -95,10 +78,10 @@ function aadInput(aad?: string): Uint8Array {
  * from tampered ciphertext/tag (`PQC_DECRYPT_FAILED`) without storing the AAD.
  */
 export async function buildEnvelope(options: PqcBuildEnvelopeOptions): Promise<PqcEnvelope> {
-    const {provider, scheme, key, plaintext, aad, signal} = options;
+    const { provider, scheme, key, plaintext, aad, signal } = options;
     if (key.usage !== "kem") {
         throw new PqcError("PQC_KEY_USAGE_MISMATCH", "The resolved key is not a KEM key", {
-            details: {keyId: key.id, usage: key.usage, expected: "kem"},
+            details: { keyId: key.id, usage: key.usage, expected: "kem" },
         });
     }
     if (!key.publicKey?.length) {
@@ -107,7 +90,7 @@ export async function buildEnvelope(options: PqcBuildEnvelopeOptions): Promise<P
     throwIfAborted(signal);
 
     const info = schemeInfo(scheme);
-    const encapsulated = await provider.encapsulate(info.kem, key.publicKey, {signal});
+    const encapsulated = await provider.encapsulate(info.kem, key.publicKey, { signal });
     const salt = randomBytes(PQC_SALT_BYTES);
     const nonce = randomBytes(PQC_NONCE_BYTES);
     let derived: Uint8Array | undefined;
@@ -120,18 +103,13 @@ export async function buildEnvelope(options: PqcBuildEnvelopeOptions): Promise<P
             salt,
             kdfInfo(scheme, key.id, key.version),
             PQC_DEM_KEY_BYTES + PQC_AAD_KEY_BYTES,
-            {signal},
+            { signal },
         );
         demKey = derived.slice(0, PQC_DEM_KEY_BYTES);
         aadKey = derived.slice(PQC_DEM_KEY_BYTES);
-        verifier = await hmacSha256(aadKey, aadInput(aad), {signal});
+        verifier = await hmacSha256(aadKey, aadInput(aad), { signal });
         throwIfAborted(signal);
-        const sealed = await aesGcmEncrypt(
-            demKey,
-            nonce,
-            concatBytes([verifier, plaintext]),
-            {signal},
-        );
+        const sealed = await aesGcmEncrypt(demKey, nonce, concatBytes([verifier, plaintext]), { signal });
         return {
             v: PQC_ENVELOPE_VERSION,
             kind: "pqc-envelope",
@@ -158,10 +136,10 @@ export async function buildEnvelope(options: PqcBuildEnvelopeOptions): Promise<P
 
 /** Decrypt an envelope. Any authentication failure returns no partial output. */
 export async function openEnvelope(options: PqcOpenEnvelopeOptions): Promise<Uint8Array> {
-    const {provider, envelope, key, aad, signal} = options;
+    const { provider, envelope, key, aad, signal } = options;
     if (key.usage !== "kem") {
         throw new PqcError("PQC_KEY_USAGE_MISMATCH", "The resolved key is not a KEM key", {
-            details: {keyId: key.id, usage: key.usage, expected: "kem"},
+            details: { keyId: key.id, usage: key.usage, expected: "kem" },
         });
     }
     if (!key.secretKey?.length) {
@@ -182,10 +160,12 @@ export async function openEnvelope(options: PqcOpenEnvelopeOptions): Promise<Uin
         tag = decodeBase64Url(envelope.tag);
         ciphertext = decodeBase64Url(envelope.ciphertext);
     } catch (error) {
-        throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope contains invalid base64url material", {cause: error});
+        throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope contains invalid base64url material", {
+            cause: error,
+        });
     }
 
-    const sharedSecret = await provider.decapsulate(info.kem, key.secretKey, encapsulation, {signal});
+    const sharedSecret = await provider.decapsulate(info.kem, key.secretKey, encapsulation, { signal });
     let derived: Uint8Array | undefined;
     let demKey: Uint8Array | undefined;
     let aadKey: Uint8Array | undefined;
@@ -196,16 +176,16 @@ export async function openEnvelope(options: PqcOpenEnvelopeOptions): Promise<Uin
             salt,
             kdfInfo(envelope.scheme, envelope.keyId, envelope.keyVersion),
             PQC_DEM_KEY_BYTES + PQC_AAD_KEY_BYTES,
-            {signal},
+            { signal },
         );
         demKey = derived.slice(0, PQC_DEM_KEY_BYTES);
         aadKey = derived.slice(PQC_DEM_KEY_BYTES);
-        body = await aesGcmDecrypt(demKey, nonce, ciphertext, tag, {signal});
+        body = await aesGcmDecrypt(demKey, nonce, ciphertext, tag, { signal });
         if (body.length < PQC_AAD_CHECK_BYTES) {
             throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope plaintext is truncated");
         }
         const verifier = body.slice(0, PQC_AAD_CHECK_BYTES);
-        const expected = await hmacSha256(aadKey, aadInput(aad), {signal});
+        const expected = await hmacSha256(aadKey, aadInput(aad), { signal });
         if (!equalBytes(verifier, expected)) {
             throw new PqcError("PQC_AAD_MISMATCH", "The authenticated additional data does not match");
         }
@@ -236,7 +216,9 @@ function decodeMaterial(value: string, field: string): Uint8Array {
     try {
         return decodeBase64Url(value);
     } catch (error) {
-        throw new PqcError("PQC_ENVELOPE_INVALID", `Envelope field "${field}" is not valid base64url`, {cause: error});
+        throw new PqcError("PQC_ENVELOPE_INVALID", `Envelope field "${field}" is not valid base64url`, {
+            cause: error,
+        });
     }
 }
 
@@ -254,7 +236,7 @@ export function parsePqcEnvelope(value: unknown, options: PqcParseOptions = {}):
         try {
             input = JSON.parse(input);
         } catch (error) {
-            throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope is not valid JSON", {cause: error});
+            throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope is not valid JSON", { cause: error });
         }
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -264,7 +246,7 @@ export function parsePqcEnvelope(value: unknown, options: PqcParseOptions = {}):
         throw new PqcError(
             "PQC_ENVELOPE_VERSION_UNSUPPORTED",
             `Envelope version "${String(input.v)}" is not supported`,
-            {details: {supported: [PQC_ENVELOPE_VERSION]}},
+            { details: { supported: [PQC_ENVELOPE_VERSION] } },
         );
     }
     if (input.kind !== "pqc-envelope") {
@@ -272,14 +254,14 @@ export function parsePqcEnvelope(value: unknown, options: PqcParseOptions = {}):
     }
     if (!isPqcScheme(input.scheme)) {
         throw new PqcError("PQC_UNKNOWN_SCHEME", `Unknown PQC scheme "${String(input.scheme)}"`, {
-            details: {supported: Object.keys(PQC_SCHEMES)},
+            details: { supported: Object.keys(PQC_SCHEMES) },
         });
     }
     const scheme = input.scheme as PqcScheme;
     const info = PQC_SCHEMES[scheme];
     if (input.kem !== info.kem || input.dem !== info.dem) {
         throw new PqcError("PQC_ENVELOPE_INVALID", "Envelope algorithms do not match its scheme", {
-            details: {scheme: info.id, expectedKem: info.kem, expectedDem: info.dem},
+            details: { scheme: info.id, expectedKem: info.kem, expectedDem: info.dem },
         });
     }
     assertNonEmptyString(input.keyId, "keyId");
@@ -309,7 +291,7 @@ export function parsePqcEnvelope(value: unknown, options: PqcParseOptions = {}):
         throw new PqcError(
             "PQC_ENVELOPE_INVALID",
             `Envelope encapsulation for "${info.kem}" must be ${expectedEncapsulation} bytes`,
-            {details: {algorithm: info.kem, length: encapsulation.length, expected: expectedEncapsulation}},
+            { details: { algorithm: info.kem, length: encapsulation.length, expected: expectedEncapsulation } },
         );
     }
 
@@ -349,10 +331,12 @@ export function envelopeFormat(value: unknown): "pqc-envelope" | "vault-aes-256-
 }
 
 export function isPqcEnvelope(value: unknown): value is PqcEnvelope {
-    return typeof value === "object"
-        && value !== null
-        && (value as any).kind === "pqc-envelope"
-        && (value as any).v === PQC_ENVELOPE_VERSION;
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        (value as any).kind === "pqc-envelope" &&
+        (value as any).v === PQC_ENVELOPE_VERSION
+    );
 }
 
 export function payloadBytes(plaintext: string | Uint8Array): number {

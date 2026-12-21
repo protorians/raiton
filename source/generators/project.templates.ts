@@ -1,6 +1,6 @@
-import {camel, kebab, pascal, plural} from "../bin/name-utils.ts";
-import {Raiton} from "../core/raiton.ts";
-import pkg from "../../package.json" with {type: "json"};
+import { camel, kebab, pascal, plural } from "../bin/name-utils.ts";
+import { Raiton } from "../core/raiton.ts";
+import pkg from "../../package.json" with { type: "json" };
 
 export type ProjectTemplate = "api" | "minimal" | "mcp-agent";
 export type ProjectRuntime = "bun" | "node" | "deno";
@@ -19,11 +19,7 @@ export interface ProjectFile {
 
 export function projectPackageJson(options: ProjectTemplateOptions): string {
     const scripts: Record<string, string> = {
-        test: options.runtime === "deno"
-            ? "deno test -A"
-            : options.runtime === "node"
-                ? "node --test"
-                : "bun test",
+        test: options.runtime === "deno" ? "deno test -A" : options.runtime === "node" ? "node --test" : "bun test",
     };
 
     if (options.runtime === "node") {
@@ -40,47 +36,59 @@ export function projectPackageJson(options: ProjectTemplateOptions): string {
         scripts.start = "bun raiton start";
     }
 
-    return JSON.stringify({
-        name: kebab(options.name),
-        version: "0.1.0",
-        private: true,
-        type: "module",
-        scripts,
-        dependencies: {
-            [Raiton.identifier]: options.raitonVersion ?? `^${pkg.version}`,
-            "reflect-metadata": "^0.2.2",
-        },
-        devDependencies: {
-            ...(options.runtime === "bun"
-                ? {"@types/bun": "^1.4.2"}
-                : options.runtime === "deno"
-                    ? {"@types/deno": "^2.5.0"}
-                    : {"@types/node": "^25.0.3"}),
-            typescript: "^7.0.2",
-        },
-    }, null, 2) + "\n";
+    return (
+        JSON.stringify(
+            {
+                name: kebab(options.name),
+                version: "0.1.0",
+                private: true,
+                type: "module",
+                scripts,
+                dependencies: {
+                    [Raiton.identifier]: options.raitonVersion ?? `^${pkg.version}`,
+                    "reflect-metadata": "^0.2.2",
+                },
+                devDependencies: {
+                    ...(options.runtime === "bun"
+                        ? { "@types/bun": "^1.4.2" }
+                        : options.runtime === "deno"
+                          ? { "@types/deno": "^2.5.0" }
+                          : { "@types/node": "^25.0.3" }),
+                    typescript: "^7.0.2",
+                },
+            },
+            null,
+            2,
+        ) + "\n"
+    );
 }
 
 export function projectTsconfig(runtime: ProjectRuntime): string {
-    return JSON.stringify({
-        compilerOptions: {
-            target: "ES2022",
-            module: "NodeNext",
-            moduleResolution: "NodeNext",
-            strict: true,
-            experimentalDecorators: true,
-            emitDecoratorMetadata: true,
-            esModuleInterop: true,
-            allowImportingTsExtensions: true,
-            noEmit: true,
-            skipLibCheck: true,
-            resolveJsonModule: true,
-            types: runtime === "bun" ? ["bun"] : runtime === "deno" ? ["deno"] : ["node"],
-            baseUrl: "./",
-        },
-        include: ["source", "tests", ".raiton/cli/commands", "main.console.ts"],
-        exclude: ["node_modules", ".raiton/server", "build"],
-    }, null, 2) + "\n";
+    return (
+        JSON.stringify(
+            {
+                compilerOptions: {
+                    target: "ES2022",
+                    module: "NodeNext",
+                    moduleResolution: "NodeNext",
+                    strict: true,
+                    experimentalDecorators: true,
+                    emitDecoratorMetadata: true,
+                    esModuleInterop: true,
+                    allowImportingTsExtensions: true,
+                    noEmit: true,
+                    skipLibCheck: true,
+                    resolveJsonModule: true,
+                    types: runtime === "bun" ? ["bun"] : runtime === "deno" ? ["deno"] : ["node"],
+                    baseUrl: "./",
+                },
+                include: ["source", "tests", ".raiton/cli/commands", "main.console.ts"],
+                exclude: ["node_modules", ".raiton/server", "build"],
+            },
+            null,
+            2,
+        ) + "\n"
+    );
 }
 
 export function projectConfig(options: ProjectTemplateOptions): ProjectFile {
@@ -91,11 +99,11 @@ export function projectConfig(options: ProjectTemplateOptions): ProjectFile {
         hostname: "0.0.0.0",
         prefix: "/api",
         pathname: "/",
-        artifacts: {types: ["controller", "service", "repository", "dto", "mcp"]},
-        observability: {mode: "off"},
-        validation: {responses: "auto"},
-        devPage: {enabled: true},
-        mcp: {exposeDestructive: false},
+        artifacts: { types: ["controller", "service", "repository", "dto", "mcp"] },
+        observability: { mode: "off" },
+        validation: { responses: "auto" },
+        devPage: { enabled: true },
+        mcp: { exposeDestructive: false },
     };
 
     if (options.runtime === "bun" || options.runtime === "deno") {
@@ -308,21 +316,16 @@ export class ${pascal(name)}McpServer {
 
 function readme(options: ProjectTemplateOptions): string {
     const resource = kebab(plural(options.name));
-    const runtimeCommand = options.runtime === "bun"
-        ? "bun raiton dev"
-        : options.runtime === "deno"
-            ? "deno task dev"
-            : "npx raiton dev";
-    const testCommand = options.runtime === "bun"
-        ? "bun test"
-        : options.runtime === "deno"
-            ? "deno test -A"
-            : "npm test";
-    const cli = options.runtime === "bun"
-        ? "bun raiton"
-        : options.runtime === "deno"
-            ? "deno run -A npm:raiton/cli"
-            : "npx raiton";
+    const runtimeCommand =
+        options.runtime === "bun" ? "bun raiton dev" : options.runtime === "deno" ? "deno task dev" : "npx raiton dev";
+    const testCommand =
+        options.runtime === "bun" ? "bun test" : options.runtime === "deno" ? "deno test -A" : "npm test";
+    const cli =
+        options.runtime === "bun"
+            ? "bun raiton"
+            : options.runtime === "deno"
+              ? "deno run -A npm:raiton/cli"
+              : "npx raiton";
     const mcpCommand = `${cli} mcp serve ${kebab(options.name)} --stdio`;
 
     return `# ${pascal(options.name)}
@@ -357,37 +360,42 @@ ${options.template === "mcp-agent" ? `## MCP\n\nStart the server over stdio:\n\n
 
 export function projectFiles(options: ProjectTemplateOptions): ProjectFile[] {
     const files: ProjectFile[] = [
-        {path: "package.json", content: projectPackageJson(options)},
-        {path: "tsconfig.json", content: projectTsconfig(options.runtime)},
+        { path: "package.json", content: projectPackageJson(options) },
+        { path: "tsconfig.json", content: projectTsconfig(options.runtime) },
         projectConfig(options),
         projectCliManifest(),
-        {path: "source/main.ts", content: projectMain(options)},
-        {path: ".env.example", content: "PORT=5711\n"},
+        { path: "source/main.ts", content: projectMain(options) },
+        { path: ".env.example", content: "PORT=5711\n" },
         {
             path: ".gitignore",
             // `.raiton` stores build output, but the project CLI commands live
             // in `.raiton/cli` and must be committed with the application.
             content: "node_modules\n.raiton/*\n!.raiton/cli/\nbuild\n.env\n",
         },
-        {path: ".raiton/cli/commands/.gitkeep", content: ""},
-        {path: "README.md", content: readme(options)},
+        { path: ".raiton/cli/commands/.gitkeep", content: "" },
+        { path: "README.md", content: readme(options) },
     ];
 
     if (options.runtime === "deno") {
         files.push({
             path: "deno.json",
-            content: JSON.stringify({
-                tasks: {
-                    dev: `deno run -A --watch npm:${Raiton.identifier}/cli dev`,
-                    build: `deno run -A npm:${Raiton.identifier}/cli build`,
-                    start: `deno run -A npm:${Raiton.identifier}/cli start`,
-                    test: "deno test -A",
-                },
-                compilerOptions: {
-                    experimentalDecorators: true,
-                    emitDecoratorMetadata: true,
-                },
-            }, null, 2) + "\n",
+            content:
+                JSON.stringify(
+                    {
+                        tasks: {
+                            dev: `deno run -A --watch npm:${Raiton.identifier}/cli dev`,
+                            build: `deno run -A npm:${Raiton.identifier}/cli build`,
+                            start: `deno run -A npm:${Raiton.identifier}/cli start`,
+                            test: "deno test -A",
+                        },
+                        compilerOptions: {
+                            experimentalDecorators: true,
+                            emitDecoratorMetadata: true,
+                        },
+                    },
+                    null,
+                    2,
+                ) + "\n",
         });
     }
 
@@ -424,4 +432,4 @@ export function assertRuntime(value: string): ProjectRuntime {
     return value as ProjectRuntime;
 }
 
-export {camel, kebab, pascal, plural};
+export { camel, kebab, pascal, plural };

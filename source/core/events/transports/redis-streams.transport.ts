@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     EventDeliveryInterface,
     EventDeliveryHandlerType,
@@ -11,11 +11,7 @@ import type {
     PublishReceiptInterface,
     TransportStatsInterface,
 } from "../../../types/events.ts";
-import {
-    REDIS_TRANSPORT_CAPABILITIES,
-    acceptedReceipt,
-    eventMatches,
-} from "./transport.ts";
+import { REDIS_TRANSPORT_CAPABILITIES, acceptedReceipt, eventMatches } from "./transport.ts";
 
 interface RedisReceipt {
     stream: string;
@@ -85,10 +81,10 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
             } catch (error: any) {
                 throw new Error(
                     "Redis Streams transport requires the optional `redis` package. Install it or use another transport.",
-                    {cause: error},
+                    { cause: error },
                 );
             }
-            const client = module.createClient({url});
+            const client = module.createClient({ url });
             client.on?.("error", (error: any) => {
                 Logger.warn(`[events] redis error: ${error?.message ?? error}`);
             });
@@ -110,7 +106,7 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
             state.running = false;
             if (state.reclaim) clearInterval(state.reclaim);
         }
-        await Promise.allSettled([...this.subscriptions.values()].flatMap(state => [...state.loops]));
+        await Promise.allSettled([...this.subscriptions.values()].flatMap((state) => [...state.loops]));
         this.subscriptions.clear();
         const client = this.client;
         this.client = undefined;
@@ -134,7 +130,9 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
         const maxLength = this.options.streamMaxLength;
         if (maxLength && Number.isInteger(maxLength) && maxLength > 0) {
             try {
-                return await client.xAdd(stream, "*", fields, {TRIM: {strategy: "MAXLEN", strategyModifier: "~", threshold: maxLength}});
+                return await client.xAdd(stream, "*", fields, {
+                    TRIM: { strategy: "MAXLEN", strategyModifier: "~", threshold: maxLength },
+                });
             } catch {
                 // Older clients silently fall back to the unlimited stream.
             }
@@ -162,9 +160,12 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
             state.loops.add(loop);
         }
         const claimIdle = this.options.claimIdleMs ?? 30_000;
-        state.reclaim = setInterval(() => {
-            void this.reclaim(state);
-        }, Math.max(1_000, claimIdle / 2));
+        state.reclaim = setInterval(
+            () => {
+                void this.reclaim(state);
+            },
+            Math.max(1_000, claimIdle / 2),
+        );
         if (typeof (state.reclaim as any)?.unref === "function") (state.reclaim as any).unref();
 
         return {
@@ -186,7 +187,7 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
 
     private async ensureGroup(client: any, stream: string, group: string): Promise<void> {
         try {
-            await client.xGroupCreate(stream, group, "0", {MKSTREAM: true});
+            await client.xGroupCreate(stream, group, "0", { MKSTREAM: true });
         } catch (error: any) {
             if (!/BUSYGROUP/i.test(String(error?.message))) {
                 // An empty stream cannot create a group in some clients; the
@@ -203,31 +204,31 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
                 this._connected = true;
                 const stream = this.streamName(eventName);
                 await this.ensureGroup(client, stream, group);
-                const response = await client.xReadGroup(
-                    group,
-                    this.consumerName,
-                    [{key: stream, id: ">"}],
-                    {COUNT: Math.max(1, state.subscription.prefetch ?? state.subscription.concurrency), BLOCK: this.options.blockMs ?? 1_000},
-                );
+                const response = await client.xReadGroup(group, this.consumerName, [{ key: stream, id: ">" }], {
+                    COUNT: Math.max(1, state.subscription.prefetch ?? state.subscription.concurrency),
+                    BLOCK: this.options.blockMs ?? 1_000,
+                });
                 const entries = normalizeReadGroup(response);
                 const limit = Math.max(1, state.subscription.concurrency || 1);
                 for (let index = 0; index < entries.length; index += limit) {
                     if (!state.running) break;
-                    await Promise.all(entries.slice(index, index + limit).map(async entry => {
-                        const envelope = parseEnvelope(entry.fields);
-                        if (!envelope || !eventMatches(`${eventName}`, envelope)) {
-                            await client.xAck(stream, group, entry.id).catch(() => undefined);
-                            return;
-                        }
-                        const delivery: EventDeliveryInterface = {
-                            envelope,
-                            receipt: {stream, group, id: entry.id, envelope} satisfies RedisReceipt,
-                            attempt: 1,
-                            redelivered: false,
-                            transport: this.name,
-                        };
-                        await state.handler(delivery);
-                    }));
+                    await Promise.all(
+                        entries.slice(index, index + limit).map(async (entry) => {
+                            const envelope = parseEnvelope(entry.fields);
+                            if (!envelope || !eventMatches(`${eventName}`, envelope)) {
+                                await client.xAck(stream, group, entry.id).catch(() => undefined);
+                                return;
+                            }
+                            const delivery: EventDeliveryInterface = {
+                                envelope,
+                                receipt: { stream, group, id: entry.id, envelope } satisfies RedisReceipt,
+                                attempt: 1,
+                                redelivered: false,
+                                transport: this.name,
+                            };
+                            await state.handler(delivery);
+                        }),
+                    );
                 }
             } catch (error: any) {
                 if (!state.running) return;
@@ -251,7 +252,7 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
                     this.consumerName,
                     this.options.claimIdleMs ?? 30_000,
                     "0-0",
-                    {COUNT: 10},
+                    { COUNT: 10 },
                 );
                 for (const entry of normalizeAutoClaim(response)) {
                     if (!state.running) break;
@@ -262,7 +263,7 @@ export class RedisStreamsEventTransport implements EventTransportInterface {
                     }
                     await state.handler({
                         envelope,
-                        receipt: {stream, group, id: entry.id, envelope} satisfies RedisReceipt,
+                        receipt: { stream, group, id: entry.id, envelope } satisfies RedisReceipt,
                         attempt: 1,
                         redelivered: true,
                         transport: this.name,
@@ -335,7 +336,7 @@ function normalizeReadGroup(response: any): StreamEntry[] {
     for (const stream of streams as any[]) {
         const messages = stream?.messages ?? [];
         for (const message of messages) {
-            output.push({id: String(message.id), fields: message.message ?? message.fields ?? {}});
+            output.push({ id: String(message.id), fields: message.message ?? message.fields ?? {} });
         }
     }
     return output;
@@ -361,4 +362,4 @@ function parseEnvelope(fields: Record<string, any>): EventEnvelope | undefined {
     return undefined;
 }
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

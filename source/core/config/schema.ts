@@ -1,11 +1,6 @@
-import type {ConfigurableInterface} from "../../types/config.ts";
-import {ORM_TYPES} from "../../types/orm.ts";
-import {
-    PQC_SCHEME_IDS,
-    PQC_SIGNATURE_ALGORITHMS,
-    isPqcScheme,
-    isSignatureAlgorithm,
-} from "../pqc/constants.ts";
+import type { ConfigurableInterface } from "../../types/config.ts";
+import { ORM_TYPES } from "../../types/orm.ts";
+import { PQC_SCHEME_IDS, PQC_SIGNATURE_ALGORITHMS, isPqcScheme, isSignatureAlgorithm } from "../pqc/constants.ts";
 
 export interface ConfigFieldError {
     field: string;
@@ -104,12 +99,13 @@ function checkOrm(errors: ConfigFieldError[], config: any) {
 
     if (orm.directory !== undefined) {
         const directory = typeof orm.directory === "string" ? orm.directory.replace(/\\/g, "/") : "";
-        const invalid = typeof orm.directory !== "string"
-            || !directory.trim()
-            || directory.startsWith("/")
-            || directory.startsWith("~")
-            || /^[a-zA-Z]:/.test(directory)
-            || directory.split("/").some((segment: string) => segment === ".." || segment === "");
+        const invalid =
+            typeof orm.directory !== "string" ||
+            !directory.trim() ||
+            directory.startsWith("/") ||
+            directory.startsWith("~") ||
+            /^[a-zA-Z]:/.test(directory) ||
+            directory.split("/").some((segment: string) => segment === ".." || segment === "");
         if (invalid) {
             errors.push({
                 field: "orm.directory",
@@ -170,11 +166,13 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.artifacts !== undefined) {
         if (typeof config.artifacts !== "object" || config.artifacts === null) {
-            errors.push({field: "artifacts", message: "artifacts must be an object"});
+            errors.push({ field: "artifacts", message: "artifacts must be an object" });
         } else {
-            if (config.artifacts.types !== undefined
-                && (!Array.isArray(config.artifacts.types)
-                    || config.artifacts.types.some((type: any) => typeof type !== "string"))) {
+            if (
+                config.artifacts.types !== undefined &&
+                (!Array.isArray(config.artifacts.types) ||
+                    config.artifacts.types.some((type: any) => typeof type !== "string"))
+            ) {
                 errors.push({
                     field: "artifacts.types",
                     message: "artifacts.types must be an array of strings",
@@ -182,9 +180,11 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                     received: describe(config.artifacts.types),
                 });
             }
-            if (config.artifacts.bridge !== undefined
-                && config.artifacts.bridge !== false
-                && (typeof config.artifacts.bridge !== "string" || !config.artifacts.bridge.trim())) {
+            if (
+                config.artifacts.bridge !== undefined &&
+                config.artifacts.bridge !== false &&
+                (typeof config.artifacts.bridge !== "string" || !config.artifacts.bridge.trim())
+            ) {
                 errors.push({
                     field: "artifacts.bridge",
                     message: "artifacts.bridge must be a non-empty string or false",
@@ -200,9 +200,11 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                     received: describe(config.artifacts.packages),
                 });
             }
-            if (config.artifacts.packageAllowlist !== undefined
-                && (!Array.isArray(config.artifacts.packageAllowlist)
-                    || config.artifacts.packageAllowlist.some((name: any) => typeof name !== "string" || !name.trim()))) {
+            if (
+                config.artifacts.packageAllowlist !== undefined &&
+                (!Array.isArray(config.artifacts.packageAllowlist) ||
+                    config.artifacts.packageAllowlist.some((name: any) => typeof name !== "string" || !name.trim()))
+            ) {
                 errors.push({
                     field: "artifacts.packageAllowlist",
                     message: "artifacts.packageAllowlist must be an array of non-empty strings",
@@ -213,8 +215,11 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
-    if (config.devPage !== undefined && config.devPage.path !== undefined
-        && (typeof config.devPage.path !== "string" || !config.devPage.path.startsWith("/"))) {
+    if (
+        config.devPage !== undefined &&
+        config.devPage.path !== undefined &&
+        (typeof config.devPage.path !== "string" || !config.devPage.path.startsWith("/"))
+    ) {
         errors.push({
             field: "devPage.path",
             message: "devPage.path must be an absolute path",
@@ -224,7 +229,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.observability !== undefined) {
         if (typeof config.observability !== "object" || config.observability === null) {
-            errors.push({field: "observability", message: "observability must be an object"});
+            errors.push({ field: "observability", message: "observability must be an object" });
         } else {
             const mode = config.observability.mode;
             if (mode !== undefined && !["off", "metrics", "traces", "all"].includes(mode)) {
@@ -235,9 +240,11 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                     received: String(mode),
                 });
             }
-            if (config.observability.metricsPath !== undefined
-                && (typeof config.observability.metricsPath !== "string"
-                    || !config.observability.metricsPath.startsWith("/"))) {
+            if (
+                config.observability.metricsPath !== undefined &&
+                (typeof config.observability.metricsPath !== "string" ||
+                    !config.observability.metricsPath.startsWith("/"))
+            ) {
                 errors.push({
                     field: "observability.metricsPath",
                     message: "observability.metricsPath must be an absolute path",
@@ -249,10 +256,12 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.validation !== undefined) {
         if (typeof config.validation !== "object" || config.validation === null) {
-            errors.push({field: "validation", message: "validation must be an object"});
-        } else if (config.validation.responses !== undefined
-            && typeof config.validation.responses !== "boolean"
-            && config.validation.responses !== "auto") {
+            errors.push({ field: "validation", message: "validation must be an object" });
+        } else if (
+            config.validation.responses !== undefined &&
+            typeof config.validation.responses !== "boolean" &&
+            config.validation.responses !== "auto"
+        ) {
             errors.push({
                 field: "validation.responses",
                 message: "validation.responses must be a boolean or 'auto'",
@@ -294,13 +303,13 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.debug !== undefined) {
         if (typeof config.debug !== "object" || config.debug === null) {
-            errors.push({field: "debug", message: "debug must be an object"});
+            errors.push({ field: "debug", message: "debug must be an object" });
         } else {
             checkBoolean(errors, config.debug, "enabled");
             const journal = config.debug.journal;
             if (journal !== undefined) {
                 if (typeof journal !== "object" || journal === null) {
-                    errors.push({field: "debug.journal", message: "debug.journal must be an object"});
+                    errors.push({ field: "debug.journal", message: "debug.journal must be an object" });
                 } else {
                     checkBoolean(errors, journal, "enabled");
                     const capacity = journal.capacity;
@@ -337,8 +346,10 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                             received: String(journal.ttlMs),
                         });
                     }
-                    if (journal.sampleRate !== undefined
-                        && (typeof journal.sampleRate !== "number" || journal.sampleRate < 0 || journal.sampleRate > 1)) {
+                    if (
+                        journal.sampleRate !== undefined &&
+                        (typeof journal.sampleRate !== "number" || journal.sampleRate < 0 || journal.sampleRate > 1)
+                    ) {
                         errors.push({
                             field: "debug.journal.sampleRate",
                             message: "debug.journal.sampleRate must be between 0 and 1",
@@ -346,8 +357,10 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                             received: String(journal.sampleRate),
                         });
                     }
-                    if (journal.redact !== undefined
-                        && (!Array.isArray(journal.redact) || journal.redact.some((key: any) => typeof key !== "string"))) {
+                    if (
+                        journal.redact !== undefined &&
+                        (!Array.isArray(journal.redact) || journal.redact.some((key: any) => typeof key !== "string"))
+                    ) {
                         errors.push({
                             field: "debug.journal.redact",
                             message: "debug.journal.redact must be an array of strings",
@@ -360,11 +373,14 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             const http = config.debug.http;
             if (http !== undefined) {
                 if (typeof http !== "object" || http === null) {
-                    errors.push({field: "debug.http", message: "debug.http must be an object"});
+                    errors.push({ field: "debug.http", message: "debug.http must be an object" });
                 } else {
                     checkBoolean(errors, http, "enabled");
                     checkBoolean(errors, http, "loopbackOnly");
-                    if (http.basePath !== undefined && (typeof http.basePath !== "string" || !http.basePath.startsWith("/"))) {
+                    if (
+                        http.basePath !== undefined &&
+                        (typeof http.basePath !== "string" || !http.basePath.startsWith("/"))
+                    ) {
                         errors.push({
                             field: "debug.http.basePath",
                             message: "debug.http.basePath must be an absolute path",
@@ -377,7 +393,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             const mcp = config.debug.mcp;
             if (mcp !== undefined) {
                 if (typeof mcp !== "object" || mcp === null) {
-                    errors.push({field: "debug.mcp", message: "debug.mcp must be an object"});
+                    errors.push({ field: "debug.mcp", message: "debug.mcp must be an object" });
                 } else {
                     checkBoolean(errors, mcp, "enabled");
                     if (mcp.path !== undefined && (typeof mcp.path !== "string" || !mcp.path.startsWith("/"))) {
@@ -398,7 +414,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
     if (config.events !== undefined) {
         const events = config.events;
         if (typeof events !== "object" || events === null) {
-            errors.push({field: "events", message: "events must be an object"});
+            errors.push({ field: "events", message: "events must be an object" });
         } else {
             checkBoolean(errors, events, "enabled");
             checkBoolean(errors, events, "failFast");
@@ -420,13 +436,15 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             positive("payloadLimitBytes", events.payloadLimitBytes);
             if (events.retry !== undefined) {
                 if (typeof events.retry !== "object" || events.retry === null) {
-                    errors.push({field: "events.retry", message: "events.retry must be an object"});
+                    errors.push({ field: "events.retry", message: "events.retry must be an object" });
                 } else {
                     positive("retry.attempts", events.retry.attempts, 0);
                     positive("retry.baseDelayMs", events.retry.baseDelayMs, 0);
                     positive("retry.maxDelayMs", events.retry.maxDelayMs, 0);
-                    if (events.retry.backoff !== undefined
-                        && !["fixed", "linear", "exponential"].includes(events.retry.backoff)) {
+                    if (
+                        events.retry.backoff !== undefined &&
+                        !["fixed", "linear", "exponential"].includes(events.retry.backoff)
+                    ) {
                         errors.push({
                             field: "events.retry.backoff",
                             message: "events.retry.backoff must be fixed, linear or exponential",
@@ -439,7 +457,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             }
             if (events.dlq !== undefined) {
                 if (typeof events.dlq !== "object" || events.dlq === null) {
-                    errors.push({field: "events.dlq", message: "events.dlq must be an object"});
+                    errors.push({ field: "events.dlq", message: "events.dlq must be an object" });
                 } else {
                     checkBoolean(errors, events.dlq, "enabled");
                     checkString(errors, events.dlq, "suffix");
@@ -447,7 +465,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             }
             if (events.idempotency !== undefined) {
                 if (typeof events.idempotency !== "object" || events.idempotency === null) {
-                    errors.push({field: "events.idempotency", message: "events.idempotency must be an object"});
+                    errors.push({ field: "events.idempotency", message: "events.idempotency must be an object" });
                 } else {
                     checkBoolean(errors, events.idempotency, "enabled");
                     positive("idempotency.ttlMs", events.idempotency.ttlMs);
@@ -455,7 +473,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             }
             if (events.outbox !== undefined) {
                 if (typeof events.outbox !== "object" || events.outbox === null) {
-                    errors.push({field: "events.outbox", message: "events.outbox must be an object"});
+                    errors.push({ field: "events.outbox", message: "events.outbox must be an object" });
                 } else {
                     checkBoolean(errors, events.outbox, "enabled");
                     positive("outbox.intervalMs", events.outbox.intervalMs);
@@ -464,14 +482,14 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             }
             if (events.shutdown !== undefined) {
                 if (typeof events.shutdown !== "object" || events.shutdown === null) {
-                    errors.push({field: "events.shutdown", message: "events.shutdown must be an object"});
+                    errors.push({ field: "events.shutdown", message: "events.shutdown must be an object" });
                 } else {
                     positive("shutdown.drainTimeoutMs", events.shutdown.drainTimeoutMs, 0);
                 }
             }
             if (events.transports !== undefined) {
                 if (typeof events.transports !== "object" || events.transports === null) {
-                    errors.push({field: "events.transports", message: "events.transports must be an object"});
+                    errors.push({ field: "events.transports", message: "events.transports must be an object" });
                 } else {
                     for (const [name, transport] of Object.entries(events.transports as Record<string, any>)) {
                         if (!transport || typeof transport !== "object") {
@@ -502,7 +520,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
     if (config.auth !== undefined) {
         const auth = config.auth;
         if (typeof auth !== "object" || auth === null) {
-            errors.push({field: "auth", message: "auth must be an object"});
+            errors.push({ field: "auth", message: "auth must be an object" });
         } else {
             checkBoolean(errors, auth, "enabled");
             checkString(errors, auth, "defaultStrategy");
@@ -516,7 +534,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             }
             if (auth.strategies !== undefined) {
                 if (typeof auth.strategies !== "object" || auth.strategies === null) {
-                    errors.push({field: "auth.strategies", message: "auth.strategies must be an object"});
+                    errors.push({ field: "auth.strategies", message: "auth.strategies must be an object" });
                 } else {
                     for (const [name, strategy] of Object.entries(auth.strategies as Record<string, any>)) {
                         if (!strategy || typeof strategy !== "object") {
@@ -526,7 +544,9 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                             });
                             continue;
                         }
-                        if (!["jwt", "bearer", "local", "api-key", "oauth2", "oidc", "custom"].includes(strategy.type)) {
+                        if (
+                            !["jwt", "bearer", "local", "api-key", "oauth2", "oidc", "custom"].includes(strategy.type)
+                        ) {
                             errors.push({
                                 field: `auth.strategies.${name}.type`,
                                 message: `auth.strategies.${name}.type must be a supported strategy`,
@@ -534,7 +554,10 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
                                 received: String(strategy.type),
                             });
                         }
-                        if (strategy.secretEnv !== undefined && (typeof strategy.secretEnv !== "string" || !strategy.secretEnv.trim())) {
+                        if (
+                            strategy.secretEnv !== undefined &&
+                            (typeof strategy.secretEnv !== "string" || !strategy.secretEnv.trim())
+                        ) {
                             errors.push({
                                 field: `auth.strategies.${name}.secretEnv`,
                                 message: `auth.strategies.${name}.secretEnv must be an environment variable name`,
@@ -546,12 +569,16 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             if (auth.session !== undefined) {
                 const session = auth.session;
                 if (!session || typeof session !== "object") {
-                    errors.push({field: "auth.session", message: "auth.session must be an object"});
+                    errors.push({ field: "auth.session", message: "auth.session must be an object" });
                 } else {
                     checkBoolean(errors, session, "enabled");
                     checkBoolean(errors, session, "rotate");
                     checkBoolean(errors, session, "csrf");
-                    if (session.store !== undefined && typeof session.store !== "string" && typeof session.store !== "object") {
+                    if (
+                        session.store !== undefined &&
+                        typeof session.store !== "string" &&
+                        typeof session.store !== "object"
+                    ) {
                         errors.push({
                             field: "auth.session.store",
                             message: "auth.session.store must be a name or a store object",
@@ -581,19 +608,31 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
     if (config.graphql !== undefined) {
         const graphql = config.graphql;
         if (typeof graphql !== "object" || graphql === null) {
-            errors.push({field: "graphql", message: "graphql must be an object"});
+            errors.push({ field: "graphql", message: "graphql must be an object" });
         } else {
             checkBoolean(errors, graphql, "enabled");
             checkString(errors, graphql, "path");
             if (graphql.path !== undefined && (typeof graphql.path !== "string" || !graphql.path.startsWith("/"))) {
-                errors.push({field: "graphql.path", message: "graphql.path must be an absolute path", expected: "string starting with /"});
+                errors.push({
+                    field: "graphql.path",
+                    message: "graphql.path must be an absolute path",
+                    expected: "string starting with /",
+                });
             }
             if (graphql.limits !== undefined) {
                 const limits = graphql.limits;
                 if (!limits || typeof limits !== "object") {
-                    errors.push({field: "graphql.limits", message: "graphql.limits must be an object"});
+                    errors.push({ field: "graphql.limits", message: "graphql.limits must be an object" });
                 } else {
-                    for (const key of ["depth", "complexity", "aliases", "documentBytes", "variableBytes", "timeoutMs", "rateLimitPerMinute"]) {
+                    for (const key of [
+                        "depth",
+                        "complexity",
+                        "aliases",
+                        "documentBytes",
+                        "variableBytes",
+                        "timeoutMs",
+                        "rateLimitPerMinute",
+                    ]) {
                         const value = (limits as any)[key];
                         if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
                             errors.push({
@@ -609,10 +648,12 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
             if (graphql.subscriptions !== undefined) {
                 const subscriptions = graphql.subscriptions;
                 if (!subscriptions || typeof subscriptions !== "object") {
-                    errors.push({field: "graphql.subscriptions", message: "graphql.subscriptions must be an object"});
-                } else if (subscriptions.transports !== undefined
-                    && (!Array.isArray(subscriptions.transports)
-                        || subscriptions.transports.some((transport: any) => !["sse", "websocket"].includes(transport)))) {
+                    errors.push({ field: "graphql.subscriptions", message: "graphql.subscriptions must be an object" });
+                } else if (
+                    subscriptions.transports !== undefined &&
+                    (!Array.isArray(subscriptions.transports) ||
+                        subscriptions.transports.some((transport: any) => !["sse", "websocket"].includes(transport)))
+                ) {
                     errors.push({
                         field: "graphql.subscriptions.transports",
                         message: "graphql.subscriptions.transports must contain sse and/or websocket",
@@ -625,20 +666,26 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
     if (config.bull !== undefined) {
         const bull = config.bull;
         if (typeof bull !== "object" || bull === null) {
-            errors.push({field: "bull", message: "bull must be an object"});
+            errors.push({ field: "bull", message: "bull must be an object" });
         } else {
             checkBoolean(errors, bull, "enabled");
             checkString(errors, bull, "prefix");
             if (bull.queues !== undefined) {
                 if (typeof bull.queues !== "object" || bull.queues === null) {
-                    errors.push({field: "bull.queues", message: "bull.queues must be an object"});
+                    errors.push({ field: "bull.queues", message: "bull.queues must be an object" });
                 } else {
                     for (const [name, queue] of Object.entries(bull.queues as Record<string, any>)) {
                         if (!queue || typeof queue !== "object") {
-                            errors.push({field: `bull.queues.${name}`, message: `bull.queues.${name} must be an object`});
+                            errors.push({
+                                field: `bull.queues.${name}`,
+                                message: `bull.queues.${name} must be an object`,
+                            });
                             continue;
                         }
-                        if (queue.concurrency !== undefined && (!Number.isInteger(queue.concurrency) || queue.concurrency < 1)) {
+                        if (
+                            queue.concurrency !== undefined &&
+                            (!Number.isInteger(queue.concurrency) || queue.concurrency < 1)
+                        ) {
                             errors.push({
                                 field: `bull.queues.${name}.concurrency`,
                                 message: `bull.queues.${name}.concurrency must be a positive integer`,
@@ -660,7 +707,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
     if (config.cqrs !== undefined) {
         const cqrs = config.cqrs;
         if (typeof cqrs !== "object" || cqrs === null) {
-            errors.push({field: "cqrs", message: "cqrs must be an object"});
+            errors.push({ field: "cqrs", message: "cqrs must be an object" });
         } else {
             checkBoolean(errors, cqrs, "enabled");
             checkBoolean(errors, cqrs, "allowCommandDispatchFromQuery");
@@ -691,43 +738,49 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.modules !== undefined) {
         if (typeof config.modules !== "object" || config.modules === null) {
-            errors.push({field: "modules", message: "modules must be an object"});
+            errors.push({ field: "modules", message: "modules must be an object" });
         } else {
             checkBoolean(errors, config.modules, "enabled");
             checkBoolean(errors, config.modules, "strict");
-            if (config.modules.install !== undefined
-                && (!Array.isArray(config.modules.install)
-                    || config.modules.install.some((name: any) => typeof name !== "string" || !name.trim()))) {
+            if (
+                config.modules.install !== undefined &&
+                (!Array.isArray(config.modules.install) ||
+                    config.modules.install.some((name: any) => typeof name !== "string" || !name.trim()))
+            ) {
                 errors.push({
                     field: "modules.install",
                     message: "modules.install must be an array of non-empty strings",
                     expected: "string[]",
                 });
             }
-            if (config.modules.modules !== undefined
-                && (typeof config.modules.modules !== "object" || config.modules.modules === null)) {
-                errors.push({field: "modules.modules", message: "modules.modules must be an object"});
+            if (
+                config.modules.modules !== undefined &&
+                (typeof config.modules.modules !== "object" || config.modules.modules === null)
+            ) {
+                errors.push({ field: "modules.modules", message: "modules.modules must be an object" });
             }
         }
     }
 
     if (config.ai !== undefined) {
         if (typeof config.ai !== "object" || config.ai === null) {
-            errors.push({field: "ai", message: "ai must be an object"});
+            errors.push({ field: "ai", message: "ai must be an object" });
         } else {
             checkBoolean(errors, config.ai, "enabled");
             checkNonEmptyString(errors, config.ai, "provider", "ai.provider");
             checkNonEmptyString(errors, config.ai, "model", "ai.model");
-            if (config.ai.providers !== undefined
-                && (typeof config.ai.providers !== "object" || config.ai.providers === null)) {
-                errors.push({field: "ai.providers", message: "ai.providers must be an object"});
+            if (
+                config.ai.providers !== undefined &&
+                (typeof config.ai.providers !== "object" || config.ai.providers === null)
+            ) {
+                errors.push({ field: "ai.providers", message: "ai.providers must be an object" });
             }
         }
     }
 
     if (config.agents !== undefined) {
         if (typeof config.agents !== "object" || config.agents === null) {
-            errors.push({field: "agents", message: "agents must be an object"});
+            errors.push({ field: "agents", message: "agents must be an object" });
         } else {
             checkBoolean(errors, config.agents, "enabled");
             for (const key of ["maxSteps", "timeoutMs"]) {
@@ -746,7 +799,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.vault !== undefined) {
         if (typeof config.vault !== "object" || config.vault === null) {
-            errors.push({field: "vault", message: "vault must be an object"});
+            errors.push({ field: "vault", message: "vault must be an object" });
         } else {
             checkBoolean(errors, config.vault, "enabled");
             checkNonEmptyString(errors, config.vault, "provider", "vault.provider");
@@ -765,7 +818,7 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.pqc !== undefined) {
         if (typeof config.pqc !== "object" || config.pqc === null) {
-            errors.push({field: "pqc", message: "pqc must be an object"});
+            errors.push({ field: "pqc", message: "pqc must be an object" });
         } else {
             for (const field of ["enabled", "enforceHybrid", "allowLegacyDecrypt"]) {
                 if (config.pqc[field] !== undefined && typeof config.pqc[field] !== "boolean") {
@@ -809,12 +862,14 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
 
     if (config.kits !== undefined) {
         if (typeof config.kits !== "object" || config.kits === null) {
-            errors.push({field: "kits", message: "kits must be an object"});
+            errors.push({ field: "kits", message: "kits must be an object" });
         } else {
             checkBoolean(errors, config.kits, "enabled");
-            if (config.kits.install !== undefined
-                && (!Array.isArray(config.kits.install)
-                    || config.kits.install.some((name: any) => typeof name !== "string" || !name.trim()))) {
+            if (
+                config.kits.install !== undefined &&
+                (!Array.isArray(config.kits.install) ||
+                    config.kits.install.some((name: any) => typeof name !== "string" || !name.trim()))
+            ) {
                 errors.push({
                     field: "kits.install",
                     message: "kits.install must be an array of non-empty strings",
@@ -824,12 +879,14 @@ export function validateConfig(input: Partial<ConfigurableInterface> | any): Con
         }
     }
 
-    return {valid: errors.length === 0, errors};
+    return { valid: errors.length === 0, errors };
 }
 
 export class ConfigValidationError extends Error {
     constructor(public readonly errors: ConfigFieldError[]) {
-        super(`Invalid Raiton configuration:\n${errors.map(error => `- ${error.field}: ${error.message}`).join("\n")}`);
+        super(
+            `Invalid Raiton configuration:\n${errors.map((error) => `- ${error.field}: ${error.message}`).join("\n")}`,
+        );
         this.name = "ConfigValidationError";
     }
 }
@@ -845,32 +902,32 @@ export function getConfigJsonSchema(): Record<string, any> {
         type: "object",
         additionalProperties: true,
         properties: {
-            rootDir: {type: "string", minLength: 1, default: "./source"},
-            version: {type: "string"},
-            port: {type: "integer", minimum: 1, maximum: 65535},
-            hostname: {type: "string"},
-            protocole: {enum: ["http", "https"]},
-            pathname: {type: "string"},
-            prefix: {type: "string"},
-            develop: {type: "boolean"},
-            verbose: {type: "boolean"},
+            rootDir: { type: "string", minLength: 1, default: "./source" },
+            version: { type: "string" },
+            port: { type: "integer", minimum: 1, maximum: 65535 },
+            hostname: { type: "string" },
+            protocole: { enum: ["http", "https"] },
+            pathname: { type: "string" },
+            prefix: { type: "string" },
+            develop: { type: "boolean" },
+            verbose: { type: "boolean" },
             orm: {
                 description: "Persistence layer used by the project: an ORM name or detailed options.",
                 oneOf: [
-                    {enum: [...ORM_TYPES]},
+                    { enum: [...ORM_TYPES] },
                     {
                         type: "object",
                         required: ["type"],
                         properties: {
-                            type: {enum: [...ORM_TYPES]},
+                            type: { enum: [...ORM_TYPES] },
                             directory: {
                                 type: "string",
                                 minLength: 1,
                                 description: "Relative directory containing the generated integration kit.",
                                 default: "source/database",
                             },
-                            token: {type: "string", minLength: 1},
-                            connectionStringEnv: {type: "string", minLength: 1, default: "DATABASE_URL"},
+                            token: { type: "string", minLength: 1 },
+                            connectionStringEnv: { type: "string", minLength: 1, default: "DATABASE_URL" },
                         },
                     },
                 ],
@@ -878,9 +935,9 @@ export function getConfigJsonSchema(): Record<string, any> {
             artifacts: {
                 type: "object",
                 properties: {
-                    types: {type: "array", items: {type: "string"}, uniqueItems: true},
+                    types: { type: "array", items: { type: "string" }, uniqueItems: true },
                     bridge: {
-                        oneOf: [{type: "string", minLength: 1}, {const: false}],
+                        oneOf: [{ type: "string", minLength: 1 }, { const: false }],
                         description: "Bridge file path relative to the workdir or rootDir; false disables discovery.",
                     },
                     packages: {
@@ -890,7 +947,7 @@ export function getConfigJsonSchema(): Record<string, any> {
                     },
                     packageAllowlist: {
                         type: "array",
-                        items: {type: "string", minLength: 1},
+                        items: { type: "string", minLength: 1 },
                         uniqueItems: true,
                         description: "Restrict package discovery to these direct dependencies.",
                     },
@@ -899,73 +956,73 @@ export function getConfigJsonSchema(): Record<string, any> {
             observability: {
                 type: "object",
                 properties: {
-                    mode: {enum: ["off", "metrics", "traces", "all"], default: "off"},
-                    metricsPath: {type: "string", pattern: "^/"},
-                    otelEndpoint: {type: "string", format: "uri"},
-                    requestIdHeader: {type: "string"},
-                    serviceName: {type: "string"},
+                    mode: { enum: ["off", "metrics", "traces", "all"], default: "off" },
+                    metricsPath: { type: "string", pattern: "^/" },
+                    otelEndpoint: { type: "string", format: "uri" },
+                    requestIdHeader: { type: "string" },
+                    serviceName: { type: "string" },
                 },
             },
             validation: {
                 type: "object",
                 properties: {
-                    responses: {oneOf: [{type: "boolean"}, {const: "auto"}]},
+                    responses: { oneOf: [{ type: "boolean" }, { const: "auto" }] },
                 },
             },
             shutdown: {
                 type: "object",
-                properties: {timeoutMs: {type: "integer", minimum: 0, default: 10000}},
+                properties: { timeoutMs: { type: "integer", minimum: 0, default: 10000 } },
             },
             devPage: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean"},
-                    path: {type: "string", pattern: "^/"},
+                    enabled: { type: "boolean" },
+                    path: { type: "string", pattern: "^/" },
                 },
             },
             mcp: {
                 type: "object",
                 properties: {
-                    exposeDestructive: {type: "boolean", default: false},
-                    rateLimitPerMinute: {type: "integer", minimum: 0},
+                    exposeDestructive: { type: "boolean", default: false },
+                    rateLimitPerMinute: { type: "integer", minimum: 0 },
                 },
             },
             debug: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean"},
+                    enabled: { type: "boolean" },
                     journal: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean"},
-                            capacity: {type: "integer", minimum: 1, default: 1000},
-                            maxBodyBytes: {type: "integer", minimum: 0, default: 65536},
-                            capture: {enum: ["off", "metadata", "full"]},
-                            ttlMs: {type: "integer", minimum: 0, default: 900000},
-                            sampleRate: {type: "number", minimum: 0, maximum: 1},
-                            redact: {type: "array", items: {type: "string"}, uniqueItems: true},
+                            enabled: { type: "boolean" },
+                            capacity: { type: "integer", minimum: 1, default: 1000 },
+                            maxBodyBytes: { type: "integer", minimum: 0, default: 65536 },
+                            capture: { enum: ["off", "metadata", "full"] },
+                            ttlMs: { type: "integer", minimum: 0, default: 900000 },
+                            sampleRate: { type: "number", minimum: 0, maximum: 1 },
+                            redact: { type: "array", items: { type: "string" }, uniqueItems: true },
                         },
                     },
                     http: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean"},
-                            basePath: {type: "string", pattern: "^/", default: "/__raiton"},
-                            loopbackOnly: {type: "boolean", default: true},
-                            tokenEnv: {type: "string", default: "RAITON_DEBUG_TOKEN"},
+                            enabled: { type: "boolean" },
+                            basePath: { type: "string", pattern: "^/", default: "/__raiton" },
+                            loopbackOnly: { type: "boolean", default: true },
+                            tokenEnv: { type: "string", default: "RAITON_DEBUG_TOKEN" },
                         },
                     },
                     mcp: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean"},
-                            path: {type: "string", pattern: "^/", default: "/__raiton/mcp"},
+                            enabled: { type: "boolean" },
+                            path: { type: "string", pattern: "^/", default: "/__raiton/mcp" },
                         },
                     },
                     replay: {
                         type: "object",
                         properties: {
-                            allowUnsafeMethods: {type: "boolean", default: false},
+                            allowUnsafeMethods: { type: "boolean", default: false },
                         },
                     },
                 },
@@ -973,50 +1030,50 @@ export function getConfigJsonSchema(): Record<string, any> {
             events: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean"},
-                    defaultTransport: {type: "string", minLength: 1},
-                    serviceName: {type: "string"},
-                    defaultConcurrency: {type: "integer", minimum: 1},
-                    prefetch: {type: "integer", minimum: 0},
-                    maxInFlight: {type: "integer", minimum: 1},
-                    payloadLimitBytes: {type: "integer", minimum: 1},
-                    failFast: {type: "boolean"},
+                    enabled: { type: "boolean" },
+                    defaultTransport: { type: "string", minLength: 1 },
+                    serviceName: { type: "string" },
+                    defaultConcurrency: { type: "integer", minimum: 1 },
+                    prefetch: { type: "integer", minimum: 0 },
+                    maxInFlight: { type: "integer", minimum: 1 },
+                    payloadLimitBytes: { type: "integer", minimum: 1 },
+                    failFast: { type: "boolean" },
                     retry: {
                         type: "object",
                         properties: {
-                            attempts: {type: "integer", minimum: 0},
-                            backoff: {enum: ["fixed", "linear", "exponential"]},
-                            baseDelayMs: {type: "integer", minimum: 0},
-                            maxDelayMs: {type: "integer", minimum: 0},
-                            jitter: {type: "boolean"},
+                            attempts: { type: "integer", minimum: 0 },
+                            backoff: { enum: ["fixed", "linear", "exponential"] },
+                            baseDelayMs: { type: "integer", minimum: 0 },
+                            maxDelayMs: { type: "integer", minimum: 0 },
+                            jitter: { type: "boolean" },
                         },
                     },
                     dlq: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean"},
-                            suffix: {type: "string"},
+                            enabled: { type: "boolean" },
+                            suffix: { type: "string" },
                         },
                     },
                     idempotency: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean"},
-                            ttlMs: {type: "integer", minimum: 1},
+                            enabled: { type: "boolean" },
+                            ttlMs: { type: "integer", minimum: 1 },
                         },
                     },
                     outbox: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean"},
-                            intervalMs: {type: "integer", minimum: 1},
-                            batchSize: {type: "integer", minimum: 1},
+                            enabled: { type: "boolean" },
+                            intervalMs: { type: "integer", minimum: 1 },
+                            batchSize: { type: "integer", minimum: 1 },
                         },
                     },
                     shutdown: {
                         type: "object",
                         properties: {
-                            drainTimeoutMs: {type: "integer", minimum: 0},
+                            drainTimeoutMs: { type: "integer", minimum: 0 },
                         },
                     },
                     transports: {
@@ -1025,11 +1082,11 @@ export function getConfigJsonSchema(): Record<string, any> {
                             type: "object",
                             required: ["type"],
                             properties: {
-                                type: {type: "string", minLength: 1},
-                                urlEnv: {type: "string"},
-                                prefix: {type: "string"},
-                                exchange: {type: "string"},
-                                streamMaxLength: {type: "integer", minimum: 1},
+                                type: { type: "string", minLength: 1 },
+                                urlEnv: { type: "string" },
+                                prefix: { type: "string" },
+                                exchange: { type: "string" },
+                                streamMaxLength: { type: "integer", minimum: 1 },
                             },
                         },
                     },
@@ -1038,62 +1095,62 @@ export function getConfigJsonSchema(): Record<string, any> {
             auth: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
-                    defaultStrategy: {type: "string"},
-                    challenge: {enum: ["bearer", "basic", "none"]},
+                    enabled: { type: "boolean", default: false },
+                    defaultStrategy: { type: "string" },
+                    challenge: { enum: ["bearer", "basic", "none"] },
                     strategies: {
                         type: "object",
                         additionalProperties: {
                             type: "object",
                             required: ["type"],
                             properties: {
-                                type: {enum: ["jwt", "bearer", "local", "api-key", "oauth2", "oidc", "custom"]},
-                                enabled: {type: "boolean"},
-                                order: {type: "integer"},
-                                header: {type: "string"},
-                                query: {type: "string"},
-                                secretEnv: {type: "string"},
-                                jwksUrlEnv: {type: "string"},
-                                jwksUrl: {type: "string", format: "uri"},
-                                issuer: {type: "string"},
-                                audience: {oneOf: [{type: "string"}, {type: "array", items: {type: "string"}}]},
-                                algorithms: {type: "array", items: {type: "string"}},
-                                verify: {type: "string"},
-                                usernameField: {type: "string"},
-                                passwordField: {type: "string"},
-                                authorizationUrl: {type: "string"},
-                                tokenUrl: {type: "string"},
-                                userInfoUrl: {type: "string"},
-                                clientIdEnv: {type: "string"},
-                                clientSecretEnv: {type: "string"},
-                                redirectUrl: {type: "string"},
-                                scopes: {type: "array", items: {type: "string"}},
+                                type: { enum: ["jwt", "bearer", "local", "api-key", "oauth2", "oidc", "custom"] },
+                                enabled: { type: "boolean" },
+                                order: { type: "integer" },
+                                header: { type: "string" },
+                                query: { type: "string" },
+                                secretEnv: { type: "string" },
+                                jwksUrlEnv: { type: "string" },
+                                jwksUrl: { type: "string", format: "uri" },
+                                issuer: { type: "string" },
+                                audience: { oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }] },
+                                algorithms: { type: "array", items: { type: "string" } },
+                                verify: { type: "string" },
+                                usernameField: { type: "string" },
+                                passwordField: { type: "string" },
+                                authorizationUrl: { type: "string" },
+                                tokenUrl: { type: "string" },
+                                userInfoUrl: { type: "string" },
+                                clientIdEnv: { type: "string" },
+                                clientSecretEnv: { type: "string" },
+                                redirectUrl: { type: "string" },
+                                scopes: { type: "array", items: { type: "string" } },
                             },
                         },
                     },
                     session: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: false},
-                            store: {oneOf: [{type: "string"}, {type: "object"}]},
-                            storeToken: {type: "string"},
-                            rotate: {type: "boolean", default: true},
-                            rotateEverySec: {type: "integer", minimum: 0},
-                            ttlSec: {type: "integer", minimum: 1},
-                            csrf: {type: "boolean", default: true},
-                            csrfHeader: {type: "string"},
-                            csrfCookie: {type: "string"},
+                            enabled: { type: "boolean", default: false },
+                            store: { oneOf: [{ type: "string" }, { type: "object" }] },
+                            storeToken: { type: "string" },
+                            rotate: { type: "boolean", default: true },
+                            rotateEverySec: { type: "integer", minimum: 0 },
+                            ttlSec: { type: "integer", minimum: 1 },
+                            csrf: { type: "boolean", default: true },
+                            csrfHeader: { type: "string" },
+                            csrfCookie: { type: "string" },
                             cookie: {
                                 type: "object",
                                 properties: {
-                                    name: {type: "string"},
-                                    secretEnv: {type: "string"},
-                                    httpOnly: {type: "boolean", default: true},
-                                    secure: {oneOf: [{type: "boolean"}, {const: "auto"}]},
-                                    sameSite: {enum: ["lax", "strict", "none"]},
-                                    path: {type: "string"},
-                                    domain: {type: "string"},
-                                    maxAgeSec: {type: "integer", minimum: 0},
+                                    name: { type: "string" },
+                                    secretEnv: { type: "string" },
+                                    httpOnly: { type: "boolean", default: true },
+                                    secure: { oneOf: [{ type: "boolean" }, { const: "auto" }] },
+                                    sameSite: { enum: ["lax", "strict", "none"] },
+                                    path: { type: "string" },
+                                    domain: { type: "string" },
+                                    maxAgeSec: { type: "integer", minimum: 0 },
                                 },
                             },
                         },
@@ -1101,49 +1158,49 @@ export function getConfigJsonSchema(): Record<string, any> {
                     roles: {
                         type: "object",
                         properties: {
-                            source: {type: "string"},
-                            match: {enum: ["exact", "case-insensitive"]},
+                            source: { type: "string" },
+                            match: { enum: ["exact", "case-insensitive"] },
                         },
                     },
                     scopes: {
                         type: "object",
                         properties: {
-                            source: {type: "string"},
-                            separator: {type: "string"},
-                            match: {enum: ["exact", "case-insensitive"]},
+                            source: { type: "string" },
+                            separator: { type: "string" },
+                            match: { enum: ["exact", "case-insensitive"] },
                         },
                     },
-                    realm: {type: "string"},
+                    realm: { type: "string" },
                 },
             },
             graphql: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
-                    path: {type: "string", pattern: "^/", default: "/graphql"},
-                    graphiql: {oneOf: [{type: "boolean"}, {const: "auto"}]},
-                    introspection: {oneOf: [{type: "boolean"}, {const: "auto"}]},
-                    maxBodyBytes: {type: "integer", minimum: 0},
-                    timeoutMs: {type: "integer", minimum: 0},
+                    enabled: { type: "boolean", default: false },
+                    path: { type: "string", pattern: "^/", default: "/graphql" },
+                    graphiql: { oneOf: [{ type: "boolean" }, { const: "auto" }] },
+                    introspection: { oneOf: [{ type: "boolean" }, { const: "auto" }] },
+                    maxBodyBytes: { type: "integer", minimum: 0 },
+                    timeoutMs: { type: "integer", minimum: 0 },
                     limits: {
                         type: "object",
                         properties: {
-                            depth: {type: "integer", minimum: 0, default: 10},
-                            complexity: {type: "integer", minimum: 0, default: 1000},
-                            aliases: {type: "integer", minimum: 0, default: 50},
-                            documentBytes: {type: "integer", minimum: 0},
-                            variableBytes: {type: "integer", minimum: 0},
-                            timeoutMs: {type: "integer", minimum: 0},
-                            rateLimitPerMinute: {type: "integer", minimum: 0},
+                            depth: { type: "integer", minimum: 0, default: 10 },
+                            complexity: { type: "integer", minimum: 0, default: 1000 },
+                            aliases: { type: "integer", minimum: 0, default: 50 },
+                            documentBytes: { type: "integer", minimum: 0 },
+                            variableBytes: { type: "integer", minimum: 0 },
+                            timeoutMs: { type: "integer", minimum: 0 },
+                            rateLimitPerMinute: { type: "integer", minimum: 0 },
                         },
                     },
                     subscriptions: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: false},
-                            transports: {type: "array", items: {enum: ["sse", "websocket"]}},
-                            maxConnections: {type: "integer", minimum: 1},
-                            heartbeatMs: {type: "integer", minimum: 0},
+                            enabled: { type: "boolean", default: false },
+                            transports: { type: "array", items: { enum: ["sse", "websocket"] } },
+                            maxConnections: { type: "integer", minimum: 1 },
+                            heartbeatMs: { type: "integer", minimum: 0 },
                         },
                     },
                 },
@@ -1151,27 +1208,27 @@ export function getConfigJsonSchema(): Record<string, any> {
             bull: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
+                    enabled: { type: "boolean", default: false },
                     connection: {
                         type: "object",
                         properties: {
-                            url: {type: "string"},
-                            urlEnv: {type: "string", default: "REDIS_URL"},
-                            prefix: {type: "string"},
+                            url: { type: "string" },
+                            urlEnv: { type: "string", default: "REDIS_URL" },
+                            prefix: { type: "string" },
                         },
                     },
-                    prefix: {type: "string", default: "raiton:jobs"},
+                    prefix: { type: "string", default: "raiton:jobs" },
                     defaultJobOptions: {
                         type: "object",
                         properties: {
-                            attempts: {type: "integer", minimum: 0},
-                            delay: {type: "integer", minimum: 0},
-                            priority: {type: "integer"},
+                            attempts: { type: "integer", minimum: 0 },
+                            delay: { type: "integer", minimum: 0 },
+                            priority: { type: "integer" },
                             backoff: {
                                 type: "object",
                                 properties: {
-                                    type: {enum: ["fixed", "linear", "exponential"]},
-                                    delay: {type: "integer", minimum: 0},
+                                    type: { enum: ["fixed", "linear", "exponential"] },
+                                    delay: { type: "integer", minimum: 0 },
                                 },
                             },
                         },
@@ -1181,14 +1238,14 @@ export function getConfigJsonSchema(): Record<string, any> {
                         additionalProperties: {
                             type: "object",
                             properties: {
-                                concurrency: {type: "integer", minimum: 1, default: 1},
-                                timeoutMs: {type: "integer", minimum: 0},
-                                maxPayloadBytes: {type: "integer", minimum: 1},
+                                concurrency: { type: "integer", minimum: 1, default: 1 },
+                                timeoutMs: { type: "integer", minimum: 0 },
+                                maxPayloadBytes: { type: "integer", minimum: 1 },
                                 rateLimit: {
                                     type: "object",
                                     properties: {
-                                        max: {type: "integer", minimum: 1},
-                                        duration: {type: "integer", minimum: 1},
+                                        max: { type: "integer", minimum: 1 },
+                                        duration: { type: "integer", minimum: 1 },
                                     },
                                 },
                             },
@@ -1197,51 +1254,51 @@ export function getConfigJsonSchema(): Record<string, any> {
                     health: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: true},
-                            timeoutMs: {type: "integer", minimum: 0},
+                            enabled: { type: "boolean", default: true },
+                            timeoutMs: { type: "integer", minimum: 0 },
                         },
                     },
                     board: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: false},
-                            path: {type: "string", pattern: "^/"},
-                            developmentOnly: {type: "boolean", default: true},
-                            strategy: {type: "string"},
-                            roles: {type: "array", items: {type: "string"}},
+                            enabled: { type: "boolean", default: false },
+                            path: { type: "string", pattern: "^/" },
+                            developmentOnly: { type: "boolean", default: true },
+                            strategy: { type: "string" },
+                            roles: { type: "array", items: { type: "string" } },
                         },
                     },
-                    shutdownTimeoutMs: {type: "integer", minimum: 0, default: 10000},
+                    shutdownTimeoutMs: { type: "integer", minimum: 0, default: 10000 },
                 },
             },
             cqrs: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
-                    maxDepth: {type: "integer", minimum: 0, default: 8},
-                    timeoutMs: {type: "integer", minimum: 0},
-                    allowCommandDispatchFromQuery: {type: "boolean", default: false},
+                    enabled: { type: "boolean", default: false },
+                    maxDepth: { type: "integer", minimum: 0, default: 8 },
+                    timeoutMs: { type: "integer", minimum: 0 },
+                    allowCommandDispatchFromQuery: { type: "boolean", default: false },
                     idempotency: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: false},
-                            ttlMs: {type: "integer", minimum: 1},
-                            token: {type: "string"},
+                            enabled: { type: "boolean", default: false },
+                            ttlMs: { type: "integer", minimum: 1 },
+                            token: { type: "string" },
                         },
                     },
                     async: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: false},
-                            transport: {type: "string"},
-                            queue: {type: "string"},
+                            enabled: { type: "boolean", default: false },
+                            transport: { type: "string" },
+                            queue: { type: "string" },
                         },
                     },
                     events: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: true},
-                            outbox: {type: "boolean", default: false},
+                            enabled: { type: "boolean", default: true },
+                            outbox: { type: "boolean", default: false },
                         },
                     },
                 },
@@ -1249,26 +1306,26 @@ export function getConfigJsonSchema(): Record<string, any> {
             modules: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: true},
-                    install: {type: "array", items: {type: "string", minLength: 1}, uniqueItems: true},
-                    strict: {type: "boolean", default: false},
+                    enabled: { type: "boolean", default: true },
+                    install: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+                    strict: { type: "boolean", default: false },
                     modules: {
                         type: "object",
                         additionalProperties: {
                             oneOf: [
-                                {type: "boolean"},
+                                { type: "boolean" },
                                 {
                                     type: "object",
                                     properties: {
-                                        enabled: {type: "boolean"},
+                                        enabled: { type: "boolean" },
                                         capabilities: {
                                             oneOf: [
-                                                {type: "array", items: {type: "string"}, uniqueItems: true},
-                                                {type: "object", additionalProperties: {type: "boolean"}},
+                                                { type: "array", items: { type: "string" }, uniqueItems: true },
+                                                { type: "object", additionalProperties: { type: "boolean" } },
                                             ],
                                         },
-                                        adapter: {type: "string"},
-                                        options: {type: "object"},
+                                        adapter: { type: "string" },
+                                        options: { type: "object" },
                                     },
                                 },
                             ],
@@ -1279,35 +1336,35 @@ export function getConfigJsonSchema(): Record<string, any> {
             ai: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
-                    provider: {type: "string"},
-                    model: {type: "string"},
+                    enabled: { type: "boolean", default: false },
+                    provider: { type: "string" },
+                    model: { type: "string" },
                     providers: {
                         type: "object",
                         additionalProperties: {
                             type: "object",
                             properties: {
-                                type: {type: "string"},
-                                apiKeyEnv: {type: "string"},
-                                baseUrl: {type: "string", format: "uri"},
-                                model: {type: "string"},
-                                options: {type: "object"},
+                                type: { type: "string" },
+                                apiKeyEnv: { type: "string" },
+                                baseUrl: { type: "string", format: "uri" },
+                                model: { type: "string" },
+                                options: { type: "object" },
                             },
                         },
                     },
                     defaults: {
                         type: "object",
                         properties: {
-                            temperature: {type: "number", minimum: 0},
-                            maxTokens: {type: "integer", minimum: 1},
-                            timeoutMs: {type: "integer", minimum: 0},
+                            temperature: { type: "number", minimum: 0 },
+                            maxTokens: { type: "integer", minimum: 1 },
+                            timeoutMs: { type: "integer", minimum: 0 },
                         },
                     },
                     usage: {
                         type: "object",
                         properties: {
-                            enabled: {type: "boolean", default: true},
-                            currency: {type: "string"},
+                            enabled: { type: "boolean", default: true },
+                            currency: { type: "string" },
                         },
                     },
                 },
@@ -1315,16 +1372,16 @@ export function getConfigJsonSchema(): Record<string, any> {
             agents: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: true},
-                    maxSteps: {type: "integer", minimum: 1, default: 8},
-                    timeoutMs: {type: "integer", minimum: 0},
-                    defaultProvider: {type: "string"},
-                    defaultModel: {type: "string"},
+                    enabled: { type: "boolean", default: true },
+                    maxSteps: { type: "integer", minimum: 1, default: 8 },
+                    timeoutMs: { type: "integer", minimum: 0 },
+                    defaultProvider: { type: "string" },
+                    defaultModel: { type: "string" },
                     expose: {
                         type: "object",
                         properties: {
-                            http: {type: "boolean", default: false},
-                            mcp: {type: "boolean", default: false},
+                            http: { type: "boolean", default: false },
+                            mcp: { type: "boolean", default: false },
                         },
                     },
                 },
@@ -1332,42 +1389,42 @@ export function getConfigJsonSchema(): Record<string, any> {
             vault: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
-                    provider: {type: "string", default: "local"},
-                    masterKeyEnv: {type: "string", default: "RAITON_VAULT_MASTER_KEY"},
-                    defaultKeyId: {type: "string"},
-                    rotationDays: {type: "integer", minimum: 0},
-                    keyPrefix: {type: "string"},
+                    enabled: { type: "boolean", default: false },
+                    provider: { type: "string", default: "local" },
+                    masterKeyEnv: { type: "string", default: "RAITON_VAULT_MASTER_KEY" },
+                    defaultKeyId: { type: "string" },
+                    rotationDays: { type: "integer", minimum: 0 },
+                    keyPrefix: { type: "string" },
                 },
             },
             pqc: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: false},
-                    provider: {type: "string", default: "auto"},
-                    defaultScheme: {enum: [...PQC_SCHEME_IDS], default: "hybrid-x25519-ml-kem-768"},
-                    defaultSignature: {enum: [...PQC_SIGNATURE_ALGORITHMS], default: "ml-dsa-65"},
-                    enforceHybrid: {type: "boolean", default: false},
-                    allowLegacyDecrypt: {type: "boolean", default: false},
-                    defaultKeyId: {type: "string", minLength: 1},
-                    maxPayloadBytes: {type: "integer", minimum: 1, default: 16 * 1024 * 1024},
+                    enabled: { type: "boolean", default: false },
+                    provider: { type: "string", default: "auto" },
+                    defaultScheme: { enum: [...PQC_SCHEME_IDS], default: "hybrid-x25519-ml-kem-768" },
+                    defaultSignature: { enum: [...PQC_SIGNATURE_ALGORITHMS], default: "ml-dsa-65" },
+                    enforceHybrid: { type: "boolean", default: false },
+                    allowLegacyDecrypt: { type: "boolean", default: false },
+                    defaultKeyId: { type: "string", minLength: 1 },
+                    maxPayloadBytes: { type: "integer", minimum: 1, default: 16 * 1024 * 1024 },
                 },
             },
             kits: {
                 type: "object",
                 properties: {
-                    enabled: {type: "boolean", default: true},
-                    install: {type: "array", items: {type: "string", minLength: 1}, uniqueItems: true},
+                    enabled: { type: "boolean", default: true },
+                    install: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
                     kits: {
                         type: "object",
                         additionalProperties: {
                             type: "object",
                             properties: {
-                                enabled: {type: "boolean"},
+                                enabled: { type: "boolean" },
                                 capabilities: {
                                     oneOf: [
-                                        {type: "array", items: {type: "string"}, uniqueItems: true},
-                                        {type: "object", additionalProperties: {type: "boolean"}},
+                                        { type: "array", items: { type: "string" }, uniqueItems: true },
+                                        { type: "object", additionalProperties: { type: "boolean" } },
                                     ],
                                 },
                             },
@@ -1378,8 +1435,8 @@ export function getConfigJsonSchema(): Record<string, any> {
             docs: {
                 type: "object",
                 properties: {
-                    dir: {type: "string"},
-                    lang: {enum: ["fr", "en"]},
+                    dir: { type: "string" },
+                    lang: { enum: ["fr", "en"] },
                 },
             },
         },

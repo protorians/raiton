@@ -1,5 +1,5 @@
-import type {AuthConfigInterface, AuthPolicyInterface} from "../../types/auth.ts";
-import {AuthRegistry} from "../../core/auth/registry.ts";
+import type { AuthConfigInterface, AuthPolicyInterface } from "../../types/auth.ts";
+import { AuthRegistry } from "../../core/auth/registry.ts";
 
 export interface OpenApiSecurityScheme {
     type: "http" | "apiKey" | "oauth2" | "openIdConnect";
@@ -43,8 +43,7 @@ export function buildSecuritySchemes(config: AuthConfigInterface): Record<string
 
     for (const [name, definition] of Object.entries(config.strategies ?? {})) {
         if (definition.enabled === false) continue;
-        const schemeName = schemeNameFor(name, definition.type)
-            .replace(/[^A-Za-z0-9_.-]/g, "_");
+        const schemeName = schemeNameFor(name, definition.type).replace(/[^A-Za-z0-9_.-]/g, "_");
         if (schemes[schemeName]) continue;
 
         switch (definition.type) {
@@ -53,7 +52,7 @@ export function buildSecuritySchemes(config: AuthConfigInterface): Record<string
                 schemes[schemeName] = {
                     type: "http",
                     scheme: "bearer",
-                    ...(definition.type === "jwt" ? {bearerFormat: "JWT"} : {}),
+                    ...(definition.type === "jwt" ? { bearerFormat: "JWT" } : {}),
                     description: "Bearer token authentication",
                 };
                 break;
@@ -73,21 +72,24 @@ export function buildSecuritySchemes(config: AuthConfigInterface): Record<string
                 break;
             case "oauth2":
             case "oidc":
-                schemes[schemeName] = definition.type === "oidc" && definition.authorizationUrl
-                    ? {
-                        type: "openIdConnect",
-                        openIdConnectUrl: definition.authorizationUrl,
-                    }
-                    : {
-                        type: "oauth2",
-                        flows: {
-                            authorizationCode: {
-                                authorizationUrl: definition.authorizationUrl ?? "",
-                                tokenUrl: definition.tokenUrl ?? "",
-                                scopes: Object.fromEntries((definition.scopes ?? []).map(scope => [scope, scope])),
-                            },
-                        },
-                    };
+                schemes[schemeName] =
+                    definition.type === "oidc" && definition.authorizationUrl
+                        ? {
+                              type: "openIdConnect",
+                              openIdConnectUrl: definition.authorizationUrl,
+                          }
+                        : {
+                              type: "oauth2",
+                              flows: {
+                                  authorizationCode: {
+                                      authorizationUrl: definition.authorizationUrl ?? "",
+                                      tokenUrl: definition.tokenUrl ?? "",
+                                      scopes: Object.fromEntries(
+                                          (definition.scopes ?? []).map((scope) => [scope, scope]),
+                                      ),
+                                  },
+                              },
+                          };
                 break;
             default:
                 break;
@@ -125,11 +127,13 @@ export function authSecurityRequirements(
     const names = policy.schemes?.length
         ? policy.schemes
         : (policy.strategies.length
-            ? policy.strategies
-            : (config.defaultStrategy ? [config.defaultStrategy] : Object.keys(config.strategies ?? {})))
-            .map(strategy => securitySchemeForStrategy(strategy, config));
+              ? policy.strategies
+              : config.defaultStrategy
+                ? [config.defaultStrategy]
+                : Object.keys(config.strategies ?? {})
+          ).map((strategy) => securitySchemeForStrategy(strategy, config));
 
     if (!names.length) return [];
     const scheme = names[0];
-    return [{[scheme]: policy.scopes ?? []}];
+    return [{ [scheme]: policy.scopes ?? [] }];
 }

@@ -12,11 +12,7 @@ import type {
     QueueBackendInterface,
     QueueMessageInterface,
 } from "../../../types/index.ts";
-import {
-    QUEUE_TRANSPORT_CAPABILITIES,
-    acceptedReceipt,
-    subscriptionMatches,
-} from "./transport.ts";
+import { QUEUE_TRANSPORT_CAPABILITIES, acceptedReceipt, subscriptionMatches } from "./transport.ts";
 
 interface QueueSubscription {
     subscription: EventSubscriptionInterface;
@@ -58,7 +54,7 @@ export class QueueEventTransport implements EventTransportInterface {
         for (const state of this.subscriptions.values()) {
             state.running = false;
         }
-        await Promise.allSettled([...this.subscriptions.values()].map(state => state.closed));
+        await Promise.allSettled([...this.subscriptions.values()].map((state) => state.closed));
         this.subscriptions.clear();
         await this.backend.disconnect();
         this._connected = false;
@@ -88,7 +84,7 @@ export class QueueEventTransport implements EventTransportInterface {
         handler: EventDeliveryHandlerType,
     ): Promise<EventSubscriptionHandleInterface> {
         let done: () => void = () => undefined;
-        const closed = new Promise<void>(resolve => {
+        const closed = new Promise<void>((resolve) => {
             done = resolve;
         });
         const state: QueueSubscription = {
@@ -117,13 +113,13 @@ export class QueueEventTransport implements EventTransportInterface {
             while (state.running) {
                 let messages: QueueMessageInterface[];
                 try {
-                    messages = await this.backend.dequeue(state.subscription.queue, {blockMs: 500, count});
+                    messages = await this.backend.dequeue(state.subscription.queue, { blockMs: 500, count });
                 } catch {
                     await sleep(500);
                     continue;
                 }
                 if (!messages.length) continue;
-                await Promise.all(messages.map(message => this.deliver(state, message)));
+                await Promise.all(messages.map((message) => this.deliver(state, message)));
             }
         } finally {
             state.done();
@@ -133,7 +129,7 @@ export class QueueEventTransport implements EventTransportInterface {
     private async deliver(state: QueueSubscription, message: QueueMessageInterface): Promise<void> {
         const delivery: EventDeliveryInterface = {
             envelope: message.payload as EventEnvelope,
-            receipt: {queue: state.subscription.queue, receipt: message.receipt},
+            receipt: { queue: state.subscription.queue, receipt: message.receipt },
             attempt: (message.attempts ?? 0) + 1,
             redelivered: (message.attempts ?? 0) > 0,
             transport: this.name,
@@ -173,4 +169,4 @@ export class QueueEventTransport implements EventTransportInterface {
     }
 }
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

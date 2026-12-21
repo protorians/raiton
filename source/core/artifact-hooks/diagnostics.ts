@@ -1,6 +1,6 @@
-import {ERROR_CATALOG, errorDocsUrl} from "../../framework/errors/catalog.ts";
-import {HttpStatus} from "../../framework/enums/http-status.enum.ts";
-import type {ArtifactOrigin, HookDiagnostic, HookDiagnosticSeverity} from "../../types/index.ts";
+import { ERROR_CATALOG, errorDocsUrl } from "../../framework/errors/catalog.ts";
+import { HttpStatus } from "../../framework/enums/http-status.enum.ts";
+import type { ArtifactOrigin, HookDiagnostic, HookDiagnosticSeverity } from "../../types/index.ts";
 
 export const HOOK_DOCS_PATH = "user-guide/hooks.md";
 
@@ -87,11 +87,11 @@ export function hookDiagnostic(code: string, options: HookDiagnosticOptions = {}
         message: options.message ?? definition.message,
         action: options.action ?? definition.action,
         docsUrl: errorDocsUrl(HOOK_DOCS_PATH),
-        ...(options.target ? {target: options.target} : {}),
-        ...(options.method ? {method: options.method} : {}),
-        ...(options.phase ? {phase: options.phase} : {}),
-        ...(options.origin ? {origin: options.origin} : {}),
-        ...(options.location ? {location: options.location} : {}),
+        ...(options.target ? { target: options.target } : {}),
+        ...(options.method ? { method: options.method } : {}),
+        ...(options.phase ? { phase: options.phase } : {}),
+        ...(options.origin ? { origin: options.origin } : {}),
+        ...(options.location ? { location: options.location } : {}),
     };
 }
 
@@ -114,9 +114,9 @@ export class ArtifactHookError extends Error {
             message: this.message,
             action: this.diagnostic.action,
             docsUrl: this.diagnostic.docsUrl,
-            ...(this.diagnostic.target ? {target: this.diagnostic.target} : {}),
-            ...(this.diagnostic.method ? {method: this.diagnostic.method} : {}),
-            ...(this.diagnostic.phase ? {phase: this.diagnostic.phase} : {}),
+            ...(this.diagnostic.target ? { target: this.diagnostic.target } : {}),
+            ...(this.diagnostic.method ? { method: this.diagnostic.method } : {}),
+            ...(this.diagnostic.phase ? { phase: this.diagnostic.phase } : {}),
         };
     }
 }

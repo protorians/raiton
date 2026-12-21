@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
 
 export interface AgentMetadata {
     name?: string;
@@ -45,7 +45,7 @@ export function getAgentMetadata(target: any): AgentMetadata {
 export function pushAgentTool(target: any, tool: AgentToolMetadata): void {
     const holder = holderOf(target);
     const tools = getAgentTools(holder);
-    if (tools.some(entry => entry.propertyKey === tool.propertyKey)) {
+    if (tools.some((entry) => entry.propertyKey === tool.propertyKey)) {
         throw new Error(`Agent tool "${tool.propertyKey}" is declared twice`);
     }
     tools.push(tool);
@@ -60,7 +60,7 @@ export function getAgentTools(target: any): AgentToolMetadata[] {
 export function pushAgentGuardrail(target: any, guardrail: AgentGuardrailMetadata): void {
     const holder = holderOf(target);
     const guardrails = getAgentGuardrails(holder);
-    if (guardrails.some(entry => entry.propertyKey === guardrail.propertyKey)) {
+    if (guardrails.some((entry) => entry.propertyKey === guardrail.propertyKey)) {
         throw new Error(`Agent guardrail "${guardrail.propertyKey}" is declared twice`);
     }
     guardrails.push(guardrail);

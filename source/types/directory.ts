@@ -1,5 +1,3 @@
-
-
 export interface FileStatInfoInterface {
     absolute: string;
     relative: string;

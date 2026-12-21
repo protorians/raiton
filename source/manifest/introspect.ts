@@ -1,11 +1,11 @@
-import {RaitonBuilder} from "../core/builder.ts";
-import {RaitonThread} from "../core/thread.ts";
-import {Raiton} from "../core/raiton.ts";
-import {RaitonConfig} from "../core/config/config.ts";
-import type {ApplicationInterface} from "../types/application.ts";
-import {generateManifest, type GenerateManifestOptions} from "./manifest.ts";
-import {type ProjectManifest, validateManifest} from "./schema.ts";
-import {setDebugContext} from "../debug/runtime.ts";
+import { RaitonBuilder } from "../core/builder.ts";
+import { RaitonThread } from "../core/thread.ts";
+import { Raiton } from "../core/raiton.ts";
+import { RaitonConfig } from "../core/config/config.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import { generateManifest, type GenerateManifestOptions } from "./manifest.ts";
+import { type ProjectManifest, validateManifest } from "./schema.ts";
+import { setDebugContext } from "../debug/runtime.ts";
 
 export interface Introspection {
     builder: RaitonBuilder;
@@ -24,12 +24,12 @@ export async function introspectProject(
     workdir = process.cwd(),
     options: GenerateManifestOptions = {},
 ): Promise<Introspection> {
-    await RaitonConfig.sync(workdir, {force: true});
+    await RaitonConfig.sync(workdir, { force: true });
 
     RaitonThread.reset();
     Raiton.resetThread();
 
-    const builder = new RaitonBuilder(workdir, {serve: false, hmr: false, compile: false});
+    const builder = new RaitonBuilder(workdir, { serve: false, hmr: false, compile: false });
     await builder.prepare();
     await builder.boot();
 
@@ -38,15 +38,15 @@ export async function introspectProject(
     if (!thread || !application) {
         throw new Error(
             `No application was created by ${builder.bootstrapper ?? "the bootstrapper"}. ` +
-            `Ensure its default export calls thread.setup({ application }).run().`
+                `Ensure its default export calls thread.setup({ application }).run().`,
         );
     }
 
     // CLI introspection knows the project root even when the bootstrapper did
     // not pass it to the Application: align debug session paths.
-    setDebugContext({workdir, application});
+    setDebugContext({ workdir, application });
 
-    const manifest = generateManifest({workdir, refresh: true, ...options});
+    const manifest = generateManifest({ workdir, refresh: true, ...options });
     return {
         builder,
         thread,

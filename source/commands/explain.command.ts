@@ -1,12 +1,12 @@
-import {RaitonCommand} from "../core/command.ts";
-import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
-import {canPrompt, promptInput, promptSelect, withSpinner} from "../bin/cli-ui.ts";
-import {RaitonConfig} from "../core/config/config.ts";
-import {resolveDebugConfig} from "../debug/config.ts";
-import {remoteDebug} from "../debug/cli.ts";
-import {findRequest, lastRequest, listRequests} from "../debug/requests.ts";
-import {explainEntry, explainHuman} from "../debug/explain.ts";
-import {asCliError} from "./debug.shared.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CliError, ExitCode, fail, print, silenceStdout } from "../bin/cli-output.ts";
+import { canPrompt, promptInput, promptSelect, withSpinner } from "../bin/cli-ui.ts";
+import { RaitonConfig } from "../core/config/config.ts";
+import { resolveDebugConfig } from "../debug/config.ts";
+import { remoteDebug } from "../debug/cli.ts";
+import { findRequest, lastRequest, listRequests } from "../debug/requests.ts";
+import { explainEntry, explainHuman } from "../debug/explain.ts";
+import { asCliError } from "./debug.shared.ts";
 
 interface ExplainOptions {
     last?: boolean;
@@ -29,8 +29,7 @@ export default class ExplainCommand extends RaitonCommand {
             .option("--url <base>", "Target an already running application")
             .option("--token <token>", "Debug token for a protected surface")
             .option("--json", "Emit one JSON document on stdout")
-            .action((requestId: string | undefined, options: ExplainOptions) =>
-                this.action(requestId, options));
+            .action((requestId: string | undefined, options: ExplainOptions) => this.action(requestId, options));
     }
 
     private async action(requestId: string | undefined, options: ExplainOptions): Promise<void> {
@@ -55,11 +54,11 @@ export default class ExplainCommand extends RaitonCommand {
                     exitCode: ExitCode.USAGE,
                 });
             }
-            const recent = listRequests({limit: 20, workdir: this.workdir});
+            const recent = listRequests({ limit: 20, workdir: this.workdir });
             if (recent.requests.length) {
                 requestId = await promptSelect({
                     message: "Which request do you want to explain?",
-                    choices: recent.requests.map(entry => ({
+                    choices: recent.requests.map((entry) => ({
                         name: `${entry.method.padEnd(6)} ${entry.route} → ${entry.status} (${entry.durationMs}ms)`,
                         value: entry.requestId,
                         description: entry.startedAt,
@@ -77,22 +76,24 @@ export default class ExplainCommand extends RaitonCommand {
             }
         }
 
-        await RaitonConfig.sync(this.workdir, {force: true});
-        const debugConfig = resolveDebugConfig({development: true, workdir: this.workdir});
+        await RaitonConfig.sync(this.workdir, { force: true });
+        const debugConfig = resolveDebugConfig({ development: true, workdir: this.workdir });
         const target = options.url?.replace(/\/+$/, "") ?? configuredBaseUrl();
-        const remotePath = options.last || requestId === "last"
-            ? "/__raiton/explain/last"
-            : `/__raiton/explain/${encodeURIComponent(String(requestId))}`;
+        const remotePath =
+            options.last || requestId === "last"
+                ? "/__raiton/explain/last"
+                : `/__raiton/explain/${encodeURIComponent(String(requestId))}`;
 
         let explanation;
         try {
             const response = await withSpinner(
                 "Looking up the request...",
-                () => remoteDebug(
-                    {baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300},
-                    `${remotePath}${options.verbose ? "?verbose=true" : ""}`,
-                ),
-                {json: options.json, successText: "Request looked up."},
+                () =>
+                    remoteDebug(
+                        { baseUrl: target, token: options.token, timeoutMs: options.url ? 1_500 : 300 },
+                        `${remotePath}${options.verbose ? "?verbose=true" : ""}`,
+                    ),
+                { json: options.json, successText: "Request looked up." },
             );
             if (response.status === 200 && response.body?.diagnosis) {
                 explanation = response.body;
@@ -109,10 +110,11 @@ export default class ExplainCommand extends RaitonCommand {
         }
 
         if (!explanation) {
-            const lookup = options.last || requestId === "last"
-                ? lastRequest(this.workdir)
-                : findRequest(String(requestId), this.workdir);
-            if (lookup) explanation = explainEntry(lookup.entry, {verbose: options.verbose});
+            const lookup =
+                options.last || requestId === "last"
+                    ? lastRequest(this.workdir)
+                    : findRequest(String(requestId), this.workdir);
+            if (lookup) explanation = explainEntry(lookup.entry, { verbose: options.verbose });
         }
 
         if (!explanation) {
@@ -130,7 +132,7 @@ export default class ExplainCommand extends RaitonCommand {
             });
         }
 
-        return {explanation, text: explainHuman(explanation)};
+        return { explanation, text: explainHuman(explanation) };
     }
 }
 

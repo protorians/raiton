@@ -6,8 +6,8 @@ import type {
     QueueCountsInterface,
     QueueServiceInterface,
 } from "../../types/queues.ts";
-import {Injection} from "../injection/injection.ts";
-import {QueueRegistry} from "./registry.ts";
+import { Injection } from "../injection/injection.ts";
+import { QueueRegistry } from "./registry.ts";
 
 const MAX_PAYLOAD_BYTES = 1_048_576;
 
@@ -45,12 +45,14 @@ export class QueueService<TData = any> implements QueueServiceInterface<TData> {
         const backend = await this.resolveBackend();
         const config = QueueRegistry.queue(this.name);
         return backend.add(this.name, name, data, {
-            ...(config?.attempts !== undefined ? {attempts: config.attempts} : {}),
+            ...(config?.attempts !== undefined ? { attempts: config.attempts } : {}),
             ...options,
         }) as Promise<JobInterface<TData>>;
     }
 
-    async addBulk(jobs: Array<{name: string; data: TData; options?: JobOptionsInterface}>): Promise<Array<JobInterface<TData>>> {
+    async addBulk(
+        jobs: Array<{ name: string; data: TData; options?: JobOptionsInterface }>,
+    ): Promise<Array<JobInterface<TData>>> {
         for (const job of jobs) this.assertPayload(job.data);
         const backend = await this.resolveBackend();
         return backend.addBulk(this.name, jobs) as Promise<Array<JobInterface<TData>>>;
@@ -114,7 +116,7 @@ export class QueueService<TData = any> implements QueueServiceInterface<TData> {
         if (bytes > allowed) {
             throw new Error(
                 `Job payload for queue "${this.name}" exceeds ${allowed} bytes (received ${bytes}). ` +
-                `Reduce the payload or reference the data by id.`,
+                    `Reduce the payload or reference the data by id.`,
             );
         }
     }

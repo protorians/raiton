@@ -1,4 +1,4 @@
-import type {CqrsContextInterface, CqrsMiddleware} from "../../types/cqrs.ts";
+import type { CqrsContextInterface, CqrsMiddleware } from "../../types/cqrs.ts";
 
 /**
  * Ordered CQRS middleware pipeline (spec 009). Middlewares run in registration

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import {execSync} from "node:child_process";
-import {readFileSync, writeFileSync, existsSync} from "node:fs";
+import { execSync } from "node:child_process";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 
 type Increment = "major" | "minor" | "patch";
@@ -34,7 +34,9 @@ function parseArgs(argv: string[]): CliOptions {
 }
 
 function run(command: string): string {
-    return execSync(command, {stdio: ["ignore", "pipe", "ignore"]}).toString().trim();
+    return execSync(command, { stdio: ["ignore", "pipe", "ignore"] })
+        .toString()
+        .trim();
 }
 
 function getUpstreamRef(): string | null {
@@ -47,11 +49,7 @@ function getUpstreamRef(): string | null {
 
 function getCurrentBranch(): string {
     try {
-        return (
-            process.env.CI_BRANCH ||
-            process.env.GITHUB_REF_NAME ||
-            run("git rev-parse --abbrev-ref HEAD")
-        );
+        return process.env.CI_BRANCH || process.env.GITHUB_REF_NAME || run("git rev-parse --abbrev-ref HEAD");
     } catch {
         return "main";
     }
@@ -141,24 +139,30 @@ function getAllCommits(): CommitInfo[] {
  *  3. branche amont (commits non poussés)
  *  4. historique complet (aucune base configurée)
  */
-function getCommitsForVersion(
-    baseOverride?: string
-): VersionRange {
+function getCommitsForVersion(baseOverride?: string): VersionRange {
     if (baseOverride) {
-        return {base: baseOverride, label: "base explicite (--base)", commits: getCommitsInRange(`${baseOverride}..HEAD`)};
+        return {
+            base: baseOverride,
+            label: "base explicite (--base)",
+            commits: getCommitsInRange(`${baseOverride}..HEAD`),
+        };
     }
 
     const tag = getLastReleaseTag();
     if (tag) {
-        return {base: tag, label: "dernier tag de release", commits: getCommitsSinceTag(tag)};
+        return { base: tag, label: "dernier tag de release", commits: getCommitsSinceTag(tag) };
     }
 
     const upstream = getUpstreamRef();
     if (upstream) {
-        return {base: upstream, label: "branche amont (commits non poussés)", commits: getCommitsInRange(`${upstream}..HEAD`)};
+        return {
+            base: upstream,
+            label: "branche amont (commits non poussés)",
+            commits: getCommitsInRange(`${upstream}..HEAD`),
+        };
     }
 
-    return {base: null, label: "historique complet", commits: getAllCommits()};
+    return { base: null, label: "historique complet", commits: getAllCommits() };
 }
 
 // @ts-ignore
@@ -184,7 +188,7 @@ function validateCommits(commits: CommitInfo[]): ValidationResult {
     for (const commit of commits) {
         (isConventional(commit) ? valid : invalid).push(commit);
     }
-    return {valid, invalid};
+    return { valid, invalid };
 }
 
 function classifyCommit(commit: CommitInfo): Increment | null {
@@ -201,8 +205,8 @@ function classifyCommit(commit: CommitInfo): Increment | null {
         return null;
     }
 
-    const {type, breaking} = match.groups;
-    const normalizedType = type?.toLowerCase() || '';
+    const { type, breaking } = match.groups;
+    const normalizedType = type?.toLowerCase() || "";
 
     if (breaking === "!") return "major";
     if (MINOR_TYPES.has(normalizedType)) return "minor";
@@ -265,7 +269,7 @@ function renderChangelogSection(
     version: string,
     previousTag: string | null,
     commits: CommitInfo[],
-    repoUrl: string
+    repoUrl: string,
 ): string {
     const date = new Date().toISOString().slice(0, 10);
     const title = previousTag
@@ -291,12 +295,7 @@ function renderChangelogSection(
     return lines.join("\n");
 }
 
-function writeChangelog(
-    version: string,
-    previousTag: string | null,
-    commits: CommitInfo[],
-    cwd: string
-): void {
+function writeChangelog(version: string, previousTag: string | null, commits: CommitInfo[], cwd: string): void {
     const repoUrl = getRepoUrl();
     const changelogPath = path.resolve(cwd, "CHANGELOG.md");
     const section = renderChangelogSection(version, previousTag, commits, repoUrl);
@@ -321,13 +320,14 @@ interface SemVer {
 function parseSemVer(version: string): SemVer {
     const [versionPart, ...preReleaseParts] = version.split("-");
     const preReleasePart = preReleaseParts.join("-"); // gère les suffixes contenant des "-"
-    const parts = versionPart?.split(".").map((n) => {
-        const parsed = Number(n);
-        if (Number.isNaN(parsed)) {
-            throw new Error(`Version invalide dans package.json : "${version}"`);
-        }
-        return parsed;
-    }) || [];
+    const parts =
+        versionPart?.split(".").map((n) => {
+            const parsed = Number(n);
+            if (Number.isNaN(parsed)) {
+                throw new Error(`Version invalide dans package.json : "${version}"`);
+            }
+            return parsed;
+        }) || [];
     const [major = 0, minor = 0, patch = 0] = parts;
 
     let preReleaseType: string | null = null;
@@ -340,7 +340,7 @@ function parseSemVer(version: string): SemVer {
         }
     }
 
-    return {major, minor, patch, preReleaseType, preReleaseNum};
+    return { major, minor, patch, preReleaseType, preReleaseNum };
 }
 
 function detectBranchPreReleaseType(branch: string): string | null {
@@ -350,7 +350,7 @@ function detectBranchPreReleaseType(branch: string): string | null {
 
 function computeNextVersion(current: string, increment: Increment, branch: string): string {
     const currentSemVer = parseSemVer(current);
-    const {major, minor, patch} = currentSemVer;
+    const { major, minor, patch } = currentSemVer;
     const branchPreType = detectBranchPreReleaseType(branch);
 
     let base: string;
@@ -387,7 +387,7 @@ function updateVersion(
     branch: string,
     commits: CommitInfo[],
     previousTag: string | null,
-    options: CliOptions
+    options: CliOptions,
 ): { previous: string; next: string; tag: string | null; changelog: boolean } {
     const packageJsonPath = path.resolve(options.cwd, "package.json");
     if (!existsSync(packageJsonPath)) {
@@ -421,7 +421,7 @@ function updateVersion(
         changelog = true;
     }
 
-    return {previous: currentVersion, next: nextVersion, tag, changelog};
+    return { previous: currentVersion, next: nextVersion, tag, changelog };
 }
 
 function logValidationError(options: CliOptions, invalid: CommitInfo[]) {
@@ -434,8 +434,8 @@ function logValidationError(options: CliOptions, invalid: CommitInfo[]) {
                     invalidCommits: invalid.map((c) => c.subject),
                 },
                 null,
-                2
-            )
+                2,
+            ),
         );
         return;
     }
@@ -447,7 +447,7 @@ function logValidationError(options: CliOptions, invalid: CommitInfo[]) {
     }
     console.error("");
     console.error(
-        "Corrige ces messages de commit (rebase interactif) ou relance avec --allow-non-conventional pour les ignorer."
+        "Corrige ces messages de commit (rebase interactif) ou relance avec --allow-non-conventional pour les ignorer.",
     );
 }
 
@@ -464,9 +464,7 @@ function log(options: CliOptions, data: Record<string, unknown>) {
     console.log(`Commits analysés : ${data.commitCount}`);
     console.log(`Increment déterminé : ${data.increment}`);
     const prefix = data.status === "dry-run" ? "[dry-run] " : "";
-    console.log(
-        `${prefix}Version : ${data.previousVersion} -> ${data.nextVersion} (branche: ${data.branch})`
-    );
+    console.log(`${prefix}Version : ${data.previousVersion} -> ${data.nextVersion} (branche: ${data.branch})`);
     if (data.tag) {
         console.log(`Tag créé : ${data.tag}`);
     }
@@ -478,7 +476,7 @@ function log(options: CliOptions, data: Record<string, unknown>) {
 function main() {
     const options = parseArgs(process.argv.slice(2));
     const branch = getCurrentBranch();
-    const {base, label, commits} = getCommitsForVersion(options.base);
+    const { base, label, commits } = getCommitsForVersion(options.base);
 
     if (commits.length === 0) {
         log(options, {
@@ -494,7 +492,7 @@ function main() {
     }
 
     if (!options.allowNonConventional) {
-        const {invalid} = validateCommits(commits);
+        const { invalid } = validateCommits(commits);
         if (invalid.length > 0) {
             logValidationError(options, invalid);
             process.exitCode = 1;
@@ -522,14 +520,8 @@ function main() {
         return;
     }
 
-    const previousTag = (base && RELEASE_TAG_RE.test(base)) ? base : null;
-    const {previous, next, tag, changelog} = updateVersion(
-        increment,
-        branch,
-        commits,
-        previousTag,
-        options
-    );
+    const previousTag = base && RELEASE_TAG_RE.test(base) ? base : null;
+    const { previous, next, tag, changelog } = updateVersion(increment, branch, commits, previousTag, options);
 
     log(options, {
         ...summary,

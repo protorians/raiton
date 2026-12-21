@@ -1,8 +1,8 @@
-import type {RequestContext} from "../../core/context.ts";
-import type {ETagOptions, ETagResult} from "./types.ts";
-import {HttpStatus} from "../enums/index.ts";
+import type { RequestContext } from "../../core/context.ts";
+import type { ETagOptions, ETagResult } from "./types.ts";
+import { HttpStatus } from "../enums/index.ts";
 
-const DEFAULT_HEADER_NAME = 'ETag';
+const DEFAULT_HEADER_NAME = "ETag";
 
 /**
  * Hachage FNV-1a (32 bits) utilisé par défaut pour générer une valeur d'ETag
@@ -22,10 +22,10 @@ function fnv1a(input: string): string {
  * que les runtimes du framework le font avant l'envoi.
  */
 function serialize(body: any): string {
-    if (body === undefined || body === null) return '';
-    if (typeof body === 'string') return body;
+    if (body === undefined || body === null) return "";
+    if (typeof body === "string") return body;
     if (Buffer.isBuffer(body)) return body.toString();
-    if (typeof body === 'object' && !(body instanceof Response)) return JSON.stringify(body);
+    if (typeof body === "object" && !(body instanceof Response)) return JSON.stringify(body);
     return String(body);
 }
 
@@ -42,9 +42,9 @@ export class Etagger {
     private readonly enabled: boolean;
     private readonly weak: boolean;
     private readonly algorithm?: (body: string) => string | Promise<string>;
-    private readonly cacheControl?: ETagOptions['cacheControl'];
+    private readonly cacheControl?: ETagOptions["cacheControl"];
     private readonly headerName: string;
-    private readonly skip?: ETagOptions['skip'];
+    private readonly skip?: ETagOptions["skip"];
 
     constructor(options: ETagOptions = {}) {
         this.enabled = options.enabled ?? true;
@@ -77,10 +77,10 @@ export class Etagger {
      */
     matches(clientTags: string | null | undefined, tag: string): boolean {
         if (!clientTags) return false;
-        const expected = tag.replace(/^W\//, '');
-        return clientTags.split(',').some(part => {
-            const candidate = part.trim().replace(/^W\//, '');
-            return candidate === '*' || candidate === expected;
+        const expected = tag.replace(/^W\//, "");
+        return clientTags.split(",").some((part) => {
+            const candidate = part.trim().replace(/^W\//, "");
+            return candidate === "*" || candidate === expected;
         });
     }
 
@@ -93,16 +93,16 @@ export class Etagger {
 
         const directives: string[] = [];
         if (cc === true) {
-            directives.push('no-cache');
+            directives.push("no-cache");
         } else {
-            if (cc.public) directives.push('public');
-            else directives.push('private');
+            if (cc.public) directives.push("public");
+            else directives.push("private");
             if (cc.maxAge !== undefined) directives.push(`max-age=${cc.maxAge}`);
-            if (cc.noCache) directives.push('no-cache');
-            if (cc.noStore) directives.push('no-store');
-            if (cc.mustRevalidate) directives.push('must-revalidate');
+            if (cc.noCache) directives.push("no-cache");
+            if (cc.noStore) directives.push("no-store");
+            if (cc.mustRevalidate) directives.push("must-revalidate");
         }
-        context.reply.header('Cache-Control', directives.join(', '));
+        context.reply.header("Cache-Control", directives.join(", "));
     }
 
     /**
@@ -112,7 +112,7 @@ export class Etagger {
      */
     async evaluate(context: RequestContext, body: any): Promise<ETagResult> {
         if (!this.enabled || this.skip?.(context, body)) {
-            return {tag: '', body, notModified: false};
+            return { tag: "", body, notModified: false };
         }
 
         const tag = await this.generate(body);
@@ -120,12 +120,12 @@ export class Etagger {
         context.reply.header(header, tag);
         this.applyCacheControl(context);
 
-        const ifNoneMatch = context.req.headers.get('if-none-match');
+        const ifNoneMatch = context.req.headers.get("if-none-match");
         if (this.matches(ifNoneMatch, tag)) {
-            return {tag, body: null, notModified: true};
+            return { tag, body: null, notModified: true };
         }
 
-        return {tag, body, notModified: false};
+        return { tag, body, notModified: false };
     }
 
     /**
@@ -153,13 +153,13 @@ export const defaultEtagger = new Etagger();
  * client déclare déjà posséder la représentation (`If-None-Match`).
  */
 export function etag(options: ETagOptions = {}) {
-    return async ({context, next}: { context: RequestContext; next: () => Promise<any> }) => {
+    return async ({ context, next }: { context: RequestContext; next: () => Promise<any> }) => {
         const reply = context.reply;
         const originalSend = reply.send.bind(reply);
         const etagger = new Etagger(options);
 
         reply.send = (body: any) => {
-            etagger.evaluate(context, body).then(({notModified, body: nextBody}) => {
+            etagger.evaluate(context, body).then(({ notModified, body: nextBody }) => {
                 if (notModified) {
                     reply.status(HttpStatus.NOT_MODIFIED);
                     originalSend(null);

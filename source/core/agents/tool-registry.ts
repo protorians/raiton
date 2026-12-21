@@ -1,6 +1,6 @@
-import type {AgentToolRegistryLike} from "../../types/agent.ts";
-import type {AiToolDefinition} from "../../types/ai.ts";
-import {AgentError} from "./errors.ts";
+import type { AgentToolRegistryLike } from "../../types/agent.ts";
+import type { AiToolDefinition } from "../../types/ai.ts";
+import { AgentError } from "./errors.ts";
 
 /** Registry of tools an agent may call. */
 export class AgentToolRegistry implements AgentToolRegistryLike {
@@ -29,10 +29,10 @@ export class AgentToolRegistry implements AgentToolRegistryLike {
 
     resolve(names?: string[]): AiToolDefinition[] {
         if (!names?.length) return [];
-        return names.map(name => {
+        return names.map((name) => {
             const tool = this.tools.get(name);
             if (!tool) {
-                throw new AgentError("AGENT_TOOL_NOT_FOUND", `Agent tool "${name}" was not found`, {tool: name});
+                throw new AgentError("AGENT_TOOL_NOT_FOUND", `Agent tool "${name}" was not found`, { tool: name });
             }
             return tool;
         });

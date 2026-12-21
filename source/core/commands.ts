@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import {createHash} from "node:crypto";
-import {createRequire} from "node:module";
-import {pathToFileURL} from "node:url";
-import {Command} from "commander";
-import {Logger} from "@protorians/logger";
-import {RaitonCommand} from "./command.ts";
-import {isNodeUsed} from "../bin/constants.ts";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { Command } from "commander";
+import { Logger } from "@protorians/logger";
+import { RaitonCommand } from "./command.ts";
+import { isNodeUsed } from "../bin/constants.ts";
 
 /**
  * Project commands live outside the generated build output so they can be
@@ -29,8 +29,7 @@ export interface ProjectCommandDefinition {
     run?: (...args: any[]) => unknown;
 }
 
-export type RaitonCommandConstructor =
-    new (cli: Command, workdir: string, appdir: string) => RaitonCommand;
+export type RaitonCommandConstructor = new (cli: Command, workdir: string, appdir: string) => RaitonCommand;
 
 export interface CliPackageReference {
     name: string;
@@ -86,13 +85,11 @@ class InlineProjectCommand extends RaitonCommand {
         if (!this.definition.name) {
             throw new Error(
                 "A project command without register() must declare a name " +
-                "(or extend RaitonCommand and implement register()).",
+                    "(or extend RaitonCommand and implement register()).",
             );
         }
 
-        const command = this.cli
-            .command(this.definition.name)
-            .description(this.definition.description ?? "");
+        const command = this.cli.command(this.definition.name).description(this.definition.description ?? "");
 
         if (typeof this.definition.run === "function") {
             command.action(async (...args: any[]) => {
@@ -103,15 +100,13 @@ class InlineProjectCommand extends RaitonCommand {
 }
 
 export class RaitonCommands {
-
     public readonly stack: Set<RaitonCommand> = new Set();
 
     constructor(
         public readonly cli: Command,
         public readonly appdir: string,
-        public readonly workdir: string
-    ) {
-    }
+        public readonly workdir: string,
+    ) {}
 
     /** Absolute directory scanned for application-owned commands. */
     public get projectCommandsDirectory(): string {
@@ -136,7 +131,7 @@ export class RaitonCommands {
 
     /** Register the framework's own commands before project extensions. */
     protected async harvestFrameworkCommands(): Promise<void> {
-        const dir = path.join(this.appdir, 'commands');
+        const dir = path.join(this.appdir, "commands");
 
         if (fs.existsSync(dir)) {
             for (const file of this.commandFiles(dir)) {
@@ -148,7 +143,7 @@ export class RaitonCommands {
             return;
         }
 
-        const {RaitonCommandsRegistry} = await import("../bin/commands.registry.ts");
+        const { RaitonCommandsRegistry } = await import("../bin/commands.registry.ts");
 
         for (const constructor of RaitonCommandsRegistry) {
             this.registerCommand(constructor, constructor.name);
@@ -171,9 +166,7 @@ export class RaitonCommands {
                 const exported = mod?.default ?? mod?.command ?? mod;
                 this.registerCommand(exported, filepath);
             } catch (error: any) {
-                Logger.error(
-                    `Failed to load project command "${file}": ${error?.message ?? error}`,
-                );
+                Logger.error(`Failed to load project command "${file}": ${error?.message ?? error}`);
                 throw error;
             }
         }
@@ -191,9 +184,7 @@ export class RaitonCommands {
         try {
             mod = await this.importCliModule(manifest);
         } catch (error: any) {
-            Logger.error(
-                `Failed to load CLI manifest "${path.basename(manifest)}": ${error?.message ?? error}`,
-            );
+            Logger.error(`Failed to load CLI manifest "${path.basename(manifest)}": ${error?.message ?? error}`);
             throw error;
         }
 
@@ -202,7 +193,7 @@ export class RaitonCommands {
         const loaded = new Set<string>();
 
         // A manifest may also add its own commands or customize the root CLI.
-        await this.applyCliExtension(exported, {source: manifest});
+        await this.applyCliExtension(exported, { source: manifest });
 
         for (const reference of references) {
             if (loaded.has(reference.name)) continue;
@@ -217,9 +208,7 @@ export class RaitonCommands {
                     package: resolved.name,
                 });
             } catch (error: any) {
-                Logger.error(
-                    `Failed to load CLI package "${reference.name}": ${error?.message ?? error}`,
-                );
+                Logger.error(`Failed to load CLI package "${reference.name}": ${error?.message ?? error}`);
                 throw error;
             }
         }
@@ -234,13 +223,15 @@ export class RaitonCommands {
         }
 
         if (Array.isArray(value)) {
-            return value.flatMap(item => {
-                if (typeof item === "string") return [{name: item}];
+            return value.flatMap((item) => {
+                if (typeof item === "string") return [{ name: item }];
                 if (item && typeof item === "object" && typeof (item as any).name === "string") {
-                    return [{
-                        name: (item as any).name,
-                        entry: typeof (item as any).entry === "string" ? (item as any).entry : undefined,
-                    }];
+                    return [
+                        {
+                            name: (item as any).name,
+                            entry: typeof (item as any).entry === "string" ? (item as any).entry : undefined,
+                        },
+                    ];
                 }
                 return [];
             });
@@ -249,12 +240,12 @@ export class RaitonCommands {
         if (value && typeof value === "object") {
             return Object.entries(value).flatMap(([name, config]) => {
                 if (config === false || config === null) return [];
-                if (typeof config === "string") return [{name, entry: config}];
-                if (config === true || config === undefined) return [{name}];
+                if (typeof config === "string") return [{ name, entry: config }];
+                if (config === true || config === undefined) return [{ name }];
                 if (typeof config === "object" && typeof (config as any).entry === "string") {
-                    return [{name, entry: (config as any).entry}];
+                    return [{ name, entry: (config as any).entry }];
                 }
-                return [{name}];
+                return [{ name }];
             });
         }
 
@@ -272,7 +263,7 @@ export class RaitonCommands {
         if (!packageJsonFile) {
             throw new Error(
                 `CLI package "${reference.name}" was not found in node_modules. ` +
-                `Install it or remove it from main.console.ts.`,
+                    `Install it or remove it from main.console.ts.`,
             );
         }
 
@@ -288,11 +279,7 @@ export class RaitonCommands {
 
         if (!entry) {
             const field = packageJson?.raiton?.cli;
-            entry = typeof field === "string"
-                ? field
-                : typeof field?.entry === "string"
-                    ? field.entry
-                    : undefined;
+            entry = typeof field === "string" ? field : typeof field?.entry === "string" ? field.entry : undefined;
         }
 
         if (!entry) {
@@ -306,8 +293,8 @@ export class RaitonCommands {
         if (!entry) {
             throw new Error(
                 `${reference.name} does not expose a CLI entry. ` +
-                `Add main.console.ts at its root, package.json#raiton.cli, ` +
-                `or a "./cli" export.`,
+                    `Add main.console.ts at its root, package.json#raiton.cli, ` +
+                    `or a "./cli" export.`,
             );
         }
 
@@ -317,7 +304,7 @@ export class RaitonCommands {
             throw new Error(`CLI entry for "${reference.name}" was not found: ${absolute}`);
         }
 
-        return {name: reference.name, root, entry: file, packageJson};
+        return { name: reference.name, root, entry: file, packageJson };
     }
 
     protected resolvePackageJson(name: string): string | null {
@@ -351,10 +338,10 @@ export class RaitonCommands {
     }
 
     protected resolveModuleFile(base: string): string | null {
-        const candidates = [base, ...CLI_MODULE_EXTENSIONS.map(extension => `${base}${extension}`)];
+        const candidates = [base, ...CLI_MODULE_EXTENSIONS.map((extension) => `${base}${extension}`)];
 
         if (!path.extname(base)) {
-            candidates.push(...CLI_MODULE_EXTENSIONS.map(extension => path.join(base, `index${extension}`)));
+            candidates.push(...CLI_MODULE_EXTENSIONS.map((extension) => path.join(base, `index${extension}`)));
         }
 
         for (const candidate of candidates) {
@@ -371,7 +358,7 @@ export class RaitonCommands {
     /** Apply a command list, a package extension object or a setup function. */
     protected async applyCliExtension(
         candidate: unknown,
-        options: {source: string; package?: string},
+        options: { source: string; package?: string },
     ): Promise<void> {
         if (!candidate) return;
 
@@ -384,8 +371,8 @@ export class RaitonCommands {
 
         if (typeof candidate === "function") {
             const prototype = (candidate as any).prototype;
-            const isCommandClass = prototype
-                && (typeof prototype.register === "function" || typeof prototype.construct === "function");
+            const isCommandClass =
+                prototype && (typeof prototype.register === "function" || typeof prototype.construct === "function");
 
             if (isCommandClass) {
                 this.registerCommand(candidate, options.source);
@@ -417,9 +404,9 @@ export class RaitonCommands {
         if (typeof definition.setup === "function") await definition.setup(context);
 
         if (
-            typeof definition.name === "string"
-            || typeof definition.run === "function"
-            || typeof definition.register === "function"
+            typeof definition.name === "string" ||
+            typeof definition.run === "function" ||
+            typeof definition.register === "function"
         ) {
             this.registerCommand(definition, options.source);
         }
@@ -430,7 +417,7 @@ export class RaitonCommands {
             cli: this.cli,
             workdir: this.workdir,
             appdir: this.appdir,
-            ...(packageName ? {package: packageName} : {}),
+            ...(packageName ? { package: packageName } : {}),
         };
     }
 
@@ -448,9 +435,9 @@ export class RaitonCommands {
      * packages resolvable at runtime.
      */
     protected async compileCliModule(filepath: string): Promise<string> {
-        const {build} = await import("esbuild");
+        const { build } = await import("esbuild");
         const cacheDirectory = path.join(this.workdir, "node_modules", ".cache", "raiton", "cli");
-        fs.mkdirSync(cacheDirectory, {recursive: true});
+        fs.mkdirSync(cacheDirectory, { recursive: true });
 
         const hash = createHash("sha1").update(filepath).digest("hex").slice(0, 12);
         const basename = path.basename(filepath).replace(/[^a-zA-Z0-9._-]+/g, "-");
@@ -469,24 +456,26 @@ export class RaitonCommands {
             target: "node18",
             allowOverwrite: true,
             logLevel: "silent",
-            plugins: [{
-                name: "raiton-cli-extension",
-                setup: builder => {
-                    builder.onResolve({filter: /^[^./\\]/}, args => {
-                        if (path.isAbsolute(args.path)) return null;
+            plugins: [
+                {
+                    name: "raiton-cli-extension",
+                    setup: (builder) => {
+                        builder.onResolve({ filter: /^[^./\\]/ }, (args) => {
+                            if (path.isAbsolute(args.path)) return null;
 
-                        const resolved = resolveRaitonModule(args.path);
-                        if (resolved) return {path: resolved};
+                            const resolved = resolveRaitonModule(args.path);
+                            if (resolved) return { path: resolved };
 
-                        // Keep third-party packages external, but pin the
-                        // resolved file so pnpm-style layouts keep working.
-                        const external = this.resolveExternalModule(args.path, args.importer);
-                        if (external) return {path: external, external: true};
+                            // Keep third-party packages external, but pin the
+                            // resolved file so pnpm-style layouts keep working.
+                            const external = this.resolveExternalModule(args.path, args.importer);
+                            if (external) return { path: external, external: true };
 
-                        return {external: true};
-                    });
+                            return { external: true };
+                        });
+                    },
                 },
-            }],
+            ],
         });
 
         return pathToFileURL(output).href;
@@ -494,11 +483,7 @@ export class RaitonCommands {
 
     /** Resolve third-party imports from the importing file, project, then framework. */
     protected resolveExternalModule(specifier: string, importer?: string): string | null {
-        const roots = [
-            ...(importer ? [path.dirname(importer)] : []),
-            this.workdir,
-            this.appdir,
-        ];
+        const roots = [...(importer ? [path.dirname(importer)] : []), this.workdir, this.appdir];
 
         for (const root of roots) {
             try {
@@ -538,11 +523,12 @@ export class RaitonCommands {
     }
 
     protected commandFiles(directory: string): string[] {
-        return fs.readdirSync(directory)
-            .filter(file => !file.startsWith('~'))
-            .filter(file => !file.endsWith('.d.ts'))
-            .filter(file => COMMAND_FILE_PATTERN.test(file))
-            .filter(file => {
+        return fs
+            .readdirSync(directory)
+            .filter((file) => !file.startsWith("~"))
+            .filter((file) => !file.endsWith(".d.ts"))
+            .filter((file) => COMMAND_FILE_PATTERN.test(file))
+            .filter((file) => {
                 try {
                     return fs.statSync(path.join(directory, file)).isFile();
                 } catch {
@@ -558,7 +544,7 @@ export class RaitonCommands {
         if (!capability || typeof capability.register !== "function") {
             throw new Error(
                 `Invalid command "${source}": expected a RaitonCommand subclass ` +
-                "or an object exposing a register() or run() method.",
+                    "or an object exposing a register() or run() method.",
             );
         }
 
@@ -568,24 +554,13 @@ export class RaitonCommands {
 
     protected instantiate(candidate: unknown, source: string): RaitonCommand | null {
         if (typeof candidate === "function") {
-            return new (candidate as RaitonCommandConstructor)(
-                this.cli,
-                this.workdir,
-                this.appdir,
-            );
+            return new (candidate as RaitonCommandConstructor)(this.cli, this.workdir, this.appdir);
         }
 
         if (candidate && typeof candidate === "object") {
-            return new InlineProjectCommand(
-                this.cli,
-                this.workdir,
-                this.appdir,
-                candidate as ProjectCommandDefinition,
-            );
+            return new InlineProjectCommand(this.cli, this.workdir, this.appdir, candidate as ProjectCommandDefinition);
         }
 
-        throw new Error(
-            `Invalid command "${source}": the default export must be a class or an object.`,
-        );
+        throw new Error(`Invalid command "${source}": the default export must be a class or an object.`);
     }
 }

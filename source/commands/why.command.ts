@@ -1,8 +1,8 @@
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {canPrompt, promptInput, promptSelect} from "../bin/cli-ui.ts";
-import {findRoute, loadProject} from "../bin/project-utils.ts";
-import {suggestRoute} from "../framework/utilities/route-suggestion.util.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { canPrompt, promptInput, promptSelect } from "../bin/cli-ui.ts";
+import { findRoute, loadProject } from "../bin/project-utils.ts";
+import { suggestRoute } from "../framework/utilities/route-suggestion.util.ts";
 
 interface WhyOptions {
     json?: boolean;
@@ -18,11 +18,16 @@ export default class WhyCommand extends RaitonCommand {
             .description(this.description)
             .option("--json", "Emit a machine-readable explanation on stdout")
             .action((method: string | undefined, routePath: string | undefined, options: WhyOptions) =>
-                this.run(method, routePath, options).catch(error => fail(error, options.json)));
+                this.run(method, routePath, options).catch((error) => fail(error, options.json)),
+            );
     }
 
-    private async run(methodInput: string | undefined, pathInput: string | undefined, options: WhyOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+    private async run(
+        methodInput: string | undefined,
+        pathInput: string | undefined,
+        options: WhyOptions,
+    ): Promise<void> {
+        const { manifest } = await loadProject(this.workdir, options.json);
         let method = methodInput;
         let routePath = pathInput;
 
@@ -44,7 +49,7 @@ export default class WhyCommand extends RaitonCommand {
                 }
                 const selected = await promptSelect({
                     message: "Which route do you want to explain?",
-                    choices: manifest.routes.map(route => ({
+                    choices: manifest.routes.map((route) => ({
                         name: `${route.method} ${route.path}`,
                         value: `${route.method} ${route.path}`,
                         description: `${route.controller}.${route.handler} · ${route.file}:${route.line}`,
@@ -60,13 +65,16 @@ export default class WhyCommand extends RaitonCommand {
                     message: `Path for ${method.toUpperCase()}`,
                     default: "/",
                     placeholder: "/api/users/:id",
-                    validate: value => value.startsWith("/") || "A route path must start with /.",
+                    validate: (value) => value.startsWith("/") || "A route path must start with /.",
                     json: options.json,
                 });
             } else if (!method && routePath) {
                 method = await promptSelect({
                     message: `HTTP method for ${routePath}`,
-                    choices: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map(value => ({name: value, value})),
+                    choices: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map((value) => ({
+                        name: value,
+                        value,
+                    })),
                     default: "GET",
                     json: options.json,
                 });
@@ -94,14 +102,14 @@ export default class WhyCommand extends RaitonCommand {
             decorator: `@${route.method.charAt(0)}${route.method.slice(1).toLowerCase()}("${route.path}")`,
             artifact: route.controller === "Application" ? "application" : "controller",
             origin: route.origin ?? "scan",
-            ...(route.package ? {package: route.package} : {}),
-            ...(route.module ? {module: route.module} : {}),
+            ...(route.package ? { package: route.package } : {}),
+            ...(route.module ? { module: route.module } : {}),
             input: route.input,
             output: route.output,
         };
 
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, ...origin}, true);
+            print({ schemaVersion: CLI_JSON_SCHEMA_VERSION, ...origin }, true);
             return;
         }
 

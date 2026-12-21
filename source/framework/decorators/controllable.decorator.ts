@@ -1,7 +1,7 @@
-import {getControllerMetadata} from "../../core/controller/metadata.ts";
-import {normalizeRouteVersions, parseVersionOptions} from "../../core/controller/versioning.ts";
-import {Injectable} from "./injection.decorator.ts";
-import {LifetimeEnum} from "@protorians/core";
+import { getControllerMetadata } from "../../core/controller/metadata.ts";
+import { normalizeRouteVersions, parseVersionOptions } from "../../core/controller/versioning.ts";
+import { Injectable } from "./injection.decorator.ts";
+import { LifetimeEnum } from "@protorians/core";
 import type {
     ControllableOptionsInterface,
     ControllerDecoratorCallable,
@@ -19,7 +19,7 @@ function applyVersionOptions(
         meta.versions = normalizeRouteVersions([...(meta.versions ?? []), ...parsed.versions]);
     }
     if (parsed.legacyRedirect !== undefined) meta.legacyRedirect = parsed.legacyRedirect;
-    if (parsed.redirects) meta.redirects = {...meta.redirects, ...parsed.redirects};
+    if (parsed.redirects) meta.redirects = { ...meta.redirects, ...parsed.redirects };
 }
 
 export function Controllable(
@@ -28,9 +28,9 @@ export function Controllable(
 ) {
     return (target: any) => {
         const name = target.name;
-        Injectable(LifetimeEnum.TRANSIENT, name,)(target)
+        Injectable(LifetimeEnum.TRANSIENT, name)(target);
 
-        const meta = getControllerMetadata(target.prototype || target)
+        const meta = getControllerMetadata(target.prototype || target);
 
         if (prefix && typeof prefix === "object") {
             meta.prefix = prefix.prefix ?? "";
@@ -40,11 +40,11 @@ export function Controllable(
 
         meta.prefix = prefix ?? "";
         if (options !== undefined) applyVersionOptions(meta, options);
-    }
+    };
 }
 
 export function createControllerDecorator(callable: ControllerDecoratorCallable) {
     return (target: any) => {
-        callable(getControllerMetadata(target.prototype || target))
-    }
+        callable(getControllerMetadata(target.prototype || target));
+    };
 }

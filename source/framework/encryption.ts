@@ -1,40 +1,40 @@
 import crypto from "node:crypto";
-import type {Options} from "argon2";
-import {HashAlgoEnum, PasswordAlgoEnum} from "./enums/index.ts";
-import type {DerivationOptionsInterface, EncryptionResultType, ScryptOptionsInterface} from "../types/index.ts";
+import type { Options } from "argon2";
+import { HashAlgoEnum, PasswordAlgoEnum } from "./enums/index.ts";
+import type { DerivationOptionsInterface, EncryptionResultType, ScryptOptionsInterface } from "../types/index.ts";
 
 /**
  * Optional password hashing dependencies are loaded lazily: importing the
  * framework entry must not pay for argon2/bcrypt when the application never
  * hashes passwords.
  */
-let argon2Module: Promise<any> | undefined
-let bcryptModule: Promise<any> | undefined
+let argon2Module: Promise<any> | undefined;
+let bcryptModule: Promise<any> | undefined;
 
 function loadArgon2(): Promise<any> {
     return (argon2Module ??= import("argon2")
-        .then(module => (module as any).default ?? module)
+        .then((module) => (module as any).default ?? module)
         .catch((error: any) => {
-            argon2Module = undefined
+            argon2Module = undefined;
             throw new Error(
                 'Argon2 requires the optional "argon2" package. ' +
-                'Install it with `bun add argon2` or `npm install argon2`. ' +
-                `Original error: ${error?.message ?? error}`
-            )
-        }))
+                    "Install it with `bun add argon2` or `npm install argon2`. " +
+                    `Original error: ${error?.message ?? error}`,
+            );
+        }));
 }
 
 function loadBcrypt(): Promise<any> {
     return (bcryptModule ??= import("bcrypt")
-        .then(module => (module as any).default ?? module)
+        .then((module) => (module as any).default ?? module)
         .catch((error: any) => {
-            bcryptModule = undefined
+            bcryptModule = undefined;
             throw new Error(
                 'Bcrypt requires the optional "bcrypt" package. ' +
-                'Install it with `bun add bcrypt` or `npm install bcrypt`. ' +
-                `Original error: ${error?.message ?? error}`
-            )
-        }))
+                    "Install it with `bun add bcrypt` or `npm install bcrypt`. " +
+                    `Original error: ${error?.message ?? error}`,
+            );
+        }));
 }
 
 export class Encryption {
@@ -54,13 +54,16 @@ export class Encryption {
     }
 
     async compare(value: string, hash: string): Promise<boolean> {
-        const result = await this.make(value)
+        const result = await this.make(value);
         return result === hash;
     }
 
-    async make(value: string, options?: DerivationOptionsInterface | ScryptOptionsInterface): Promise<EncryptionResultType> {
+    async make(
+        value: string,
+        options?: DerivationOptionsInterface | ScryptOptionsInterface,
+    ): Promise<EncryptionResultType> {
         if (!value) {
-            throw new Error('Value cannot be empty');
+            throw new Error("Value cannot be empty");
         }
 
         switch (this.algo) {
@@ -119,7 +122,7 @@ export class Encryption {
     }
 
     protected pbkdf2(value: string, options?: DerivationOptionsInterface): EncryptionResultType {
-        const {salt, iterations, keylen, digest} = options || {};
+        const { salt, iterations, keylen, digest } = options || {};
         const usedSalt = salt ?? crypto.randomBytes(16).toString("hex");
         const usedIterations = iterations ?? 100_000;
         const usedKeylen = keylen ?? 64;
@@ -131,7 +134,7 @@ export class Encryption {
     }
 
     protected scrypt(value: string, options?: ScryptOptionsInterface): EncryptionResultType {
-        const {salt, keylen, cost, blockSize, parallelization} = options || {} as ScryptOptionsInterface;
+        const { salt, keylen, cost, blockSize, parallelization } = options || ({} as ScryptOptionsInterface);
         const usedSalt = salt ?? crypto.randomBytes(16).toString("hex");
         const usedKeylen = keylen ?? 64;
         const usedCost = cost ?? 16384; // N
@@ -152,24 +155,30 @@ export class Encryption {
         throw new Error(`${this.algo} not supported without optional dependency`);
     }
 
-    async password(value: string, options?: (Options & {
-        raw?: boolean
-    }) | (string | number) | undefined): Promise<EncryptionResultType> {
+    async password(
+        value: string,
+        options?:
+            | (Options & {
+                  raw?: boolean;
+              })
+            | (string | number)
+            | undefined,
+    ): Promise<EncryptionResultType> {
         switch (this.algo) {
             case HashAlgoEnum.ARGON2ID: {
-                const argon2 = await loadArgon2()
+                const argon2 = await loadArgon2();
                 return await argon2.hash(value, {
-                    ...(typeof options === 'object' ? options : {}),
-                    type: argon2.argon2id
+                    ...(typeof options === "object" ? options : {}),
+                    type: argon2.argon2id,
                 });
             }
             case HashAlgoEnum.BCRYPT: {
                 try {
-                    const bcrypt = await loadBcrypt()
+                    const bcrypt = await loadBcrypt();
                     const saltRounds = 12;
                     return await bcrypt.hash(
                         value,
-                        (typeof options === 'string' || typeof options === 'number') ? options : saltRounds
+                        typeof options === "string" || typeof options === "number" ? options : saltRounds,
                     );
                 } catch (e: any) {
                     throw new Error(`BCRYPT not supported without optional dependency "bcrypt": ${e?.message ?? e}`);
@@ -183,15 +192,14 @@ export class Encryption {
     async checkPassword(hash: string, password: string): Promise<boolean> {
         switch (this.algo) {
             case HashAlgoEnum.ARGON2ID: {
-                const argon2 = await loadArgon2()
+                const argon2 = await loadArgon2();
                 return await argon2.verify(hash, password);
             }
             case HashAlgoEnum.BCRYPT: {
-                const bcrypt = await loadBcrypt()
+                const bcrypt = await loadBcrypt();
                 return await bcrypt.compare(password, hash);
             }
         }
         return false;
     }
-
 }

@@ -1,14 +1,14 @@
-import type {PluginInterface} from "../../types/index.ts";
-import type {MiddlewareParametersInterface} from "../../types/middleware.ts";
-import type {AuthPolicyInterface} from "../../types/auth.ts";
-import {definePlugin} from "../../core/plugins/index.ts";
-import {AuthManager, authErrorBody} from "../../core/auth/manager.ts";
-import {errorPayload, hintFor} from "../errors/catalog.ts";
-import {HttpStatus} from "../enums/http-status.enum.ts";
-import {Logger} from "@protorians/logger";
-import {enterCqrsActor} from "../../core/cqrs/actor.ts";
+import type { PluginInterface } from "../../types/index.ts";
+import type { MiddlewareParametersInterface } from "../../types/middleware.ts";
+import type { AuthPolicyInterface } from "../../types/auth.ts";
+import { definePlugin } from "../../core/plugins/index.ts";
+import { AuthManager, authErrorBody } from "../../core/auth/manager.ts";
+import { errorPayload, hintFor } from "../errors/catalog.ts";
+import { HttpStatus } from "../enums/http-status.enum.ts";
+import { Logger } from "@protorians/logger";
+import { enterCqrsActor } from "../../core/cqrs/actor.ts";
 
-function challengeFor(challenge?: string | {scheme: string}): string {
+function challengeFor(challenge?: string | { scheme: string }): string {
     if (!challenge) return "Bearer";
     if (typeof challenge === "string") return challenge;
     return challenge.scheme;
@@ -19,10 +19,7 @@ function challengeFor(challenge?: string | {scheme: string}): string {
  * Failures are written through the stable error catalogue and never reach the
  * route handler.
  */
-export async function enforceAuthPolicy(
-    context: any,
-    policy: AuthPolicyInterface | undefined,
-): Promise<boolean> {
+export async function enforceAuthPolicy(context: any, policy: AuthPolicyInterface | undefined): Promise<boolean> {
     if (!policy || policy.public) {
         if (policy?.public) {
             context.state.principal = null;
@@ -41,11 +38,13 @@ export async function enforceAuthPolicy(
             if (!valid) {
                 context.reply.status(HttpStatus.FORBIDDEN);
                 const requestId = context.state?.requestId;
-                context.reply.send(errorPayload("FORBIDDEN", {
-                    message: "Invalid CSRF token",
-                    requestId,
-                    hint: "Send the CSRF token in the configured header for mutating requests.",
-                }));
+                context.reply.send(
+                    errorPayload("FORBIDDEN", {
+                        message: "Invalid CSRF token",
+                        requestId,
+                        hint: "Send the CSRF token in the configured header for mutating requests.",
+                    }),
+                );
                 return false;
             }
         }
@@ -66,17 +65,21 @@ export async function enforceAuthPolicy(
             );
             if (result.reason === "store-unavailable") {
                 context.reply.status(401);
-                context.reply.send(errorPayload("AUTH_STORE_UNAVAILABLE", {
-                    requestId,
-                    hint: hintFor("AUTH_STORE_UNAVAILABLE"),
-                }));
+                context.reply.send(
+                    errorPayload("AUTH_STORE_UNAVAILABLE", {
+                        requestId,
+                        hint: hintFor("AUTH_STORE_UNAVAILABLE"),
+                    }),
+                );
                 return false;
             }
             context.reply.status(HttpStatus.INTERNAL_SERVER_ERROR);
-            context.reply.send(errorPayload("INTERNAL_SERVER_ERROR", {
-                requestId,
-                hint: hintFor("INTERNAL_SERVER_ERROR"),
-            }));
+            context.reply.send(
+                errorPayload("INTERNAL_SERVER_ERROR", {
+                    requestId,
+                    hint: hintFor("INTERNAL_SERVER_ERROR"),
+                }),
+            );
             return false;
         }
 
@@ -90,11 +93,13 @@ export async function enforceAuthPolicy(
             }
         }
         context.reply.status(status);
-        context.reply.send(errorPayload(body.code, {
-            statusCode: status,
-            message: body.message,
-            requestId,
-        }));
+        context.reply.send(
+            errorPayload(body.code, {
+                statusCode: status,
+                message: body.message,
+                requestId,
+            }),
+        );
         return false;
     } catch (error: any) {
         Logger.error(
@@ -104,17 +109,21 @@ export async function enforceAuthPolicy(
         const requestId = context.state?.requestId;
         if (error?.code === "STRATEGY_INVALID") {
             context.reply.status(HttpStatus.INTERNAL_SERVER_ERROR);
-            context.reply.send(errorPayload("STRATEGY_INVALID", {
-                requestId,
-                hint: hintFor("STRATEGY_INVALID"),
-            }));
+            context.reply.send(
+                errorPayload("STRATEGY_INVALID", {
+                    requestId,
+                    hint: hintFor("STRATEGY_INVALID"),
+                }),
+            );
             return false;
         }
         context.reply.status(HttpStatus.UNAUTHORIZED);
-        context.reply.send(errorPayload("AUTH_STORE_UNAVAILABLE", {
-            requestId,
-            hint: hintFor("AUTH_STORE_UNAVAILABLE"),
-        }));
+        context.reply.send(
+            errorPayload("AUTH_STORE_UNAVAILABLE", {
+                requestId,
+                hint: hintFor("AUTH_STORE_UNAVAILABLE"),
+            }),
+        );
         return false;
     }
 }
@@ -124,12 +133,13 @@ export async function enforceAuthPolicy(
  * route resolution (the policy is only known once the route is matched), so
  * this plugin is exposed for custom application implementations.
  */
-export const authPlugin = (): PluginInterface => definePlugin((scope) => {
-    scope.use(async ({context, next}: MiddlewareParametersInterface) => {
-        const policy = (context.state?.authPolicy ?? context.state?.authMeta) as AuthPolicyInterface | undefined;
-        if (!policy) return next();
-        const allowed = await enforceAuthPolicy(context, policy);
-        if (!allowed) return;
-        return next();
-    });
-}, "auth");
+export const authPlugin = (): PluginInterface =>
+    definePlugin((scope) => {
+        scope.use(async ({ context, next }: MiddlewareParametersInterface) => {
+            const policy = (context.state?.authPolicy ?? context.state?.authMeta) as AuthPolicyInterface | undefined;
+            if (!policy) return next();
+            const allowed = await enforceAuthPolicy(context, policy);
+            if (!allowed) return;
+            return next();
+        });
+    }, "auth");

@@ -1,7 +1,7 @@
-import type {AiUsage, AiUsageRecord, AiUsageStore} from "../../types/ai.ts";
+import type { AiUsage, AiUsageRecord, AiUsageStore } from "../../types/ai.ts";
 
 export function emptyUsage(): AiUsage {
-    return {promptTokens: 0, completionTokens: 0, totalTokens: 0};
+    return { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
 }
 
 export function addUsage(left: AiUsage, right?: AiUsage): AiUsage {
@@ -11,7 +11,7 @@ export function addUsage(left: AiUsage, right?: AiUsage): AiUsage {
         promptTokens: left.promptTokens + (right.promptTokens ?? 0),
         completionTokens: left.completionTokens + (right.completionTokens ?? 0),
         totalTokens: left.totalTokens + (right.totalTokens ?? 0),
-        ...(cost ? {cost, currency: right.currency ?? left.currency} : {}),
+        ...(cost ? { cost, currency: right.currency ?? left.currency } : {}),
     };
 }
 
@@ -23,11 +23,11 @@ export class MemoryAiUsageStore implements AiUsageStore {
         this.records.push(entry);
     }
 
-    total(filter: {agent?: string; provider?: string; since?: string} = {}): AiUsage {
+    total(filter: { agent?: string; provider?: string; since?: string } = {}): AiUsage {
         return this.filtered(filter).reduce((total, entry) => addUsage(total, entry.usage), emptyUsage());
     }
 
-    list(filter: {agent?: string; provider?: string; since?: string; limit?: number} = {}): AiUsageRecord[] {
+    list(filter: { agent?: string; provider?: string; since?: string; limit?: number } = {}): AiUsageRecord[] {
         const records = this.filtered(filter);
         return filter.limit ? records.slice(-filter.limit) : records;
     }
@@ -36,11 +36,12 @@ export class MemoryAiUsageStore implements AiUsageStore {
         this.records.length = 0;
     }
 
-    protected filtered(filter: {agent?: string; provider?: string; since?: string}): AiUsageRecord[] {
-        return this.records.filter(entry =>
-            (!filter.agent || entry.agent === filter.agent)
-            && (!filter.provider || entry.provider === filter.provider)
-            && (!filter.since || entry.at >= filter.since)
+    protected filtered(filter: { agent?: string; provider?: string; since?: string }): AiUsageRecord[] {
+        return this.records.filter(
+            (entry) =>
+                (!filter.agent || entry.agent === filter.agent) &&
+                (!filter.provider || entry.provider === filter.provider) &&
+                (!filter.since || entry.at >= filter.since),
         );
     }
 }

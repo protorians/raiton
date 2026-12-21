@@ -1,5 +1,5 @@
-import {VERSION_LEGACY, VERSION_NEUTRAL} from "../../framework/constants/versioning.constant.ts";
-import {normalizeRoutePath} from "../router/route.ts";
+import { VERSION_LEGACY, VERSION_NEUTRAL } from "../../framework/constants/versioning.constant.ts";
+import { normalizeRoutePath } from "../router/route.ts";
 import type {
     ControllerMetaInterface,
     RouteMetaInterface,
@@ -8,7 +8,7 @@ import type {
     VersionOptionsInterface,
 } from "../../types/controller.ts";
 
-export {VERSION_LEGACY, VERSION_NEUTRAL} from "../../framework/constants/versioning.constant.ts";
+export { VERSION_LEGACY, VERSION_NEUTRAL } from "../../framework/constants/versioning.constant.ts";
 
 export interface ParsedVersionOptions {
     versions: string[];
@@ -85,7 +85,7 @@ export function parseVersionOptions(
     neutralDefault = true,
 ): ParsedVersionOptions {
     if (input === undefined || input === null) {
-        return {versions: [], neutral: neutralDefault};
+        return { versions: [], neutral: neutralDefault };
     }
 
     if (isOptions(input)) {
@@ -93,8 +93,8 @@ export function parseVersionOptions(
         return {
             versions: withNeutralVersion(normalizeRouteVersions(input.version ?? input.versions), neutral),
             neutral,
-            ...(input.legacyRedirect !== undefined ? {legacyRedirect: input.legacyRedirect} : {}),
-            ...(input.redirects ? {redirects: normalizeRedirects(input.redirects)} : {}),
+            ...(input.legacyRedirect !== undefined ? { legacyRedirect: input.legacyRedirect } : {}),
+            ...(input.redirects ? { redirects: normalizeRedirects(input.redirects) } : {}),
         };
     }
 
@@ -120,7 +120,7 @@ export function parseVersionDecoratorInputs(
             versions.push(...normalizeRouteVersions(input.version ?? input.versions));
             if (input.neutral !== undefined) neutral = input.neutral;
             if (input.legacyRedirect !== undefined) legacyRedirect = input.legacyRedirect;
-            if (input.redirects) redirects = {...redirects, ...normalizeRedirects(input.redirects)};
+            if (input.redirects) redirects = { ...redirects, ...normalizeRedirects(input.redirects) };
         } else {
             versions.push(...normalizeRouteVersions(input as RouteVersionInput));
         }
@@ -129,8 +129,8 @@ export function parseVersionDecoratorInputs(
     return {
         versions: withNeutralVersion(normalizeRouteVersions(versions), neutral),
         neutral,
-        ...(legacyRedirect !== undefined ? {legacyRedirect} : {}),
-        ...(redirects ? {redirects} : {}),
+        ...(legacyRedirect !== undefined ? { legacyRedirect } : {}),
+        ...(redirects ? { redirects } : {}),
     };
 }
 
@@ -172,11 +172,13 @@ export function resolveRouteRedirects(
     route: RouteMetaInterface,
     method?: RouteVersionDeclarationInterface,
 ): Record<string, string> {
-    return normalizeRedirects({
-        ...(controller.redirects ?? {}),
-        ...(route.redirects ?? {}),
-        ...(method?.redirects ?? {}),
-    }) ?? {};
+    return (
+        normalizeRedirects({
+            ...(controller.redirects ?? {}),
+            ...(route.redirects ?? {}),
+            ...(method?.redirects ?? {}),
+        }) ?? {}
+    );
 }
 
 /**
@@ -185,7 +187,7 @@ export function resolveRouteRedirects(
  */
 export function routeVersionPlan(versions: string[]): (string | undefined)[] {
     return versions.length
-        ? versions.map(version => version === VERSION_NEUTRAL ? undefined : version)
+        ? versions.map((version) => (version === VERSION_NEUTRAL ? undefined : version))
         : [undefined];
 }
 
@@ -196,15 +198,12 @@ export function routeVersionPlan(versions: string[]): (string | undefined)[] {
  * redirects to the unversioned path. This keeps the historical `v1` URL
  * working while the neutral URL becomes the canonical legacy endpoint.
  */
-export function automaticVersionRedirects(
-    versions: string[],
-    legacyRedirect: boolean,
-): Record<string, string> {
+export function automaticVersionRedirects(versions: string[], legacyRedirect: boolean): Record<string, string> {
     if (!legacyRedirect) return {};
     if (!versions.includes(VERSION_NEUTRAL)) return {};
-    if (!versions.some(version => version !== VERSION_NEUTRAL)) return {};
+    if (!versions.some((version) => version !== VERSION_NEUTRAL)) return {};
     if (versions.includes(VERSION_LEGACY)) return {};
-    return {[VERSION_LEGACY]: VERSION_NEUTRAL};
+    return { [VERSION_LEGACY]: VERSION_NEUTRAL };
 }
 
 /**

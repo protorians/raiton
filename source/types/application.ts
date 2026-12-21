@@ -1,12 +1,12 @@
-import {HttpMethod} from "../framework/index.ts";
-import {HttpsConfigInput, HttpsConfigInterface} from "../framework/utilities/https.util.ts";
-import type {RegisteredPluginInterface} from "./plugin.ts";
+import { HttpMethod } from "../framework/index.ts";
+import { HttpsConfigInput, HttpsConfigInterface } from "../framework/utilities/https.util.ts";
+import type { RegisteredPluginInterface } from "./plugin.ts";
 
 export interface ApplicationConfigInterface {
     workdir?: string;
     hostname?: string;
     port?: number;
-    protocole?: 'http' | 'https';
+    protocole?: "http" | "https";
     pathname?: string;
     prefix?: string;
     develop?: boolean;
@@ -34,7 +34,7 @@ export interface ApplicationInterface {
 
     use(mw: any): this;
 
-    route(method: HttpMethod, path: string, handler: any, version?: string): this
+    route(method: HttpMethod, path: string, handler: any, version?: string): this;
 
     get(path: string, handler: any, version?: string): this;
 

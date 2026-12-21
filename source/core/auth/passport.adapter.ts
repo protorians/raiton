@@ -1,8 +1,4 @@
-import type {
-    AuthChallenge,
-    AuthCredential,
-    AuthRequestContext,
-} from "../../types/auth.ts";
+import type { AuthChallenge, AuthCredential, AuthRequestContext } from "../../types/auth.ts";
 
 /**
  * Passport-compatible request adaptation (spec 006 FR-001, FR-005).
@@ -62,17 +58,18 @@ export function readQuery(context: AuthRequestContext, name: string): string | u
     if (direct !== undefined && direct !== null) {
         return Array.isArray(direct) ? String(direct[0]) : String(direct);
     }
-    const url = context.state?.url instanceof URL
-        ? context.state.url
-        : (() => {
-            try {
-                return new URL(context.req?.url ?? "/", "http://localhost");
-            } catch {
-                return undefined;
-            }
-        })();
+    const url =
+        context.state?.url instanceof URL
+            ? context.state.url
+            : (() => {
+                  try {
+                      return new URL(context.req?.url ?? "/", "http://localhost");
+                  } catch {
+                      return undefined;
+                  }
+              })();
     const value = url?.searchParams?.get(name);
-    return value === null ? undefined : value ?? undefined;
+    return value === null ? undefined : (value ?? undefined);
 }
 
 export function extractBearer(context: AuthRequestContext, header = "authorization"): AuthCredential | undefined {
@@ -82,29 +79,29 @@ export function extractBearer(context: AuthRequestContext, header = "authorizati
     if (!match) {
         // A bare token is accepted only by the `bearer`/`header` extractor and is
         // still validated by the strategy.
-        return {kind: "header", token: value.trim(), scheme: "Bearer", source: header};
+        return { kind: "header", token: value.trim(), scheme: "Bearer", source: header };
     }
     const scheme = match[1];
     const token = match[2].trim();
     if (scheme.toLowerCase() === "bearer") {
-        return {kind: "bearer", token, scheme, source: header};
+        return { kind: "bearer", token, scheme, source: header };
     }
-    return {kind: "header", token, scheme, source: header};
+    return { kind: "header", token, scheme, source: header };
 }
 
 export function extractCookie(context: AuthRequestContext, name: string): AuthCredential | undefined {
     const token = readCookie(context, name);
-    return token === undefined ? undefined : {kind: "cookie", token, source: name};
+    return token === undefined ? undefined : { kind: "cookie", token, source: name };
 }
 
 export function extractQuery(context: AuthRequestContext, name: string): AuthCredential | undefined {
     const token = readQuery(context, name);
-    return token === undefined ? undefined : {kind: "query", token, source: name};
+    return token === undefined ? undefined : { kind: "query", token, source: name };
 }
 
 export function extractCustomHeader(context: AuthRequestContext, name: string): AuthCredential | undefined {
     const token = readHeader(context, name);
-    return token === undefined ? undefined : {kind: "header", token, source: name};
+    return token === undefined ? undefined : { kind: "header", token, source: name };
 }
 
 /**
@@ -116,11 +113,11 @@ export function formatChallenge(
     fallback: string = "Bearer",
 ): string {
     const values = challenges
-        .map(challenge => {
+        .map((challenge) => {
             if (!challenge) return undefined;
             if (typeof challenge === "string") return challenge;
             const parts = [challenge.scheme];
-            const parameters = {...(challenge.parameters ?? {})};
+            const parameters = { ...(challenge.parameters ?? {}) };
             if (challenge.realm) parameters.realm = challenge.realm;
             if (challenge.error) parameters.error = challenge.error;
             if (challenge.description) parameters.error_description = challenge.description;
@@ -142,18 +139,18 @@ export function formatChallenge(
  */
 export function onceDone<T>(
     handler: (done: (error: any, user?: T, info?: any) => void) => void | Promise<void>,
-): Promise<{error?: any; user?: T; info?: any; called: boolean}> {
-    return new Promise(resolve => {
+): Promise<{ error?: any; user?: T; info?: any; called: boolean }> {
+    return new Promise((resolve) => {
         let settled = false;
         const done = (error: any, user?: T, info?: any) => {
             if (settled) return;
             settled = true;
-            resolve({error, user, info, called: true});
+            resolve({ error, user, info, called: true });
         };
         try {
             const result = handler(done);
             if (result && typeof (result as any).then === "function") {
-                (result as Promise<void>).catch(error => done(error));
+                (result as Promise<void>).catch((error) => done(error));
             }
         } catch (error) {
             done(error);

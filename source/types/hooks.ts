@@ -1,5 +1,5 @@
-import type {ContextInterface, HookHandlerCallable, HookNameType} from "./core.ts";
-import type {ArtifactOrigin} from "./bridge.ts";
+import type { ContextInterface, HookHandlerCallable, HookNameType } from "./core.ts";
+import type { ArtifactOrigin } from "./bridge.ts";
 
 /** Lifecycle phases executed by the HTTP runtime. */
 export type LifecycleHookName = HookNameType;
@@ -77,10 +77,7 @@ export interface HookForMetadata extends HookForOptions {
  * Context received by every artifact hook. The framework never exposes a
  * mutator: hooks are observers and their return values are ignored.
  */
-export interface ArtifactHookContext<
-    TTarget = unknown,
-    TMethod extends keyof TTarget = keyof TTarget,
-> {
+export interface ArtifactHookContext<TTarget = unknown, TMethod extends keyof TTarget = keyof TTarget> {
     readonly target: TTarget;
     readonly instance: TTarget;
     readonly method: TMethod & string;

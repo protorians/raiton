@@ -94,7 +94,7 @@ export function redactValue<T = any>(value: T, options: RedactOptions = {}): T {
         seen.add(input as object);
 
         if (Array.isArray(input)) {
-            return input.slice(0, maxItems).map(item => walk(item, depth + 1, seen));
+            return input.slice(0, maxItems).map((item) => walk(item, depth + 1, seen));
         }
 
         if (input instanceof Date) return input.toISOString();
@@ -129,9 +129,8 @@ export function redactHeaders(headers: any, extraKeys: readonly string[] = []): 
     if (!headers) return output;
 
     try {
-        const entries: Array<[string, any]> = typeof (headers as any).entries === "function"
-            ? [...(headers as any).entries()]
-            : Object.entries(headers);
+        const entries: Array<[string, any]> =
+            typeof (headers as any).entries === "function" ? [...(headers as any).entries()] : Object.entries(headers);
         for (const [key, value] of entries) {
             const name = String(key).toLowerCase();
             output[name] = isSensitiveKey(name, keys) ? REDACTED : String(value);
@@ -148,9 +147,8 @@ export function headersToObject(headers: any): Record<string, string> {
     const output: Record<string, string> = {};
     if (!headers) return output;
     try {
-        const entries: Array<[string, any]> = typeof (headers as any).entries === "function"
-            ? [...(headers as any).entries()]
-            : Object.entries(headers);
+        const entries: Array<[string, any]> =
+            typeof (headers as any).entries === "function" ? [...(headers as any).entries()] : Object.entries(headers);
         for (const [key, value] of entries) {
             if (value === undefined) continue;
             output[String(key).toLowerCase()] = String(value);

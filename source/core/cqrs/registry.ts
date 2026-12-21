@@ -1,9 +1,5 @@
-import type {
-    CqrsContract,
-    CqrsHandlerRegistrationInterface,
-    CqrsKind,
-} from "../../types/cqrs.ts";
-import {CqrsError, CQRS_ERROR_CODES} from "./errors.ts";
+import type { CqrsContract, CqrsHandlerRegistrationInterface, CqrsKind } from "../../types/cqrs.ts";
+import { CqrsError, CQRS_ERROR_CODES } from "./errors.ts";
 
 /**
  * CQRS registry (spec 009). Commands and queries are resolved in constant time
@@ -36,7 +32,7 @@ export class CqrsRegistry {
                     ? CQRS_ERROR_CODES.DUPLICATE_COMMAND_HANDLER
                     : CQRS_ERROR_CODES.DUPLICATE_QUERY_HANDLER,
                 `Duplicate ${registration.kind} handler for "${registration.name}@${registration.version}". ` +
-                `Each ${registration.kind} must have exactly one handler.`,
+                    `Each ${registration.kind} must have exactly one handler.`,
                 500,
                 {
                     name: registration.name,
@@ -63,14 +59,18 @@ export class CqrsRegistry {
 
     static handlers(kind?: CqrsKind): CqrsHandlerRegistrationInterface[] {
         return [...this._handlers.values()]
-            .filter(registration => !kind || registration.kind === kind)
-            .sort((left, right) => `${left.kind}:${left.name}@${left.version}`.localeCompare(`${right.kind}:${right.name}@${right.version}`));
+            .filter((registration) => !kind || registration.kind === kind)
+            .sort((left, right) =>
+                `${left.kind}:${left.name}@${left.version}`.localeCompare(
+                    `${right.kind}:${right.name}@${right.version}`,
+                ),
+            );
     }
 
     static versions(kind: CqrsKind, name: string): number[] {
         return [...this._handlers.values()]
-            .filter(registration => registration.kind === kind && registration.name === name)
-            .map(registration => registration.version)
+            .filter((registration) => registration.kind === kind && registration.name === name)
+            .map((registration) => registration.version)
             .sort((left, right) => left - right);
     }
 

@@ -1,9 +1,4 @@
-import type {
-    PqcAlgorithm,
-    PqcKemAlgorithm,
-    PqcProviderCapabilities,
-    PqcSignatureAlgorithm,
-} from "../../types/pqc.ts";
+import type { PqcAlgorithm, PqcKemAlgorithm, PqcProviderCapabilities, PqcSignatureAlgorithm } from "../../types/pqc.ts";
 import {
     PQC_ALGORITHM_META,
     PQC_KEM_ALGORITHMS,
@@ -12,20 +7,10 @@ import {
     isKemAlgorithm,
     isSignatureAlgorithm,
 } from "./constants.ts";
-import {
-    assertKnownAlgorithm,
-    exportPublicKeyValue,
-    importPublicKeyValue,
-    type PqcProvider,
-} from "./provider.ts";
-import {PqcError, throwIfAborted} from "./errors.ts";
-import {
-    concatBytes,
-    decodeParts,
-    encodeParts,
-    wipe,
-} from "./bytes.ts";
-import {x25519Generate, x25519Shared} from "./crypto.ts";
+import { assertKnownAlgorithm, exportPublicKeyValue, importPublicKeyValue, type PqcProvider } from "./provider.ts";
+import { PqcError, throwIfAborted } from "./errors.ts";
+import { concatBytes, decodeParts, encodeParts, wipe } from "./bytes.ts";
+import { x25519Generate, x25519Shared } from "./crypto.ts";
 
 const COMPOSITE = new Set<PqcKemAlgorithm>(["x25519+ml-kem-768", "x25519+ml-kem-1024"]);
 
@@ -116,13 +101,15 @@ export class NoblePqcProvider implements PqcProvider {
     }
 
     capabilities(): PqcProviderCapabilities {
-        const algorithms = (this.loaded ? [...PQC_KEM_ALGORITHMS, ...PQC_SIGNATURE_ALGORITHMS] : ["x25519"]) as PqcAlgorithm[];
+        const algorithms = (
+            this.loaded ? [...PQC_KEM_ALGORITHMS, ...PQC_SIGNATURE_ALGORITHMS] : ["x25519"]
+        ) as PqcAlgorithm[];
         return {
             provider: this.name,
             version: this.version,
-            algorithms: algorithms.map(algorithm => algorithmInfo(algorithm, true)),
-            kem: PQC_KEM_ALGORITHMS.filter(algorithm => algorithms.includes(algorithm)),
-            signature: PQC_SIGNATURE_ALGORITHMS.filter(algorithm => algorithms.includes(algorithm)),
+            algorithms: algorithms.map((algorithm) => algorithmInfo(algorithm, true)),
+            kem: PQC_KEM_ALGORITHMS.filter((algorithm) => algorithms.includes(algorithm)),
+            signature: PQC_SIGNATURE_ALGORITHMS.filter((algorithm) => algorithms.includes(algorithm)),
         };
     }
 
@@ -135,14 +122,14 @@ export class NoblePqcProvider implements PqcProvider {
 
     async generateKeyPair(
         algorithm: PqcAlgorithm,
-        options: {signal?: AbortSignal} = {},
-    ): Promise<{publicKey: Uint8Array; secretKey: Uint8Array}> {
+        options: { signal?: AbortSignal } = {},
+    ): Promise<{ publicKey: Uint8Array; secretKey: Uint8Array }> {
         await this.ready();
         throwIfAborted(options.signal);
         assertKnownAlgorithm(algorithm);
 
         if (algorithm === "x25519") {
-            const pair = await x25519Generate({signal: options.signal});
+            const pair = await x25519Generate({ signal: options.signal });
             return pair;
         }
 
@@ -185,8 +172,8 @@ export class NoblePqcProvider implements PqcProvider {
     async encapsulate(
         algorithm: PqcKemAlgorithm,
         publicKey: Uint8Array,
-        options: {signal?: AbortSignal} = {},
-    ): Promise<{ciphertext: Uint8Array; sharedSecret: Uint8Array}> {
+        options: { signal?: AbortSignal } = {},
+    ): Promise<{ ciphertext: Uint8Array; sharedSecret: Uint8Array }> {
         await this.ready();
         throwIfAborted(options.signal);
         if (!isKemAlgorithm(algorithm)) {
@@ -199,10 +186,10 @@ export class NoblePqcProvider implements PqcProvider {
         }
 
         if (algorithm === "x25519") {
-            const ephemeral = await x25519Generate({signal: options.signal});
+            const ephemeral = await x25519Generate({ signal: options.signal });
             try {
-                const sharedSecret = await x25519Shared(ephemeral.secretKey, publicKey, {signal: options.signal});
-                return {ciphertext: ephemeral.publicKey, sharedSecret};
+                const sharedSecret = await x25519Shared(ephemeral.secretKey, publicKey, { signal: options.signal });
+                return { ciphertext: ephemeral.publicKey, sharedSecret };
             } finally {
                 wipe(ephemeral.secretKey);
             }
@@ -238,7 +225,7 @@ export class NoblePqcProvider implements PqcProvider {
         algorithm: PqcKemAlgorithm,
         secretKey: Uint8Array,
         ciphertext: Uint8Array,
-        options: {signal?: AbortSignal} = {},
+        options: { signal?: AbortSignal } = {},
     ): Promise<Uint8Array> {
         await this.ready();
         throwIfAborted(options.signal);
@@ -247,7 +234,7 @@ export class NoblePqcProvider implements PqcProvider {
         }
 
         if (algorithm === "x25519") {
-            return x25519Shared(secretKey, ciphertext, {signal: options.signal});
+            return x25519Shared(secretKey, ciphertext, { signal: options.signal });
         }
 
         if (COMPOSITE.has(algorithm)) {
@@ -273,7 +260,7 @@ export class NoblePqcProvider implements PqcProvider {
         algorithm: PqcSignatureAlgorithm,
         secretKey: Uint8Array,
         message: Uint8Array,
-        options: {signal?: AbortSignal} = {},
+        options: { signal?: AbortSignal } = {},
     ): Promise<Uint8Array> {
         await this.ready();
         throwIfAborted(options.signal);
@@ -290,7 +277,7 @@ export class NoblePqcProvider implements PqcProvider {
         publicKey: Uint8Array,
         message: Uint8Array,
         signature: Uint8Array,
-        options: {signal?: AbortSignal} = {},
+        options: { signal?: AbortSignal } = {},
     ): Promise<boolean> {
         await this.ready();
         throwIfAborted(options.signal);

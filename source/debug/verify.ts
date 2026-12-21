@@ -1,14 +1,11 @@
-import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
-import type {ApplicationInterface} from "../types/application.ts";
-import type {ResolvedDebugConfig} from "./types.ts";
-import type {
-    DebugVerificationReport,
-    DebugVerificationResult,
-} from "./types.ts";
-import {DEBUG_SCHEMA_VERSION} from "./types.ts";
-import {defaultExample, fillPathParams, type RouteExample} from "./examples.ts";
-import {DebugInvocationError, invokeRoute, type InvocationContext} from "./invocation.ts";
-import {matchStatus} from "./journal.ts";
+import type { ProjectManifest, ProjectRouteManifest } from "../manifest/schema.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import type { ResolvedDebugConfig } from "./types.ts";
+import type { DebugVerificationReport, DebugVerificationResult } from "./types.ts";
+import { DEBUG_SCHEMA_VERSION } from "./types.ts";
+import { defaultExample, fillPathParams, type RouteExample } from "./examples.ts";
+import { DebugInvocationError, invokeRoute, type InvocationContext } from "./invocation.ts";
+import { matchStatus } from "./journal.ts";
 
 const IDEMPOTENT = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -35,13 +32,17 @@ export interface VerifyOptions {
 
 function exampleOf(route: ProjectRouteManifest): RouteExample {
     if (route.examples?.length) return fillPathParams(route.examples[0], route.path, route.paramsSchema);
-    return fillPathParams(defaultExample({
-        bodySchema: route.inputSchema,
-        paramsSchema: route.paramsSchema,
-        querySchema: route.querySchema,
-        headersSchema: route.headersSchema,
-        expectedStatus: 200,
-    }), route.path, route.paramsSchema);
+    return fillPathParams(
+        defaultExample({
+            bodySchema: route.inputSchema,
+            paramsSchema: route.paramsSchema,
+            querySchema: route.querySchema,
+            headersSchema: route.headersSchema,
+            expectedStatus: 200,
+        }),
+        route.path,
+        route.paramsSchema,
+    );
 }
 
 function sourceOf(route: ProjectRouteManifest): string | undefined {
@@ -51,8 +52,8 @@ function sourceOf(route: ProjectRouteManifest): string | undefined {
 function ownershipOf(route: ProjectRouteManifest): Pick<DebugVerificationResult, "origin" | "package" | "module"> {
     return {
         origin: route.package ? "package" : (route.origin ?? "scan"),
-        ...(route.package ? {package: route.package} : {}),
-        ...(route.module ? {module: route.module} : {}),
+        ...(route.package ? { package: route.package } : {}),
+        ...(route.module ? { module: route.module } : {}),
     };
 }
 
@@ -96,14 +97,15 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
         workdir: options.workdir,
     };
 
-    const ownershipOrigin = (route: ProjectRouteManifest) =>
-        route.package ? "package" : (route.origin ?? "scan");
+    const ownershipOrigin = (route: ProjectRouteManifest) => (route.package ? "package" : (route.origin ?? "scan"));
 
-    const selected = options.manifest.routes.filter(route =>
-        (!options.route || route.path.includes(options.route))
-        && (!options.package || route.package === options.package)
-        && (!options.module || Boolean(route.module?.includes(options.module)))
-        && (!options.origin || ownershipOrigin(route) === options.origin));
+    const selected = options.manifest.routes.filter(
+        (route) =>
+            (!options.route || route.path.includes(options.route)) &&
+            (!options.package || route.package === options.package) &&
+            (!options.module || Boolean(route.module?.includes(options.module))) &&
+            (!options.origin || ownershipOrigin(route) === options.origin),
+    );
 
     const results: DebugVerificationResult[] = [];
 
@@ -133,7 +135,7 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
                 path: route.path,
                 params: example.params,
                 query: example.query,
-                headers: {...(example.headers ?? {}), ...(options.headers ?? {})},
+                headers: { ...(example.headers ?? {}), ...(options.headers ?? {}) },
                 body: example.body,
                 example: route.examples?.length ? example.name : undefined,
                 timeoutMs: options.timeoutMs,
@@ -141,7 +143,7 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
             });
 
             const statusMatches = result.response.status === expectedStatus;
-            const failOnMatched = failOn.some(filter => matchStatus(result.response.status, filter));
+            const failOnMatched = failOn.some((filter) => matchStatus(result.response.status, filter));
             const inputValid = result.contract.input !== "invalid";
             const outputValid = result.contract.output !== "invalid";
             const passed = statusMatches && !failOnMatched && inputValid && outputValid;
@@ -152,21 +154,32 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
                 path: route.path,
                 status: result.response.status,
                 expectedStatus,
-                contract: result.contract.output === "absent"
-                    ? (result.contract.input === "absent" ? "absent" : "valid")
-                    : (result.contract.output === "invalid" ? "invalid" : "valid"),
+                contract:
+                    result.contract.output === "absent"
+                        ? result.contract.input === "absent"
+                            ? "absent"
+                            : "valid"
+                        : result.contract.output === "invalid"
+                          ? "invalid"
+                          : "valid",
                 passed,
-                ...(issue ? {
-                    issue: `${issue.path} ${issue.message}`,
-                    field: issue.path,
-                    expected: issue.expected,
-                    actual: issue.received,
-                } : !statusMatches ? {
-                    issue: `expected status ${expectedStatus}, received ${result.response.status}`,
-                } : failOnMatched ? {
-                    issue: `status ${result.response.status} matched --fail-on`,
-                } : {}),
-                ...(sourceOf(route) ? {source: sourceOf(route)} : {}),
+                ...(issue
+                    ? {
+                          issue: `${issue.path} ${issue.message}`,
+                          field: issue.path,
+                          expected: issue.expected,
+                          actual: issue.received,
+                      }
+                    : !statusMatches
+                      ? {
+                            issue: `expected status ${expectedStatus}, received ${result.response.status}`,
+                        }
+                      : failOnMatched
+                        ? {
+                              issue: `status ${result.response.status} matched --fail-on`,
+                          }
+                        : {}),
+                ...(sourceOf(route) ? { source: sourceOf(route) } : {}),
                 requestId: result.response.requestId,
                 ...ownershipOf(route),
             });
@@ -176,8 +189,8 @@ export async function verifyManifest(options: VerifyOptions): Promise<DebugVerif
         options.onProgress?.(results.length, selected.length, route);
     }
 
-    const passed = results.filter(result => result.passed).length;
-    const skipped = results.filter(result => result.skipped).length;
+    const passed = results.filter((result) => result.passed).length;
+    const skipped = results.filter((result) => result.skipped).length;
     const failed = results.length - passed - skipped;
 
     return {
@@ -197,19 +210,19 @@ export function verifyHuman(report: DebugVerificationReport): string {
     const lines: string[] = [];
     lines.push(
         `Routes: ${report.summary.routes} · passed: ${report.summary.passed} · ` +
-        `failed: ${report.summary.failed} · skipped: ${report.summary.skipped} ` +
-        `(${report.summary.durationMs}ms)`,
+            `failed: ${report.summary.failed} · skipped: ${report.summary.skipped} ` +
+            `(${report.summary.durationMs}ms)`,
     );
     for (const result of report.results) {
         const label = result.skipped ? "SKIP" : result.passed ? "PASS" : "FAIL";
         const ownership = result.package ?? result.module ?? result.origin;
         lines.push(
             `${label} ${result.method.padEnd(6)} ${result.path}` +
-            (result.status !== undefined ? ` → ${result.status}` : "") +
-            (result.issue ? ` — ${result.issue}` : "") +
-            (result.reason ? ` — ${result.reason}` : "") +
-            (result.source ? ` (${result.source})` : "") +
-            (ownership ? ` [${ownership}]` : ""),
+                (result.status !== undefined ? ` → ${result.status}` : "") +
+                (result.issue ? ` — ${result.issue}` : "") +
+                (result.reason ? ` — ${result.reason}` : "") +
+                (result.source ? ` (${result.source})` : "") +
+                (ownership ? ` [${ownership}]` : ""),
         );
     }
     return lines.join("\n");

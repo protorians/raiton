@@ -1,5 +1,5 @@
-import type {AiProvider, AiProviderRegistration} from "../../types/ai.ts";
-import {AiError} from "./errors.ts";
+import type { AiProvider, AiProviderRegistration } from "../../types/ai.ts";
+import { AiError } from "./errors.ts";
 
 const GLOBAL_KEY = Symbol.for("raiton:ai:providers");
 
@@ -9,12 +9,12 @@ interface ProviderStore {
 
 function store(): ProviderStore {
     const global = globalThis as any;
-    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = {entries: new Map()} satisfies ProviderStore;
+    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = { entries: new Map() } satisfies ProviderStore;
     return global[GLOBAL_KEY] as ProviderStore;
 }
 
 export class AiProviderRegistry {
-    static register(provider: AiProvider, options: {aliases?: string[]} = {}): AiProvider {
+    static register(provider: AiProvider, options: { aliases?: string[] } = {}): AiProvider {
         if (!provider?.name?.trim()) {
             throw new AiError("AI_PROVIDER_INVALID", "An AI provider must have a non-empty name");
         }

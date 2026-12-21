@@ -1,6 +1,6 @@
-import type {KitDefinition} from "../../types/kit.ts";
-import {normalizeKitCapabilities} from "../../core/kits/manager.ts";
-import {KitError} from "../../core/kits/errors.ts";
+import type { KitDefinition } from "../../types/kit.ts";
+import { normalizeKitCapabilities } from "../../core/kits/manager.ts";
+import { KitError } from "../../core/kits/errors.ts";
 
 /** Declare a domain kit. */
 export function defineKit(kit: KitDefinition): KitDefinition {

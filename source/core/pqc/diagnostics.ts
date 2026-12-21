@@ -1,10 +1,10 @@
-import type {PqcDiagnostic} from "../../types/pqc.ts";
+import type { PqcDiagnostic } from "../../types/pqc.ts";
 
 export interface PqcDiagnosticInput {
     enabled: boolean;
     provider?: string;
     providerReady?: boolean;
-    providerError?: {code?: string; message?: string};
+    providerError?: { code?: string; message?: string };
     keys?: number;
     hasDefaultKeyId?: boolean;
     enforceHybrid?: boolean;

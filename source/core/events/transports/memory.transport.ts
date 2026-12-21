@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     EventDeliveryInterface,
     EventDeliveryHandlerType,
@@ -11,11 +11,7 @@ import type {
     PublishReceiptInterface,
     TransportStatsInterface,
 } from "../../../types/events.ts";
-import {
-    MEMORY_TRANSPORT_CAPABILITIES,
-    acceptedReceipt,
-    subscriptionMatches,
-} from "./transport.ts";
+import { MEMORY_TRANSPORT_CAPABILITIES, acceptedReceipt, subscriptionMatches } from "./transport.ts";
 
 interface MemoryMessage {
     envelope: EventEnvelope;
@@ -43,8 +39,10 @@ interface MemorySubscription {
 }
 
 class MemorySubscriptionHandle implements EventSubscriptionHandleInterface {
-    constructor(private readonly transport: MemoryEventTransport, private readonly state: MemorySubscription) {
-    }
+    constructor(
+        private readonly transport: MemoryEventTransport,
+        private readonly state: MemorySubscription,
+    ) {}
 
     async close(): Promise<void> {
         this.state.running = false;
@@ -65,7 +63,7 @@ class MemorySubscriptionHandle implements EventSubscriptionHandleInterface {
     }
 }
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Development and test transport. Fan-out is per subscription; delayed
@@ -82,7 +80,7 @@ export class MemoryEventTransport implements EventTransportInterface {
 
     constructor(
         name = "memory",
-        private readonly options: {maxQueueSize?: number; journalSize?: number} = {},
+        private readonly options: { maxQueueSize?: number; journalSize?: number } = {},
     ) {
         this.name = name;
     }
@@ -118,7 +116,13 @@ export class MemoryEventTransport implements EventTransportInterface {
         return Promise.resolve(acceptedReceipt(message, this.name));
     }
 
-    private enqueue(state: MemorySubscription, envelope: EventEnvelope, delayMs: number, attempts = 1, redelivered = false): void {
+    private enqueue(
+        state: MemorySubscription,
+        envelope: EventEnvelope,
+        delayMs: number,
+        attempts = 1,
+        redelivered = false,
+    ): void {
         const message: MemoryMessage = {
             envelope,
             attempts,
@@ -147,10 +151,7 @@ export class MemoryEventTransport implements EventTransportInterface {
         if (state.pumping) return;
         state.pumping = true;
         const concurrency = Math.max(1, state.subscription.concurrency || 1);
-        const capacity = Math.min(
-            concurrency,
-            Math.max(1, state.subscription.maxInFlight ?? concurrency),
-        );
+        const capacity = Math.min(concurrency, Math.max(1, state.subscription.maxInFlight ?? concurrency));
         try {
             while (state.running) {
                 let progressed = false;
@@ -171,12 +172,11 @@ export class MemoryEventTransport implements EventTransportInterface {
                         redelivered: message.redelivered,
                         transport: this.name,
                     };
-                    state.inFlight.set(message.receipt, {message, delivery});
-                    Promise.resolve(state.handler(delivery))
-                        .catch(async () => {
-                            // A transport-level failure must not kill the loop.
-                            await this.nack(delivery, {requeue: true});
-                        });
+                    state.inFlight.set(message.receipt, { message, delivery });
+                    Promise.resolve(state.handler(delivery)).catch(async () => {
+                        // A transport-level failure must not kill the loop.
+                        await this.nack(delivery, { requeue: true });
+                    });
                 }
                 if (state.queue.length === 0 && state.inFlight.size === 0) {
                     const idle = state.idleWaiters.splice(0);
@@ -197,11 +197,9 @@ export class MemoryEventTransport implements EventTransportInterface {
     }
 
     private waitForWork(state: MemorySubscription, nextWake = Number.POSITIVE_INFINITY): Promise<void> {
-        return new Promise<void>(resolve => {
+        return new Promise<void>((resolve) => {
             state.waiters.push(resolve);
-            const delay = Number.isFinite(nextWake)
-                ? Math.max(1, Math.min(50, nextWake - Date.now()))
-                : 50;
+            const delay = Number.isFinite(nextWake) ? Math.max(1, Math.min(50, nextWake - Date.now())) : 50;
             const timer = setTimeout(() => {
                 const index = state.waiters.indexOf(resolve);
                 if (index !== -1) state.waiters.splice(index, 1);
@@ -292,11 +290,11 @@ export class MemoryEventTransport implements EventTransportInterface {
     async drain(timeoutMs = 15_000): Promise<void> {
         const deadline = Date.now() + Math.max(0, timeoutMs);
         while (Date.now() < deadline) {
-            const busy = [...this.registry.values()].filter(state => state.queue.length || state.inFlight.size);
+            const busy = [...this.registry.values()].filter((state) => state.queue.length || state.inFlight.size);
             if (!busy.length) return;
             const slice = Math.max(1, Math.min(50, deadline - Date.now()));
             await Promise.race([
-                Promise.all(busy.map(state => new Promise<void>(resolve => state.idleWaiters.push(resolve)))),
+                Promise.all(busy.map((state) => new Promise<void>((resolve) => state.idleWaiters.push(resolve)))),
                 sleep(slice),
             ]);
         }

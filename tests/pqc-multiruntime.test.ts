@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {spawnSync} from "node:child_process";
-import {afterAll, describe, expect, it} from "bun:test";
-import {build} from "esbuild";
+import { spawnSync } from "node:child_process";
+import { afterAll, describe, expect, it } from "bun:test";
+import { build } from "esbuild";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const temporary: string[] = [];
@@ -15,7 +15,7 @@ function tempDir(): string {
 }
 
 afterAll(() => {
-    for (const directory of temporary.splice(0)) fs.rmSync(directory, {recursive: true, force: true});
+    for (const directory of temporary.splice(0)) fs.rmSync(directory, { recursive: true, force: true });
 });
 
 function smokeSource(): string {
@@ -76,17 +76,18 @@ async function bundle(): Promise<string> {
 
 function available(runtime: "bun" | "node" | "deno"): boolean {
     if (runtime === "bun") return true;
-    const result = spawnSync(runtime, ["--version"], {encoding: "utf8", timeout: 10_000});
+    const result = spawnSync(runtime, ["--version"], { encoding: "utf8", timeout: 10_000 });
     return result.status === 0;
 }
 
 function run(runtime: "bun" | "node" | "deno", file: string) {
     const command = runtime === "deno" ? "deno" : runtime === "node" ? "node" : process.execPath;
     const args = runtime === "deno" ? ["run", "--allow-all", file] : [file];
-    const result = spawnSync(command, args, {encoding: "utf8", timeout: 60_000});
+    const result = spawnSync(command, args, { encoding: "utf8", timeout: 60_000 });
     const lines = (result.stdout ?? "").trim().split(/\r?\n/).filter(Boolean);
-    const line = lines.findLast?.(value => value.startsWith("RESULT:"))
-        ?? [...lines].reverse().find(value => value.startsWith("RESULT:"));
+    const line =
+        lines.findLast?.((value) => value.startsWith("RESULT:")) ??
+        [...lines].reverse().find((value) => value.startsWith("RESULT:"));
     return {
         status: result.status,
         stdout: result.stdout,

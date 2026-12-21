@@ -1,4 +1,4 @@
-import type {DebugJournalEntry, DebugJournalFilter} from "./types.ts";
+import type { DebugJournalEntry, DebugJournalFilter } from "./types.ts";
 
 export function estimateEntryBytes(entry: DebugJournalEntry): number {
     let bytes = 220;
@@ -151,9 +151,7 @@ export class DebugJournal {
             if (filter.package && entry.source?.package !== filter.package) continue;
             if (filter.module && !entry.source?.module?.includes(filter.module)) continue;
             if (filter.origin) {
-                const origin = entry.source?.package
-                    ? "package"
-                    : (entry.source?.origin ?? "scan");
+                const origin = entry.source?.package ? "package" : (entry.source?.origin ?? "scan");
                 if (origin !== filter.origin) continue;
             }
             output.push(entry);
@@ -249,9 +247,9 @@ export function matchStatus(status: number, filter: string): boolean {
     if (!value) return true;
     if (/^\dxx$/.test(value)) return Math.floor(status / 100) === Number(value[0]);
     if (value.includes("-")) {
-        const [min, max] = value.split("-").map(part => Number(part));
+        const [min, max] = value.split("-").map((part) => Number(part));
         return status >= min && status <= max;
     }
-    if (value.includes(",")) return value.split(",").some(part => matchStatus(status, part));
+    if (value.includes(",")) return value.split(",").some((part) => matchStatus(status, part));
     return status === Number(value);
 }

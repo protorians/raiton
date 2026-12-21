@@ -1,4 +1,4 @@
-import type {RequestContext} from "../context.ts";
+import type { RequestContext } from "../context.ts";
 
 export interface RouteRedirectDescriptor {
     /** Version that is redirected (for example `v1`). */
@@ -28,6 +28,6 @@ export function createRouteRedirectHandler(location: string, status = 308) {
         return "";
     };
 
-    (handler as any)._raitonRedirect = {location, status};
+    (handler as any)._raitonRedirect = { location, status };
     return handler;
 }

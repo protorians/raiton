@@ -2,9 +2,9 @@
  * CQRS primitives (spec 009). A command has exactly one handler; a query has
  * exactly one handler; an event is broadcast to zero or more subscribers.
  */
-import type {TSchema, Static} from "@sinclair/typebox";
-import type {ConstructorType} from "./contruct.ts";
-import type {AuthPrincipal} from "./auth.ts";
+import type { TSchema, Static } from "@sinclair/typebox";
+import type { ConstructorType } from "./contruct.ts";
+import type { AuthPrincipal } from "./auth.ts";
 
 export type CqrsKind = "command" | "query";
 
@@ -15,7 +15,7 @@ export interface CqrsContract<TKind extends CqrsKind = CqrsKind, TPayload = any,
     readonly description?: string;
     readonly payload: TSchema;
     readonly result?: TSchema;
-    readonly validate: (input: unknown) => {success: boolean; value?: TPayload; issues?: CqrsValidationIssue[]};
+    readonly validate: (input: unknown) => { success: boolean; value?: TPayload; issues?: CqrsValidationIssue[] };
     /** Build a typed message. Validation still happens in the bus. */
     create(payload: TPayload): CqrsMessage<TKind, TPayload, TResult>;
     readonly key: string;
@@ -75,15 +75,9 @@ export interface CqrsUnitOfWorkInterface {
     rollback?(): Promise<void>;
 }
 
-export type CqrsMiddleware = (
-    context: CqrsContextInterface,
-    next: () => Promise<void>,
-) => Promise<void> | void;
+export type CqrsMiddleware = (context: CqrsContextInterface, next: () => Promise<void>) => Promise<void> | void;
 
-export type CqrsHandlerCallable = (
-    message: CqrsMessage,
-    context: CqrsContextInterface,
-) => Promise<any> | any;
+export type CqrsHandlerCallable = (message: CqrsMessage, context: CqrsContextInterface) => Promise<any> | any;
 
 export interface CqrsHandlerMetadataInterface {
     kind: CqrsKind;
@@ -151,7 +145,7 @@ export interface CqrsAsyncReceiptInterface<T = any> {
     status: "queued" | "running" | "completed" | "failed" | "unavailable";
     transport: string;
     result?: T;
-    error?: {code: string; message: string};
+    error?: { code: string; message: string };
     errorCode?: string;
     message?: string;
     createdAt: string;
@@ -170,15 +164,23 @@ export interface CqrsIdempotencyStoreInterface {
 }
 
 export interface CqrsHarnessOptionsInterface {
-    handlers?: Array<ConstructorType | {kind: CqrsKind; name: string; version?: number; handle: CqrsHandlerCallable}>;
+    handlers?: Array<ConstructorType | { kind: CqrsKind; name: string; version?: number; handle: CqrsHandlerCallable }>;
     middlewares?: CqrsMiddleware[];
     config?: Partial<CqrsConfigInterface>;
     principal?: AuthPrincipal | null;
 }
 
 export interface CqrsHarnessInterface {
-    command<TResult = any>(contract: CqrsContract, payload: any, metadata?: CqrsMessageMetadataInterface): Promise<TResult>;
-    query<TResult = any>(contract: CqrsContract, payload: any, metadata?: CqrsMessageMetadataInterface): Promise<TResult>;
+    command<TResult = any>(
+        contract: CqrsContract,
+        payload: any,
+        metadata?: CqrsMessageMetadataInterface,
+    ): Promise<TResult>;
+    query<TResult = any>(
+        contract: CqrsContract,
+        payload: any,
+        metadata?: CqrsMessageMetadataInterface,
+    ): Promise<TResult>;
     register(contract: CqrsContract, handler: CqrsHandlerCallable): void;
     reset(): void;
     commands: import("../core/cqrs/buses.ts").CommandBus;

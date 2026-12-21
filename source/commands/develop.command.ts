@@ -1,29 +1,23 @@
 /// <reference types="deno" />
-import {RaitonCommand} from "../core/index.ts";
-import {ChildProcess, ChildProcessWithoutNullStreams} from 'node:child_process';
-import {Logger} from "@protorians/logger";
-import {EventMessageEnum} from "../framework/index.ts";
-import {CliTools} from "../bin/cli-tools.ts";
-import {fail, jsonEventStream, type JsonEventStream} from "../bin/cli-output.ts";
-import type {DevelopCommandOptionsInterface} from "../types/index.ts";
-import {isDenoUsed} from "../bin/constants.ts";
+import { RaitonCommand } from "../core/index.ts";
+import { ChildProcess, ChildProcessWithoutNullStreams } from "node:child_process";
+import { Logger } from "@protorians/logger";
+import { EventMessageEnum } from "../framework/index.ts";
+import { CliTools } from "../bin/cli-tools.ts";
+import { fail, jsonEventStream, type JsonEventStream } from "../bin/cli-output.ts";
+import type { DevelopCommandOptionsInterface } from "../types/index.ts";
+import { isDenoUsed } from "../bin/constants.ts";
 
 /**
  * Forward a Node stream or a WHATWG stream to a text target. When `onLine` is
  * provided, complete lines are offered to it first; unhandled lines are kept.
  */
-function forwardOutput(
-    stream: any,
-    target: { write(chunk: any): unknown },
-    onLine?: (line: string) => boolean,
-): void {
+function forwardOutput(stream: any, target: { write(chunk: any): unknown }, onLine?: (line: string) => boolean): void {
     if (!stream) return;
 
     let buffer = "";
     const consume = (chunk: any) => {
-        const text = typeof chunk === "string"
-            ? chunk
-            : new TextDecoder().decode(chunk, {stream: true});
+        const text = typeof chunk === "string" ? chunk : new TextDecoder().decode(chunk, { stream: true });
         if (!onLine) {
             target.write(text);
             return;
@@ -46,7 +40,7 @@ function forwardOutput(
         (async () => {
             try {
                 while (true) {
-                    const {done, value} = await reader.read();
+                    const { done, value } = await reader.read();
                     if (done) break;
                     consume(value);
                 }
@@ -58,10 +52,15 @@ function forwardOutput(
 }
 
 export default class DevelopCommand extends RaitonCommand {
-    public readonly name: string = 'develop';
-    public readonly description: string = 'Run the application in development mode';
+    public readonly name: string = "develop";
+    public readonly description: string = "Run the application in development mode";
 
-    private child: Bun.Subprocess<"ignore", "pipe", "inherit"> | ChildProcess | Deno.ChildProcess | ChildProcessWithoutNullStreams | null = null;
+    private child:
+        | Bun.Subprocess<"ignore", "pipe", "inherit">
+        | ChildProcess
+        | Deno.ChildProcess
+        | ChildProcessWithoutNullStreams
+        | null = null;
     private jsonMode = false;
     private jsonStream?: JsonEventStream;
     private restarting = false;
@@ -73,14 +72,15 @@ export default class DevelopCommand extends RaitonCommand {
             .description("Start the application in development mode")
             .option("--json", "Emit newline-delimited JSON lifecycle events")
             .action((options: DevelopCommandOptionsInterface) =>
-                this.run(options).catch(error => fail(error, this.jsonMode)));
+                this.run(options).catch((error) => fail(error, this.jsonMode)),
+            );
     }
 
     protected async restart(): Promise<void> {
-        Logger.info('Reloading...');
+        Logger.info("Reloading...");
         console.clear();
         this.restarting = true;
-        this.child?.kill('SIGTERM');
+        this.child?.kill("SIGTERM");
     }
 
     protected async run(options: DevelopCommandOptionsInterface = {}): Promise<void> {
@@ -90,11 +90,15 @@ export default class DevelopCommand extends RaitonCommand {
         const json = this.jsonMode;
         const entryPoint = CliTools.cliEntry(this.appdir);
         const stdio = json
-            ? (isDenoUsed ? ['inherit', 'piped', 'piped'] : ['inherit', 'pipe', 'pipe', 'ipc'])
-            : (isDenoUsed ? ['inherit', 'inherit', 'inherit'] : ['inherit', 'inherit', 'inherit', 'ipc']);
+            ? isDenoUsed
+                ? ["inherit", "piped", "piped"]
+                : ["inherit", "pipe", "pipe", "ipc"]
+            : isDenoUsed
+              ? ["inherit", "inherit", "inherit"]
+              : ["inherit", "inherit", "inherit", "ipc"];
 
         try {
-            this.child = CliTools.spawn(entryPoint, json ? ['build', '-d', '--json'] : ['build', '-d'], {
+            this.child = CliTools.spawn(entryPoint, json ? ["build", "-d", "--json"] : ["build", "-d"], {
                 stdio,
                 cwd: this.workdir,
             });
@@ -112,17 +116,18 @@ export default class DevelopCommand extends RaitonCommand {
                 command: "develop",
                 pid: child?.pid ?? null,
             });
-            forwardOutput(child?.stdout, process.stderr, line => this.forwardChildEvent(line));
+            forwardOutput(child?.stdout, process.stderr, (line) => this.forwardChildEvent(line));
             forwardOutput(child?.stderr, process.stderr);
         }
 
-        if (this.child && 'on' in this.child) {
-            this.child.on('message', (msg) => {
-                if (msg === EventMessageEnum.RESTART) this.restart()
+        if (this.child && "on" in this.child) {
+            this.child.on("message", (msg) => {
+                if (msg === EventMessageEnum.RESTART) this.restart();
             });
 
-            this.child.on('exit', (code: number | null, signal?: string | null) =>
-                this.handleChildExit(code, signal ?? null));
+            this.child.on("exit", (code: number | null, signal?: string | null) =>
+                this.handleChildExit(code, signal ?? null),
+            );
         } else {
             // Bun exposes `exited`; Deno exposes `status`. Both are promises.
             const anyChild: any = this.child;
@@ -130,11 +135,12 @@ export default class DevelopCommand extends RaitonCommand {
                 anyChild.exited.then((code: number) => this.handleChildExit(code ?? null));
             } else if (anyChild?.status?.then) {
                 anyChild.status.then((status: any) =>
-                    this.handleChildExit(status?.code ?? null, status?.signal ?? null));
+                    this.handleChildExit(status?.code ?? null, status?.signal ?? null),
+                );
             }
         }
 
-        Logger.log('PID', this.child?.pid)
+        Logger.log("PID", this.child?.pid);
     }
 
     /** Re-emit the child build lifecycle events with the parent command name. */
@@ -144,7 +150,7 @@ export default class DevelopCommand extends RaitonCommand {
         try {
             const event = JSON.parse(trimmed);
             if (!event || typeof event !== "object" || Array.isArray(event)) return false;
-            this.jsonStream?.emit({...event, command: "develop"});
+            this.jsonStream?.emit({ ...event, command: "develop" });
             return true;
         } catch {
             return false;
@@ -160,7 +166,7 @@ export default class DevelopCommand extends RaitonCommand {
         });
         if (this.restarting) {
             this.restarting = false;
-            this.run().catch(error => fail(error, this.jsonMode));
+            this.run().catch((error) => fail(error, this.jsonMode));
             return;
         }
 

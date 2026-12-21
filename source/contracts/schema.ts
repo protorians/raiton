@@ -1,5 +1,5 @@
-import {FormatRegistry, Kind, Type as TypeBox, type TSchema} from "@sinclair/typebox";
-import {Value} from "@sinclair/typebox/value";
+import { FormatRegistry, Kind, Type as TypeBox, type TSchema } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
 
 // TypeBox 0.34 ships an empty format registry. Register the formats documented
 // by the framework so `t.string().email()` is validated consistently.
@@ -17,7 +17,7 @@ const FORMATS: Record<string, RegExp> = {
 
 for (const [format, pattern] of Object.entries(FORMATS)) {
     if (!FormatRegistry.Has(format)) {
-        FormatRegistry.Set(format, value => pattern.test(value));
+        FormatRegistry.Set(format, (value) => pattern.test(value));
     }
 }
 
@@ -26,7 +26,7 @@ for (const [format, pattern] of Object.entries(FORMATS)) {
  * Zod, Valibot, ArkType and friends can be plugged without a hard dependency.
  */
 export interface StandardSchemaIssue {
-    path?: ReadonlyArray<PropertyKey | {key: PropertyKey}>;
+    path?: ReadonlyArray<PropertyKey | { key: PropertyKey }>;
     message?: string;
     code?: string;
 }
@@ -41,8 +41,7 @@ export interface StandardSchemaV1<T = unknown> {
 }
 
 export type StandardSchemaResult<T = unknown> =
-    | {value: T; issues?: undefined}
-    | {issues: ReadonlyArray<StandardSchemaIssue>; value?: undefined};
+    { value: T; issues?: undefined } | { issues: ReadonlyArray<StandardSchemaIssue>; value?: undefined };
 
 export type ContractSchema = TSchema | StandardSchemaV1<any>;
 
@@ -65,22 +64,26 @@ export interface ContractValidationResult<T = unknown> {
 }
 
 export function isStandardSchema(value: any): value is StandardSchemaV1 {
-    return !!value
-        && typeof value === "object"
-        && "~standard" in value
-        && typeof (value as any)["~standard"]?.validate === "function";
+    return (
+        !!value &&
+        typeof value === "object" &&
+        "~standard" in value &&
+        typeof (value as any)["~standard"]?.validate === "function"
+    );
 }
 
 export function isTypeBoxSchema(value: any): value is TSchema {
     if (!value || typeof value !== "object") return false;
     if (isStandardSchema(value)) return false;
-    return Kind in value
-        || typeof value.type === "string"
-        || Array.isArray(value.type)
-        || "anyOf" in value
-        || "oneOf" in value
-        || "allOf" in value
-        || "$ref" in value;
+    return (
+        Kind in value ||
+        typeof value.type === "string" ||
+        Array.isArray(value.type) ||
+        "anyOf" in value ||
+        "oneOf" in value ||
+        "allOf" in value ||
+        "$ref" in value
+    );
 }
 
 export function isContractSchema(value: any): value is ContractSchema {
@@ -90,9 +93,11 @@ export function isContractSchema(value: any): value is ContractSchema {
 function normalizePath(path: unknown): string {
     if (Array.isArray(path)) {
         return path
-            .map(segment => typeof segment === "object" && segment !== null && "key" in segment
-                ? String((segment as any).key)
-                : String(segment))
+            .map((segment) =>
+                typeof segment === "object" && segment !== null && "key" in segment
+                    ? String((segment as any).key)
+                    : String(segment),
+            )
             .join(".");
     }
     if (typeof path === "string") return path.replace(/^\//, "").replace(/\//g, ".");
@@ -166,11 +171,24 @@ export function describeReceived(value: any, maxLength = 80): string {
 function schemaOptions(schema: any): Record<string, any> {
     const options: Record<string, any> = {};
     const keys = [
-        "title", "description", "format", "default", "examples",
-        "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
-        "minLength", "maxLength", "pattern",
-        "minItems", "maxItems", "uniqueItems",
-        "minProperties", "maxProperties",
+        "title",
+        "description",
+        "format",
+        "default",
+        "examples",
+        "minimum",
+        "maximum",
+        "exclusiveMinimum",
+        "exclusiveMaximum",
+        "multipleOf",
+        "minLength",
+        "maxLength",
+        "pattern",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "minProperties",
+        "maxProperties",
     ];
     for (const key of keys) {
         if (schema[key] !== undefined) options[key] = schema[key];
@@ -202,7 +220,7 @@ export function toTypeBoxSchema(schema: any): TSchema {
         return TypeBox.Literal(schema.const);
     }
     if (Array.isArray(schema.type)) {
-        return TypeBox.Union(schema.type.map((type: string) => toTypeBoxSchema({...schema, type})));
+        return TypeBox.Union(schema.type.map((type: string) => toTypeBoxSchema({ ...schema, type })));
     }
 
     const options = schemaOptions(schema);
@@ -228,9 +246,10 @@ export function toTypeBoxSchema(schema: any): TSchema {
                 properties[key] = required.has(key) ? converted : TypeBox.Optional(converted);
             }
             if (schema.additionalProperties !== undefined) {
-                options.additionalProperties = typeof schema.additionalProperties === "object"
-                    ? toTypeBoxSchema(schema.additionalProperties)
-                    : schema.additionalProperties;
+                options.additionalProperties =
+                    typeof schema.additionalProperties === "object"
+                        ? toTypeBoxSchema(schema.additionalProperties)
+                        : schema.additionalProperties;
             }
             return TypeBox.Object(properties, options);
         }
@@ -247,7 +266,7 @@ export async function validateContract<T = unknown>(
     schema: ContractSchema,
     value: unknown,
 ): Promise<ContractValidationResult<T>> {
-    if (!schema) return {success: true, value: value as T, issues: []};
+    if (!schema) return { success: true, value: value as T, issues: [] };
 
     if (isStandardSchema(schema)) {
         try {
@@ -255,22 +274,24 @@ export async function validateContract<T = unknown>(
             if ("issues" in result && result.issues) {
                 return {
                     success: false,
-                    issues: result.issues.map(issue => ({
+                    issues: result.issues.map((issue) => ({
                         path: normalizePath(issue.path),
                         code: issue.code || "invalid_value",
                         message: issue.message || "Invalid value",
                     })),
                 };
             }
-            return {success: true, value: (result as any).value as T, issues: []};
+            return { success: true, value: (result as any).value as T, issues: [] };
         } catch (error: any) {
             return {
                 success: false,
-                issues: [{
-                    path: "",
-                    code: "invalid_value",
-                    message: error?.message ?? "Invalid value",
-                }],
+                issues: [
+                    {
+                        path: "",
+                        code: "invalid_value",
+                        message: error?.message ?? "Invalid value",
+                    },
+                ],
             };
         }
     }
@@ -279,7 +300,7 @@ export async function validateContract<T = unknown>(
     // `Kind`; compile it once into an equivalent TypeBox schema for validation.
     const typeboxSchema = toTypeBoxSchema(schema as any);
     if (Value.Check(typeboxSchema, value)) {
-        return {success: true, value: value as T, issues: []};
+        return { success: true, value: value as T, issues: [] };
     }
 
     const issues: ContractIssue[] = [];
@@ -290,28 +311,19 @@ export async function validateContract<T = unknown>(
             path: normalizePath(error.path),
             code: issueCodeFromTypeBox(error),
             message: error.message || "Invalid value",
-            ...(expected !== undefined ? {expected} : {}),
-            ...(received !== undefined ? {received} : {}),
+            ...(expected !== undefined ? { expected } : {}),
+            ...(received !== undefined ? { received } : {}),
         });
     }
 
     if (!issues.length) {
-        issues.push({path: "", code: "invalid_value", message: "Invalid value"});
+        issues.push({ path: "", code: "invalid_value", message: "Invalid value" });
     }
 
-    return {success: false, issues};
+    return { success: false, issues };
 }
 
-const OMIT_KEYS = new Set([
-    Kind,
-    "~kind",
-    "~guard",
-    "~standard",
-    "transform",
-    "decode",
-    "encode",
-    "static",
-]);
+const OMIT_KEYS = new Set([Kind, "~kind", "~guard", "~standard", "transform", "decode", "encode", "static"]);
 
 function sanitize(value: any, seen = new WeakSet<object>()): any {
     if (value === null || typeof value !== "object") return value;
@@ -319,7 +331,7 @@ function sanitize(value: any, seen = new WeakSet<object>()): any {
     seen.add(value);
 
     if (Array.isArray(value)) {
-        return value.map(item => sanitize(item, seen)).filter(item => item !== undefined);
+        return value.map((item) => sanitize(item, seen)).filter((item) => item !== undefined);
     }
 
     const output: Record<string, any> = {};
@@ -339,7 +351,7 @@ export function contractToJsonSchema(schema?: ContractSchema): Record<string, an
     if (!schema) return undefined;
     if (isStandardSchema(schema)) {
         const jsonSchema = (schema as any)["~standard"]?.jsonSchema;
-        return jsonSchema ? sanitize(jsonSchema) : {type: "object"};
+        return jsonSchema ? sanitize(jsonSchema) : { type: "object" };
     }
     return sanitize(schema);
 }
@@ -356,10 +368,10 @@ export function contractToOpenApiSchema(schema?: ContractSchema): Record<string,
 
 function openApiSanitize(value: any, seen = new WeakSet<object>()): any {
     if (value === null || typeof value !== "object") return value;
-    if (seen.has(value)) return {type: "object"};
+    if (seen.has(value)) return { type: "object" };
     seen.add(value);
 
-    if (Array.isArray(value)) return value.map(item => openApiSanitize(item, seen));
+    if (Array.isArray(value)) return value.map((item) => openApiSanitize(item, seen));
 
     const output: Record<string, any> = {};
     for (const [key, child] of Object.entries(value)) {
@@ -373,7 +385,7 @@ function openApiSanitize(value: any, seen = new WeakSet<object>()): any {
         if (types.length === 1) output.type = types[0];
         else {
             delete output.type;
-            output.oneOf = types.map((type: string) => ({type}));
+            output.oneOf = types.map((type: string) => ({ type }));
         }
     }
 
@@ -385,7 +397,7 @@ function openApiSanitize(value: any, seen = new WeakSet<object>()): any {
     if (Array.isArray(output.anyOf)) {
         const withoutNull = output.anyOf.filter((item: any) => item?.type !== "null");
         if (withoutNull.length === 1 && output.anyOf.length === 2) {
-            Object.assign(output, withoutNull[0], {nullable: true});
+            Object.assign(output, withoutNull[0], { nullable: true });
             delete output.anyOf;
         }
     }
@@ -402,10 +414,7 @@ export interface FlattenedContractField {
 /**
  * Flatten an object contract to a list of field paths. Used by `contract check`.
  */
-export function flattenContractFields(
-    schema?: ContractSchema,
-    prefix = "",
-): FlattenedContractField[] {
+export function flattenContractFields(schema?: ContractSchema, prefix = ""): FlattenedContractField[] {
     const json = contractToJsonSchema(schema);
     if (!json) return [];
     return flattenJsonSchema(json, prefix);
@@ -420,10 +429,8 @@ function flattenJsonSchema(schema: any, prefix: string): FlattenedContractField[
         for (const [key, child] of Object.entries(schema.properties ?? {})) {
             const path = prefix ? `${prefix}.${key}` : key;
             const childSchema = child as any;
-            const type = Array.isArray(childSchema.type)
-                ? childSchema.type.join("|")
-                : childSchema.type;
-            output.push({path, type, required: required.has(key)});
+            const type = Array.isArray(childSchema.type) ? childSchema.type.join("|") : childSchema.type;
+            output.push({ path, type, required: required.has(key) });
             output.push(...flattenJsonSchema(childSchema, path));
         }
         return output;
@@ -433,6 +440,6 @@ function flattenJsonSchema(schema: any, prefix: string): FlattenedContractField[
         return flattenJsonSchema(schema.items, `${prefix}[]`);
     }
 
-    if (prefix) output.push({path: prefix, type: schema.type, required: true});
+    if (prefix) output.push({ path: prefix, type: schema.type, required: true });
     return output;
 }

@@ -1,10 +1,4 @@
-import {
-    createCipheriv,
-    createDecipheriv,
-    createHash,
-    randomBytes,
-    randomUUID,
-} from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import type {
     VaultCreateKeyOptions,
     VaultKeyMaterial,
@@ -12,7 +6,7 @@ import type {
     VaultKeyRecord,
     VaultRotateKeyOptions,
 } from "../../types/vault.ts";
-import {VaultError} from "./errors.ts";
+import { VaultError } from "./errors.ts";
 
 export interface LocalKeyProviderOptions {
     /** Master secret used to wrap key material at rest, in memory. */
@@ -81,16 +75,14 @@ export class LocalKeyProvider implements VaultKeyProvider {
         const version = versions.size + 1;
         const algorithm = options.algorithm ?? ALGORITHM;
         const usage = options.usage ?? (isAes(algorithm) ? "encryption" : undefined);
-        const secret = options.secret
-            ? new Uint8Array(options.secret)
-            : this.generateSecret(algorithm);
+        const secret = options.secret ? new Uint8Array(options.secret) : this.generateSecret(algorithm);
         const record: VaultKeyRecord = {
             id,
             version,
             algorithm,
             status: "active",
-            ...(usage ? {usage} : {}),
-            ...(options.publicKey ? {publicKey: toBase64Url(options.publicKey)} : {}),
+            ...(usage ? { usage } : {}),
+            ...(options.publicKey ? { publicKey: toBase64Url(options.publicKey) } : {}),
             createdAt: new Date().toISOString(),
             metadata: options.metadata,
         };
@@ -113,7 +105,7 @@ export class LocalKeyProvider implements VaultKeyProvider {
         return {
             record: stored.record,
             secret: this.unwrap(stored),
-            ...(stored.record.publicKey ? {publicKey: fromBase64Url(stored.record.publicKey)} : {}),
+            ...(stored.record.publicKey ? { publicKey: fromBase64Url(stored.record.publicKey) } : {}),
         };
     }
 
@@ -132,14 +124,12 @@ export class LocalKeyProvider implements VaultKeyProvider {
         const nextVersion = currentVersion + 1;
         const algorithm = options.algorithm ?? current.record.algorithm;
         const usage = options.usage ?? current.record.usage;
-        const secret = options.secret
-            ? new Uint8Array(options.secret)
-            : this.generateSecret(algorithm);
+        const secret = options.secret ? new Uint8Array(options.secret) : this.generateSecret(algorithm);
         const publicKey = options.publicKey
             ? new Uint8Array(options.publicKey)
             : current.record.publicKey
-                ? fromBase64Url(current.record.publicKey)
-                : undefined;
+              ? fromBase64Url(current.record.publicKey)
+              : undefined;
         if (!isAes(algorithm) && !publicKey?.length) {
             throw new VaultError("VAULT_INVALID_KEY_MATERIAL", `Key "${id}" requires a public key to rotate`);
         }
@@ -148,8 +138,8 @@ export class LocalKeyProvider implements VaultKeyProvider {
             version: nextVersion,
             algorithm,
             status: "active",
-            ...(usage ? {usage} : {}),
-            ...(publicKey?.length ? {publicKey: toBase64Url(publicKey)} : {}),
+            ...(usage ? { usage } : {}),
+            ...(publicKey?.length ? { publicKey: toBase64Url(publicKey) } : {}),
             createdAt: new Date().toISOString(),
             metadata: options.metadata ?? current.record.metadata,
         };
@@ -195,7 +185,7 @@ export class LocalKeyProvider implements VaultKeyProvider {
 
     async listKeys(): Promise<VaultKeyRecord[]> {
         return [...this.keys.values()]
-            .flatMap(versions => [...versions.values()].map(stored => stored.record))
+            .flatMap((versions) => [...versions.values()].map((stored) => stored.record))
             .sort((left, right) => left.id.localeCompare(right.id) || left.version - right.version);
     }
 
@@ -222,10 +212,7 @@ export class LocalKeyProvider implements VaultKeyProvider {
     protected wrap(record: VaultKeyRecord, secret: Uint8Array): StoredKey {
         const iv = new Uint8Array(randomBytes(12));
         const cipher = createCipheriv(ALGORITHM, this.wrappingKey, iv);
-        const wrapped = new Uint8Array(Buffer.concat([
-            cipher.update(secret),
-            cipher.final(),
-        ]));
+        const wrapped = new Uint8Array(Buffer.concat([cipher.update(secret), cipher.final()]));
         return {
             record,
             wrapped,
@@ -243,9 +230,6 @@ export class LocalKeyProvider implements VaultKeyProvider {
         }
         const decipher = createDecipheriv(ALGORITHM, this.wrappingKey, stored.iv);
         decipher.setAuthTag(stored.tag);
-        return new Uint8Array(Buffer.concat([
-            decipher.update(stored.wrapped),
-            decipher.final(),
-        ]));
+        return new Uint8Array(Buffer.concat([decipher.update(stored.wrapped), decipher.final()]));
     }
 }

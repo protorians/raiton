@@ -88,7 +88,7 @@ function toSlug(value: string): string {
         .replace(/^user-guide\//, "")
         .replace(/\.md$/, "")
         .split("/")
-        .filter(segment => segment && segment.toLowerCase() !== "readme")
+        .filter((segment) => segment && segment.toLowerCase() !== "readme")
         .join("/");
 }
 

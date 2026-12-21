@@ -1,7 +1,7 @@
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
-import {isHookForConstruct} from "../artifact-hooks/metadata.ts";
-import type {ArtifactKind, ArtifactBridgeDefinition} from "../../types/bridge.ts";
-import type {ConstructorType} from "../../types/contruct.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
+import { isHookForConstruct } from "../artifact-hooks/metadata.ts";
+import type { ArtifactKind, ArtifactBridgeDefinition } from "../../types/bridge.ts";
+import type { ConstructorType } from "../../types/contruct.ts";
 
 export type ClassifiedConstruct = {
     construct: ConstructorType;
@@ -22,14 +22,15 @@ export function isClass(value: unknown): value is ConstructorType {
 
 function metadataOf(key: symbol, construct: any): any {
     const prototype = construct?.prototype;
-    return (prototype ? Reflect.getMetadata(key, prototype) : undefined)
-        ?? Reflect.getMetadata(key, construct);
+    return (prototype ? Reflect.getMetadata(key, prototype) : undefined) ?? Reflect.getMetadata(key, construct);
 }
 
 function hasControllerMetadata(construct: any): boolean {
     const metadata = metadataOf(METADATA_KEYS.CONTROLLERS, construct);
-    return Boolean(metadata)
-        && (Array.isArray(metadata.routes) || Object.prototype.hasOwnProperty.call(metadata, "prefix"));
+    return (
+        Boolean(metadata) &&
+        (Array.isArray(metadata.routes) || Object.prototype.hasOwnProperty.call(metadata, "prefix"))
+    );
 }
 
 /**
@@ -43,45 +44,43 @@ export function classifyConstruct(construct: unknown): ClassifiedConstruct | nul
     if (!name) return null;
 
     if (isHookForConstruct(construct)) {
-        return {construct: construct as ConstructorType, name, kind: "artifact-hook"};
+        return { construct: construct as ConstructorType, name, kind: "artifact-hook" };
     }
     if (metadataOf(METADATA_KEYS.EVENT_SUBSCRIBER, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "event"};
+        return { construct: construct as ConstructorType, name, kind: "event" };
     }
     if (metadataOf(METADATA_KEYS.PLUGIN, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "plugin"};
+        return { construct: construct as ConstructorType, name, kind: "plugin" };
     }
     if (hasControllerMetadata(construct)) {
-        return {construct: construct as ConstructorType, name, kind: "controller"};
+        return { construct: construct as ConstructorType, name, kind: "controller" };
     }
     if (metadataOf(METADATA_KEYS.SOCKETS, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "socket"};
+        return { construct: construct as ConstructorType, name, kind: "socket" };
     }
     if (metadataOf(METADATA_KEYS.MCP, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "mcp"};
+        return { construct: construct as ConstructorType, name, kind: "mcp" };
     }
     if (metadataOf(METADATA_KEYS.SCHEDULER, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "scheduler"};
+        return { construct: construct as ConstructorType, name, kind: "scheduler" };
     }
     if (metadataOf(METADATA_KEYS.MODULE, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "module"};
+        return { construct: construct as ConstructorType, name, kind: "module" };
     }
     if (metadataOf(METADATA_KEYS.AGENT, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "agent"};
+        return { construct: construct as ConstructorType, name, kind: "agent" };
     }
     if (metadataOf(METADATA_KEYS.KIT, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "kit"};
+        return { construct: construct as ConstructorType, name, kind: "kit" };
     }
     if (metadataOf(METADATA_KEYS.CONTAINER, construct)) {
-        return {construct: construct as ConstructorType, name, kind: "di"};
+        return { construct: construct as ConstructorType, name, kind: "di" };
     }
     return null;
 }
 
 export function isBridgeDefinition(value: unknown): value is ArtifactBridgeDefinition {
-    return Boolean(value)
-        && typeof value === "object"
-        && Array.isArray((value as any).artifacts);
+    return Boolean(value) && typeof value === "object" && Array.isArray((value as any).artifacts);
 }
 
 export function moduleExports(imported: any): any[] {
@@ -105,10 +104,7 @@ export interface ResolvedModuleArtifact {
  * Plural counterpart of `resolveArtifact()`: inspect every named export and
  * the default export, keep all decorated classes and deduplicate by identity.
  */
-export function resolveArtifacts(
-    imported: any,
-    options: ResolveArtifactsOptions = {},
-): ResolvedModuleArtifact[] {
+export function resolveArtifacts(imported: any, options: ResolveArtifactsOptions = {}): ResolvedModuleArtifact[] {
     const kinds = options.kinds ? new Set(options.kinds) : null;
     const output: ResolvedModuleArtifact[] = [];
     const seen = new Set<unknown>();

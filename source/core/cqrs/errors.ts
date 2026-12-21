@@ -33,6 +33,6 @@ export function validationError(kind: "command" | "query", name: string, issues:
         kind === "command" ? CQRS_ERROR_CODES.COMMAND_VALIDATION_ERROR : CQRS_ERROR_CODES.QUERY_VALIDATION_ERROR,
         `Invalid ${kind} payload for "${name}"`,
         400,
-        {issues},
+        { issues },
     );
 }

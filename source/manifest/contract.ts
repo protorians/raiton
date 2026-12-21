@@ -1,10 +1,16 @@
-import type {ProjectManifest} from "./schema.ts";
-import {flattenContractFields, type FlattenedContractField} from "../contracts/schema.ts";
+import type { ProjectManifest } from "./schema.ts";
+import { flattenContractFields, type FlattenedContractField } from "../contracts/schema.ts";
 
 export interface ContractChange {
     route: string;
     field: string;
-    kind: "route-removed" | "field-removed" | "field-added-required" | "field-type-changed" | "response-field-removed" | "response-field-added-required";
+    kind:
+        | "route-removed"
+        | "field-removed"
+        | "field-added-required"
+        | "field-type-changed"
+        | "response-field-removed"
+        | "response-field-added-required";
     message: string;
 }
 
@@ -58,16 +64,17 @@ function fromOpenApi(document: any): Map<string, RouteContractSnapshot> {
 
 function mediaSchema(content: any): any {
     if (!content || typeof content !== "object") return undefined;
-    const key = Object.keys(content).find(type => type === "application/json")
-        ?? Object.keys(content).find(type => type.endsWith("+json") || type === "*/*");
+    const key =
+        Object.keys(content).find((type) => type === "application/json") ??
+        Object.keys(content).find((type) => type.endsWith("+json") || type === "*/*");
     return key ? content[key]?.schema : undefined;
 }
 
 function responseSchemaOf(responses: any): any {
     if (!responses || typeof responses !== "object") return undefined;
     const keys = Object.keys(responses);
-    const status = ["200", "201"].find(key => keys.includes(key))
-        ?? keys.filter(key => /^2\d\d$/.test(key)).sort()[0];
+    const status =
+        ["200", "201"].find((key) => keys.includes(key)) ?? keys.filter((key) => /^2\d\d$/.test(key)).sort()[0];
     return status ? mediaSchema(responses[status]?.content) : undefined;
 }
 
@@ -79,14 +86,14 @@ function responseSchemaOf(responses: any): any {
 function dereference(schema: any, document: any, seen = new Set<string>()): any {
     if (!schema || typeof schema !== "object") return schema;
     if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/")) {
-        if (seen.has(schema.$ref)) return {type: "object"};
+        if (seen.has(schema.$ref)) return { type: "object" };
         const target = schema.$ref
             .slice(2)
             .split("/")
             .reduce((value: any, key: string) => value?.[key.replace(/~1/g, "/").replace(/~0/g, "~")], document);
-        return dereference(target ?? {type: "object"}, document, new Set(seen).add(schema.$ref));
+        return dereference(target ?? { type: "object" }, document, new Set(seen).add(schema.$ref));
     }
-    if (Array.isArray(schema)) return schema.map(item => dereference(item, document, seen));
+    if (Array.isArray(schema)) return schema.map((item) => dereference(item, document, seen));
     const output: Record<string, any> = {};
     for (const [key, value] of Object.entries(schema)) {
         output[key] = dereference(value, document, seen);
@@ -140,8 +147,8 @@ function compareFields(
     breaking: ContractChange[],
     prefix: "field" | "response-field",
 ) {
-    const afterMap = new Map(after.map(field => [field.path, field]));
-    const beforeMap = new Map(before.map(field => [field.path, field]));
+    const afterMap = new Map(after.map((field) => [field.path, field]));
+    const beforeMap = new Map(before.map((field) => [field.path, field]));
 
     for (const field of before) {
         const current = afterMap.get(field.path);

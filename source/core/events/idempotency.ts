@@ -1,4 +1,4 @@
-import type {IdempotencyStoreInterface} from "../../types/events.ts";
+import type { IdempotencyStoreInterface } from "../../types/events.ts";
 
 interface IdempotencyEntry {
     status: "in-progress" | "completed";
@@ -13,8 +13,7 @@ interface IdempotencyEntry {
 export class MemoryIdempotencyStore implements IdempotencyStoreInterface {
     private readonly entries = new Map<string, IdempotencyEntry>();
 
-    constructor(private readonly maxEntries = 10_000) {
-    }
+    constructor(private readonly maxEntries = 10_000) {}
 
     private purge(now = Date.now()): void {
         for (const [key, entry] of this.entries) {
@@ -37,12 +36,12 @@ export class MemoryIdempotencyStore implements IdempotencyStoreInterface {
         if (existing) {
             return existing.status === "completed" ? "duplicate" : "in-progress";
         }
-        this.entries.set(key, {status: "in-progress", expiresAt: now + Math.max(1, ttlMs)});
+        this.entries.set(key, { status: "in-progress", expiresAt: now + Math.max(1, ttlMs) });
         return "acquired";
     }
 
     async complete(key: string, ttlMs = 86_400_000): Promise<void> {
-        this.entries.set(key, {status: "completed", expiresAt: Date.now() + Math.max(1, ttlMs)});
+        this.entries.set(key, { status: "completed", expiresAt: Date.now() + Math.max(1, ttlMs) });
     }
 
     async release(key: string): Promise<void> {
@@ -96,9 +95,7 @@ export class RedisIdempotencyStore implements IdempotencyStoreInterface {
     private async connection(): Promise<RedisLikeClient> {
         if (this.client) return this.client;
         if (this.connecting) return this.connecting;
-        const url = this.options.url
-            ?? process.env.RAITON_REDIS_URL
-            ?? process.env.REDIS_URL;
+        const url = this.options.url ?? process.env.RAITON_REDIS_URL ?? process.env.REDIS_URL;
         if (!url) {
             throw new Error("Redis idempotency store requires a URL (RAITON_REDIS_URL)");
         }
@@ -110,11 +107,11 @@ export class RedisIdempotencyStore implements IdempotencyStoreInterface {
             } catch (error: any) {
                 throw new Error(
                     "Redis idempotency store requires the optional `redis` package. " +
-                    "Install it or configure a custom IdempotencyStoreInterface.",
-                    {cause: error},
+                        "Install it or configure a custom IdempotencyStoreInterface.",
+                    { cause: error },
                 );
             }
-            const client = module.createClient({url});
+            const client = module.createClient({ url });
             if (typeof client.connect === "function") await client.connect();
             this.client = client as RedisLikeClient;
             return this.client;
@@ -126,13 +123,13 @@ export class RedisIdempotencyStore implements IdempotencyStoreInterface {
         const client = await this.connection();
         const existing = await client.get(this.key(key));
         if (existing) return existing === "completed" ? "duplicate" : "in-progress";
-        const result = await client.set(this.key(key), "in-progress", {NX: true, PX: Math.max(1, ttlMs)});
+        const result = await client.set(this.key(key), "in-progress", { NX: true, PX: Math.max(1, ttlMs) });
         return result ? "acquired" : "in-progress";
     }
 
     async complete(key: string, ttlMs = 86_400_000): Promise<void> {
         const client = await this.connection();
-        await client.set(this.key(key), "completed", {PX: Math.max(1, ttlMs)});
+        await client.set(this.key(key), "completed", { PX: Math.max(1, ttlMs) });
     }
 
     async release(key: string): Promise<void> {

@@ -1,27 +1,11 @@
-import type {ContractIssue} from "../contracts/index.ts";
-import {generateRequestId} from "../framework/observability/request.ts";
-import {
-    headersToObject,
-    redactHeaders,
-    redactValue,
-    summarizeValue,
-    truncateValue,
-} from "./redaction.ts";
-import type {
-    DebugJournal,
-} from "./journal.ts";
-import type {
-    DebugErrorLike,
-    DebugTraceState,
-} from "./collector.internal.ts";
-import type {ResolvedDebugConfig} from "./types.ts";
-import {DEBUG_SCHEMA_VERSION} from "./types.ts";
-import type {
-    DebugJournalEntry,
-    DebugRouteSource,
-    DebugValidationIssue,
-    DebugValidationSummary,
-} from "./types.ts";
+import type { ContractIssue } from "../contracts/index.ts";
+import { generateRequestId } from "../framework/observability/request.ts";
+import { headersToObject, redactHeaders, redactValue, summarizeValue, truncateValue } from "./redaction.ts";
+import type { DebugJournal } from "./journal.ts";
+import type { DebugErrorLike, DebugTraceState } from "./collector.internal.ts";
+import type { ResolvedDebugConfig } from "./types.ts";
+import { DEBUG_SCHEMA_VERSION } from "./types.ts";
+import type { DebugJournalEntry, DebugRouteSource, DebugValidationIssue, DebugValidationSummary } from "./types.ts";
 
 export interface DebugCollectorOptions {
     config: ResolvedDebugConfig;
@@ -33,7 +17,9 @@ export interface DebugCollectorOptions {
 function randomHex(length: number): string {
     let output = "";
     while (output.length < length) {
-        output += Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0");
+        output += Math.floor(Math.random() * 0xffffffff)
+            .toString(16)
+            .padStart(8, "0");
     }
     return output.slice(0, length);
 }
@@ -58,7 +44,7 @@ function pathnameOf(ctx: any): string {
 
 function queryOf(ctx: any): Record<string, any> {
     const direct = ctx?.req?.query;
-    if (direct && typeof direct === "object") return {...direct};
+    if (direct && typeof direct === "object") return { ...direct };
     try {
         const url = new URL(String(ctx?.req?.url ?? "/"), "http://localhost");
         return Object.fromEntries(url.searchParams.entries());
@@ -70,24 +56,38 @@ function queryOf(ctx: any): Record<string, any> {
 /** Convert contract issues to the journal/explanation shape. */
 export function toDebugIssues(issues: ContractIssue[] | undefined, redact: string[] = []): DebugValidationIssue[] {
     if (!Array.isArray(issues)) return [];
-    return issues.map(issue => ({
+    return issues.map((issue) => ({
         path: issue.path || "/",
         code: issue.code || "invalid_value",
         message: issue.message || "Invalid value",
-        ...(issue.expected !== undefined ? {expected: issue.expected} : {}),
+        ...(issue.expected !== undefined ? { expected: issue.expected } : {}),
         ...(issue.received !== undefined
-            ? {received: isSensitivePath(issue.path, redact) ? "***" : issue.received}
+            ? { received: isSensitivePath(issue.path, redact) ? "***" : issue.received }
             : {}),
-        ...(issue.location ? {location: issue.location} : {}),
+        ...(issue.location ? { location: issue.location } : {}),
     }));
 }
 
 function isSensitivePath(path: string, extra: string[]): boolean {
-    const segment = String(path ?? "").split(/[./[\]]/).filter(Boolean).pop()?.toLowerCase() ?? "";
+    const segment =
+        String(path ?? "")
+            .split(/[./[\]]/)
+            .filter(Boolean)
+            .pop()
+            ?.toLowerCase() ?? "";
     if (!segment) return false;
     const keys = new Set([
-        "authorization", "cookie", "password", "secret", "token", "access_token",
-        "refresh_token", "api_key", "apikey", "x-api-key", ...extra.map(key => key.toLowerCase()),
+        "authorization",
+        "cookie",
+        "password",
+        "secret",
+        "token",
+        "access_token",
+        "refresh_token",
+        "api_key",
+        "apikey",
+        "x-api-key",
+        ...extra.map((key) => key.toLowerCase()),
     ]);
     return keys.has(segment);
 }
@@ -148,9 +148,9 @@ export class DebugCollector {
         if (!state) return;
         state.timeline.push({
             step,
-            ...(durationMs !== undefined ? {durationMs: round(durationMs)} : {}),
-            ...(result ? {result} : {}),
-            ...(detail ? {detail} : {}),
+            ...(durationMs !== undefined ? { durationMs: round(durationMs) } : {}),
+            ...(result ? { result } : {}),
+            ...(detail ? { detail } : {}),
         });
     }
 
@@ -171,7 +171,7 @@ export class DebugCollector {
 
     setCache(ctx: any, hit: boolean): void {
         const state = this.state(ctx);
-        if (state) state.cache = {hit};
+        if (state) state.cache = { hit };
     }
 
     setError(ctx: any, error: DebugErrorLike | undefined): void {
@@ -215,35 +215,37 @@ export class DebugCollector {
                     route: state.pathname,
                     pattern: String(ctx.state?.matchedRoutePath ?? state.pathname),
                     path: state.pathname,
-                    ...(full && Object.keys(query).length ? {query: redactValue(query, {keys: extra})} : {}),
-                    ...(full && Object.keys(params).length ? {params: redactValue(params, {keys: extra})} : {}),
-                    ...(full && Object.keys(headers).length ? {headers: redactHeaders(headers, extra)} : {}),
+                    ...(full && Object.keys(query).length ? { query: redactValue(query, { keys: extra }) } : {}),
+                    ...(full && Object.keys(params).length ? { params: redactValue(params, { keys: extra }) } : {}),
+                    ...(full && Object.keys(headers).length ? { headers: redactHeaders(headers, extra) } : {}),
                     ...(full && requestBody !== undefined
-                        ? {body: truncateValue(redactValue(requestBody, {keys: extra}), maxBytes)}
+                        ? { body: truncateValue(redactValue(requestBody, { keys: extra }), maxBytes) }
                         : {}),
                 },
                 response: {
                     status,
                     durationMs: round(durationMs),
                     ...(full && state.responseBody !== undefined
-                        ? {body: truncateValue(redactValue(state.responseBody, {keys: extra}), maxBytes)}
+                        ? { body: truncateValue(redactValue(state.responseBody, { keys: extra }), maxBytes) }
                         : {}),
                 },
-                ...(state.source ? {source: state.source} : {}),
+                ...(state.source ? { source: state.source } : {}),
                 timeline: state.timeline.length
                     ? state.timeline
-                    : [{step: "handler", result: state.handlerExecuted ? "ok" : "not-executed"}],
-                ...(state.validation ? {validation: state.validation} : {}),
-                ...(state.error ? {
-                    error: {
-                        code: state.error.code,
-                        message: state.error.message,
-                        ...(state.error.statusCode !== undefined ? {statusCode: state.error.statusCode} : {}),
-                        ...(this.development && state.error.stack ? {stack: state.error.stack} : {}),
-                        ...(this.development && state.error.location ? {location: state.error.location} : {}),
-                    },
-                } : {}),
-                ...(state.cache ? {cache: state.cache} : {}),
+                    : [{ step: "handler", result: state.handlerExecuted ? "ok" : "not-executed" }],
+                ...(state.validation ? { validation: state.validation } : {}),
+                ...(state.error
+                    ? {
+                          error: {
+                              code: state.error.code,
+                              message: state.error.message,
+                              ...(state.error.statusCode !== undefined ? { statusCode: state.error.statusCode } : {}),
+                              ...(this.development && state.error.stack ? { stack: state.error.stack } : {}),
+                              ...(this.development && state.error.location ? { location: state.error.location } : {}),
+                          },
+                      }
+                    : {}),
+                ...(state.cache ? { cache: state.cache } : {}),
                 release: {
                     hmr: Boolean(this.development),
                     buildId: this.buildId,
@@ -291,4 +293,4 @@ function inferStatus(body: any): number | undefined {
 }
 
 // Re-export the summary helper for callers that only have a raw value.
-export {summarizeValue};
+export { summarizeValue };

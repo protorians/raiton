@@ -1,28 +1,21 @@
 import "reflect-metadata";
-import {afterEach, beforeEach, describe, expect, it} from "bun:test";
-import {LifetimeEnum} from "@protorians/core";
-import {Application} from "../source/core/application.ts";
-import {RaitonThread} from "../source/core/thread.ts";
-import {Raiton} from "../source/core/raiton.ts";
-import {Injection} from "../source/core/injection/injection.ts";
-import {compileController} from "../source/core/controller/compiler.ts";
-import {classifyConstruct} from "../source/core/bridge/classifier.ts";
-import {Controllable} from "../source/framework/decorators/controllable.decorator.ts";
-import {Get, Post} from "../source/framework/decorators/routable.decorator.ts";
-import {Body} from "../source/framework/decorators/parametrable.decorator.ts";
-import {Injectable} from "../source/framework/decorators/injection.decorator.ts";
-import {
-    After,
-    Around,
-    Before,
-    HookFor,
-    Hookable,
-    OnError,
-} from "../source/framework/decorators/hook.decorator.ts";
-import {Cache} from "../source/framework/cache/cache.decorator.ts";
-import {HttpException} from "../source/framework/exceptions/http-exception.ts";
-import {HttpStatus} from "../source/framework/enums/http-status.enum.ts";
-import type {ArtifactHookContext} from "../source/types/index.ts";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { LifetimeEnum } from "@protorians/core";
+import { Application } from "../source/core/application.ts";
+import { RaitonThread } from "../source/core/thread.ts";
+import { Raiton } from "../source/core/raiton.ts";
+import { Injection } from "../source/core/injection/injection.ts";
+import { compileController } from "../source/core/controller/compiler.ts";
+import { classifyConstruct } from "../source/core/bridge/classifier.ts";
+import { Controllable } from "../source/framework/decorators/controllable.decorator.ts";
+import { Get, Post } from "../source/framework/decorators/routable.decorator.ts";
+import { Body } from "../source/framework/decorators/parametrable.decorator.ts";
+import { Injectable } from "../source/framework/decorators/injection.decorator.ts";
+import { After, Around, Before, HookFor, Hookable, OnError } from "../source/framework/decorators/hook.decorator.ts";
+import { Cache } from "../source/framework/cache/cache.decorator.ts";
+import { HttpException } from "../source/framework/exceptions/http-exception.ts";
+import { HttpStatus } from "../source/framework/enums/http-status.enum.ts";
+import type { ArtifactHookContext } from "../source/types/index.ts";
 
 class MockReply {
     statusCode = 200;
@@ -51,8 +44,7 @@ class MockReply {
         this.send(json);
     }
 
-    type() {
-    }
+    type() {}
 }
 
 function request(method: string, url: string, body?: any) {
@@ -60,10 +52,10 @@ function request(method: string, url: string, body?: any) {
     const input: any = {
         method,
         url,
-        headers: new Headers(body !== undefined ? {"content-type": "application/json"} : {}),
-        ...(body !== undefined ? {body: JSON.stringify(body)} : {}),
+        headers: new Headers(body !== undefined ? { "content-type": "application/json" } : {}),
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     };
-    return {input, reply};
+    return { input, reply };
 }
 
 let events: string[] = [];
@@ -79,7 +71,7 @@ class HookedController {
     create(@Body() input: any) {
         events.push("method");
         handlerArgs = [input];
-        return {created: input};
+        return { created: input };
     }
 
     @Get("/http-error")
@@ -89,26 +81,26 @@ class HookedController {
     }
 }
 
-@HookFor(HookedController, {priority: 10})
+@HookFor(HookedController, { priority: 10 })
 class HookedControllerHook {
-    @Before("create", {priority: 0})
+    @Before("create", { priority: 0 })
     before(ctx: ArtifactHookContext<HookedController, "create">) {
         events.push("before");
         beforeArgs = [...ctx.args];
     }
 
-    @Around("create", {priority: 0})
+    @Around("create", { priority: 0 })
     async around(ctx: ArtifactHookContext<HookedController, "create">, next: () => Promise<unknown>) {
         events.push("around:in");
         await next();
         events.push("around:out");
-        return {ignored: true};
+        return { ignored: true };
     }
 
     @After("create")
     after(ctx: ArtifactHookContext<HookedController, "create">, result: any) {
         events.push("after");
-        observedResult = (result ?? ctx.result);
+        observedResult = result ?? ctx.result;
     }
 
     @OnError("httpError")
@@ -124,19 +116,19 @@ class PolicyController {
     @Get("/ignore")
     ignore() {
         events.push("policy-handler");
-        return {ok: true};
+        return { ok: true };
     }
 
     @Get("/around")
     around() {
         events.push("around-handler");
-        return {ok: true};
+        return { ok: true };
     }
 }
 
-@HookFor(PolicyController, {exceptionPolicy: "ignore"})
+@HookFor(PolicyController, { exceptionPolicy: "ignore" })
 class IgnoringHook {
-    @Before("ignore", {exceptionPolicy: "ignore"})
+    @Before("ignore", { exceptionPolicy: "ignore" })
     beforeIgnore() {
         throw new HttpException("ignored", HttpStatus.BAD_REQUEST);
     }
@@ -147,9 +139,9 @@ class IgnoringHook {
     }
 }
 
-@HookFor(PolicyController, {exceptionPolicy: "ignore"})
+@HookFor(PolicyController, { exceptionPolicy: "ignore" })
 class IgnoringAroundHook {
-    @Around("around", {exceptionPolicy: "ignore"})
+    @Around("around", { exceptionPolicy: "ignore" })
     around() {
         throw new HttpException("around-always-propagates", HttpStatus.CONFLICT);
     }
@@ -161,13 +153,13 @@ class OrderedController {
     @Get("/")
     value() {
         events.push("ordered-handler");
-        return {ok: true};
+        return { ok: true };
     }
 }
 
 @HookFor(OrderedController)
 class PriorityHookTen {
-    @Before("value", {priority: 10})
+    @Before("value", { priority: 10 })
     before() {
         events.push("priority-ten");
     }
@@ -175,7 +167,7 @@ class PriorityHookTen {
 
 @HookFor(OrderedController)
 class PriorityHookZeroA {
-    @Before("value", {priority: 0})
+    @Before("value", { priority: 0 })
     before() {
         events.push("priority-zero-a");
     }
@@ -183,7 +175,7 @@ class PriorityHookZeroA {
 
 @HookFor(OrderedController)
 class PriorityHookZeroB {
-    @Before("value", {priority: 0})
+    @Before("value", { priority: 0 })
     before() {
         events.push("priority-zero-b");
     }
@@ -194,7 +186,7 @@ class PriorityHookZeroB {
 class HookableAuditService {
     find(id: string) {
         events.push("service-find");
-        return {id};
+        return { id };
     }
 }
 
@@ -220,8 +212,7 @@ class HookableAuditHook {
 @Hookable()
 @Controllable("/service")
 class ServiceConsumerController {
-    constructor(private readonly service: HookableAuditService) {
-    }
+    constructor(private readonly service: HookableAuditService) {}
 
     @Get("/")
     read() {
@@ -235,21 +226,20 @@ class AroundInvalidController {
     @Get("/none")
     none() {
         events.push("none-method");
-        return {ok: true};
+        return { ok: true };
     }
 
     @Get("/twice")
     twice() {
         events.push("twice-method");
-        return {ok: true};
+        return { ok: true };
     }
 }
 
 @HookFor(AroundInvalidController)
 class AroundWithoutNextHook {
     @Around("none")
-    async around() {
-    }
+    async around() {}
 }
 
 @HookFor(AroundInvalidController)
@@ -265,10 +255,10 @@ class AroundTwiceHook {
 @Controllable("/hooked-cache")
 class HookedCacheController {
     @Get("/")
-    @Cache({ttl: 60_000})
+    @Cache({ ttl: 60_000 })
     value() {
         events.push("cache-method");
-        return {value: 1};
+        return { value: 1 };
     }
 }
 
@@ -295,8 +285,7 @@ class PartiallyHookedService {
 @HookFor(PartiallyHookedService)
 class PartiallyHookedHook {
     @Before("hooked")
-    before() {
-    }
+    before() {}
 }
 
 @Hookable()
@@ -310,8 +299,7 @@ class InvalidHookTarget {
 @HookFor(InvalidHookTarget)
 class InvalidMethodHook {
     @Before("missingMethod")
-    before() {
-    }
+    before() {}
 }
 
 const apps: Application[] = [];
@@ -319,11 +307,14 @@ const apps: Application[] = [];
 function boot(): Application {
     RaitonThread.reset();
     Raiton.resetThread();
-    const app = new Application({port: 0});
-    const thread = new RaitonThread({
-        workdir: process.cwd(),
-        options: {serve: false, hmr: false},
-    } as any, {serve: false});
+    const app = new Application({ port: 0 });
+    const thread = new RaitonThread(
+        {
+            workdir: process.cwd(),
+            options: { serve: false, hmr: false },
+        } as any,
+        { serve: false },
+    );
     thread.application = app;
     Raiton.thread = thread;
     apps.push(app);
@@ -349,8 +340,7 @@ describe("artifact hooks", () => {
     it("produces an actionable diagnostic for an unknown target method", () => {
         const app = boot();
         app.artifactHooks.mountHookClass(InvalidMethodHook);
-        const diagnostic = app.artifactHooks.diagnosticsList()
-            .find(entry => entry.code === "HOOK_METHOD_UNKNOWN");
+        const diagnostic = app.artifactHooks.diagnosticsList().find((entry) => entry.code === "HOOK_METHOD_UNKNOWN");
         expect(diagnostic).toBeDefined();
         expect(diagnostic?.target).toBe("InvalidHookTarget");
         expect(diagnostic?.method).toBe("missingMethod");
@@ -367,15 +357,15 @@ describe("artifact hooks", () => {
         app.artifactHooks.apply();
         compileController(HookedController, app);
 
-        const {input, reply} = request("POST", "/hooked/create", {name: "Ada"});
+        const { input, reply } = request("POST", "/hooked/create", { name: "Ada" });
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({created: {name: "Ada"}});
+        expect(reply.body).toEqual({ created: { name: "Ada" } });
         expect(events).toEqual(["before", "around:in", "method", "around:out", "after"]);
-        expect(beforeArgs[0]).toEqual({name: "Ada"});
+        expect(beforeArgs[0]).toEqual({ name: "Ada" });
         expect(handlerArgs[0]).toBe(beforeArgs[0]);
-        expect(observedResult).toEqual({created: {name: "Ada"}});
+        expect(observedResult).toEqual({ created: { name: "Ada" } });
     });
 
     it("runs @OnError after a method failure and skips @After", async () => {
@@ -384,7 +374,7 @@ describe("artifact hooks", () => {
         app.artifactHooks.apply();
         compileController(HookedController, app);
 
-        const {input, reply} = request("GET", "/hooked/http-error");
+        const { input, reply } = request("GET", "/hooked/http-error");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(403);
@@ -400,7 +390,7 @@ describe("artifact hooks", () => {
         app.artifactHooks.apply();
         compileController(OrderedController, app);
 
-        const {input, reply} = request("GET", "/ordered/");
+        const { input, reply } = request("GET", "/ordered/");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
@@ -413,11 +403,11 @@ describe("artifact hooks", () => {
         app.artifactHooks.apply();
         compileController(PolicyController, app);
 
-        const {input, reply} = request("GET", "/policy/ignore");
+        const { input, reply } = request("GET", "/policy/ignore");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({ok: true});
+        expect(reply.body).toEqual({ ok: true });
         expect(events).toEqual(["policy-handler"]);
     });
 
@@ -427,10 +417,10 @@ describe("artifact hooks", () => {
         // The second declaration targets `around` with the class policy
         // `ignore`, so override it at the phase level for this assertion.
         app.artifactHooks.clear();
-        const {Before, HookFor} = await import("../source/framework/decorators/hook.decorator.ts");
+        const { Before, HookFor } = await import("../source/framework/decorators/hook.decorator.ts");
         @HookFor(PolicyController)
         class StrictHook {
-            @Before("around", {exceptionPolicy: "propagate"})
+            @Before("around", { exceptionPolicy: "propagate" })
             before() {
                 throw new HttpException("strict", HttpStatus.BAD_REQUEST);
             }
@@ -439,7 +429,7 @@ describe("artifact hooks", () => {
         app.artifactHooks.apply();
         compileController(PolicyController, app);
 
-        const {input, reply} = request("GET", "/policy/around");
+        const { input, reply } = request("GET", "/policy/around");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(400);
@@ -452,7 +442,7 @@ describe("artifact hooks", () => {
         app.artifactHooks.apply();
         compileController(PolicyController, app);
 
-        const {input, reply} = request("GET", "/policy/around");
+        const { input, reply } = request("GET", "/policy/around");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(409);
@@ -466,15 +456,15 @@ describe("artifact hooks", () => {
         compileController(ServiceConsumerController, app);
 
         const service = Injection.get<HookableAuditService>("HookableAuditService")!;
-        expect(await service.find("offline")).toEqual({id: "offline"});
+        expect(await service.find("offline")).toEqual({ id: "offline" });
         expect(serviceContext?.request).toBeUndefined();
 
         events = [];
-        const {input, reply} = request("GET", "/service/");
+        const { input, reply } = request("GET", "/service/");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(200);
-        expect(reply.body).toEqual({id: "42"});
+        expect(reply.body).toEqual({ id: "42" });
         expect(serviceContext?.request).toBeDefined();
     });
 
@@ -505,13 +495,13 @@ describe("artifact hooks", () => {
 
         const first = request("GET", "/hooked-cache/");
         await app.handle(first.input, first.reply);
-        expect(first.reply.body).toEqual({value: 1});
+        expect(first.reply.body).toEqual({ value: 1 });
         expect(events).toEqual(["cache-hook", "cache-method"]);
 
         events = [];
         const second = request("GET", "/hooked-cache/");
         await app.handle(second.input, second.reply);
-        expect(second.reply.body).toEqual({value: 1});
+        expect(second.reply.body).toEqual({ value: 1 });
         expect(events).toEqual([]);
     });
 
@@ -534,9 +524,9 @@ describe("artifact hooks", () => {
         app.artifactHooks.rebindTargetName("PartiallyHookedService", PartiallyHookedServiceReloaded);
 
         expect(PartiallyHookedServiceReloaded.prototype.hooked).not.toBe(original);
-        expect(app.artifactHooks.list().every(definition =>
-            definition.targetClass === PartiallyHookedServiceReloaded
-        )).toBe(true);
+        expect(
+            app.artifactHooks.list().every((definition) => definition.targetClass === PartiallyHookedServiceReloaded),
+        ).toBe(true);
     });
 
     it("does not wrap a method that has no hook", () => {
@@ -556,13 +546,13 @@ describe("artifact hooks", () => {
         for (let index = 0; index < 30; index++) {
             app.artifactHooks.mountHookClass(HookedControllerHook);
         }
-        const definitions = app.artifactHooks.list().filter(definition =>
-            definition.hookName === "HookedControllerHook"
-        );
-        expect(definitions.filter(definition => definition.phase === "before").length).toBe(1);
-        expect(definitions.filter(definition => definition.phase === "after").length).toBe(1);
-        expect(definitions.filter(definition => definition.phase === "around").length).toBe(1);
-        expect(definitions.filter(definition => definition.phase === "error").length).toBe(1);
+        const definitions = app.artifactHooks
+            .list()
+            .filter((definition) => definition.hookName === "HookedControllerHook");
+        expect(definitions.filter((definition) => definition.phase === "before").length).toBe(1);
+        expect(definitions.filter((definition) => definition.phase === "after").length).toBe(1);
+        expect(definitions.filter((definition) => definition.phase === "around").length).toBe(1);
+        expect(definitions.filter((definition) => definition.phase === "error").length).toBe(1);
         expect(beforeArgs).toEqual([]);
     });
 });

@@ -30,10 +30,10 @@ it also provides complete support for **Node.js** and **Deno**.
 
 Raiton uses a small public vocabulary:
 
-| Term | Meaning |
-|---|---|
-| **Bolt** | A horizontal, reusable Raiton module. |
-| **Kit** | A vertical, domain-specific assembly of Bolts. |
+| Term     | Meaning                                        |
+| -------- | ---------------------------------------------- |
+| **Bolt** | A horizontal, reusable Raiton module.          |
+| **Kit**  | A vertical, domain-specific assembly of Bolts. |
 
 The code keeps the `module` terminology for compatibility: `defineModule`,
 `@Module`, `*.module.ts`, `ModuleManager`, `MODULE_*` and `raiton module`.
@@ -45,28 +45,28 @@ In product documentation, these units are called **Bolts**. See the
 The complete official documentation is published at **[protorians.github.io/raiton.docs](https://protorians.github.io/raiton.docs)**.
 Each feature has a guided walkthrough, a complete example and the CLI commands that verify it.
 
-| I want to… | Official guide |
-|---|---|
-| Start a project | [Quick start](https://protorians.github.io/raiton.docs/en/docs/6.x/quickstart/) |
-| Structure my application | [Application and lifecycle](https://protorians.github.io/raiton.docs/en/docs/6.x/application/) |
-| Validate inputs and generate OpenAPI | [Contracts](https://protorians.github.io/raiton.docs/en/docs/6.x/contracts/) |
-| Browse decorators and APIs | [Decorator reference](https://protorians.github.io/raiton.docs/en/docs/6.x/decorators/) |
-| Expose MCP tools | [MCP](https://protorians.github.io/raiton.docs/en/docs/6.x/mcp/) |
-| Publish and consume events | [Events](https://protorians.github.io/raiton.docs/en/docs/6.x/events/) |
-| Protect routes | [Authentication](https://protorians.github.io/raiton.docs/en/docs/6.x/authentication/) |
-| Add a GraphQL API | [GraphQL](https://protorians.github.io/raiton.docs/en/docs/6.x/graphql/) |
-| Process background jobs | [Queues](https://protorians.github.io/raiton.docs/en/docs/6.x/queues/) |
-| Separate commands and queries | [CQRS](https://protorians.github.io/raiton.docs/en/docs/6.x/cqrs/) |
-| Enable capabilities | [Bolts (modules)](https://protorians.github.io/raiton.docs/en/docs/6.x/modules/) |
-| Decouple infrastructure | [Application ports](https://protorians.github.io/raiton.docs/en/docs/6.x/ports/) |
-| Build AI agents | [Agents and AI](https://protorians.github.io/raiton.docs/en/docs/6.x/agents/) |
-| Encrypt sensitive data | [Cryptographic vault](https://protorians.github.io/raiton.docs/en/docs/6.x/vault/) |
-| Prepare for post-quantum | [PQC module](https://protorians.github.io/raiton.docs/en/docs/6.x/pqc/) |
-| Package a business domain | [Domain kits](https://protorians.github.io/raiton.docs/en/docs/6.x/kits/) |
-| Observe lifecycle events | [Hooks](https://protorians.github.io/raiton.docs/en/docs/6.x/hooks/) |
-| Monitor production | [Observability](https://protorians.github.io/raiton.docs/en/docs/6.x/observability/) |
-| Generate database wiring | [ORM kits](https://protorians.github.io/raiton.docs/en/docs/6.x/orm/) |
-| Automate with the CLI | [CLI reference](https://protorians.github.io/raiton.docs/en/docs/6.x/cli/) |
+| I want to…                           | Official guide                                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Start a project                      | [Quick start](https://protorians.github.io/raiton.docs/en/docs/6.x/quickstart/)                |
+| Structure my application             | [Application and lifecycle](https://protorians.github.io/raiton.docs/en/docs/6.x/application/) |
+| Validate inputs and generate OpenAPI | [Contracts](https://protorians.github.io/raiton.docs/en/docs/6.x/contracts/)                   |
+| Browse decorators and APIs           | [Decorator reference](https://protorians.github.io/raiton.docs/en/docs/6.x/decorators/)        |
+| Expose MCP tools                     | [MCP](https://protorians.github.io/raiton.docs/en/docs/6.x/mcp/)                               |
+| Publish and consume events           | [Events](https://protorians.github.io/raiton.docs/en/docs/6.x/events/)                         |
+| Protect routes                       | [Authentication](https://protorians.github.io/raiton.docs/en/docs/6.x/authentication/)         |
+| Add a GraphQL API                    | [GraphQL](https://protorians.github.io/raiton.docs/en/docs/6.x/graphql/)                       |
+| Process background jobs              | [Queues](https://protorians.github.io/raiton.docs/en/docs/6.x/queues/)                         |
+| Separate commands and queries        | [CQRS](https://protorians.github.io/raiton.docs/en/docs/6.x/cqrs/)                             |
+| Enable capabilities                  | [Bolts (modules)](https://protorians.github.io/raiton.docs/en/docs/6.x/modules/)               |
+| Decouple infrastructure              | [Application ports](https://protorians.github.io/raiton.docs/en/docs/6.x/ports/)               |
+| Build AI agents                      | [Agents and AI](https://protorians.github.io/raiton.docs/en/docs/6.x/agents/)                  |
+| Encrypt sensitive data               | [Cryptographic vault](https://protorians.github.io/raiton.docs/en/docs/6.x/vault/)             |
+| Prepare for post-quantum             | [PQC module](https://protorians.github.io/raiton.docs/en/docs/6.x/pqc/)                        |
+| Package a business domain            | [Domain kits](https://protorians.github.io/raiton.docs/en/docs/6.x/kits/)                      |
+| Observe lifecycle events             | [Hooks](https://protorians.github.io/raiton.docs/en/docs/6.x/hooks/)                           |
+| Monitor production                   | [Observability](https://protorians.github.io/raiton.docs/en/docs/6.x/observability/)           |
+| Generate database wiring             | [ORM kits](https://protorians.github.io/raiton.docs/en/docs/6.x/orm/)                          |
+| Automate with the CLI                | [CLI reference](https://protorians.github.io/raiton.docs/en/docs/6.x/cli/)                     |
 
 The offline reference lives in [`docs/`](docs/README.md) and remains the source for `llms.txt`,
 `llms-full.txt` and `AGENTS.md`.
@@ -88,14 +88,14 @@ npm install raiton reflect-metadata
 ```typescript
 import { Controllable, Get, Param } from "raiton/framework";
 
-@Controllable('/hello')
+@Controllable("/hello")
 export class HelloController {
-    @Get('/')
+    @Get("/")
     index() {
         return { message: "Hello from Raiton!" };
     }
 
-    @Get('/:name')
+    @Get("/:name")
     greet(@Param("name") name?: string) {
         return { message: `Hello, ${name}!` };
     }
@@ -113,14 +113,16 @@ import { RuntimeType } from "raiton/framework";
 export default async (thread: ThreadInterface) => {
     const app = new Application({
         port: 5711,
-        prefix: '/api'
+        prefix: "/api",
     });
 
-    return await thread.setup({
-        application: app,
-        runtime: RuntimeType.Bun
-    }).run()
-}
+    return await thread
+        .setup({
+            application: app,
+            runtime: RuntimeType.Bun,
+        })
+        .run();
+};
 ```
 
 > **Note:** depending on the project configuration, the bootstrapper is loaded from `source/main.ts` and the project root can be defined in `raiton.config.ts` via `rootDir`.
@@ -155,13 +157,13 @@ bun raiton kit new commerce --dry-run
 ## Schema-first contracts
 
 ```typescript
-import { t } from "raiton/contracts"
+import { t } from "raiton/contracts";
 
 export const CreateUser = t.object({
-  email: t.string().email(),
-  name: t.string().min(2),
-})
-export type CreateUser = t.infer<typeof CreateUser>
+    email: t.string().email(),
+    name: t.string().min(2),
+});
+export type CreateUser = t.infer<typeof CreateUser>;
 ```
 
 ```typescript
@@ -179,27 +181,27 @@ Invalid payloads are rejected before the handler with a stable
 ## Domain events
 
 ```typescript
-import {defineEvent, t} from "raiton/contracts"
+import { defineEvent, t } from "raiton/contracts";
 
 export const UserCreated = defineEvent({
-  name: "user.created",
-  version: 1,
-  payload: t.object({userId: t.string(), email: t.string().email()}),
-})
+    name: "user.created",
+    version: 1,
+    payload: t.object({ userId: t.string(), email: t.string().email() }),
+});
 ```
 
 ```typescript
-@EventSubscriber({name: "user-events", dlq: true})
+@EventSubscriber({ name: "user-events", dlq: true })
 export class UserEventsSubscriber {
-  @OnEvent(UserCreated)
-  async created(ctx: EventContextInterface<UserCreatedPayload>) {
-    await this.notifications.welcome(ctx.payload.userId)
-  }
+    @OnEvent(UserCreated)
+    async created(ctx: EventContextInterface<UserCreatedPayload>) {
+        await this.notifications.welcome(ctx.payload.userId);
+    }
 }
 ```
 
 ```typescript
-await this.events.publish(UserCreated, {userId, email})
+await this.events.publish(UserCreated, { userId, email });
 ```
 
 The in-memory transport is sufficient without a broker. Durable transports, the DLQ, idempotency, the outbox and consumer groups are documented in [docs/user-guide/events/README.md](docs/user-guide/events/README.md).
@@ -251,15 +253,15 @@ confirmation). The post-install audit checks the installed version,
 Add your own commands in `.raiton/cli/commands/*.command.ts`:
 
 ```typescript
-import {RaitonCommand} from "raiton/core"
+import { RaitonCommand } from "raiton/core";
 
 export default class SeedCommand extends RaitonCommand {
-  public readonly name = "seed"
-  public readonly description = "Seeds the database"
+    public readonly name = "seed";
+    public readonly description = "Seeds the database";
 
-  public register(): void {
-    this.cli.command(this.name).action(() => console.log("Seeding..."))
-  }
+    public register(): void {
+        this.cli.command(this.name).action(() => console.log("Seeding..."));
+    }
 }
 ```
 
@@ -272,11 +274,11 @@ Packages installed in `node_modules` can also provide commands
 and customize the CLI. They must be listed in `main.console.ts`:
 
 ```typescript
-import {defineCli} from "raiton/core"
+import { defineCli } from "raiton/core";
 
 export default defineCli({
-  packages: ["@acme/admin-cli"],
-})
+    packages: ["@acme/admin-cli"],
+});
 ```
 
 Each package exposes its entry via `main.console.ts`, `package.json#raiton.cli`
@@ -314,53 +316,55 @@ Raiton automatically detects the runtime environment and adapts its server:
 For application usage, see the developer guide: [docs/user-guide/README.md](docs/user-guide/README.md)
 
 Example
+
 ```typescript
-  import { Controllable, Get, ApiOkResponse, ApiResponse } from 'raiton/framework';
+import { Controllable, Get, ApiOkResponse, ApiResponse } from "raiton/framework";
 
-  @Controllable('/users')
-  export class UserController {
-      @Get()
-      @ApiOkResponse({
-          description: 'Returns a list of users',
-          type: Array,
-          isArray: true
-      })
-      async getUsers() {
-          return [{ id: 1, name: 'John Doe' }, { id: 2, name: 'Jane Smith' }];
-      }
+@Controllable("/users")
+export class UserController {
+    @Get()
+    @ApiOkResponse({
+        description: "Returns a list of users",
+        type: Array,
+        isArray: true,
+    })
+    async getUsers() {
+        return [
+            { id: 1, name: "John Doe" },
+            { id: 2, name: "Jane Smith" },
+        ];
+    }
 
-      @Get('/:id')
-      @ApiResponse({
-          status: 200,
-          description: 'Returns the user if found',
-          type: Object
-      })
-      @ApiResponse({
-          status: 404,
-          description: 'User not found'
-      })
-      async getUserById() {
-          // ... implementation
-          return { id: 1, name: 'John Doe' };
-      }
-  }
+    @Get("/:id")
+    @ApiResponse({
+        status: 200,
+        description: "Returns the user if found",
+        type: Object,
+    })
+    @ApiResponse({
+        status: 404,
+        description: "User not found",
+    })
+    async getUserById() {
+        // ... implementation
+        return { id: 1, name: "John Doe" };
+    }
+}
 ```
 
 ```typescript
 import { Controllable, Get, ApiQuery } from "raiton/framework";
 
-  @Controllable("/users")
-  export class UserController {
+@Controllable("/users")
+export class UserController {
     @Get()
-    @ApiQuery("name", { description: "Filter by name", required: false, type:
-  String })
-    @ApiQuery("limit", { description: "Max results", required: false, type:
-  Number })
+    @ApiQuery("name", { description: "Filter by name", required: false, type: String })
+    @ApiQuery("limit", { description: "Max results", required: false, type: Number })
     async getUsers(ctx) {
-      const { name, limit } = ctx.query;
-      // …
+        const { name, limit } = ctx.query;
+        // …
     }
-  }
+}
 ```
 
 ## License
@@ -368,4 +372,5 @@ import { Controllable, Get, ApiQuery } from "raiton/framework";
 This project is licensed under MIT. See the [LICENSE](LICENSE) file for more details.
 
 ---
+
 Built with ❤️ by **Y. Yannick GOBOU**

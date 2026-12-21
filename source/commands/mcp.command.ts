@@ -1,23 +1,17 @@
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
-import {
-    canPrompt,
-    promptConfirm,
-    promptInput,
-    promptSelect,
-    withSpinner,
-} from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {getMcpServer, getMcpServerRegistry} from "../core/mcp/metadata.ts";
-import {RaitonConfig} from "../core/config/config.ts";
-import {handleMcpRequest} from "../framework/mcp/handler.ts";
-import {runAllConformance} from "../framework/mcp/conformance.ts";
-import {serveMcpStdio} from "../framework/mcp/stdio.ts";
-import {serveMcpHttp} from "../framework/mcp/http-server.ts";
-import type {McpInvocationContext} from "../types/index.ts";
-import {createDebugMcpEntry} from "../debug/mcp.ts";
-import {enableCliDebug} from "../debug/cli.ts";
-import {serveDebugMcpHttp} from "../debug/mcp-http.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print, silenceStdout } from "../bin/cli-output.ts";
+import { canPrompt, promptConfirm, promptInput, promptSelect, withSpinner } from "../bin/cli-ui.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { getMcpServer, getMcpServerRegistry } from "../core/mcp/metadata.ts";
+import { RaitonConfig } from "../core/config/config.ts";
+import { handleMcpRequest } from "../framework/mcp/handler.ts";
+import { runAllConformance } from "../framework/mcp/conformance.ts";
+import { serveMcpStdio } from "../framework/mcp/stdio.ts";
+import { serveMcpHttp } from "../framework/mcp/http-server.ts";
+import type { McpInvocationContext } from "../types/index.ts";
+import { createDebugMcpEntry } from "../debug/mcp.ts";
+import { enableCliDebug } from "../debug/cli.ts";
+import { serveDebugMcpHttp } from "../debug/mcp-http.ts";
 
 interface ListOptions {
     json?: boolean;
@@ -66,7 +60,7 @@ function parseArgs(value?: string): Record<string, any> {
     } catch (error: any) {
         throw new CliError(`Invalid --args JSON: ${error.message}`, {
             code: "INVALID_ARGUMENTS",
-            hint: "Pass a JSON object, for example --args '{\"a\":1,\"b\":2}'.",
+            hint: 'Pass a JSON object, for example --args \'{"a":1,"b":2}\'.',
             exitCode: ExitCode.USAGE,
         });
     }
@@ -86,7 +80,7 @@ function parsePort(value: string | undefined, fallback: number): number {
 }
 
 function waitForSignal(): Promise<void> {
-    return new Promise<void>(resolve => {
+    return new Promise<void>((resolve) => {
         process.once("SIGINT", () => resolve());
         process.once("SIGTERM", () => resolve());
     });
@@ -97,23 +91,21 @@ export default class McpCommand extends RaitonCommand {
     public readonly description = "Inspect, test and serve MCP servers";
 
     public register(): void {
-        const command = this.cli
-            .command("mcp")
-            .description(this.description);
+        const command = this.cli.command("mcp").description(this.description);
 
         command
             .command("list")
             .description("List MCP servers and their tools")
             .option("--json", "Emit JSON on stdout")
-            .action((options: ListOptions) =>
-                this.list(options).catch(error => fail(error, options.json)));
+            .action((options: ListOptions) => this.list(options).catch((error) => fail(error, options.json)));
 
         command
             .command("inspect [server]")
             .description("Show the schemas and safety annotations of an MCP server")
             .option("--json", "Emit JSON on stdout")
             .action((server: string | undefined, options: InspectOptions) =>
-                this.inspect(server, options).catch(error => fail(error, options.json)));
+                this.inspect(server, options).catch((error) => fail(error, options.json)),
+            );
 
         command
             .command("test [target]")
@@ -122,7 +114,8 @@ export default class McpCommand extends RaitonCommand {
             .option("--scopes <scopes>", "Comma-separated scopes for the call", "")
             .option("--json", "Emit JSON on stdout")
             .action((target: string | undefined, options: TestOptions) =>
-                this.test(target, options).catch(error => fail(error, options.json)));
+                this.test(target, options).catch((error) => fail(error, options.json)),
+            );
 
         command
             .command("serve [server]")
@@ -133,14 +126,17 @@ export default class McpCommand extends RaitonCommand {
             .option("--hostname <host>", "HTTP host", "127.0.0.1")
             .option("--token <token>", "Token required by the HTTP transport")
             .option("--json", "Emit JSON (not compatible with a long-running server)")
-            .action((server: string | undefined, options: ServeOptions) => this.serve(server, options).catch(error => fail(error, options.json)));
+            .action((server: string | undefined, options: ServeOptions) =>
+                this.serve(server, options).catch((error) => fail(error, options.json)),
+            );
 
         command
             .command("conformance [server]")
             .description("Run the shared HTTP and stdio MCP conformance suite")
             .option("--json", "Emit JSON on stdout")
             .action((server: string | undefined, options: ConformanceOptions) =>
-                this.conformance(server, options).catch(error => fail(error, options.json)));
+                this.conformance(server, options).catch((error) => fail(error, options.json)),
+            );
 
         command
             .command("debug")
@@ -151,7 +147,7 @@ export default class McpCommand extends RaitonCommand {
             .option("--hostname <host>", "HTTP host", "127.0.0.1")
             .option("--token <token>", "Token required by the HTTP transport")
             .option("--json", "Emit JSON (not compatible with a long-running server)")
-            .action((options: DebugOptions) => this.debug(options).catch(error => fail(error, options.json)));
+            .action((options: DebugOptions) => this.debug(options).catch((error) => fail(error, options.json)));
     }
 
     /**
@@ -191,7 +187,7 @@ export default class McpCommand extends RaitonCommand {
         if (names.length === 1) return names[0];
         return promptSelect({
             message: `Which MCP server do you want to ${action}?`,
-            choices: names.map(value => ({
+            choices: names.map((value) => ({
                 name: value,
                 value,
                 description: getMcpServer(value)?.metadata?.description ?? getMcpServer(value)?.path,
@@ -201,9 +197,9 @@ export default class McpCommand extends RaitonCommand {
     }
 
     private async list(options: ListOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, servers: manifest.mcp}, true);
+            print({ schemaVersion: CLI_JSON_SCHEMA_VERSION, servers: manifest.mcp }, true);
             return;
         }
         if (!manifest.mcp.length) {
@@ -236,16 +232,17 @@ export default class McpCommand extends RaitonCommand {
             version: entry.version,
             description: entry.description,
             exposeDestructive: entry.metadata.exposeDestructive,
-            tools: entry.metadata.tools.map(tool => ({
+            tools: entry.metadata.tools.map((tool) => ({
                 name: tool.name,
                 description: tool.description,
                 inputSchema: tool.inputSchema,
                 outputSchema: tool.outputSchema,
                 annotations: tool.annotations,
                 scopes: tool.scopes,
-                exposed: !(tool.annotations?.destructiveHint === true || tool.destructive === true)
-                    || entry.metadata.exposeDestructive === true
-                    || RaitonConfig.get("mcp")?.exposeDestructive === true,
+                exposed:
+                    !(tool.annotations?.destructiveHint === true || tool.destructive === true) ||
+                    entry.metadata.exposeDestructive === true ||
+                    RaitonConfig.get("mcp")?.exposeDestructive === true,
             })),
             prompts: entry.metadata.prompts,
             resources: entry.metadata.resources,
@@ -253,7 +250,7 @@ export default class McpCommand extends RaitonCommand {
         };
 
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, ...payload}, true);
+            print({ schemaVersion: CLI_JSON_SCHEMA_VERSION, ...payload }, true);
             return;
         }
 
@@ -299,28 +296,27 @@ export default class McpCommand extends RaitonCommand {
                 }
                 toolName = await promptSelect({
                     message: `Which tool do you want to call on ${entry.name}?`,
-                    choices: entry.metadata.tools.map(tool => ({
+                    choices: entry.metadata.tools.map((tool) => ({
                         name: tool.name,
                         value: tool.name,
-                        description: tool.description ?? (tool.annotations?.destructiveHint ? "destructive" : undefined),
+                        description:
+                            tool.description ?? (tool.annotations?.destructiveHint ? "destructive" : undefined),
                     })),
                     json: options.json,
                 });
             }
 
-            const tool = entry.metadata.tools.find(item => item.name === toolName);
+            const tool = entry.metadata.tools.find((item) => item.name === toolName);
             let argsValue = options.args ?? "{}";
             const requiredArguments = Array.isArray((tool?.inputSchema as any)?.required)
                 ? ((tool?.inputSchema as any).required as string[])
                 : [];
 
-            if (canPrompt(options)
-                && Object.keys(parseArgs(argsValue)).length === 0
-                && requiredArguments.length > 0) {
+            if (canPrompt(options) && Object.keys(parseArgs(argsValue)).length === 0 && requiredArguments.length > 0) {
                 argsValue = await promptInput({
                     message: `JSON arguments for ${toolName} (required: ${requiredArguments.join(", ")})`,
                     default: "{}",
-                    validate: value => {
+                    validate: (value) => {
                         try {
                             parseArgs(value);
                             return true;
@@ -351,18 +347,26 @@ export default class McpCommand extends RaitonCommand {
             const context: McpInvocationContext = {
                 actor: "raiton-cli",
                 transport: "streamable-http",
-                scopes: (options.scopes ?? "").split(",").map(scope => scope.trim()).filter(Boolean),
+                scopes: (options.scopes ?? "")
+                    .split(",")
+                    .map((scope) => scope.trim())
+                    .filter(Boolean),
             };
 
             const handled = await withSpinner(
                 `Calling ${entry.name}.${toolName}...`,
-                () => handleMcpRequest(entry, {
-                    jsonrpc: "2.0",
-                    id: 1,
-                    method: "tools/call",
-                    params: {name: toolName!, arguments: parseArgs(argsValue)},
-                }, context),
-                {json: options.json, successText: `${entry.name}.${toolName} completed.`},
+                () =>
+                    handleMcpRequest(
+                        entry,
+                        {
+                            jsonrpc: "2.0",
+                            id: 1,
+                            method: "tools/call",
+                            params: { name: toolName!, arguments: parseArgs(argsValue) },
+                        },
+                        context,
+                    ),
+                { json: options.json, successText: `${entry.name}.${toolName} completed.` },
             );
 
             const message: any = Array.isArray(handled.message) ? handled.message[0] : handled.message;
@@ -374,17 +378,20 @@ export default class McpCommand extends RaitonCommand {
                 });
             }
 
-            return {entry, toolName: toolName!, result: message?.result};
+            return { entry, toolName: toolName!, result: message?.result };
         });
 
         if (options.json) {
-            print({
-                schemaVersion: CLI_JSON_SCHEMA_VERSION,
-                server: payload.entry.name,
-                tool: payload.toolName,
-                ok: !payload.result?.isError,
-                result: payload.result,
-            }, true);
+            print(
+                {
+                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                    server: payload.entry.name,
+                    tool: payload.toolName,
+                    ok: !payload.result?.isError,
+                    result: payload.result,
+                },
+                true,
+            );
         } else {
             print(JSON.stringify(payload.result, null, 2));
         }
@@ -411,8 +418,8 @@ export default class McpCommand extends RaitonCommand {
             const transport = await promptSelect({
                 message: "Which MCP transport do you want to serve?",
                 choices: [
-                    {name: "stdio", value: "stdio", description: "Newline-delimited JSON-RPC on stdin/stdout"},
-                    {name: "http", value: "http", description: "Streamable HTTP on a local port"},
+                    { name: "stdio", value: "stdio", description: "Newline-delimited JSON-RPC on stdin/stdout" },
+                    { name: "http", value: "http", description: "Streamable HTTP on a local port" },
                 ],
                 default: "stdio",
                 json: options.json,
@@ -469,16 +476,15 @@ export default class McpCommand extends RaitonCommand {
                 });
             }
 
-            const results = await withSpinner(
-                "Running the MCP conformance suite...",
-                () => runAllConformance(entry),
-                {json: options.json, successText: "MCP conformance suite complete."},
-            );
-            return {results, passed: results.every(result => result.passed)};
+            const results = await withSpinner("Running the MCP conformance suite...", () => runAllConformance(entry), {
+                json: options.json,
+                successText: "MCP conformance suite complete.",
+            });
+            return { results, passed: results.every((result) => result.passed) };
         });
 
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, ...payload}, true);
+            print({ schemaVersion: CLI_JSON_SCHEMA_VERSION, ...payload }, true);
         } else {
             for (const result of payload.results) {
                 print(`${result.passed ? "PASS" : "FAIL"} ${result.transport}`);
@@ -507,7 +513,7 @@ export default class McpCommand extends RaitonCommand {
             });
         }
 
-        const {application} = await loadProject(this.workdir, true);
+        const { application } = await loadProject(this.workdir, true);
         const runtime = enableCliDebug(application, this.workdir);
         const entry = createDebugMcpEntry(runtime.config.mcp.path);
         const scopes = ["debug:read", "debug:call", "debug:replay", "debug:admin"];
@@ -532,6 +538,6 @@ export default class McpCommand extends RaitonCommand {
         }
 
         process.stderr.write("[raiton:debug] serving debug MCP over stdio\n");
-        await serveMcpStdio(entry, {context});
+        await serveMcpStdio(entry, { context });
     }
 }

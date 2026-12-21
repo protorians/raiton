@@ -104,7 +104,9 @@ export interface AiProvider {
     embed?(request: AiEmbeddingRequest, context?: AiProviderContext): Promise<AiEmbeddingResponse>;
     stream?(request: AiChatRequest, context?: AiProviderContext): AsyncIterable<AiStreamChunk>;
     models?(): AiModelInfo[] | Promise<AiModelInfo[]>;
-    health?(): {status: "ok" | "degraded" | "down"; message?: string} | Promise<{status: "ok" | "degraded" | "down"; message?: string}>;
+    health?():
+        | { status: "ok" | "degraded" | "down"; message?: string }
+        | Promise<{ status: "ok" | "degraded" | "down"; message?: string }>;
 }
 
 export interface AiProviderContext {
@@ -130,6 +132,11 @@ export interface AiUsageRecord {
 
 export interface AiUsageStore {
     record(entry: AiUsageRecord): void | Promise<void>;
-    total(filter?: {agent?: string; provider?: string; since?: string}): AiUsage | Promise<AiUsage>;
-    list(filter?: {agent?: string; provider?: string; since?: string; limit?: number}): AiUsageRecord[] | Promise<AiUsageRecord[]>;
+    total(filter?: { agent?: string; provider?: string; since?: string }): AiUsage | Promise<AiUsage>;
+    list(filter?: {
+        agent?: string;
+        provider?: string;
+        since?: string;
+        limit?: number;
+    }): AiUsageRecord[] | Promise<AiUsageRecord[]>;
 }

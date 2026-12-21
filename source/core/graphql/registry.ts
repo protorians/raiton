@@ -5,8 +5,8 @@ import type {
     GraphQLResolverMetadataInterface,
     GraphQLTypeDefinition,
 } from "../../types/graphql.ts";
-import {GraphQLError, GRAPHQL_ERROR_CODES} from "./errors.ts";
-import {GraphQLSchemaBuilder} from "./schema.ts";
+import { GraphQLError, GRAPHQL_ERROR_CODES } from "./errors.ts";
+import { GraphQLSchemaBuilder } from "./schema.ts";
 
 /**
  * GraphQL registry (spec 007). Types and operations are registered at import
@@ -25,7 +25,7 @@ export class GraphQLRegistry {
             throw new GraphQLError(
                 GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
                 `Duplicate GraphQL operation "${operation.name}" (${operation.type}). ` +
-                `Declared by ${existing.resolverName} and ${operation.resolverName}.`,
+                    `Declared by ${existing.resolverName} and ${operation.resolverName}.`,
                 500,
             );
         }
@@ -48,7 +48,7 @@ export class GraphQLRegistry {
 
     static operations(): GraphQLOperationDefinition[] {
         return [...this._operations.values()].sort((left, right) =>
-            `${left.type}:${left.name}`.localeCompare(`${right.type}:${right.name}`)
+            `${left.type}:${left.name}`.localeCompare(`${right.type}:${right.name}`),
         );
     }
 

@@ -1,4 +1,4 @@
-import type {EventContextInterface, EventMiddlewareType} from "../../types/events.ts";
+import type { EventContextInterface, EventMiddlewareType } from "../../types/events.ts";
 
 /**
  * Deterministic middleware pipeline. Global middlewares run first, then
@@ -8,7 +8,7 @@ export class EventMiddlewarePipeline {
     private readonly stack: EventMiddlewareType[] = [];
 
     use(...middlewares: EventMiddlewareType[]): this {
-        this.stack.push(...middlewares.filter(middleware => typeof middleware === "function"));
+        this.stack.push(...middlewares.filter((middleware) => typeof middleware === "function"));
         return this;
     }
 

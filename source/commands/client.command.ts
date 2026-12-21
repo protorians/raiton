@@ -1,10 +1,10 @@
 import path from "node:path";
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {canPrompt, promptConfirm, withSpinner} from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {generateClient} from "../manifest/client.ts";
-import {writeFiles} from "../bin/file-utils.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { canPrompt, promptConfirm, withSpinner } from "../bin/cli-ui.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { generateClient } from "../manifest/client.ts";
+import { writeFiles } from "../bin/file-utils.ts";
 
 interface ClientOptions {
     out?: string;
@@ -29,7 +29,7 @@ export default class ClientCommand extends RaitonCommand {
             .option("--force", "Overwrite an existing client")
             .option("--dry-run", "Print the file plan without writing")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: ClientOptions) => this.run(options).catch(error => fail(error, options.json)));
+            .action((options: ClientOptions) => this.run(options).catch((error) => fail(error, options.json)));
     }
 
     private async run(options: ClientOptions): Promise<void> {
@@ -42,7 +42,7 @@ export default class ClientCommand extends RaitonCommand {
             });
         }
 
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const content = generateClient(manifest, {
             name,
             baseUrl: options.baseUrl || undefined,
@@ -50,7 +50,7 @@ export default class ClientCommand extends RaitonCommand {
 
         const outDir = options.out ?? "./sdk";
         const outputDirectory = path.resolve(this.workdir, outDir);
-        const plan = writeFiles(outputDirectory, [{path: "index.ts", content}], {dryRun: true, force: true});
+        const plan = writeFiles(outputDirectory, [{ path: "index.ts", content }], { dryRun: true, force: true });
         let force = options.force === true;
         if (plan.conflicts.length && !force && !options.dryRun && canPrompt(options)) {
             const overwrite = await promptConfirm({
@@ -65,12 +65,12 @@ export default class ClientCommand extends RaitonCommand {
             force = true;
         }
         const result = options.dryRun
-            ? writeFiles(outputDirectory, [{path: "index.ts", content}], {force, dryRun: true})
+            ? writeFiles(outputDirectory, [{ path: "index.ts", content }], { force, dryRun: true })
             : await withSpinner(
-                "Writing the typed client...",
-                () => writeFiles(outputDirectory, [{path: "index.ts", content}], {force}),
-                {json: options.json, successText: "Typed client generated."},
-            );
+                  "Writing the typed client...",
+                  () => writeFiles(outputDirectory, [{ path: "index.ts", content }], { force }),
+                  { json: options.json, successText: "Typed client generated." },
+              );
 
         const payload = {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,
@@ -86,7 +86,9 @@ export default class ClientCommand extends RaitonCommand {
             return;
         }
 
-        print(`${options.dryRun ? "Would generate" : "Generated"} typed client (${manifest.routes.length} route(s)) in ${payload.output}`);
+        print(
+            `${options.dryRun ? "Would generate" : "Generated"} typed client (${manifest.routes.length} route(s)) in ${payload.output}`,
+        );
         if (options.dryRun && payload.conflicts.length) {
             print(`Would overwrite ${payload.conflicts.length} existing file(s): ${payload.conflicts.join(", ")}`);
             print("Pass --force to overwrite them explicitly.");

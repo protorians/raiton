@@ -4,7 +4,7 @@ import type {
     GraphQLOperationNode,
     GraphQLSelectionNode,
 } from "../../types/graphql.ts";
-import {GraphQLError, GRAPHQL_ERROR_CODES} from "./errors.ts";
+import { GraphQLError, GRAPHQL_ERROR_CODES } from "./errors.ts";
 
 interface Token {
     kind: "name" | "punctuation" | "string" | "number" | "eof";
@@ -31,25 +31,25 @@ class Lexer {
                 continue;
             }
             if (char === "." && this.source.startsWith("...", this.index)) {
-                this.tokens.push({kind: "punctuation", value: "..."});
+                this.tokens.push({ kind: "punctuation", value: "..." });
                 this.index += 3;
                 continue;
             }
             if (PUNCTUATION.has(char)) {
-                this.tokens.push({kind: "punctuation", value: char});
+                this.tokens.push({ kind: "punctuation", value: char });
                 this.index += 1;
                 continue;
             }
             if (char === '"') {
-                this.tokens.push({kind: "string", value: this.readString()});
+                this.tokens.push({ kind: "string", value: this.readString() });
                 continue;
             }
             if (/[0-9-]/.test(char)) {
-                this.tokens.push({kind: "number", value: this.readWhile(/[0-9.eE+-]/)});
+                this.tokens.push({ kind: "number", value: this.readWhile(/[0-9.eE+-]/) });
                 continue;
             }
             if (/[A-Za-z_]/.test(char)) {
-                this.tokens.push({kind: "name", value: this.readWhile(/[A-Za-z0-9_]/)});
+                this.tokens.push({ kind: "name", value: this.readWhile(/[A-Za-z0-9_]/) });
                 continue;
             }
             throw new GraphQLError(
@@ -58,7 +58,7 @@ class Lexer {
                 400,
             );
         }
-        this.tokens.push({kind: "eof", value: ""});
+        this.tokens.push({ kind: "eof", value: "" });
         return this.tokens;
     }
 
@@ -80,7 +80,7 @@ class Lexer {
             if (char === "\\") {
                 this.index += 1;
                 const escaped = this.source[this.index];
-                value += escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped ?? "";
+                value += escaped === "n" ? "\n" : escaped === "t" ? "\t" : (escaped ?? "");
                 this.index += 1;
                 continue;
             }
@@ -113,7 +113,7 @@ class Parser {
         if (!operations.length) {
             throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_PARSE_ERROR, "No operation found in document", 400);
         }
-        return {operations, fragments: this.fragments};
+        return { operations, fragments: this.fragments };
     }
 
     private parseOperation(): GraphQLOperationNode {
@@ -126,7 +126,7 @@ class Parser {
         if (this.peekValue("(")) this.skipBalanced("(", ")");
         this.skipDirectives();
         const selections = this.parseSelectionSet();
-        return {type, name, selections};
+        return { type, name, selections };
     }
 
     private parseFragment(): GraphQLFragmentNode {
@@ -135,7 +135,7 @@ class Parser {
         this.expectValue("on");
         const typeCondition = this.expect("name").value;
         this.skipDirectives();
-        return {name, typeCondition, selections: this.parseSelectionSet()};
+        return { name, typeCondition, selections: this.parseSelectionSet() };
     }
 
     private parseSelectionSet(): GraphQLSelectionNode[] {
@@ -159,7 +159,7 @@ class Parser {
                 } else if (this.current().kind === "name") {
                     const fragmentName = this.next().value;
                     this.skipDirectives();
-                    selections.push({kind: "fragment", fragmentName});
+                    selections.push({ kind: "fragment", fragmentName });
                 } else {
                     selections.push({
                         kind: "inline-fragment",
@@ -189,10 +189,10 @@ class Parser {
         return {
             kind: "field",
             name,
-            ...(alias ? {alias} : {}),
-            ...(args ? {arguments: args} : {}),
-            ...(directives ? {directives} : {}),
-            ...(selections ? {selections} : {}),
+            ...(alias ? { alias } : {}),
+            ...(args ? { arguments: args } : {}),
+            ...(directives ? { directives } : {}),
+            ...(selections ? { selections } : {}),
         };
     }
 
@@ -220,7 +220,7 @@ class Parser {
         }
         if (token.kind === "punctuation" && token.value === "$") {
             this.next();
-            return {__variable: this.expect("name").value};
+            return { __variable: this.expect("name").value };
         }
         if (token.kind === "punctuation" && token.value === "[") {
             this.next();
@@ -245,13 +245,9 @@ class Parser {
             if (token.value === "true") return true;
             if (token.value === "false") return false;
             if (token.value === "null") return null;
-            return {__enum: token.value};
+            return { __enum: token.value };
         }
-        throw new GraphQLError(
-            GRAPHQL_ERROR_CODES.GRAPHQL_PARSE_ERROR,
-            `Unexpected token "${token.value}"`,
-            400,
-        );
+        throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_PARSE_ERROR, `Unexpected token "${token.value}"`, 400);
     }
 
     private skipDirectives(): Record<string, any> | undefined {
@@ -330,7 +326,7 @@ export function resolveValue(value: any, variables: Record<string, any>): any {
     if (value && typeof value === "object") {
         if ("__variable" in value) return variables[value.__variable];
         if ("__enum" in value) return value.__enum;
-        if (Array.isArray(value)) return value.map(item => resolveValue(item, variables));
+        if (Array.isArray(value)) return value.map((item) => resolveValue(item, variables));
         return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveValue(item, variables)]));
     }
     return value;

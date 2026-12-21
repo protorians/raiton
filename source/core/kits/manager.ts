@@ -1,5 +1,5 @@
-import type {KitCapability, KitDefinition, KitState} from "../../types/kit.ts";
-import {KitError} from "./errors.ts";
+import type { KitCapability, KitDefinition, KitState } from "../../types/kit.ts";
+import { KitError } from "./errors.ts";
 
 export function normalizeKitCapabilities(capabilities: KitCapability[] | undefined): KitCapability[] {
     if (!capabilities?.length) return [];
@@ -13,17 +13,20 @@ export function normalizeKitCapabilities(capabilities: KitCapability[] | undefin
             throw new KitError("KIT_INVALID", `Kit capability "${capability.name}" is declared twice`);
         }
         seen.add(capability.name);
-        output.push({...capability});
+        output.push({ ...capability });
     }
     return output;
 }
 
-export function resolveKitCapabilities(kit: KitDefinition, selection?: string[] | Record<string, boolean>): Set<string> {
+export function resolveKitCapabilities(
+    kit: KitDefinition,
+    selection?: string[] | Record<string, boolean>,
+): Set<string> {
     const declared = normalizeKitCapabilities(kit.capabilities);
     const enabled = new Set<string>();
     if (Array.isArray(selection)) {
         for (const name of selection) {
-            if (!declared.some(capability => capability.name === name)) {
+            if (!declared.some((capability) => capability.name === name)) {
                 throw new KitError("KIT_INVALID", `Kit "${kit.name}" does not declare capability "${name}"`, kit.name);
             }
             enabled.add(name);
@@ -52,13 +55,16 @@ export interface KitInstallOptions {
 export async function installKit(kit: KitDefinition, options: KitInstallOptions = {}): Promise<KitState> {
     const capabilities = resolveKitCapabilities(kit, options.capabilities);
     const services = options.services ?? new Map<string, unknown>();
-    const locator = services instanceof Map
-        ? {
-            get: <T = unknown>(token: string) => services.get(token) as T | undefined,
-            set: <T = unknown>(token: string, value: T) => { services.set(token, value); },
-            has: (token: string) => services.has(token),
-        }
-        : services;
+    const locator =
+        services instanceof Map
+            ? {
+                  get: <T = unknown>(token: string) => services.get(token) as T | undefined,
+                  set: <T = unknown>(token: string, value: T) => {
+                      services.set(token, value);
+                  },
+                  has: (token: string) => services.has(token),
+              }
+            : services;
     try {
         await kit.setup?.({
             name: kit.name,
@@ -67,7 +73,7 @@ export async function installKit(kit: KitDefinition, options: KitInstallOptions 
             services: locator,
         });
         locator.set(kit.name, kit);
-        return {name: kit.name, status: "installed", definition: kit, capabilities: [...capabilities]};
+        return { name: kit.name, status: "installed", definition: kit, capabilities: [...capabilities] };
     } catch (error: any) {
         return {
             name: kit.name,

@@ -1,7 +1,4 @@
-import type {
-    EventRetryPolicyInterface,
-    EventRetryResolvedPolicyInterface,
-} from "../../types/events.ts";
+import type { EventRetryPolicyInterface, EventRetryResolvedPolicyInterface } from "../../types/events.ts";
 
 export const DEFAULT_RETRY_POLICY: EventRetryResolvedPolicyInterface = {
     attempts: 3,
@@ -15,9 +12,9 @@ export function resolveRetryPolicy(
     policy: EventRetryPolicyInterface | EventRetryResolvedPolicyInterface | number | undefined,
     defaults: Partial<EventRetryResolvedPolicyInterface> = {},
 ): EventRetryResolvedPolicyInterface {
-    const base = {...DEFAULT_RETRY_POLICY, ...defaults};
+    const base = { ...DEFAULT_RETRY_POLICY, ...defaults };
     if (typeof policy === "number") {
-        return {...base, attempts: Math.max(0, Math.floor(policy))};
+        return { ...base, attempts: Math.max(0, Math.floor(policy)) };
     }
     if (!policy) return base;
     return {
@@ -73,7 +70,7 @@ export interface EventClock {
 
 let eventClock: EventClock = {
     now: () => Date.now(),
-    sleep: milliseconds => new Promise<void>(resolve => setTimeout(resolve, milliseconds)),
+    sleep: (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
 };
 
 export function setEventClock(clock: EventClock): void {
@@ -83,7 +80,7 @@ export function setEventClock(clock: EventClock): void {
 export function resetEventClock(): void {
     eventClock = {
         now: () => Date.now(),
-        sleep: milliseconds => new Promise<void>(resolve => setTimeout(resolve, milliseconds)),
+        sleep: (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
     };
 }
 

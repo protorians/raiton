@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type {GithubRelease} from "./releases.ts";
-import type {ReleaseChannel} from "./version.ts";
+import type { GithubRelease } from "./releases.ts";
+import type { ReleaseChannel } from "./version.ts";
 
 export const UPDATE_CACHE_SCHEMA = 1;
 export const DEFAULT_UPDATE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -30,9 +30,7 @@ export function updateCachePath(): string {
     const explicit = process.env.RAITON_UPDATE_CACHE_FILE;
     if (explicit) return path.resolve(explicit);
 
-    const cacheRoot = process.env.RAITON_CACHE_DIR
-        ?? process.env.XDG_CACHE_HOME
-        ?? path.join(os.homedir(), ".cache");
+    const cacheRoot = process.env.RAITON_CACHE_DIR ?? process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache");
 
     return path.join(cacheRoot, "raiton", "update-check.json");
 }
@@ -60,7 +58,7 @@ export function readUpdateCache(file = updateCachePath()): UpdateCache | null {
 
 export function writeUpdateCache(cache: UpdateCache, file = updateCachePath()): void {
     try {
-        fs.mkdirSync(path.dirname(file), {recursive: true});
+        fs.mkdirSync(path.dirname(file), { recursive: true });
         const temporary = `${file}.${process.pid}.tmp`;
         fs.writeFileSync(temporary, JSON.stringify(cache, null, 2) + "\n", "utf-8");
         fs.renameSync(temporary, file);
@@ -72,7 +70,7 @@ export function writeUpdateCache(cache: UpdateCache, file = updateCachePath()): 
 
 export function clearUpdateCache(file = updateCachePath()): void {
     try {
-        fs.rmSync(file, {force: true});
+        fs.rmSync(file, { force: true });
     } catch {
         // Ignore.
     }
@@ -82,10 +80,7 @@ export function isUpdateCacheFresh(cache: UpdateCache | null, ttlMs = updateCach
     return Boolean(cache) && Date.now() - cache!.checkedAt <= ttlMs;
 }
 
-export function cachedReleaseFromGithub(
-    release: GithubRelease,
-    breaking: boolean,
-): CachedRelease {
+export function cachedReleaseFromGithub(release: GithubRelease, breaking: boolean): CachedRelease {
     return {
         version: release.version,
         tagName: release.tagName,

@@ -8,12 +8,7 @@
  * health checks and service discovery.
  */
 
-export type ModuleStatus =
-    | "registered"
-    | "installing"
-    | "installed"
-    | "failed"
-    | "stopped";
+export type ModuleStatus = "registered" | "installing" | "installed" | "failed" | "stopped";
 
 export interface ModuleCapabilityDefinition {
     /** Canonical capability name, for example `identity` or `organizations`. */

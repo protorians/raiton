@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
-import {EventError} from "./errors.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
+import { EventError } from "./errors.ts";
 import type {
     EventHandlerMetadataInterface,
     EventSubscriberMetadataInterface,
@@ -8,7 +8,7 @@ import type {
     EventSubscriberRegistrationInterface,
     OnEventOptionsInterface,
 } from "../../types/events.ts";
-import type {ConstructorType} from "../../types/contruct.ts";
+import type { ConstructorType } from "../../types/contruct.ts";
 
 const GLOBAL_KEY = Symbol.for("raiton:event:subscribers");
 
@@ -18,7 +18,7 @@ interface SubscriberStore {
 
 function store(): SubscriberStore {
     const global = globalThis as any;
-    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = {entries: new Map()} satisfies SubscriberStore;
+    if (!global[GLOBAL_KEY]) global[GLOBAL_KEY] = { entries: new Map() } satisfies SubscriberStore;
     return global[GLOBAL_KEY] as SubscriberStore;
 }
 
@@ -28,7 +28,10 @@ function holderOf(target: any): any {
 
 export function getEventSubscriberMetadata(target: any): EventSubscriberMetadataInterface {
     const holder = holderOf(target);
-    let metadata: EventSubscriberMetadataInterface | undefined = Reflect.getMetadata(METADATA_KEYS.EVENT_SUBSCRIBER, holder);
+    let metadata: EventSubscriberMetadataInterface | undefined = Reflect.getMetadata(
+        METADATA_KEYS.EVENT_SUBSCRIBER,
+        holder,
+    );
     if (!metadata) {
         const name = typeof target?.name === "string" ? target.name : holder?.constructor?.name;
         metadata = {
@@ -49,10 +52,11 @@ export function getEventHandlerMetadata(target: any): EventHandlerMetadataInterf
 export function pushEventHandler(target: any, handler: EventHandlerMetadataInterface): void {
     const holder = holderOf(target);
     const handlers = [...getEventHandlerMetadata(holder)];
-    const duplicate = handlers.find(entry =>
-        entry.propertyKey === handler.propertyKey
-        && entry.eventName === handler.eventName
-        && (entry.eventVersion ?? handler.eventVersion) === (handler.eventVersion ?? entry.eventVersion)
+    const duplicate = handlers.find(
+        (entry) =>
+            entry.propertyKey === handler.propertyKey &&
+            entry.eventName === handler.eventName &&
+            (entry.eventVersion ?? handler.eventVersion) === (handler.eventVersion ?? entry.eventVersion),
     );
     if (duplicate) {
         throw new EventError("EVENT_HANDLER_DUPLICATE", {
@@ -76,26 +80,26 @@ function assertPositiveInteger(value: unknown, field: string, minimum = 1): void
 
 export function validateEventSubscriberOptions(options: EventSubscriberOptionsInterface = {}): void {
     if (options.name !== undefined && (typeof options.name !== "string" || !options.name.trim())) {
-        throw new EventError("EVENT_CONTRACT_INVALID", {message: "subscriber name must be a non-empty string"});
+        throw new EventError("EVENT_CONTRACT_INVALID", { message: "subscriber name must be a non-empty string" });
     }
     if (options.transport !== undefined && (typeof options.transport !== "string" || !options.transport.trim())) {
-        throw new EventError("EVENT_CONTRACT_INVALID", {message: "subscriber transport must be a non-empty string"});
+        throw new EventError("EVENT_CONTRACT_INVALID", { message: "subscriber transport must be a non-empty string" });
     }
     if (options.queue !== undefined && (typeof options.queue !== "string" || !options.queue.trim())) {
-        throw new EventError("EVENT_CONTRACT_INVALID", {message: "subscriber queue must be a non-empty string"});
+        throw new EventError("EVENT_CONTRACT_INVALID", { message: "subscriber queue must be a non-empty string" });
     }
     if (options.group !== undefined && (typeof options.group !== "string" || !options.group.trim())) {
-        throw new EventError("EVENT_CONTRACT_INVALID", {message: "subscriber group must be a non-empty string"});
+        throw new EventError("EVENT_CONTRACT_INVALID", { message: "subscriber group must be a non-empty string" });
     }
     assertPositiveInteger(options.concurrency, "subscriber concurrency", 1);
     assertPositiveInteger(options.prefetch, "subscriber prefetch", 0);
     assertPositiveInteger(options.maxInFlight, "subscriber maxInFlight", 1);
     assertPositiveInteger(options.retries, "subscriber retries", 0);
     if (options.timeout !== undefined && (!Number.isInteger(options.timeout) || Number(options.timeout) <= 0)) {
-        throw new EventError("EVENT_CONTRACT_INVALID", {message: "subscriber timeout must be a positive integer"});
+        throw new EventError("EVENT_CONTRACT_INVALID", { message: "subscriber timeout must be a positive integer" });
     }
     if (options.ack !== undefined && !["auto", "manual"].includes(options.ack)) {
-        throw new EventError("EVENT_CONTRACT_INVALID", {message: "subscriber ack must be 'auto' or 'manual'"});
+        throw new EventError("EVENT_CONTRACT_INVALID", { message: "subscriber ack must be 'auto' or 'manual'" });
     }
     if (options.broadcast === true && options.group) {
         throw new EventError("EVENT_CONTRACT_INVALID", {
@@ -121,9 +125,7 @@ export function effectiveHandlerOptions(
     return {
         ...subscriber,
         ...handler,
-        retry: handler.retry
-            ? {...(subscriber.retry ?? {}), ...handler.retry}
-            : subscriber.retry,
+        retry: handler.retry ? { ...(subscriber.retry ?? {}), ...handler.retry } : subscriber.retry,
     };
 }
 
@@ -134,7 +136,7 @@ export function registerEventSubscriber(
     const subscriber = getEventSubscriberMetadata((construct as any).prototype ?? construct);
     const name = subscriber.name || (construct as any).name;
     if (!name) {
-        throw new EventError("EVENT_SUBSCRIBER_EMPTY", {message: "An event subscriber must have a name"});
+        throw new EventError("EVENT_SUBSCRIBER_EMPTY", { message: "An event subscriber must have a name" });
     }
     if (!subscriber.handlers.length) {
         throw new EventError("EVENT_SUBSCRIBER_EMPTY", {
@@ -159,9 +161,9 @@ export function registerEventSubscriber(
         name,
         construct,
         metadata: subscriber,
-        ...(metadata.file ? {file: metadata.file} : {}),
-        ...(metadata.origin ? {origin: metadata.origin} : {}),
-        ...(metadata.package ? {package: metadata.package} : {}),
+        ...(metadata.file ? { file: metadata.file } : {}),
+        ...(metadata.origin ? { origin: metadata.origin } : {}),
+        ...(metadata.package ? { package: metadata.package } : {}),
     };
     store().entries.set(name, entry);
     return entry;
@@ -183,8 +185,7 @@ export function getEventSubscriberRegistry(): Map<string, EventSubscriberRegistr
 }
 
 export function getEventSubscribers(): EventSubscriberRegistrationInterface[] {
-    return [...store().entries.values()]
-        .sort((left, right) => left.name.localeCompare(right.name));
+    return [...store().entries.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export function clearEventSubscriberRegistry(): void {

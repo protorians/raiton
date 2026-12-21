@@ -3,9 +3,9 @@ import type {
     RuntimeHandlerCallable,
     RuntimeInterface,
     RuntimeServerInterface,
-    RuntimeServerOptionsInterface
+    RuntimeServerOptionsInterface,
 } from "../../types/index.ts";
-import {RuntimeType} from "../enums/runtime.enum.ts";
+import { RuntimeType } from "../enums/runtime.enum.ts";
 
 /**
  * Adapters are loaded lazily. Importing the framework entry must not pull the
@@ -14,26 +14,23 @@ import {RuntimeType} from "../enums/runtime.enum.ts";
  * selects it.
  */
 const adapters: Record<RuntimeType, () => Promise<RuntimeAdapterInterface>> = {
-    [RuntimeType.Node]: () => import("./node/server.ts").then(module => module.nodeRuntime),
-    [RuntimeType.Bun]: () => import("./bun/server.ts").then(module => module.bunRuntime),
-    [RuntimeType.Deno]: () => import("./deno/server.ts").then(module => module.denoRuntime),
-}
+    [RuntimeType.Node]: () => import("./node/server.ts").then((module) => module.nodeRuntime),
+    [RuntimeType.Bun]: () => import("./bun/server.ts").then((module) => module.bunRuntime),
+    [RuntimeType.Deno]: () => import("./deno/server.ts").then((module) => module.denoRuntime),
+};
 
 function currentRuntimeType(): RuntimeType {
-    if (typeof Bun !== 'undefined') return RuntimeType.Bun
-    if (typeof Deno !== 'undefined') return RuntimeType.Deno
-    return RuntimeType.Node
+    if (typeof Bun !== "undefined") return RuntimeType.Bun;
+    if (typeof Deno !== "undefined") return RuntimeType.Deno;
+    return RuntimeType.Node;
 }
 
-const eagerType = currentRuntimeType()
+const eagerType = currentRuntimeType();
 
 export class Runtime implements RuntimeInterface {
-    private adapterInstance?: RuntimeAdapterInterface
+    private adapterInstance?: RuntimeAdapterInterface;
 
-    constructor(
-        public readonly type: RuntimeType = eagerType
-    ) {
-    }
+    constructor(public readonly type: RuntimeType = eagerType) {}
 
     get isNode(): boolean {
         return this.type === RuntimeType.Node;
@@ -48,7 +45,7 @@ export class Runtime implements RuntimeInterface {
     }
 
     get ready(): boolean {
-        return Boolean(this.adapterInstance)
+        return Boolean(this.adapterInstance);
     }
 
     /**
@@ -56,22 +53,22 @@ export class Runtime implements RuntimeInterface {
      */
     async prepare(): Promise<this> {
         if (!this.adapterInstance) {
-            this.adapterInstance = await adapters[this.type]()
+            this.adapterInstance = await adapters[this.type]();
         }
-        return this
+        return this;
     }
 
     adapter(): RuntimeAdapterInterface {
         if (!this.adapterInstance) {
             throw new Error(
                 `Runtime adapter "${this.type}" is not loaded. ` +
-                `Call \`await runtime.prepare()\` before creating a server.`
-            )
+                    `Call \`await runtime.prepare()\` before creating a server.`,
+            );
         }
-        return this.adapterInstance
+        return this.adapterInstance;
     }
 
     createServer(handler: RuntimeHandlerCallable, options?: RuntimeServerOptionsInterface): RuntimeServerInterface {
-        return this.adapter().createServer(handler, options)
+        return this.adapter().createServer(handler, options);
     }
 }

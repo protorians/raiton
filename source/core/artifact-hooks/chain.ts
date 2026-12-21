@@ -1,14 +1,10 @@
-import {Injection} from "../injection/injection.ts";
-import {Logger} from "@protorians/logger";
-import type {
-    ArtifactHookDefinition,
-    ArtifactHookPhase,
-    ContextInterface,
-} from "../../types/index.ts";
-import {ArtifactHookError} from "./diagnostics.ts";
-import {shouldIgnoreException} from "./policy.ts";
-import {getDebugCollector} from "../../debug/runtime.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
+import { Injection } from "../injection/injection.ts";
+import { Logger } from "@protorians/logger";
+import type { ArtifactHookDefinition, ArtifactHookPhase, ContextInterface } from "../../types/index.ts";
+import { ArtifactHookError } from "./diagnostics.ts";
+import { shouldIgnoreException } from "./policy.ts";
+import { getDebugCollector } from "../../debug/runtime.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
 
 export interface ArtifactHookInvocation {
     targetClass: unknown;
@@ -60,18 +56,15 @@ export class ArtifactHookChain {
     ) {}
 
     get hasHooks(): boolean {
-        return this.before.length > 0
-            || this.around.length > 0
-            || this.after.length > 0
-            || this.errors.length > 0;
+        return this.before.length > 0 || this.around.length > 0 || this.after.length > 0 || this.errors.length > 0;
     }
 
     update(definitions: ArtifactHookDefinition[]): this {
-        const forMethod = definitions.filter(definition => definition.method === this.method);
-        this.before = forMethod.filter(definition => definition.phase === "before").sort(byPriorityAscending);
-        this.around = forMethod.filter(definition => definition.phase === "around").sort(byPriorityAscending);
-        this.after = forMethod.filter(definition => definition.phase === "after").sort(byPriorityDescending);
-        this.errors = forMethod.filter(definition => definition.phase === "error").sort(byPriorityAscending);
+        const forMethod = definitions.filter((definition) => definition.method === this.method);
+        this.before = forMethod.filter((definition) => definition.phase === "before").sort(byPriorityAscending);
+        this.around = forMethod.filter((definition) => definition.phase === "around").sort(byPriorityAscending);
+        this.after = forMethod.filter((definition) => definition.phase === "after").sort(byPriorityDescending);
+        this.errors = forMethod.filter((definition) => definition.phase === "error").sort(byPriorityAscending);
         return this;
     }
 
@@ -86,8 +79,8 @@ export class ArtifactHookChain {
             method: input.method,
             phase: "before" as ArtifactHookPhase,
             args: input.args,
-            ...(request ? {request} : {}),
-            ...(input.signal ? {signal: input.signal} : {}),
+            ...(request ? { request } : {}),
+            ...(input.signal ? { signal: input.signal } : {}),
         };
 
         const runPhase = async (
@@ -95,11 +88,11 @@ export class ArtifactHookChain {
             phase: ArtifactHookPhase,
             action: () => any,
             extra: any[] = [],
-        ): Promise<{ignored?: unknown}> => {
-            context.phase = phase
-            const started = collector || metrics ? performance.now() : 0
+        ): Promise<{ ignored?: unknown }> => {
+            context.phase = phase;
+            const started = collector || metrics ? performance.now() : 0;
             try {
-                await action()
+                await action();
                 if (collector) {
                     collector.step(
                         request,
@@ -107,15 +100,15 @@ export class ArtifactHookChain {
                         "ok",
                         performance.now() - started,
                         `${phase}:${targetName}.${input.method}`,
-                    )
+                    );
                 }
                 metrics.increment("hook_executions_total", {
                     phase,
                     target: targetName,
                     method: input.method,
                     result: "ok",
-                })
-                return {}
+                });
+                return {};
             } catch (error: any) {
                 if (collector) {
                     collector.step(
@@ -124,44 +117,40 @@ export class ArtifactHookChain {
                         "error",
                         performance.now() - started,
                         `${phase}:${targetName}.${input.method}`,
-                    )
+                    );
                 }
                 metrics.increment("hook_executions_total", {
                     phase,
                     target: targetName,
                     method: input.method,
                     result: "error",
-                })
+                });
                 if (phase !== "around" && shouldIgnoreException(definition.exceptionPolicy, error)) {
                     Logger.debug(
                         `[hook] ignored ${String((error as any)?.name ?? "Error")} in ` +
-                        `${definition.hookName}.${definition.propertyKey} ` +
-                        `(${phase}:${targetName}.${input.method})`,
-                    )
-                    return {ignored: error}
+                            `${definition.hookName}.${definition.propertyKey} ` +
+                            `(${phase}:${targetName}.${input.method})`,
+                    );
+                    return { ignored: error };
                 }
-                throw error
+                throw error;
             } finally {
                 if (collector || metrics) {
-                    metrics.observe(
-                        "hook_duration_seconds",
-                        (performance.now() - started) / 1000,
-                        {phase: context.phase, target: targetName, method: input.method},
-                    )
+                    metrics.observe("hook_duration_seconds", (performance.now() - started) / 1000, {
+                        phase: context.phase,
+                        target: targetName,
+                        method: input.method,
+                    });
                 }
             }
-        }
+        };
 
-        let result: any
-        let nextCalls = 0
+        let result: any;
+        let nextCalls = 0;
 
         try {
             for (const definition of this.before) {
-                await runPhase(
-                    definition,
-                    "before",
-                    () => invokeHook(definition, context),
-                )
+                await runPhase(definition, "before", () => invokeHook(definition, context));
             }
 
             const invokeTarget = async (): Promise<any> => {
@@ -170,85 +159,70 @@ export class ArtifactHookChain {
                         target: targetName,
                         method: input.method,
                         phase: "around",
-                    })
+                    });
                 }
-                nextCalls += 1
-                result = await input.invoke()
-                context.result = result
-                return result
-            }
+                nextCalls += 1;
+                result = await input.invoke();
+                context.result = result;
+                return result;
+            };
 
             if (this.around.length) {
-                let index = -1
+                let index = -1;
                 const dispatch = async (cursor: number): Promise<any> => {
                     if (cursor <= index) {
                         throw new ArtifactHookError("HOOK_AROUND_INVALID", {
                             target: targetName,
                             method: input.method,
                             phase: "around",
-                        })
+                        });
                     }
-                    index = cursor
-                    if (cursor >= this.around.length) return invokeTarget()
+                    index = cursor;
+                    if (cursor >= this.around.length) return invokeTarget();
 
-                    const definition = this.around[cursor]
-                    let outcome: any
-                    await runPhase(
-                        definition,
-                        "around",
-                        async () => {
-                            outcome = await invokeHook(definition, context, [() => dispatch(cursor + 1)])
-                        },
-                    )
-                    return outcome
-                }
+                    const definition = this.around[cursor];
+                    let outcome: any;
+                    await runPhase(definition, "around", async () => {
+                        outcome = await invokeHook(definition, context, [() => dispatch(cursor + 1)]);
+                    });
+                    return outcome;
+                };
 
-                await dispatch(0)
+                await dispatch(0);
                 if (nextCalls === 0) {
                     throw new ArtifactHookError("HOOK_AROUND_INVALID", {
                         target: targetName,
                         method: input.method,
                         phase: "around",
-                    })
+                    });
                 }
             } else {
-                await invokeTarget()
+                await invokeTarget();
             }
 
             for (const definition of this.after) {
-                await runPhase(
-                    definition,
-                    "after",
-                    () => invokeHook(definition, context),
-                )
+                await runPhase(definition, "after", () => invokeHook(definition, context));
             }
 
-            return result
+            return result;
         } catch (error: any) {
-            context.error = error
-            let finalError: any = error
+            context.error = error;
+            let finalError: any = error;
 
             for (const definition of this.errors) {
-                context.error = finalError
+                context.error = finalError;
                 try {
-                    await runPhase(
-                        definition,
-                        "error",
-                        () => invokeHook(definition, context),
-                    )
+                    await runPhase(definition, "error", () => invokeHook(definition, context));
                 } catch (replacement: any) {
-                    if (
-                        replacement !== finalError
-                        && shouldIgnoreException(definition.exceptionPolicy, replacement)
-                    ) {
+                    if (replacement !== finalError && shouldIgnoreException(definition.exceptionPolicy, replacement)) {
                         // The replacement was ignored: preserve the original error.
-                        continue
+                        continue;
                     }
-                    finalError = replacement
+                    finalError = replacement;
                 }
             }
 
-            throw finalError
+            throw finalError;
         }
     }
 }

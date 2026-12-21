@@ -6,13 +6,13 @@
  * Only the invocation path is measured: no HTTP, no handler body work.
  */
 import "reflect-metadata";
-import {LifetimeEnum} from "@protorians/core";
-import {Application} from "../source/core/application.ts";
-import {Injection} from "../source/core/injection/injection.ts";
-import {RaitonThread} from "../source/core/thread.ts";
-import {Raiton} from "../source/core/raiton.ts";
-import {Hookable, HookFor, Before} from "../source/framework/decorators/hook.decorator.ts";
-import {Injectable} from "../source/framework/decorators/injection.decorator.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { Application } from "../source/core/application.ts";
+import { Injection } from "../source/core/injection/injection.ts";
+import { RaitonThread } from "../source/core/thread.ts";
+import { Raiton } from "../source/core/raiton.ts";
+import { Hookable, HookFor, Before } from "../source/framework/decorators/hook.decorator.ts";
+import { Injectable } from "../source/framework/decorators/injection.decorator.ts";
 
 const ITERATIONS = 20_000;
 const ROUNDS = 7;
@@ -28,8 +28,7 @@ class BenchHookTarget {
 @HookFor(BenchHookTarget)
 class BenchHookObserver {
     @Before("run")
-    before() {
-    }
+    before() {}
 }
 
 function percentile(values: number[], p: number): number {
@@ -37,7 +36,7 @@ function percentile(values: number[], p: number): number {
     return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 }
 
-function measure(callable: () => any): {p50: number; p90: number} {
+function measure(callable: () => any): { p50: number; p90: number } {
     for (let index = 0; index < 2_000; index++) callable();
     const samples: number[] = [];
     for (let round = 0; round < ROUNDS; round++) {
@@ -45,13 +44,13 @@ function measure(callable: () => any): {p50: number; p90: number} {
         for (let index = 0; index < ITERATIONS; index++) callable();
         samples.push(((performance.now() - started) / ITERATIONS) * 1000);
     }
-    return {p50: percentile(samples, 0.5), p90: percentile(samples, 0.9)};
+    return { p50: percentile(samples, 0.5), p90: percentile(samples, 0.9) };
 }
 
 RaitonThread.reset();
 Raiton.resetThread();
-const app = new Application({port: 0});
-const thread = new RaitonThread({workdir: process.cwd(), options: {serve: false}} as any, {serve: false});
+const app = new Application({ port: 0 });
+const thread = new RaitonThread({ workdir: process.cwd(), options: { serve: false } } as any, { serve: false });
 thread.application = app;
 Raiton.thread = thread;
 

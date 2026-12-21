@@ -1,10 +1,4 @@
-import type {
-    AiChatRequest,
-    AiChatResponse,
-    AiEmbeddingResponse,
-    AiProvider,
-    AiStreamChunk,
-} from "../../types/ai.ts";
+import type { AiChatRequest, AiChatResponse, AiEmbeddingResponse, AiProvider, AiStreamChunk } from "../../types/ai.ts";
 
 /** Deterministic provider that replays a queue of responses. */
 export class ScriptedAiProvider implements AiProvider {
@@ -24,25 +18,25 @@ export class ScriptedAiProvider implements AiProvider {
     async chat(request: AiChatRequest): Promise<AiChatResponse> {
         const next = this.responses.shift();
         if (next) return next;
-        const lastUser = [...request.messages].reverse().find(message => message.role === "user");
+        const lastUser = [...request.messages].reverse().find((message) => message.role === "user");
         return {
             model: request.model ?? "scripted",
-            message: {role: "assistant", content: lastUser?.content ?? ""},
+            message: { role: "assistant", content: lastUser?.content ?? "" },
             finishReason: "stop",
         };
     }
 
-    async embed(request: {model?: string; input: string | string[]}): Promise<AiEmbeddingResponse> {
+    async embed(request: { model?: string; input: string | string[] }): Promise<AiEmbeddingResponse> {
         const inputs = Array.isArray(request.input) ? request.input : [request.input];
         return {
             model: request.model ?? "scripted",
-            embeddings: inputs.map(input => Array.from(input).map(character => character.charCodeAt(0) / 255)),
+            embeddings: inputs.map((input) => Array.from(input).map((character) => character.charCodeAt(0) / 255)),
         };
     }
 
     async *stream(request: AiChatRequest): AsyncIterable<AiStreamChunk> {
         const response = await this.chat(request);
-        yield {model: response.model, delta: response.message.content, done: true};
+        yield { model: response.model, delta: response.message.content, done: true };
     }
 }
 

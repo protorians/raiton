@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     EventContextInterface,
     EventDeliveryInterface,
@@ -9,9 +9,9 @@ import type {
     PublishOptionsInterface,
     PublishReceiptInterface,
 } from "../../types/events.ts";
-import {EventError} from "./errors.ts";
-import {currentEventCorrelation} from "./correlation.ts";
-import {currentTrace, traceparent as formatTraceparent} from "../../framework/observability/trace.ts";
+import { EventError } from "./errors.ts";
+import { currentEventCorrelation } from "./correlation.ts";
+import { currentTrace, traceparent as formatTraceparent } from "../../framework/observability/trace.ts";
 
 export function currentTraceparent(): string | undefined {
     const trace = currentTrace();
@@ -28,22 +28,18 @@ export function createEventEnvelope<TPayload>(
     options: PublishOptionsInterface = {},
 ): EventEnvelope<TPayload> {
     const correlation = currentEventCorrelation();
-    const correlationId = options.correlationId
-        ?? correlation?.correlationId
-        ?? correlation?.requestId;
+    const correlationId = options.correlationId ?? correlation?.correlationId ?? correlation?.requestId;
     const causationId = options.causationId ?? correlation?.causationId;
-    const traceparent = options.traceparent
-        ?? correlation?.traceparent
-        ?? currentTraceparent();
+    const traceparent = options.traceparent ?? correlation?.traceparent ?? currentTraceparent();
 
     return definition.create(payload, {
-        ...(options.id ? {id: options.id} : {}),
-        ...(options.occurredAt ? {occurredAt: options.occurredAt} : {}),
-        ...(options.producer ? {producer: options.producer} : {}),
-        ...(correlationId ? {correlationId} : {}),
-        ...(causationId ? {causationId} : {}),
-        ...(traceparent ? {traceparent} : {}),
-        ...(options.headers ? {headers: options.headers} : {}),
+        ...(options.id ? { id: options.id } : {}),
+        ...(options.occurredAt ? { occurredAt: options.occurredAt } : {}),
+        ...(options.producer ? { producer: options.producer } : {}),
+        ...(correlationId ? { correlationId } : {}),
+        ...(causationId ? { causationId } : {}),
+        ...(traceparent ? { traceparent } : {}),
+        ...(options.headers ? { headers: options.headers } : {}),
     });
 }
 
@@ -60,7 +56,7 @@ export function assertEnvelopeSize(envelope: EventEnvelope, limit: number): void
         throw new EventError("EVENT_PAYLOAD_TOO_LARGE", {
             message: `Event ${envelope.name}@${envelope.version} is ${bytes} bytes, above the ${limit}-byte limit`,
             event: `${envelope.name}@${envelope.version}`,
-            details: {bytes, limit},
+            details: { bytes, limit },
         });
     }
 }
@@ -103,9 +99,7 @@ export interface EventContextOptions<TPayload = unknown> {
     logger?: Logger;
 }
 
-export function createEventContext<TPayload>(
-    options: EventContextOptions<TPayload>,
-): EventContextInterface<TPayload> {
+export function createEventContext<TPayload>(options: EventContextOptions<TPayload>): EventContextInterface<TPayload> {
     const envelope = options.envelope;
     return {
         id: envelope.id,
@@ -113,7 +107,7 @@ export function createEventContext<TPayload>(
         version: envelope.version,
         payload: options.payload,
         envelope,
-        headers: Object.freeze({...envelope.headers}),
+        headers: Object.freeze({ ...envelope.headers }),
         attempt: options.attempt,
         subscriber: options.subscriber,
         transport: options.transport,

@@ -1,8 +1,8 @@
-import type {ContractIssue} from "./schema.ts";
-import {isSensitiveKey, redactionKeys} from "../debug/redaction.ts";
-import {DOCS_BASE_URL, docsUrl} from "../docs.ts";
+import type { ContractIssue } from "./schema.ts";
+import { isSensitiveKey, redactionKeys } from "../debug/redaction.ts";
+import { DOCS_BASE_URL, docsUrl } from "../docs.ts";
 
-export {DOCS_BASE_URL, docsUrl};
+export { DOCS_BASE_URL, docsUrl };
 
 export interface ErrorRenderOptions {
     requestId?: string;
@@ -34,9 +34,19 @@ export interface ValidationErrorBody {
 }
 
 const SENSITIVE_SEGMENTS = new Set([
-    "authorization", "cookie", "password", "secret", "token", "access-token",
-    "access_token", "refresh-token", "refresh_token", "api-key", "apikey",
-    "x-api-key", "x-raiton-debug-token",
+    "authorization",
+    "cookie",
+    "password",
+    "secret",
+    "token",
+    "access-token",
+    "access_token",
+    "refresh-token",
+    "refresh_token",
+    "api-key",
+    "apikey",
+    "x-api-key",
+    "x-raiton-debug-token",
 ]);
 
 /**
@@ -46,17 +56,22 @@ const SENSITIVE_SEGMENTS = new Set([
 export function sanitizeIssues(issues: ContractIssue[], options: ErrorRenderOptions = {}): ContractIssue[] {
     const keys = redactionKeys(options.redact ?? []);
     const exposeDetails = options.development !== false;
-    return (issues ?? []).map(issue => {
-        const segment = String(issue.path ?? "").split(/[./[\]]/).filter(Boolean).pop()?.toLowerCase() ?? "";
+    return (issues ?? []).map((issue) => {
+        const segment =
+            String(issue.path ?? "")
+                .split(/[./[\]]/)
+                .filter(Boolean)
+                .pop()
+                ?.toLowerCase() ?? "";
         const sensitive = SENSITIVE_SEGMENTS.has(segment) || (segment ? isSensitiveKey(segment, keys) : false);
         return {
             path: issue.path,
             code: issue.code,
             message: issue.message,
-            ...(exposeDetails && issue.expected !== undefined ? {expected: issue.expected} : {}),
-            ...(exposeDetails && issue.received !== undefined ? {received: sensitive ? "***" : issue.received} : {}),
+            ...(exposeDetails && issue.expected !== undefined ? { expected: issue.expected } : {}),
+            ...(exposeDetails && issue.received !== undefined ? { received: sensitive ? "***" : issue.received } : {}),
             ...(exposeDetails && (issue.location ?? options.location)
-                ? {location: issue.location ?? options.location}
+                ? { location: issue.location ?? options.location }
                 : {}),
         };
     });
@@ -79,7 +94,7 @@ export function validationErrorBody(
         statusCode: 400,
         details: sanitizeIssues(issues, options),
         docsUrl: docsUrl("user-guide/recipes/contracts.md"),
-        ...(options.requestId ? {requestId: options.requestId} : {}),
+        ...(options.requestId ? { requestId: options.requestId } : {}),
         hint: options.hint ?? "Fix the listed fields and retry; the handler was not executed.",
     };
 }
@@ -90,7 +105,10 @@ export function validationErrorBody(
 export class ContractValidationError extends Error {
     public readonly statusCode = 400;
 
-    constructor(public readonly issues: ContractIssue[], message = "Invalid request") {
+    constructor(
+        public readonly issues: ContractIssue[],
+        message = "Invalid request",
+    ) {
         super(message);
         this.name = "ContractValidationError";
     }
@@ -124,9 +142,10 @@ export class OutputContractError extends Error {
             message: `Response contract violation on ${this.route}`,
             details,
             docsUrl: docsUrl("user-guide/recipes/contracts.md"),
-            ...(options.requestId ? {requestId: options.requestId} : {}),
-            hint: options.hint
-                ?? `The handler ran but its response does not match the @Output contract of ${this.route}.`,
+            ...(options.requestId ? { requestId: options.requestId } : {}),
+            hint:
+                options.hint ??
+                `The handler ran but its response does not match the @Output contract of ${this.route}.`,
         };
     }
 }

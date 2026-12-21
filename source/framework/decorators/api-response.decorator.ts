@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
 
 /**
  * Response definition for OpenAPI
@@ -51,7 +51,7 @@ export function ApiOkResponse(description?: string, type?: any, isArray?: boolea
         status: 200,
         description,
         type,
-        isArray
+        isArray,
     });
 }
 
@@ -66,7 +66,7 @@ export function ApiCreatedResponse(description?: string, type?: any, isArray?: b
         status: 201,
         description,
         type,
-        isArray
+        isArray,
     });
 }
 
@@ -77,7 +77,7 @@ export function ApiCreatedResponse(description?: string, type?: any, isArray?: b
 export function ApiBadRequestResponse(description?: string) {
     return ApiResponse({
         status: 400,
-        description
+        description,
     });
 }
 
@@ -88,7 +88,7 @@ export function ApiBadRequestResponse(description?: string) {
 export function ApiUnauthorizedResponse(description?: string) {
     return ApiResponse({
         status: 401,
-        description
+        description,
     });
 }
 
@@ -99,7 +99,7 @@ export function ApiUnauthorizedResponse(description?: string) {
 export function ApiForbiddenResponse(description?: string) {
     return ApiResponse({
         status: 403,
-        description
+        description,
     });
 }
 
@@ -110,7 +110,7 @@ export function ApiForbiddenResponse(description?: string) {
 export function ApiNotFoundResponse(description?: string) {
     return ApiResponse({
         status: 404,
-        description
+        description,
     });
 }
 
@@ -121,6 +121,6 @@ export function ApiNotFoundResponse(description?: string) {
 export function ApiInternalServerErrorResponse(description?: string) {
     return ApiResponse({
         status: 500,
-        description
+        description,
     });
 }

@@ -1,7 +1,7 @@
-import pkg from "../../package.json" with {type: "json"};
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {canPrompt, promptConfirm, withSpinner} from "../bin/cli-ui.ts";
+import pkg from "../../package.json" with { type: "json" };
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { canPrompt, promptConfirm, withSpinner } from "../bin/cli-ui.ts";
 import {
     auditCompatibility,
     cachedReleaseFromGithub,
@@ -23,8 +23,8 @@ import {
     type PackageManager,
     type ReleaseChannel,
 } from "../core/updater/index.ts";
-import {DEFAULT_REPOSITORY} from "../core/updater/releases.ts";
-import {asCliError} from "./debug.shared.ts";
+import { DEFAULT_REPOSITORY } from "../core/updater/releases.ts";
+import { asCliError } from "./debug.shared.ts";
 
 interface UpdateOptions {
     channel?: string;
@@ -76,15 +76,13 @@ const PACKAGE_MANAGERS: PackageManager[] = ["bun", "npm", "pnpm", "yarn", "deno"
 
 function repositorySlug(url: string | undefined): string | null {
     if (!url) return null;
-    const match = url.match(/github\.com[/:]([^/]+)\/([^/.]+?)(?:\.git)?$/i)
-        ?? url.match(/github\.com[/:]([^/]+)\/([^/.]+)/i);
+    const match =
+        url.match(/github\.com[/:]([^/]+)\/([^/.]+?)(?:\.git)?$/i) ?? url.match(/github\.com[/:]([^/]+)\/([^/.]+)/i);
     return match ? `${match[1]}/${match[2]}` : null;
 }
 
 function frameworkRepository(): string {
-    return process.env.RAITON_REPO
-        ?? repositorySlug((pkg as any).repository?.url)
-        ?? DEFAULT_REPOSITORY;
+    return process.env.RAITON_REPO ?? repositorySlug((pkg as any).repository?.url) ?? DEFAULT_REPOSITORY;
 }
 
 function frameworkVersion(): string {
@@ -105,9 +103,7 @@ function resolveChannel(value: string | undefined): ReleaseChannel {
     }
 
     const fromEnvironment = normalizeChannel(
-        process.env.RAITON_CHANNEL
-        ?? process.env.RAITON_UPDATE_CHANNEL
-        ?? process.env.RAITON_RELEASE_CHANNEL,
+        process.env.RAITON_CHANNEL ?? process.env.RAITON_UPDATE_CHANNEL ?? process.env.RAITON_RELEASE_CHANNEL,
     );
     return fromEnvironment ?? channelFromVersion(frameworkVersion());
 }
@@ -153,13 +149,16 @@ function renderAudit(audit: CompatibilityAudit): void {
     if (audit.doctor.executed) {
         const summary = audit.doctor.summary;
         print(`  doctor: ${audit.doctor.ok ? "ok" : "failed"}`);
-        if (summary) print(`  diagnostics: ${summary.errors} error(s), ${summary.warnings} warning(s), ${summary.infos} info(s)`);
+        if (summary)
+            print(
+                `  diagnostics: ${summary.errors} error(s), ${summary.warnings} warning(s), ${summary.infos} info(s)`,
+            );
         if (audit.doctor.command) print(`  command: ${audit.doctor.command}`);
     } else if (audit.doctor.error) {
         print(`  doctor: skipped — ${audit.doctor.error}`);
     }
 
-    const relevant = audit.issues.filter(issue => issue.severity !== "info");
+    const relevant = audit.issues.filter((issue) => issue.severity !== "info");
     if (!relevant.length) {
         print("  No compatibility issue detected.");
         return;
@@ -220,11 +219,14 @@ export default class UpdateCommand extends RaitonCommand {
             return this.audit(options);
         }
 
-        fail(new CliError(`Unknown update action: ${action}`, {
-            code: "INVALID_UPDATE_ACTION",
-            hint: "Use `raiton update`, `raiton update check` or `raiton update audit`.",
-            exitCode: ExitCode.USAGE,
-        }), options.json === true);
+        fail(
+            new CliError(`Unknown update action: ${action}`, {
+                code: "INVALID_UPDATE_ACTION",
+                hint: "Use `raiton update`, `raiton update check` or `raiton update audit`.",
+                exitCode: ExitCode.USAGE,
+            }),
+            options.json === true,
+        );
     }
 
     private async selectRelease(options: UpdateOptions): Promise<{
@@ -261,21 +263,19 @@ export default class UpdateCommand extends RaitonCommand {
 
         const selectedChannel = release ? (releaseChannel(release) ?? channel) : channel;
         const version = release?.version ?? check.latest?.version ?? null;
-        if (!version || !check.latest && !release) {
-            return {currentVersion, channel, selected: null, updateAvailable: false, fromCache: check.fromCache};
+        if (!version || (!check.latest && !release)) {
+            return { currentVersion, channel, selected: null, updateAvailable: false, fromCache: check.fromCache };
         }
 
         const breaking = release
             ? isPotentiallyBreakingUpdate(currentVersion, version, release.body)
             : Boolean(check.latest?.breaking);
-        const cached = release
-            ? cachedReleaseFromGithub(release, breaking)
-            : check.latest!;
+        const cached = release ? cachedReleaseFromGithub(release, breaking) : check.latest!;
 
         return {
             currentVersion,
             channel: selectedChannel,
-            selected: {channel: selectedChannel, version, cached, release, breaking},
+            selected: { channel: selectedChannel, version, cached, release, breaking },
             updateAvailable: isNewerVersion(version, currentVersion),
             fromCache: check.fromCache,
         };
@@ -288,14 +288,15 @@ export default class UpdateCommand extends RaitonCommand {
             const channel = resolveChannel(options.channel);
             const result = await withSpinner(
                 "Checking GitHub releases...",
-                () => checkForUpdates({
-                    currentVersion,
-                    channel,
-                    repo: frameworkRepository(),
-                    force: options.cached !== true,
-                    timeoutMs: parseTimeout(options.timeout, 8_000),
-                }),
-                {json, successText: "Release checked."},
+                () =>
+                    checkForUpdates({
+                        currentVersion,
+                        channel,
+                        repo: frameworkRepository(),
+                        force: options.cached !== true,
+                        timeoutMs: parseTimeout(options.timeout, 8_000),
+                    }),
+                { json, successText: "Release checked." },
             );
 
             const breaking = result.breaking;
@@ -311,11 +312,12 @@ export default class UpdateCommand extends RaitonCommand {
                 fromCache: result.fromCache,
                 release: result.latest,
                 install: null,
-                message: result.status === "update-available"
-                    ? `Update available: ${currentVersion} -> ${result.latest!.version}`
-                    : result.status === "up-to-date"
-                        ? `Raiton is up to date on the ${result.channel} channel.`
-                        : `No release is published on the ${result.channel} channel yet.`,
+                message:
+                    result.status === "update-available"
+                        ? `Update available: ${currentVersion} -> ${result.latest!.version}`
+                        : result.status === "up-to-date"
+                          ? `Raiton is up to date on the ${result.channel} channel.`
+                          : `No release is published on the ${result.channel} channel yet.`,
             };
 
             if (options.quiet) return;
@@ -334,11 +336,10 @@ export default class UpdateCommand extends RaitonCommand {
     private async apply(options: UpdateOptions): Promise<void> {
         const json = options.json === true;
         try {
-            const selected = await withSpinner(
-                "Checking GitHub releases...",
-                () => this.selectRelease(options),
-                {json, successText: "Release checked."},
-            );
+            const selected = await withSpinner("Checking GitHub releases...", () => this.selectRelease(options), {
+                json,
+                successText: "Release checked.",
+            });
             if (!selected.selected) {
                 const output: CommandResult = {
                     schemaVersion: CLI_JSON_SCHEMA_VERSION,
@@ -388,7 +389,7 @@ export default class UpdateCommand extends RaitonCommand {
                     code: "BREAKING_UPDATE_CONFIRMATION_REQUIRED",
                     hint: "Review the release notes and re-run with --yes.",
                     exitCode: ExitCode.USAGE,
-                    details: {release: target.cached},
+                    details: { release: target.cached },
                 });
             }
 
@@ -442,7 +443,7 @@ export default class UpdateCommand extends RaitonCommand {
                     breaking: target.breaking,
                     fromCache: selected.fromCache,
                     release: target.cached,
-                    install: {command: plan.command, args: plan.args, exitCode: null},
+                    install: { command: plan.command, args: plan.args, exitCode: null },
                     message: `Would run: ${plan.command} ${plan.args.join(" ")}`,
                 };
                 if (json) print(output, true);
@@ -458,7 +459,7 @@ export default class UpdateCommand extends RaitonCommand {
                 print(`Running: ${plan.command} ${plan.args.join(" ")}`);
             }
 
-            const install = executeInstall(plan, {workdir: this.workdir});
+            const install = executeInstall(plan, { workdir: this.workdir });
             if (install.status !== 0) {
                 throw new CliError(`${plan.command} exited with code ${install.status}`, {
                     code: "UPDATE_INSTALL_FAILED",
@@ -472,12 +473,13 @@ export default class UpdateCommand extends RaitonCommand {
                 });
             }
             const installedVersion = readInstalledVersion(this.workdir);
-            const audit = options.audit === false
-                ? undefined
-                : auditCompatibility(this.workdir, {
-                    expectedVersion: target.version,
-                    timeoutMs: parseTimeout(options.timeout, 120_000),
-                });
+            const audit =
+                options.audit === false
+                    ? undefined
+                    : auditCompatibility(this.workdir, {
+                          expectedVersion: target.version,
+                          timeoutMs: parseTimeout(options.timeout, 120_000),
+                      });
 
             rememberRelease({
                 currentVersion: installedVersion ?? target.version,
@@ -502,12 +504,14 @@ export default class UpdateCommand extends RaitonCommand {
                     command: plan.command,
                     args: plan.args,
                     exitCode: install.status,
-                    ...(!json && !options.quiet ? {} : {
-                        stdout: install.stdout.trim().slice(0, 4_000),
-                        stderr: install.stderr.trim().slice(0, 4_000),
-                    }),
+                    ...(!json && !options.quiet
+                        ? {}
+                        : {
+                              stdout: install.stdout.trim().slice(0, 4_000),
+                              stderr: install.stderr.trim().slice(0, 4_000),
+                          }),
                 },
-                ...(audit ? {audit} : {}),
+                ...(audit ? { audit } : {}),
                 message: `Raiton updated to ${installedVersion ?? target.version} on the ${target.channel} channel.`,
             };
 

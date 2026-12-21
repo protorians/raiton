@@ -1,5 +1,5 @@
-import {SchedulerMetaInterface, SchedulerRegistrationInterface} from "../../types/index.ts";
-import {METADATA_KEYS} from "../../framework/constants/decorators.constant.ts";
+import { SchedulerMetaInterface, SchedulerRegistrationInterface } from "../../types/index.ts";
+import { METADATA_KEYS } from "../../framework/constants/decorators.constant.ts";
 import "reflect-metadata";
 
 const registry = new Map<string, SchedulerRegistrationInterface>();
@@ -9,7 +9,7 @@ export function getSchedulerMetadata(target: any): SchedulerMetaInterface {
     if (!metadata) {
         metadata = {
             name: undefined,
-            queue: 'default',
+            queue: "default",
             timezone: undefined,
             jobs: [],
         };
@@ -23,7 +23,7 @@ export function registerScheduler(construct: any): SchedulerRegistrationInterfac
     const name = metadata.name || construct.name;
     const entry: SchedulerRegistrationInterface = {
         name,
-        queue: metadata.queue || 'default',
+        queue: metadata.queue || "default",
         construct,
         metadata,
     };
@@ -32,7 +32,7 @@ export function registerScheduler(construct: any): SchedulerRegistrationInterfac
 }
 
 export function unregisterScheduler(constructOrName: string | any): boolean {
-    if (typeof constructOrName === 'string') {
+    if (typeof constructOrName === "string") {
         return registry.delete(constructOrName);
     }
     const metadata = getSchedulerMetadata(constructOrName.prototype || constructOrName);

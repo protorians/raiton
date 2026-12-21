@@ -1,16 +1,11 @@
 import "reflect-metadata";
-import {LifetimeEnum} from "@protorians/core";
-import {Injectable} from "../decorators/injection.decorator.ts";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import {Injection} from "../../core/injection/index.ts";
-import {ModuleRegistry} from "../../core/modules/registry.ts";
-import {defineModule} from "./define.ts";
-import type {
-    ModuleCapabilityDefinition,
-    ModuleContext,
-    ModuleDefinition,
-    ModuleHealth,
-} from "../../types/module.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { Injectable } from "../decorators/injection.decorator.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import { Injection } from "../../core/injection/index.ts";
+import { ModuleRegistry } from "../../core/modules/registry.ts";
+import { defineModule } from "./define.ts";
+import type { ModuleCapabilityDefinition, ModuleContext, ModuleDefinition, ModuleHealth } from "../../types/module.ts";
 
 export interface ModuleOptions {
     name?: string;
@@ -38,8 +33,7 @@ function instanceOf(construct: any): ModuleClassInstance {
 
 export function getModuleMetadata(target: any): ModuleOptions | undefined {
     const prototype = target?.prototype ?? target;
-    return Reflect.getMetadata(METADATA_KEYS.MODULE, prototype)
-        ?? Reflect.getMetadata(METADATA_KEYS.MODULE, target);
+    return Reflect.getMetadata(METADATA_KEYS.MODULE, prototype) ?? Reflect.getMetadata(METADATA_KEYS.MODULE, target);
 }
 
 export function isModuleConstruct(value: unknown): boolean {
@@ -69,7 +63,7 @@ export function moduleFromConstruct(construct: any): ModuleDefinition {
                 }
                 return {
                     name: metadata.adapterName || `${name}:default`,
-                    health: () => instance.health?.(context) ?? {status: "ok" as const},
+                    health: () => instance.health?.(context) ?? { status: "ok" as const },
                 };
             },
         },
@@ -84,7 +78,7 @@ export function moduleFromConstruct(construct: any): ModuleDefinition {
         health: async (context) => {
             const instance = instanceOf(construct);
             if (typeof instance.health === "function") return instance.health(context);
-            return {status: "ok"};
+            return { status: "ok" };
         },
     });
 }
@@ -101,7 +95,7 @@ export function Module(options: ModuleOptions = {}) {
         }
 
         Injectable(LifetimeEnum.SINGLETON, name)(target);
-        Reflect.defineMetadata(METADATA_KEYS.MODULE, {...options, name}, target.prototype ?? target);
+        Reflect.defineMetadata(METADATA_KEYS.MODULE, { ...options, name }, target.prototype ?? target);
         ModuleRegistry.register(moduleFromConstruct(target));
     };
 }

@@ -7,16 +7,7 @@
  */
 
 export type KitResourceKind =
-    | "entity"
-    | "repository"
-    | "service"
-    | "controller"
-    | "event"
-    | "workflow"
-    | "admin"
-    | "seed"
-    | "migration"
-    | "test";
+    "entity" | "repository" | "service" | "controller" | "event" | "workflow" | "admin" | "seed" | "migration" | "test";
 
 export interface KitResource {
     name: string;

@@ -1,23 +1,11 @@
-import {RaitonCommand} from "../core/command.ts";
-import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
-import {
-    CancelledError,
-    canPrompt,
-    promptConfirm,
-    promptInput,
-    promptSelect,
-    withSpinner,
-} from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {
-    appendInvocationEntry,
-    enableCliDebug,
-    entryFromInvocation,
-    remoteDebug,
-} from "../debug/cli.ts";
-import {invokeRoute, compareReplay} from "../debug/invocation.ts";
-import {findRequest, replayPath} from "../debug/requests.ts";
-import type {DebugInvocationRequest, DebugInvocationResult} from "../debug/types.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CliError, ExitCode, fail, print, silenceStdout } from "../bin/cli-output.ts";
+import { CancelledError, canPrompt, promptConfirm, promptInput, promptSelect, withSpinner } from "../bin/cli-ui.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { appendInvocationEntry, enableCliDebug, entryFromInvocation, remoteDebug } from "../debug/cli.ts";
+import { invokeRoute, compareReplay } from "../debug/invocation.ts";
+import { findRequest, replayPath } from "../debug/requests.ts";
+import type { DebugInvocationRequest, DebugInvocationResult } from "../debug/types.ts";
 import {
     asCliError,
     collect,
@@ -68,10 +56,15 @@ export default class CallCommand extends RaitonCommand {
             .option("--force", "Allow replaying a non-idempotent method")
             .option("--json", "Emit one JSON document on stdout")
             .action((method: string | undefined, routePath: string | undefined, options: CallOptions) =>
-                this.action(method, routePath, options));
+                this.action(method, routePath, options),
+            );
     }
 
-    private async action(method: string | undefined, routePath: string | undefined, options: CallOptions): Promise<void> {
+    private async action(
+        method: string | undefined,
+        routePath: string | undefined,
+        options: CallOptions,
+    ): Promise<void> {
         const json = options.json === true;
         try {
             const output = json
@@ -95,9 +88,9 @@ export default class CallCommand extends RaitonCommand {
         routePath: string | undefined,
         options: CallOptions,
         json: boolean,
-    ): Promise<{result: DebugInvocationResult; text: string; failed: boolean}> {
+    ): Promise<{ result: DebugInvocationResult; text: string; failed: boolean }> {
         const failOn = parseStatusFilters(options.failOn);
-        const {application, manifest} = await loadProject(this.workdir, json);
+        const { application, manifest } = await loadProject(this.workdir, json);
         const runtime = enableCliDebug(application, this.workdir);
         const baseUrl = options.url?.replace(/\/+$/, "");
 
@@ -121,7 +114,7 @@ export default class CallCommand extends RaitonCommand {
                     }
                     const selected = await promptSelect({
                         message: "Which route do you want to call?",
-                        choices: manifest.routes.map(route => ({
+                        choices: manifest.routes.map((route) => ({
                             name: `${route.method} ${route.path}`,
                             value: `${route.method} ${route.path}`,
                             description: `${route.controller}.${route.handler}`,
@@ -137,13 +130,16 @@ export default class CallCommand extends RaitonCommand {
                         message: `Path for ${method.toUpperCase()}`,
                         default: "/",
                         placeholder: "/api/items/:id",
-                        validate: value => value.startsWith("/") || "A route path must start with /.",
+                        validate: (value) => value.startsWith("/") || "A route path must start with /.",
                         json,
                     });
                 } else if (!method && routePath) {
                     method = await promptSelect({
                         message: `HTTP method for ${routePath}`,
-                        choices: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map(value => ({name: value, value})),
+                        choices: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map((value) => ({
+                            name: value,
+                            value,
+                        })),
                         default: "GET",
                         json,
                     });
@@ -200,13 +196,13 @@ export default class CallCommand extends RaitonCommand {
 
         if (canPrompt(options)) {
             const pathParameters = [...String(routePath).matchAll(/:([A-Za-z0-9_]+)/g)]
-                .map(match => match[1])
+                .map((match) => match[1])
                 .filter((value, index, list) => list.indexOf(value) === index);
             for (const name of pathParameters) {
                 if (params[name] !== undefined && params[name] !== "") continue;
                 params[name] = await promptInput({
                     message: `Value for path parameter :${name}`,
-                    validate: value => value.trim().length > 0 || `:${name} is required by this route.`,
+                    validate: (value) => value.trim().length > 0 || `:${name} is required by this route.`,
                     json,
                 });
             }
@@ -222,15 +218,13 @@ export default class CallCommand extends RaitonCommand {
                 ...parsePairs(options.query, "query"),
             },
             headers,
-            body: options.data !== undefined
-                ? parseData(options.data, this.workdir)
-                : replayEntry?.request.body,
+            body: options.data !== undefined ? parseData(options.data, this.workdir) : replayEntry?.request.body,
             example: options.example,
             dryRun: options.dryRun === true,
             validate: options.validate !== false,
             timeoutMs: parseTimeout(options.timeout),
             baseUrl,
-            ...(options.replay ? {replayedFrom: options.replay} : {}),
+            ...(options.replay ? { replayedFrom: options.replay } : {}),
         };
 
         const context = {
@@ -245,7 +239,7 @@ export default class CallCommand extends RaitonCommand {
         const result = await withSpinner(
             `Calling ${spec.method.toUpperCase()} ${spec.path}...`,
             () => invokeRoute(context, spec),
-            {json, successText: `${spec.method.toUpperCase()} ${spec.path} completed.`},
+            { json, successText: `${spec.method.toUpperCase()} ${spec.path} completed.` },
         );
         if (replayEntry) result.comparison = compareReplay(replayEntry, result);
 
@@ -261,13 +255,16 @@ export default class CallCommand extends RaitonCommand {
 
         const failed = isFailure(result, failOn);
         const text = this.render(result);
-        return {result, text, failed};
+        return { result, text, failed };
     }
 
     private async resolveReplay(requestId: string, baseUrl: string | undefined, options: CallOptions) {
         if (baseUrl) {
             try {
-                const response = await remoteDebug({baseUrl, token: options.token}, `/__raiton/requests/${encodeURIComponent(requestId)}`);
+                const response = await remoteDebug(
+                    { baseUrl, token: options.token },
+                    `/__raiton/requests/${encodeURIComponent(requestId)}`,
+                );
                 if (response.status === 200 && response.body?.entry) return response.body.entry;
             } catch {
                 // Fall back to the local session journal below.
@@ -294,16 +291,16 @@ export default class CallCommand extends RaitonCommand {
         if (result.comparison) {
             lines.push(
                 `replay:     status ${result.comparison.status} (${result.comparison.previousStatus} → ${result.comparison.currentStatus}), ` +
-                `body ${result.comparison.body}`,
+                    `body ${result.comparison.body}`,
             );
             for (const difference of result.comparison.differences) lines.push(`  - ${difference}`);
         }
         for (const issue of result.contract.issues) {
             lines.push(
                 `  - ${issue.path} (${issue.code}): ${issue.message}` +
-                (issue.expected ? ` expected ${issue.expected}` : "") +
-                (issue.received !== undefined ? ` received ${issue.received}` : "") +
-                (issue.location ? ` at ${issue.location}` : ""),
+                    (issue.expected ? ` expected ${issue.expected}` : "") +
+                    (issue.received !== undefined ? ` received ${issue.received}` : "") +
+                    (issue.location ? ` at ${issue.location}` : ""),
             );
         }
         if (result.request.dryRun) {
@@ -319,5 +316,3 @@ export default class CallCommand extends RaitonCommand {
         return lines.join("\n");
     }
 }
-
-

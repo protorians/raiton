@@ -1,9 +1,9 @@
-import type {McpInvocationContext, McpServerRegistrationInterface} from "../../types/index.ts";
-import {LatestProtocolVersion} from "./protocol.ts";
-import {mcpHandlePost} from "./streamable-http.ts";
-import {McpStdioServer} from "./stdio.ts";
-import {PassThrough} from "node:stream";
-import {RaitonConfig} from "../../core/config/config.ts";
+import type { McpInvocationContext, McpServerRegistrationInterface } from "../../types/index.ts";
+import { LatestProtocolVersion } from "./protocol.ts";
+import { mcpHandlePost } from "./streamable-http.ts";
+import { McpStdioServer } from "./stdio.ts";
+import { PassThrough } from "node:stream";
+import { RaitonConfig } from "../../core/config/config.ts";
 
 export interface McpConformanceTransport {
     name: "streamable-http" | "stdio";
@@ -58,17 +58,17 @@ function sampleArguments(schema: any): Record<string, any> {
  */
 export async function runMcpConformance(
     transport: McpConformanceTransport,
-    options: {allowDestructive?: boolean} = {},
+    options: { allowDestructive?: boolean } = {},
 ): Promise<McpConformanceResult> {
     const checks: McpConformanceCheck[] = [];
-    const add = (name: string, passed: boolean, detail?: string) => checks.push({name, passed, detail});
+    const add = (name: string, passed: boolean, detail?: string) => checks.push({ name, passed, detail });
 
     let initialized: any;
     try {
         initialized = await transport.request("initialize", {
             protocolVersion: LatestProtocolVersion,
             capabilities: {},
-            clientInfo: {name: "raiton-conformance", version: "1.0.0"},
+            clientInfo: { name: "raiton-conformance", version: "1.0.0" },
         });
         add("initialize", Boolean(initialized?.serverInfo?.name), initialized?.serverInfo?.name);
     } catch (error: any) {
@@ -79,7 +79,7 @@ export async function runMcpConformance(
         await transport.request("initialize", {
             protocolVersion: "0000-00-00",
             capabilities: {},
-            clientInfo: {name: "raiton-conformance", version: "1.0.0"},
+            clientInfo: { name: "raiton-conformance", version: "1.0.0" },
         });
         add("initialize unsupported version", false, "expected an error");
     } catch {
@@ -97,8 +97,8 @@ export async function runMcpConformance(
     try {
         const listing = await transport.request("tools/list");
         tools = Array.isArray(listing?.tools) ? listing.tools : [];
-        const schemasValid = tools.every(tool => tool.inputSchema && typeof tool.inputSchema === "object");
-        const destructiveVisible = tools.some(tool => tool.annotations?.destructiveHint === true);
+        const schemasValid = tools.every((tool) => tool.inputSchema && typeof tool.inputSchema === "object");
+        const destructiveVisible = tools.some((tool) => tool.annotations?.destructiveHint === true);
         add("tools/list", schemasValid && (options.allowDestructive || !destructiveVisible), `${tools.length} tool(s)`);
     } catch (error: any) {
         add("tools/list", false, error?.message ?? String(error));
@@ -121,7 +121,7 @@ export async function runMcpConformance(
     }
 
     try {
-        await transport.request("tools/call", {name: "__raiton_missing_tool__", arguments: {}});
+        await transport.request("tools/call", { name: "__raiton_missing_tool__", arguments: {} });
         add("tools/call unknown", false, "expected an error");
     } catch {
         add("tools/call unknown", true);
@@ -129,7 +129,7 @@ export async function runMcpConformance(
 
     return {
         transport: transport.name,
-        passed: checks.every(check => check.passed),
+        passed: checks.every((check) => check.passed),
         checks,
     };
 }
@@ -145,12 +145,17 @@ export function createHttpConformanceTransport(
     return {
         name: "streamable-http",
         async request(method, params) {
-            const response = await mcpHandlePost(entry, {
-                jsonrpc: "2.0",
-                id: ++id,
-                method,
-                params,
-            }, undefined, context);
+            const response = await mcpHandlePost(
+                entry,
+                {
+                    jsonrpc: "2.0",
+                    id: ++id,
+                    method,
+                    params,
+                },
+                undefined,
+                context,
+            );
             const payload: any = response.body;
             if (payload?.error) throw new Error(payload.error.message ?? "JSON-RPC error");
             return payload?.result;
@@ -168,7 +173,7 @@ export function createStdioConformanceTransport(
     const input = new PassThrough();
     const output = new PassThrough();
     const error = new PassThrough();
-    const server = new McpStdioServer(entry, {input, output, error, context}).start();
+    const server = new McpStdioServer(entry, { input, output, error, context }).start();
 
     return {
         name: "stdio",
@@ -182,14 +187,12 @@ export function createStdioConformanceTransport(
     };
 }
 
-export async function runAllConformance(
-    entry: McpServerRegistrationInterface,
-): Promise<McpConformanceResult[]> {
-    const allowDestructive = entry.metadata.exposeDestructive === true
-        || RaitonConfig.get("mcp")?.exposeDestructive === true;
-    const http = await runMcpConformance(createHttpConformanceTransport(entry), {allowDestructive});
+export async function runAllConformance(entry: McpServerRegistrationInterface): Promise<McpConformanceResult[]> {
+    const allowDestructive =
+        entry.metadata.exposeDestructive === true || RaitonConfig.get("mcp")?.exposeDestructive === true;
+    const http = await runMcpConformance(createHttpConformanceTransport(entry), { allowDestructive });
     const stdioTransport = createStdioConformanceTransport(entry);
-    const stdio = await runMcpConformance(stdioTransport, {allowDestructive});
+    const stdio = await runMcpConformance(stdioTransport, { allowDestructive });
     await stdioTransport.close?.();
     return [http, stdio];
 }

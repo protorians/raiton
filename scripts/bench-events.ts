@@ -5,13 +5,13 @@
  * Scenarios: disabled runtime, payload validation, envelope creation, memory
  * publication and full dispatch. Run with `--check` to enforce budgets.
  */
-import {defineEvent, t} from "../source/contracts/index.ts";
-import {EventSubscriber, OnEvent} from "../source/framework/decorators/event.decorator.ts";
-import {createEventHarness} from "../source/framework/events/testing.ts";
-import {EventBusManager} from "../source/core/events/manager.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {clearEventSubscriberRegistry} from "../source/core/events/metadata.ts";
-import {Injection} from "../source/core/injection/injection.ts";
+import { defineEvent, t } from "../source/contracts/index.ts";
+import { EventSubscriber, OnEvent } from "../source/framework/decorators/event.decorator.ts";
+import { createEventHarness } from "../source/framework/events/testing.ts";
+import { EventBusManager } from "../source/core/events/manager.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { clearEventSubscriberRegistry } from "../source/core/events/metadata.ts";
+import { Injection } from "../source/core/injection/injection.ts";
 
 const check = process.argv.includes("--check");
 const json = process.argv.includes("--json");
@@ -29,7 +29,7 @@ async function measure(fn: () => Promise<void> | void, iterations: number, round
         for (let index = 0; index < iterations; index++) await fn();
         samples.push(((performance.now() - started) / iterations) * 1000);
     }
-    return {p50: percentile(samples, 0.5), p90: percentile(samples, 0.9), iterations};
+    return { p50: percentile(samples, 0.5), p90: percentile(samples, 0.9), iterations };
 }
 
 const event = defineEvent({
@@ -45,16 +45,18 @@ const event = defineEvent({
 class BenchSubscriber {
     count = 0;
 
-    handle() { this.count += 1; }
+    handle() {
+        this.count += 1;
+    }
 }
 // Decorators are applied programmatically through the public API so the bench
 // file itself stays readable.
-EventSubscriber({name: "bench-subscriber"})(BenchSubscriber);
+EventSubscriber({ name: "bench-subscriber" })(BenchSubscriber);
 const descriptor = Object.getOwnPropertyDescriptor(BenchSubscriber.prototype, "handle")!;
 OnEvent(event)(BenchSubscriber.prototype, "handle");
 void descriptor;
 
-const payload = {userId: "u_123", email: "user@example.com", age: 42};
+const payload = { userId: "u_123", email: "user@example.com", age: 42 };
 
 const validation = await measure(async () => {
     await event.validate(payload);
@@ -71,19 +73,29 @@ const disabled = await measure(async () => {
     void manager.getStats();
 }, 10_000);
 
-harness = createEventHarness({subscribers: [BenchSubscriber]});
+harness = createEventHarness({ subscribers: [BenchSubscriber] });
 await harness.publish(event, payload);
 await harness.drain();
 
-const publication = await measure(async () => {
-    await harness!.bus.publish(event, payload);
-}, 1_000, 3, 20);
+const publication = await measure(
+    async () => {
+        await harness!.bus.publish(event, payload);
+    },
+    1_000,
+    3,
+    20,
+);
 await harness.drain();
 
-const dispatch = await measure(async () => {
-    await harness!.bus.publish(event, payload);
-    await harness!.drain();
-}, 300, 3, 10);
+const dispatch = await measure(
+    async () => {
+        await harness!.bus.publish(event, payload);
+        await harness!.drain();
+    },
+    300,
+    3,
+    10,
+);
 
 await harness.stop();
 await EventBusManager.reset();
@@ -106,26 +118,33 @@ const budgets = {
 
 const result = {
     schemaVersion: "1.0.0",
-    scenarios: {disabled, validation, envelope, publication, dispatch},
+    scenarios: { disabled, validation, envelope, publication, dispatch },
     budgets,
     check,
 };
 
 const failures: string[] = [];
 if (check) {
-    if (disabled.p50 > budgets.disabledP50) failures.push(`disabled ${disabled.p50.toFixed(2)}µs > ${budgets.disabledP50}µs`);
-    if (validation.p50 > budgets.validationP50) failures.push(`validation ${validation.p50.toFixed(2)}µs > ${budgets.validationP50}µs`);
-    if (envelope.p50 > budgets.envelopeP50) failures.push(`envelope ${envelope.p50.toFixed(2)}µs > ${budgets.envelopeP50}µs`);
-    if (publication.p50 > budgets.publicationP50) failures.push(`publication ${publication.p50.toFixed(2)}µs > ${budgets.publicationP50}µs`);
-    if (dispatch.p50 > budgets.dispatchP50) failures.push(`dispatch ${dispatch.p50.toFixed(2)}µs > ${budgets.dispatchP50}µs`);
+    if (disabled.p50 > budgets.disabledP50)
+        failures.push(`disabled ${disabled.p50.toFixed(2)}µs > ${budgets.disabledP50}µs`);
+    if (validation.p50 > budgets.validationP50)
+        failures.push(`validation ${validation.p50.toFixed(2)}µs > ${budgets.validationP50}µs`);
+    if (envelope.p50 > budgets.envelopeP50)
+        failures.push(`envelope ${envelope.p50.toFixed(2)}µs > ${budgets.envelopeP50}µs`);
+    if (publication.p50 > budgets.publicationP50)
+        failures.push(`publication ${publication.p50.toFixed(2)}µs > ${budgets.publicationP50}µs`);
+    if (dispatch.p50 > budgets.dispatchP50)
+        failures.push(`dispatch ${dispatch.p50.toFixed(2)}µs > ${budgets.dispatchP50}µs`);
 }
 
 if (json) {
-    process.stdout.write(JSON.stringify({...result, failures}, null, 2) + "\n");
+    process.stdout.write(JSON.stringify({ ...result, failures }, null, 2) + "\n");
 } else {
     console.log("Raiton events benchmark");
-    for (const [name, value] of Object.entries({disabled, validation, envelope, publication, dispatch})) {
-        console.log(`  ${name.padEnd(12)} p50 ${value.p50.toFixed(2).padStart(8)}µs  p90 ${value.p90.toFixed(2).padStart(8)}µs`);
+    for (const [name, value] of Object.entries({ disabled, validation, envelope, publication, dispatch })) {
+        console.log(
+            `  ${name.padEnd(12)} p50 ${value.p50.toFixed(2).padStart(8)}µs  p90 ${value.p90.toFixed(2).padStart(8)}µs`,
+        );
     }
     if (check && failures.length) {
         console.error("Budget failures:");

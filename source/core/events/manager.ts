@@ -1,8 +1,8 @@
-import {Injection} from "../injection/index.ts";
-import {Logger} from "@protorians/logger";
-import {RaitonConfig} from "../config/config.ts";
-import {Readiness} from "../../framework/observability/readiness.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
+import { Injection } from "../injection/index.ts";
+import { Logger } from "@protorians/logger";
+import { RaitonConfig } from "../config/config.ts";
+import { Readiness } from "../../framework/observability/readiness.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
 import type {
     EventCatalogInterface,
     EventContractInfoInterface,
@@ -26,26 +26,26 @@ import type {
     PublishReceiptInterface,
     EventMiddlewareType,
 } from "../../types/events.ts";
-import {EventError} from "./errors.ts";
-import {getEventEntries, getEventDefinition} from "./registry.ts";
+import { EventError } from "./errors.ts";
+import { getEventEntries, getEventDefinition } from "./registry.ts";
 import {
     getEventSubscriber,
     getEventSubscribers,
     registerEventSubscriber,
     unregisterEventSubscriber,
 } from "./metadata.ts";
-import {EventDispatcher, type EventDispatcherHost, type EventSubscriberRuntimeInterface} from "./dispatcher.ts";
-import {EventMiddlewarePipeline} from "./pipeline.ts";
-import {getDeadLetterQueue, type DeadLetterQueue} from "./dlq.ts";
-import {MemoryIdempotencyStore} from "./idempotency.ts";
-import {OutboxRelay, MemoryOutboxStore, outboxRecord} from "./outbox.ts";
-import {MemoryEventTransport} from "./transports/memory.transport.ts";
-import {QueueEventTransport} from "./transports/queue.transport.ts";
-import {RedisStreamsEventTransport} from "./transports/redis-streams.transport.ts";
-import {RabbitMqEventTransport} from "./transports/rabbitmq.transport.ts";
-import {subscriptionMatches} from "./transports/transport.ts";
-import type {QueueBackendInterface} from "../../types/scheduler.ts";
-import {MemoryQueueBackend} from "../scheduler/queue/backend.ts";
+import { EventDispatcher, type EventDispatcherHost, type EventSubscriberRuntimeInterface } from "./dispatcher.ts";
+import { EventMiddlewarePipeline } from "./pipeline.ts";
+import { getDeadLetterQueue, type DeadLetterQueue } from "./dlq.ts";
+import { MemoryIdempotencyStore } from "./idempotency.ts";
+import { OutboxRelay, MemoryOutboxStore, outboxRecord } from "./outbox.ts";
+import { MemoryEventTransport } from "./transports/memory.transport.ts";
+import { QueueEventTransport } from "./transports/queue.transport.ts";
+import { RedisStreamsEventTransport } from "./transports/redis-streams.transport.ts";
+import { RabbitMqEventTransport } from "./transports/rabbitmq.transport.ts";
+import { subscriptionMatches } from "./transports/transport.ts";
+import type { QueueBackendInterface } from "../../types/scheduler.ts";
+import { MemoryQueueBackend } from "../scheduler/queue/backend.ts";
 
 function sourceLine(file: string | undefined, needle: string): number | undefined {
     if (!file) return undefined;
@@ -86,26 +86,30 @@ function defaults(): EventRuntimeConfigInterface {
         maxInFlight: 100,
         payloadLimitBytes: 1_048_576,
         failFast: process.env.NODE_ENV !== "development",
-        retry: {attempts: 3, backoff: "exponential", baseDelayMs: 200, maxDelayMs: 30_000, jitter: true},
-        dlq: {enabled: true, suffix: ".dlq"},
-        idempotency: {enabled: false, ttlMs: 86_400_000},
-        outbox: {enabled: false, intervalMs: 1_000, batchSize: 100},
-        shutdown: {drainTimeoutMs: 15_000},
+        retry: { attempts: 3, backoff: "exponential", baseDelayMs: 200, maxDelayMs: 30_000, jitter: true },
+        dlq: { enabled: true, suffix: ".dlq" },
+        idempotency: { enabled: false, ttlMs: 86_400_000 },
+        outbox: { enabled: false, intervalMs: 1_000, batchSize: 100 },
+        shutdown: { drainTimeoutMs: 15_000 },
         transports: {},
     };
 }
 
-export function resolveEventsConfig(config: EventsConfigInterface = RaitonConfig.get("events") ?? {}): EventRuntimeConfigInterface {
+export function resolveEventsConfig(
+    config: EventsConfigInterface = RaitonConfig.get("events") ?? {},
+): EventRuntimeConfigInterface {
     const base = defaults();
     const retry = config.retry ?? {};
     return {
         enabled: envBoolean("RAITON_EVENTS_ENABLED") ?? config.enabled ?? base.enabled,
         defaultTransport: process.env.RAITON_EVENTS_TRANSPORT || config.defaultTransport || base.defaultTransport,
         serviceName: config.serviceName || base.serviceName,
-        defaultConcurrency: envNumber("RAITON_EVENTS_CONCURRENCY") ?? config.defaultConcurrency ?? base.defaultConcurrency,
+        defaultConcurrency:
+            envNumber("RAITON_EVENTS_CONCURRENCY") ?? config.defaultConcurrency ?? base.defaultConcurrency,
         prefetch: config.prefetch ?? base.prefetch,
         maxInFlight: config.maxInFlight ?? base.maxInFlight,
-        payloadLimitBytes: envNumber("RAITON_EVENTS_PAYLOAD_LIMIT") ?? config.payloadLimitBytes ?? base.payloadLimitBytes,
+        payloadLimitBytes:
+            envNumber("RAITON_EVENTS_PAYLOAD_LIMIT") ?? config.payloadLimitBytes ?? base.payloadLimitBytes,
         failFast: config.failFast ?? base.failFast,
         retry: {
             attempts: retry.attempts ?? base.retry.attempts,
@@ -181,8 +185,8 @@ export class EventBusManager implements EventDispatcherHost {
     private outboxStore?: OutboxStoreInterface;
     private outboxRelay?: OutboxRelay;
     private _running = false;
-    private readonly receivedEnvelopes: Array<{subscriber: string; envelope: EventEnvelope}> = [];
-    private readonly handledEnvelopes: Array<{subscriber: string; envelope: EventEnvelope}> = [];
+    private readonly receivedEnvelopes: Array<{ subscriber: string; envelope: EventEnvelope }> = [];
+    private readonly handledEnvelopes: Array<{ subscriber: string; envelope: EventEnvelope }> = [];
     private counters: EventRuntimeStatsInterface = {
         published: 0,
         consumed: 0,
@@ -224,12 +228,12 @@ export class EventBusManager implements EventDispatcherHost {
         this.config = {
             ...this.config,
             ...config,
-            retry: {...this.config.retry, ...(config.retry ?? {})},
-            dlq: {...this.config.dlq, ...(config.dlq ?? {})},
-            idempotency: {...this.config.idempotency, ...(config.idempotency ?? {})},
-            outbox: {...this.config.outbox, ...(config.outbox ?? {})},
-            shutdown: {...this.config.shutdown, ...(config.shutdown ?? {})},
-            transports: {...this.config.transports, ...(config.transports ?? {})},
+            retry: { ...this.config.retry, ...(config.retry ?? {}) },
+            dlq: { ...this.config.dlq, ...(config.dlq ?? {}) },
+            idempotency: { ...this.config.idempotency, ...(config.idempotency ?? {}) },
+            outbox: { ...this.config.outbox, ...(config.outbox ?? {}) },
+            shutdown: { ...this.config.shutdown, ...(config.shutdown ?? {}) },
+            transports: { ...this.config.transports, ...(config.transports ?? {}) },
         };
         return this;
     }
@@ -275,16 +279,11 @@ export class EventBusManager implements EventDispatcherHost {
         return this.subscribers.get(name);
     }
 
-    async registerSubscriber(
-        registration: EventSubscriberRegistrationInterface,
-        instance?: any,
-    ): Promise<void> {
+    async registerSubscriber(registration: EventSubscriberRegistrationInterface, instance?: any): Promise<void> {
         const previous = this.subscribers.get(registration.name);
         if (previous) {
             if (previous.registration.construct === registration.construct) return;
-            if (previous.registration.file
-                && registration.file
-                && previous.registration.file !== registration.file) {
+            if (previous.registration.file && registration.file && previous.registration.file !== registration.file) {
                 throw new EventError("EVENT_SUBSCRIBER_DUPLICATE", {
                     message: `Event subscriber "${registration.name}" is declared by two different files`,
                     subscriber: registration.name,
@@ -295,7 +294,7 @@ export class EventBusManager implements EventDispatcherHost {
         }
 
         const resolved = instance ?? this.resolveInstance(registration);
-        const handlers: EventHandlerRegistrationInterface[] = registration.metadata.handlers.map(handler => {
+        const handlers: EventHandlerRegistrationInterface[] = registration.metadata.handlers.map((handler) => {
             const callback = resolved?.[handler.propertyKey];
             if (typeof callback !== "function") {
                 throw new EventError("EVENT_CONTRACT_INVALID", {
@@ -306,7 +305,7 @@ export class EventBusManager implements EventDispatcherHost {
             return {
                 subscriber: registration.name,
                 eventName: handler.eventName,
-                ...(handler.eventVersion !== undefined ? {eventVersion: handler.eventVersion} : {}),
+                ...(handler.eventVersion !== undefined ? { eventVersion: handler.eventVersion } : {}),
                 propertyKey: handler.propertyKey,
                 handler: callback.bind(resolved),
                 options: handler.options,
@@ -408,7 +407,7 @@ export class EventBusManager implements EventDispatcherHost {
             this.outboxRelay = new OutboxRelay(this.outboxStore, {
                 intervalMs: this.config.outbox.intervalMs,
                 batchSize: this.config.outbox.batchSize,
-                publish: async envelope => {
+                publish: async (envelope) => {
                     await this.publish(envelope);
                 },
             }).start();
@@ -434,7 +433,7 @@ export class EventBusManager implements EventDispatcherHost {
 
         const drainTimeout = this.config.shutdown.drainTimeoutMs;
         await Promise.allSettled(
-            [...this.subscribers.values()].map(runtime => runtime.handle?.drain(drainTimeout) ?? Promise.resolve()),
+            [...this.subscribers.values()].map((runtime) => runtime.handle?.drain(drainTimeout) ?? Promise.resolve()),
         );
 
         if (this.outboxRelay) {
@@ -442,7 +441,9 @@ export class EventBusManager implements EventDispatcherHost {
             this.outboxRelay = undefined;
         }
 
-        await Promise.allSettled([...this.transports.values()].map(transport => transport.disconnect().catch(() => undefined)));
+        await Promise.allSettled(
+            [...this.transports.values()].map((transport) => transport.disconnect().catch(() => undefined)),
+        );
         this.connectedTransports.clear();
 
         for (const runtime of this.subscribers.values()) {
@@ -458,7 +459,9 @@ export class EventBusManager implements EventDispatcherHost {
     }
 
     pause(subscriber?: string): this {
-        const targets = subscriber ? [this.subscribers.get(subscriber)].filter(Boolean) as RuntimeSubscriber[] : [...this.subscribers.values()];
+        const targets = subscriber
+            ? ([this.subscribers.get(subscriber)].filter(Boolean) as RuntimeSubscriber[])
+            : [...this.subscribers.values()];
         for (const runtime of targets) {
             runtime.status = "paused";
             void runtime.handle?.close().catch(() => undefined);
@@ -468,7 +471,9 @@ export class EventBusManager implements EventDispatcherHost {
     }
 
     resume(subscriber?: string): this {
-        const targets = subscriber ? [this.subscribers.get(subscriber)].filter(Boolean) as RuntimeSubscriber[] : [...this.subscribers.values()];
+        const targets = subscriber
+            ? ([this.subscribers.get(subscriber)].filter(Boolean) as RuntimeSubscriber[])
+            : [...this.subscribers.values()];
         for (const runtime of targets) {
             if (runtime.status !== "paused") continue;
             runtime.status = "active";
@@ -496,7 +501,7 @@ export class EventBusManager implements EventDispatcherHost {
         if (runtime.handle) await runtime.handle.close().catch(() => undefined);
         const transportName = runtime.transport || this.config.defaultTransport;
         if (!transportName) {
-            throw new EventError("EVENT_TRANSPORT_UNKNOWN", {subscriber: runtime.name});
+            throw new EventError("EVENT_TRANSPORT_UNKNOWN", { subscriber: runtime.name });
         }
         const transport = await this.ensureTransport(transportName);
         try {
@@ -512,11 +517,15 @@ export class EventBusManager implements EventDispatcherHost {
             }
             Logger.warn(`[events] transport "${transport.name}" unavailable: ${error?.message ?? error}`);
         }
-        const events = [...new Set(runtime.handlers.map(handler =>
-            handler.eventVersion !== undefined
-                ? `${handler.eventName}@${handler.eventVersion}`
-                : handler.eventName
-        ))];
+        const events = [
+            ...new Set(
+                runtime.handlers.map((handler) =>
+                    handler.eventVersion !== undefined
+                        ? `${handler.eventName}@${handler.eventVersion}`
+                        : handler.eventName,
+                ),
+            ),
+        ];
         const orderingKey = runtime.options.orderingKey;
         if (orderingKey && transport.capabilities.ordering === "none") {
             throw new EventError("EVENT_ORDERING_UNSUPPORTED", {
@@ -536,15 +545,14 @@ export class EventBusManager implements EventDispatcherHost {
             subscriber: runtime.name,
             events,
             queue,
-            ...(group ? {group} : {}),
+            ...(group ? { group } : {}),
             concurrency: runtime.options.concurrency ?? this.config.defaultConcurrency,
             prefetch: runtime.options.prefetch ?? this.config.prefetch,
             maxInFlight: runtime.options.maxInFlight ?? this.config.maxInFlight,
         };
         runtime.subscriptionId = subscriptionId;
-        runtime.handle = await transport.subscribe(
-            subscription,
-            (delivery: EventDeliveryInterface) => this.dispatcher.handle(runtime, delivery),
+        runtime.handle = await transport.subscribe(subscription, (delivery: EventDeliveryInterface) =>
+            this.dispatcher.handle(runtime, delivery),
         );
         runtime.status = "active";
     }
@@ -605,12 +613,14 @@ export class EventBusManager implements EventDispatcherHost {
     transportsForEvent(name: string, version: number): EventTransportInterface[] {
         const output: EventTransportInterface[] = [];
         for (const transport of this.transports.values()) {
-            const runtime = [...this.subscribers.values()].find(subscriber =>
-                subscriber.transport === transport.name
-                && subscriber.handlers.some(handler =>
-                    handler.eventName === name
-                    && (handler.eventVersion === undefined || handler.eventVersion === version)
-                )
+            const runtime = [...this.subscribers.values()].find(
+                (subscriber) =>
+                    subscriber.transport === transport.name &&
+                    subscriber.handlers.some(
+                        (handler) =>
+                            handler.eventName === name &&
+                            (handler.eventVersion === undefined || handler.eventVersion === version),
+                    ),
             );
             if (runtime) output.push(transport);
         }
@@ -621,10 +631,10 @@ export class EventBusManager implements EventDispatcherHost {
     async publish(envelope: EventEnvelope, options: PublishOptionsInterface = {}): Promise<PublishReceiptInterface> {
         if (options.outbox) {
             if (!this.outboxStore) {
-                throw new EventError("EVENT_OUTBOX_UNAVAILABLE", {event: envelope.name});
+                throw new EventError("EVENT_OUTBOX_UNAVAILABLE", { event: envelope.name });
             }
             await this.outboxStore.enqueue(outboxRecord(envelope));
-            this.increment("events_outbox_total", {event: envelope.name, status: "pending"});
+            this.increment("events_outbox_total", { event: envelope.name, status: "pending" });
             return {
                 id: envelope.id,
                 name: envelope.name,
@@ -647,7 +657,7 @@ export class EventBusManager implements EventDispatcherHost {
 
         // No subscriber: accepted, counted, but no broker is contacted.
         if (targets.length === 0) {
-            this.increment("events_published_total", {event: envelope.name, transport: "none"});
+            this.increment("events_published_total", { event: envelope.name, transport: "none" });
             return {
                 id: envelope.id,
                 name: envelope.name,
@@ -675,11 +685,14 @@ export class EventBusManager implements EventDispatcherHost {
             rewards.push(await transport.publish(envelope, options));
         }
         const receipt = rewards[0];
-        this.increment("events_published_total", {event: envelope.name, transport: receipt.transport});
+        this.increment("events_published_total", { event: envelope.name, transport: receipt.transport });
         return receipt;
     }
 
-    async publishLocal(envelope: EventEnvelope, options: PublishOptionsInterface = {}): Promise<PublishReceiptInterface> {
+    async publishLocal(
+        envelope: EventEnvelope,
+        options: PublishOptionsInterface = {},
+    ): Promise<PublishReceiptInterface> {
         if (!this._running && this.config.enabled && this.subscribers.size > 0) {
             await this.start();
         }
@@ -689,7 +702,10 @@ export class EventBusManager implements EventDispatcherHost {
         return transport.publish(envelope, options);
     }
 
-    async publishEnvelope(envelope: EventEnvelope, options: PublishOptionsInterface = {}): Promise<PublishReceiptInterface> {
+    async publishEnvelope(
+        envelope: EventEnvelope,
+        options: PublishOptionsInterface = {},
+    ): Promise<PublishReceiptInterface> {
         return this.publish(envelope, options);
     }
 
@@ -699,33 +715,33 @@ export class EventBusManager implements EventDispatcherHost {
 
     idempotencyFor(subscriber: string): IdempotencyStoreInterface | undefined {
         const runtime = this.subscribers.get(subscriber);
-        const enabled = this.config.idempotency.enabled
-            || Boolean(runtime?.options.idempotency);
+        const enabled = this.config.idempotency.enabled || Boolean(runtime?.options.idempotency);
         if (!enabled) return undefined;
         if (!this.idempotency) this.idempotency = new MemoryIdempotencyStore();
         return this.idempotency;
     }
 
     recordReceived(subscriber: string, envelope: EventEnvelope): void {
-        this.receivedEnvelopes.push({subscriber, envelope});
-        if (this.receivedEnvelopes.length > 1_000) this.receivedEnvelopes.splice(0, this.receivedEnvelopes.length - 1_000);
+        this.receivedEnvelopes.push({ subscriber, envelope });
+        if (this.receivedEnvelopes.length > 1_000)
+            this.receivedEnvelopes.splice(0, this.receivedEnvelopes.length - 1_000);
     }
 
     recordHandled(subscriber: string, envelope: EventEnvelope): void {
-        this.handledEnvelopes.push({subscriber, envelope});
+        this.handledEnvelopes.push({ subscriber, envelope });
         if (this.handledEnvelopes.length > 1_000) this.handledEnvelopes.splice(0, this.handledEnvelopes.length - 1_000);
     }
 
     getReceivedEnvelopes(name?: string): EventEnvelope[] {
         return this.receivedEnvelopes
-            .filter(entry => !name || entry.envelope.name === name)
-            .map(entry => entry.envelope);
+            .filter((entry) => !name || entry.envelope.name === name)
+            .map((entry) => entry.envelope);
     }
 
     getHandledEnvelopes(name?: string): EventEnvelope[] {
         return this.handledEnvelopes
-            .filter(entry => !name || entry.envelope.name === name)
-            .map(entry => entry.envelope);
+            .filter((entry) => !name || entry.envelope.name === name)
+            .map((entry) => entry.envelope);
     }
 
     resetRecords(): void {
@@ -748,33 +764,37 @@ export class EventBusManager implements EventDispatcherHost {
     }
 
     getContracts(): EventDefinition<any>[] {
-        return getEventEntries().map(entry => entry.definition);
+        return getEventEntries().map((entry) => entry.definition);
     }
 
     getContractCatalog(): EventContractInfoInterface[] {
-        return getEventEntries().map(entry => ({
+        return getEventEntries().map((entry) => ({
             name: entry.definition.name,
             version: entry.definition.version,
-            ...(entry.definition.description ? {description: entry.definition.description} : {}),
+            ...(entry.definition.description ? { description: entry.definition.description } : {}),
             payloadSchema: entry.definition.jsonSchema(),
-            ...(entry.definition.metadataSchema ? {metadataSchema: entry.definition.metadataSchema as any} : {}),
-            ...(entry.definition.examples?.length ? {examples: entry.definition.examples} : {}),
-            ...(entry.file ? {file: entry.file} : {}),
-            ...(entry.line !== undefined ? {line: entry.line} : {}),
-            ...(entry.origin ? {origin: entry.origin} : {}),
-            ...(entry.package ? {package: entry.package} : {}),
+            ...(entry.definition.metadataSchema ? { metadataSchema: entry.definition.metadataSchema as any } : {}),
+            ...(entry.definition.examples?.length ? { examples: entry.definition.examples } : {}),
+            ...(entry.file ? { file: entry.file } : {}),
+            ...(entry.line !== undefined ? { line: entry.line } : {}),
+            ...(entry.origin ? { origin: entry.origin } : {}),
+            ...(entry.package ? { package: entry.package } : {}),
         }));
     }
 
     getSubscribers(): EventSubscriberInfoInterface[] {
         return [...this.subscribers.values()]
-            .map(runtime => {
+            .map((runtime) => {
                 const file = runtime.registration.file ?? Injection.getArtifactPath(runtime.name);
-                const events = [...new Set(runtime.handlers.map(handler =>
-                    handler.eventVersion !== undefined
-                        ? `${handler.eventName}@${handler.eventVersion}`
-                        : handler.eventName
-                ))];
+                const events = [
+                    ...new Set(
+                        runtime.handlers.map((handler) =>
+                            handler.eventVersion !== undefined
+                                ? `${handler.eventName}@${handler.eventVersion}`
+                                : handler.eventName,
+                        ),
+                    ),
+                ];
                 const dlq = runtime.options.dlq ?? this.config.dlq.enabled;
                 const idempotency = runtime.options.idempotency ?? this.config.idempotency.enabled;
                 return {
@@ -782,23 +802,24 @@ export class EventBusManager implements EventDispatcherHost {
                     events,
                     transport: runtime.transport,
                     queue: runtime.options.queue ?? runtime.name,
-                    ...(runtime.options.group ? {group: runtime.options.group} : {}),
+                    ...(runtime.options.group ? { group: runtime.options.group } : {}),
                     concurrency: runtime.options.concurrency ?? this.config.defaultConcurrency,
                     prefetch: runtime.options.prefetch ?? this.config.prefetch,
                     maxInFlight: runtime.options.maxInFlight ?? this.config.maxInFlight,
-                    retries: runtime.options.retries
-                        ?? (typeof runtime.options.retry === "object" ? runtime.options.retry.attempts : undefined)
-                        ?? this.config.retry.attempts,
-                    ...(runtime.options.retry ? {retry: runtime.options.retry as any} : {}),
-                    ...(runtime.options.timeout !== undefined ? {timeout: runtime.options.timeout} : {}),
+                    retries:
+                        runtime.options.retries ??
+                        (typeof runtime.options.retry === "object" ? runtime.options.retry.attempts : undefined) ??
+                        this.config.retry.attempts,
+                    ...(runtime.options.retry ? { retry: runtime.options.retry as any } : {}),
+                    ...(runtime.options.timeout !== undefined ? { timeout: runtime.options.timeout } : {}),
                     dlq: typeof dlq === "string" ? true : Boolean(dlq),
                     idempotency: typeof idempotency === "object" ? true : Boolean(idempotency),
                     enabled: runtime.options.enabled !== false,
                     status: runtime.status,
-                    ...(file ? {file} : {}),
-                    ...(file ? {line: sourceLine(file, runtime.handlers[0]?.propertyKey ?? runtime.name)} : {}),
-                    ...(runtime.registration.origin ? {origin: runtime.registration.origin} : {}),
-                    ...(runtime.registration.package ? {package: runtime.registration.package} : {}),
+                    ...(file ? { file } : {}),
+                    ...(file ? { line: sourceLine(file, runtime.handlers[0]?.propertyKey ?? runtime.name) } : {}),
+                    ...(runtime.registration.origin ? { origin: runtime.registration.origin } : {}),
+                    ...(runtime.registration.package ? { package: runtime.registration.package } : {}),
                 };
             })
             .sort((left, right) => left.name.localeCompare(right.name));
@@ -806,12 +827,13 @@ export class EventBusManager implements EventDispatcherHost {
 
     getTransports(): EventTransportInfoInterface[] {
         return [...this.transports.values()]
-            .map(transport => ({
+            .map((transport) => ({
                 name: transport.name,
                 type: transport.type ?? transport.name,
                 capabilities: transport.capabilities,
-                connected: this.connectedTransports.has(transport.name)
-                    || (this.memory === transport && this.memory.connected),
+                connected:
+                    this.connectedTransports.has(transport.name) ||
+                    (this.memory === transport && this.memory.connected),
             }))
             .sort((left, right) => left.name.localeCompare(right.name));
     }
@@ -845,7 +867,7 @@ export class EventBusManager implements EventDispatcherHost {
             // synchronous snapshot is intentionally best-effort.
             inFlight = 0;
         }
-        return {...this.counters, inFlight};
+        return { ...this.counters, inFlight };
     }
 
     async health(): Promise<EventHealthInterface> {
@@ -853,19 +875,23 @@ export class EventBusManager implements EventDispatcherHost {
         let unhealthy = false;
         let degraded = false;
         for (const transport of this.transports.values()) {
-            const stats: TransportStatsInterface = await transport.stats?.().catch(() => ({
+            const stats: TransportStatsInterface = (await transport.stats?.().catch(() => ({
                 connected: false,
-            })) ?? {connected: false};
+            }))) ?? { connected: false };
             transportHealth[transport.name] = {
                 connected: stats?.connected ?? false,
-                ...(stats?.queueDepth !== undefined ? {queueDepth: stats.queueDepth} : {}),
-                ...(stats?.pending !== undefined ? {pending: stats.pending} : {}),
-                ...(stats?.consumers !== undefined ? {consumers: stats.consumers} : {}),
-                ...(stats?.lag !== undefined ? {lag: stats.lag} : {}),
-                ...(stats?.reconnects !== undefined ? {reconnects: stats.reconnects} : {}),
+                ...(stats?.queueDepth !== undefined ? { queueDepth: stats.queueDepth } : {}),
+                ...(stats?.pending !== undefined ? { pending: stats.pending } : {}),
+                ...(stats?.consumers !== undefined ? { consumers: stats.consumers } : {}),
+                ...(stats?.lag !== undefined ? { lag: stats.lag } : {}),
+                ...(stats?.reconnects !== undefined ? { reconnects: stats.reconnects } : {}),
                 type: transport.type ?? transport.name,
             };
-            if (!stats?.connected && this._running && [...this.subscribers.values()].some(item => item.transport === transport.name)) {
+            if (
+                !stats?.connected &&
+                this._running &&
+                [...this.subscribers.values()].some((item) => item.transport === transport.name)
+            ) {
                 if (this.config.failFast) unhealthy = true;
                 else degraded = true;
             }
@@ -877,9 +903,9 @@ export class EventBusManager implements EventDispatcherHost {
             running: this._running,
             transports: transportHealth,
             subscribers: {
-                active: subscribers.filter(item => item.status === "active").length,
-                paused: subscribers.filter(item => item.status === "paused").length,
-                degraded: subscribers.filter(item => item.status === "error").length,
+                active: subscribers.filter((item) => item.status === "active").length,
+                paused: subscribers.filter((item) => item.status === "paused").length,
+                degraded: subscribers.filter((item) => item.status === "error").length,
                 total: subscribers.length,
             },
         };
@@ -904,11 +930,12 @@ export class EventBusManager implements EventDispatcherHost {
     }
 
     eventHandledBy(envelope: EventEnvelope): RuntimeSubscriber[] {
-        return [...this.subscribers.values()].filter(runtime =>
-            runtime.handlers.some(handler =>
-                handler.eventName === envelope.name
-                && (handler.eventVersion === undefined || handler.eventVersion === envelope.version)
-            )
+        return [...this.subscribers.values()].filter((runtime) =>
+            runtime.handlers.some(
+                (handler) =>
+                    handler.eventName === envelope.name &&
+                    (handler.eventVersion === undefined || handler.eventVersion === envelope.version),
+            ),
         );
     }
 
@@ -916,8 +943,7 @@ export class EventBusManager implements EventDispatcherHost {
     async drain(timeoutMs = this.config.shutdown.drainTimeoutMs): Promise<void> {
         if (this.memory) await this.memory.drain(timeoutMs);
         await Promise.allSettled(
-            [...this.subscribers.values()].map(runtime => runtime.handle?.drain(timeoutMs) ?? Promise.resolve()),
+            [...this.subscribers.values()].map((runtime) => runtime.handle?.drain(timeoutMs) ?? Promise.resolve()),
         );
     }
 }
-

@@ -1,189 +1,189 @@
 {
-  "name": "raiton",
-  "version": "6.22.0-beta.48",
-  "private": false,
-  "type": "module",
-  "description": "Modular TypeScript Backend Framework with Dependency Injection, Plugins, Controllers, Middleware and Hot Reloading",
-  "main": "./source/core/index.ts",
-  "module": "./source/core/index.ts",
-  "types": "./build/types/core/index.d.ts",
-  "bin": {
-    "raiton": "source/bin/index.ts"
-  },
-  "keywords": [
-    "protorians",
-    "raiton",
-    "framework",
-    "typescript",
-    "node",
-    "bun",
-    "deno",
-    "backend"
-  ],
-  "author": "Y. Yannick GOBOU",
-  "license": "MIT",
-  "homepage": "https://protorians.github.io/raiton.docs",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/protorians/raiton.git"
-  },
-  "exports": {
-    ".": {
-      "types": "./build/types/core/index.d.ts",
-      "import": "./source/core/index.ts",
-      "default": "./source/core/index.ts"
+    "name": "raiton",
+    "version": "6.22.0-beta.48",
+    "private": false,
+    "type": "module",
+    "description": "Modular TypeScript Backend Framework with Dependency Injection, Plugins, Controllers, Middleware and Hot Reloading",
+    "main": "./source/core/index.ts",
+    "module": "./source/core/index.ts",
+    "types": "./build/types/core/index.d.ts",
+    "bin": {
+        "raiton": "source/bin/index.ts"
     },
-    "./core": {
-      "types": "./build/types/core/index.d.ts",
-      "import": "./source/core/index.ts",
-      "default": "./source/core/index.ts"
+    "keywords": [
+        "protorians",
+        "raiton",
+        "framework",
+        "typescript",
+        "node",
+        "bun",
+        "deno",
+        "backend"
+    ],
+    "author": "Y. Yannick GOBOU",
+    "license": "MIT",
+    "homepage": "https://protorians.github.io/raiton.docs",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/protorians/raiton.git"
     },
-    "./core/*": "./source/core/*.ts",
-    "./commands/*": "./source/commands/*.ts",
-    "./cli": "./source/bin/index.ts",
-    "./framework": {
-      "types": "./build/types/framework/index.d.ts",
-      "import": "./source/framework/index.ts",
-      "default": "./source/framework/index.ts"
+    "exports": {
+        ".": {
+            "types": "./build/types/core/index.d.ts",
+            "import": "./source/core/index.ts",
+            "default": "./source/core/index.ts"
+        },
+        "./core": {
+            "types": "./build/types/core/index.d.ts",
+            "import": "./source/core/index.ts",
+            "default": "./source/core/index.ts"
+        },
+        "./core/*": "./source/core/*.ts",
+        "./commands/*": "./source/commands/*.ts",
+        "./cli": "./source/bin/index.ts",
+        "./framework": {
+            "types": "./build/types/framework/index.d.ts",
+            "import": "./source/framework/index.ts",
+            "default": "./source/framework/index.ts"
+        },
+        "./framework/decorators": {
+            "types": "./build/types/framework/decorators/index.d.ts",
+            "import": "./source/framework/decorators/index.ts",
+            "default": "./source/framework/decorators/index.ts"
+        },
+        "./framework/decorators/*": "./source/framework/decorators/*.ts",
+        "./framework/*": "./source/framework/*.ts",
+        "./contracts": {
+            "types": "./build/types/contracts/index.d.ts",
+            "import": "./source/contracts/index.ts",
+            "default": "./source/contracts/index.ts"
+        },
+        "./contracts/*": "./source/contracts/*.ts",
+        "./manifest": {
+            "types": "./build/types/manifest/index.d.ts",
+            "import": "./source/manifest/index.ts",
+            "default": "./source/manifest/index.ts"
+        },
+        "./manifest/*": "./source/manifest/*.ts",
+        "./types": "./source/types/index.ts",
+        "./types/*": "./source/types/*.ts",
+        "./events": {
+            "types": "./build/types/framework/events/index.d.ts",
+            "import": "./source/framework/events/index.ts",
+            "default": "./source/framework/events/index.ts"
+        },
+        "./events/*": "./source/framework/events/*.ts",
+        "./auth": {
+            "types": "./build/types/framework/auth/index.d.ts",
+            "import": "./source/framework/auth/index.ts",
+            "default": "./source/framework/auth/index.ts"
+        },
+        "./graphql": {
+            "types": "./build/types/framework/graphql/index.d.ts",
+            "import": "./source/framework/graphql/index.ts",
+            "default": "./source/framework/graphql/index.ts"
+        },
+        "./queues": {
+            "types": "./build/types/framework/queues/index.d.ts",
+            "import": "./source/framework/queues/index.ts",
+            "default": "./source/framework/queues/index.ts"
+        },
+        "./cqrs": {
+            "types": "./build/types/framework/cqrs/index.d.ts",
+            "import": "./source/framework/cqrs/index.ts",
+            "default": "./source/framework/cqrs/index.ts"
+        },
+        "./modules": {
+            "types": "./build/types/framework/modules/index.d.ts",
+            "import": "./source/framework/modules/index.ts",
+            "default": "./source/framework/modules/index.ts"
+        },
+        "./agents": {
+            "types": "./build/types/framework/agents/index.d.ts",
+            "import": "./source/framework/agents/index.ts",
+            "default": "./source/framework/agents/index.ts"
+        },
+        "./ai": {
+            "types": "./build/types/framework/ai/index.d.ts",
+            "import": "./source/framework/ai/index.ts",
+            "default": "./source/framework/ai/index.ts"
+        },
+        "./vault": {
+            "types": "./build/types/framework/vault/index.d.ts",
+            "import": "./source/framework/vault/index.ts",
+            "default": "./source/framework/vault/index.ts"
+        },
+        "./pqc": {
+            "types": "./build/types/framework/pqc/index.d.ts",
+            "import": "./source/framework/pqc/index.ts",
+            "default": "./source/framework/pqc/index.ts"
+        },
+        "./pqc/*": "./source/framework/pqc/*.ts",
+        "./kits": {
+            "types": "./build/types/framework/kits/index.d.ts",
+            "import": "./source/framework/kits/index.ts",
+            "default": "./source/framework/kits/index.ts"
+        },
+        "./ports": {
+            "types": "./build/types/framework/ports/index.d.ts",
+            "import": "./source/framework/ports/index.ts",
+            "default": "./source/framework/ports/index.ts"
+        }
     },
-    "./framework/decorators": {
-      "types": "./build/types/framework/decorators/index.d.ts",
-      "import": "./source/framework/decorators/index.ts",
-      "default": "./source/framework/decorators/index.ts"
+    "scripts": {
+        "dev": "bun run --hot source/bin/index.ts dev",
+        "dev:node": "node build/bin/index.mjs dev",
+        "dev:deno": "deno task dev",
+        "build": "bun build source/bin/index.ts --target=node --format=esm --outfile=build/bin/index.mjs && bun run build:types",
+        "build:types": "tsc -p tsconfig.build.json",
+        "bench": "bun run scripts/bench.ts",
+        "bench:ai": "bun run scripts/bench-ai-debug.ts",
+        "test": "bun test tests",
+        "start": "bun run source/bin/index.ts start",
+        "start:node": "node build/bin/index.mjs start",
+        "start:deno": "deno task start",
+        "compile:deno": "deno task compile",
+        "version": "bun run scripts/update-version.ts",
+        "postinstall": "node scripts/postinstall.mjs",
+        "prepublishOnly": "npm run build",
+        "bench:events": "bun run scripts/bench-events.ts",
+        "bench:hooks": "bun run scripts/bench-hooks.ts",
+        "bench:pqc": "bun run scripts/bench-pqc.ts"
     },
-    "./framework/decorators/*": "./source/framework/decorators/*.ts",
-    "./framework/*": "./source/framework/*.ts",
-    "./contracts": {
-      "types": "./build/types/contracts/index.d.ts",
-      "import": "./source/contracts/index.ts",
-      "default": "./source/contracts/index.ts"
+    "dependencies": {
+        "@protorians/core": "^0.6.13",
+        "@protorians/events-bus": "^0.0.1",
+        "@protorians/logger": "^0.0.10",
+        "@protorians/parameters": "^0.0.5",
+        "@sinclair/typebox": "^0.34.41",
+        "@types/node": "^25.0.3",
+        "argon2": "^0.44.0",
+        "bcrypt": "^6.0.0",
+        "class-validator": "^0.14.3",
+        "commander": "^14.0.2",
+        "dotenv": "^17.2.3",
+        "esbuild": "^0.28.0",
+        "inquirer": "^14.3.1",
+        "reflect-metadata": "^0.2.2"
     },
-    "./contracts/*": "./source/contracts/*.ts",
-    "./manifest": {
-      "types": "./build/types/manifest/index.d.ts",
-      "import": "./source/manifest/index.ts",
-      "default": "./source/manifest/index.ts"
+    "devDependencies": {
+        "@types/bcrypt": "^6.0.0",
+        "@types/bun": "^1.4.2",
+        "@types/deno": "^2.5.0",
+        "gpt-tokenizer": "^4.1.2",
+        "typescript": "^7.0.2"
     },
-    "./manifest/*": "./source/manifest/*.ts",
-    "./types": "./source/types/index.ts",
-    "./types/*": "./source/types/*.ts",
-    "./events": {
-      "types": "./build/types/framework/events/index.d.ts",
-      "import": "./source/framework/events/index.ts",
-      "default": "./source/framework/events/index.ts"
+    "compilerOptions": {
+        "types": [
+            "bun",
+            "deno"
+        ]
     },
-    "./events/*": "./source/framework/events/*.ts",
-    "./auth": {
-      "types": "./build/types/framework/auth/index.d.ts",
-      "import": "./source/framework/auth/index.ts",
-      "default": "./source/framework/auth/index.ts"
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
     },
-    "./graphql": {
-      "types": "./build/types/framework/graphql/index.d.ts",
-      "import": "./source/framework/graphql/index.ts",
-      "default": "./source/framework/graphql/index.ts"
-    },
-    "./queues": {
-      "types": "./build/types/framework/queues/index.d.ts",
-      "import": "./source/framework/queues/index.ts",
-      "default": "./source/framework/queues/index.ts"
-    },
-    "./cqrs": {
-      "types": "./build/types/framework/cqrs/index.d.ts",
-      "import": "./source/framework/cqrs/index.ts",
-      "default": "./source/framework/cqrs/index.ts"
-    },
-    "./modules": {
-      "types": "./build/types/framework/modules/index.d.ts",
-      "import": "./source/framework/modules/index.ts",
-      "default": "./source/framework/modules/index.ts"
-    },
-    "./agents": {
-      "types": "./build/types/framework/agents/index.d.ts",
-      "import": "./source/framework/agents/index.ts",
-      "default": "./source/framework/agents/index.ts"
-    },
-    "./ai": {
-      "types": "./build/types/framework/ai/index.d.ts",
-      "import": "./source/framework/ai/index.ts",
-      "default": "./source/framework/ai/index.ts"
-    },
-    "./vault": {
-      "types": "./build/types/framework/vault/index.d.ts",
-      "import": "./source/framework/vault/index.ts",
-      "default": "./source/framework/vault/index.ts"
-    },
-    "./pqc": {
-      "types": "./build/types/framework/pqc/index.d.ts",
-      "import": "./source/framework/pqc/index.ts",
-      "default": "./source/framework/pqc/index.ts"
-    },
-    "./pqc/*": "./source/framework/pqc/*.ts",
-    "./kits": {
-      "types": "./build/types/framework/kits/index.d.ts",
-      "import": "./source/framework/kits/index.ts",
-      "default": "./source/framework/kits/index.ts"
-    },
-    "./ports": {
-      "types": "./build/types/framework/ports/index.d.ts",
-      "import": "./source/framework/ports/index.ts",
-      "default": "./source/framework/ports/index.ts"
+    "optionalDependencies": {
+        "@noble/post-quantum": "0.7.1"
     }
-  },
-  "scripts": {
-    "dev": "bun run --hot source/bin/index.ts dev",
-    "dev:node": "node build/bin/index.mjs dev",
-    "dev:deno": "deno task dev",
-    "build": "bun build source/bin/index.ts --target=node --format=esm --outfile=build/bin/index.mjs && bun run build:types",
-    "build:types": "tsc -p tsconfig.build.json",
-    "bench": "bun run scripts/bench.ts",
-    "bench:ai": "bun run scripts/bench-ai-debug.ts",
-    "test": "bun test tests",
-    "start": "bun run source/bin/index.ts start",
-    "start:node": "node build/bin/index.mjs start",
-    "start:deno": "deno task start",
-    "compile:deno": "deno task compile",
-    "version": "bun run scripts/update-version.ts",
-    "postinstall": "node scripts/postinstall.mjs",
-    "prepublishOnly": "npm run build",
-    "bench:events": "bun run scripts/bench-events.ts",
-    "bench:hooks": "bun run scripts/bench-hooks.ts",
-    "bench:pqc": "bun run scripts/bench-pqc.ts"
-  },
-  "dependencies": {
-    "@protorians/core": "^0.6.13",
-    "@protorians/events-bus": "^0.0.1",
-    "@protorians/logger": "^0.0.10",
-    "@protorians/parameters": "^0.0.5",
-    "@sinclair/typebox": "^0.34.41",
-    "@types/node": "^25.0.3",
-    "argon2": "^0.44.0",
-    "bcrypt": "^6.0.0",
-    "class-validator": "^0.14.3",
-    "commander": "^14.0.2",
-    "dotenv": "^17.2.3",
-    "esbuild": "^0.28.0",
-    "inquirer": "^14.3.1",
-    "reflect-metadata": "^0.2.2"
-  },
-  "devDependencies": {
-    "@types/bcrypt": "^6.0.0",
-    "@types/bun": "^1.4.2",
-    "@types/deno": "^2.5.0",
-    "gpt-tokenizer": "^4.1.2",
-    "typescript": "^7.0.2"
-  },
-  "compilerOptions": {
-    "types": [
-      "bun",
-      "deno"
-    ]
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "optionalDependencies": {
-    "@noble/post-quantum": "0.7.1"
-  }
 }

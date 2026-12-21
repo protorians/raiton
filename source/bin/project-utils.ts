@@ -1,19 +1,19 @@
 import path from "node:path";
 import fs from "node:fs";
-import {CliError, ExitCode, silenceStdout} from "./cli-output.ts";
-import {withSpinner} from "./cli-ui.ts";
-import {introspectProject, type Introspection} from "../manifest/introspect.ts";
-import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
-import {getLanIp} from "../framework/utilities/ip.util.ts";
+import { CliError, ExitCode, silenceStdout } from "./cli-output.ts";
+import { withSpinner } from "./cli-ui.ts";
+import { introspectProject, type Introspection } from "../manifest/introspect.ts";
+import type { ProjectManifest, ProjectRouteManifest } from "../manifest/schema.ts";
+import { getLanIp } from "../framework/utilities/ip.util.ts";
 
 export async function loadProject(workdir: string, json = false): Promise<Introspection> {
-    const {RaitonConfig} = await import("../core/config/config.ts");
-    await RaitonConfig.sync(workdir, {force: true});
+    const { RaitonConfig } = await import("../core/config/config.ts");
+    await RaitonConfig.sync(workdir, { force: true });
     const rootDir = RaitonConfig.get("rootDir") || "./source";
     const bootstrapper = path.resolve(workdir, rootDir, "main.ts");
     const candidates = [bootstrapper];
 
-    if (!candidates.some(candidate => fs.existsSync(candidate))) {
+    if (!candidates.some((candidate) => fs.existsSync(candidate))) {
         throw new CliError("Project entry point source/main.ts was not found", {
             code: "PREREQUISITE_MISSING",
             hint: "Create source/main.ts or set rootDir in raiton.config.ts.",
@@ -23,9 +23,7 @@ export async function loadProject(workdir: string, json = false): Promise<Intros
     }
 
     try {
-        const inspect = () => json
-            ? silenceStdout(() => introspectProject(workdir))
-            : introspectProject(workdir);
+        const inspect = () => (json ? silenceStdout(() => introspectProject(workdir)) : introspectProject(workdir));
         return await withSpinner("Inspecting the project...", inspect, {
             json,
             successText: "Project inspected.",
@@ -59,7 +57,7 @@ export interface RouteRow {
 }
 
 export function routeRows(manifest: ProjectManifest): RouteRow[] {
-    return manifest.routes.map(route => ({
+    return manifest.routes.map((route) => ({
         method: route.method,
         path: route.path,
         handler: `${route.controller}.${route.handler}`,
@@ -70,9 +68,9 @@ export function routeRows(manifest: ProjectManifest): RouteRow[] {
 export function printTable(rows: RouteRow[]): string {
     if (!rows.length) return "No route registered.";
     const widths = {
-        method: Math.max(6, ...rows.map(row => row.method.length)),
-        path: Math.max(4, ...rows.map(row => row.path.length)),
-        handler: Math.max(7, ...rows.map(row => row.handler.length)),
+        method: Math.max(6, ...rows.map((row) => row.method.length)),
+        path: Math.max(4, ...rows.map((row) => row.path.length)),
+        handler: Math.max(7, ...rows.map((row) => row.handler.length)),
     };
 
     const line = (row: RouteRow) =>
@@ -85,11 +83,16 @@ export function printTable(rows: RouteRow[]): string {
     ].join("\n");
 }
 
-export function findRoute(manifest: ProjectManifest, method: string, routePath: string): ProjectRouteManifest | undefined {
+export function findRoute(
+    manifest: ProjectManifest,
+    method: string,
+    routePath: string,
+): ProjectRouteManifest | undefined {
     const normalized = routePath.replace(/\/+$/, "") || "/";
-    return manifest.routes.find(route =>
-        route.method.toUpperCase() === method.toUpperCase()
-        && (route.path.replace(/\/+$/, "") || "/") === normalized
+    return manifest.routes.find(
+        (route) =>
+            route.method.toUpperCase() === method.toUpperCase() &&
+            (route.path.replace(/\/+$/, "") || "/") === normalized,
     );
 }
 
@@ -108,9 +111,7 @@ export function applicationUrls(config: any = {}): {
     const port = Number.isFinite(Number(config?.port)) ? Number(config.port) : undefined;
     const prefixValue = String(config?.prefix ?? "").replace(/^\/+|\/+$/g, "");
     const prefix = prefixValue ? `/${prefixValue}` : "";
-    const pathname = config?.pathname && config.pathname !== "/"
-        ? String(config.pathname).replace(/\/+$/, "")
-        : "";
+    const pathname = config?.pathname && config.pathname !== "/" ? String(config.pathname).replace(/\/+$/, "") : "";
     const suffix = `${pathname}${prefix}`;
     const portSuffix = port !== undefined ? `:${port}` : "";
     const hostname = String(config?.hostname ?? "localhost");

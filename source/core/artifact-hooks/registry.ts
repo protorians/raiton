@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     ArtifactHookDefinition,
     ArtifactHookManifestEntry,
@@ -8,38 +8,35 @@ import type {
     HookDiagnostic,
     HookForMetadata,
 } from "../../types/index.ts";
-import {Injection} from "../injection/injection.ts";
-import {ArtifactHookChain} from "./chain.ts";
-import {hookDiagnostic} from "./diagnostics.ts";
-import {
-    classifyMethod,
-    getHookForMetadata,
-    getHookableMetadata,
-    isHookableConstruct,
-} from "./metadata.ts";
-import {normalizeExceptionPolicy, resolveExceptionPolicy} from "./policy.ts";
-import {
-    applyArtifactHookWrappers,
-    installInstanceHook,
-    unwrapTarget,
-} from "./wrapper.ts";
+import { Injection } from "../injection/injection.ts";
+import { ArtifactHookChain } from "./chain.ts";
+import { hookDiagnostic } from "./diagnostics.ts";
+import { classifyMethod, getHookForMetadata, getHookableMetadata, isHookableConstruct } from "./metadata.ts";
+import { normalizeExceptionPolicy, resolveExceptionPolicy } from "./policy.ts";
+import { applyArtifactHookWrappers, installInstanceHook, unwrapTarget } from "./wrapper.ts";
 
-function normalizePriority(value: unknown, diagnostics: HookDiagnostic[], context: {
-    hook: string;
-    target: string;
-    method?: string;
-    phase?: string;
-    origin: ArtifactOrigin;
-}): number {
+function normalizePriority(
+    value: unknown,
+    diagnostics: HookDiagnostic[],
+    context: {
+        hook: string;
+        target: string;
+        method?: string;
+        phase?: string;
+        origin: ArtifactOrigin;
+    },
+): number {
     if (typeof value === "number" && Number.isFinite(value)) return value;
     if (value !== undefined) {
-        diagnostics.push(hookDiagnostic("HOOK_PRIORITY_INVALID", {
-            message: `Invalid priority "${String(value)}" on ${context.hook}`,
-            target: context.target,
-            ...(context.method ? {method: context.method} : {}),
-            ...(context.phase ? {phase: context.phase} : {}),
-            origin: context.origin,
-        }));
+        diagnostics.push(
+            hookDiagnostic("HOOK_PRIORITY_INVALID", {
+                message: `Invalid priority "${String(value)}" on ${context.hook}`,
+                target: context.target,
+                ...(context.method ? { method: context.method } : {}),
+                ...(context.phase ? { phase: context.phase } : {}),
+                origin: context.origin,
+            }),
+        );
     }
     return 0;
 }
@@ -82,7 +79,7 @@ export class ArtifactHookRegistry {
     }
 
     manifest(): ArtifactHookManifestEntry[] {
-        return this.list().map(definition => ({
+        return this.list().map((definition) => ({
             hook: definition.hookName,
             target: definition.targetName,
             method: definition.method,
@@ -90,9 +87,9 @@ export class ArtifactHookRegistry {
             priority: definition.priority,
             exceptionPolicy: definition.exceptionPolicy,
             origin: definition.origin,
-            ...(definition.file ? {file: definition.file} : {}),
-            ...(definition.package ? {package: definition.package} : {}),
-            ...(definition.module ? {module: definition.module} : {}),
+            ...(definition.file ? { file: definition.file } : {}),
+            ...(definition.package ? { package: definition.package } : {}),
+            ...(definition.module ? { module: definition.module } : {}),
         }));
     }
 
@@ -142,8 +139,8 @@ export class ArtifactHookRegistry {
             chain = new ArtifactHookChain(targetClass.name ?? "Target", method);
             byMethod.set(method, chain);
         }
-        const definitions = this.definitions.filter(definition =>
-            definition.targetClass === targetClass && definition.method === method
+        const definitions = this.definitions.filter(
+            (definition) => definition.targetClass === targetClass && definition.method === method,
         );
         chain.update(definitions);
         return chain.hasHooks ? chain : undefined;
@@ -165,22 +162,26 @@ export class ArtifactHookRegistry {
         // Hook classes are never hookable themselves: this prevents recursive
         // hook-on-hook execution regardless of user declarations.
         if (targetClass && getHookForMetadata(targetClass)) {
-            this.diagnostics.push(hookDiagnostic("HOOK_METHOD_UNSUPPORTED", {
-                message: `@HookFor(${targetName}) targets another hook class; hook classes cannot be hooked`,
-                target: targetName,
-                origin,
-                ...(options.file ? {location: options.file} : {}),
-            }));
+            this.diagnostics.push(
+                hookDiagnostic("HOOK_METHOD_UNSUPPORTED", {
+                    message: `@HookFor(${targetName}) targets another hook class; hook classes cannot be hooked`,
+                    target: targetName,
+                    origin,
+                    ...(options.file ? { location: options.file } : {}),
+                }),
+            );
             return false;
         }
 
         if (!targetClass || !isHookableConstruct(targetClass)) {
-            this.diagnostics.push(hookDiagnostic("HOOK_TARGET_NOT_HOOKABLE", {
-                message: `@HookFor(${targetName}) cannot be mounted because ${targetName} is not decorated with @Hookable()`,
-                target: targetName,
-                origin,
-                ...(options.file ? {location: options.file} : {}),
-            }));
+            this.diagnostics.push(
+                hookDiagnostic("HOOK_TARGET_NOT_HOOKABLE", {
+                    message: `@HookFor(${targetName}) cannot be mounted because ${targetName} is not decorated with @Hookable()`,
+                    target: targetName,
+                    origin,
+                    ...(options.file ? { location: options.file } : {}),
+                }),
+            );
             Logger.warn(`[hook] ${hookName} skipped: target ${targetName} is not @Hookable()`);
             return false;
         }
@@ -200,29 +201,34 @@ export class ArtifactHookRegistry {
             if (!support.supported) {
                 const reason = support.reason ?? "unknown";
                 const code = reason === "unknown" ? "HOOK_METHOD_UNKNOWN" : "HOOK_METHOD_UNSUPPORTED";
-                this.diagnostics.push(hookDiagnostic(code, {
-                    message: code === "HOOK_METHOD_UNKNOWN"
-                        ? `@HookFor(${targetName}) targets unknown method "${method}"`
-                        : `@HookFor(${targetName}) targets unsupported ${reason} method "${method}"`,
-                    target: targetName,
-                    method,
-                    phase: declaration.phase,
-                    origin,
-                    ...(options.file ? {location: options.file} : {}),
-                }));
+                this.diagnostics.push(
+                    hookDiagnostic(code, {
+                        message:
+                            code === "HOOK_METHOD_UNKNOWN"
+                                ? `@HookFor(${targetName}) targets unknown method "${method}"`
+                                : `@HookFor(${targetName}) targets unsupported ${reason} method "${method}"`,
+                        target: targetName,
+                        method,
+                        phase: declaration.phase,
+                        origin,
+                        ...(options.file ? { location: options.file } : {}),
+                    }),
+                );
                 Logger.warn(`[hook] ${hookName} skipped ${method}: ${code}`);
                 continue;
             }
 
             if (support.inherited && targetMetadata.inherited !== true) {
-                this.diagnostics.push(hookDiagnostic("HOOK_METHOD_UNSUPPORTED", {
-                    message: `@HookFor(${targetName}) targets inherited method "${method}" but @Hookable({ inherited: false })`,
-                    target: targetName,
-                    method,
-                    phase: declaration.phase,
-                    origin,
-                    ...(options.file ? {location: options.file} : {}),
-                }));
+                this.diagnostics.push(
+                    hookDiagnostic("HOOK_METHOD_UNSUPPORTED", {
+                        message: `@HookFor(${targetName}) targets inherited method "${method}" but @Hookable({ inherited: false })`,
+                        target: targetName,
+                        method,
+                        phase: declaration.phase,
+                        origin,
+                        ...(options.file ? { location: options.file } : {}),
+                    }),
+                );
                 continue;
             }
 
@@ -231,17 +237,14 @@ export class ArtifactHookRegistry {
             const methodPolicy = normalizeExceptionPolicy(methods[method]?.exceptionPolicy);
             const targetPolicy = normalizeExceptionPolicy(targetMetadata.exceptionPolicy);
             const exceptionPolicy: ExceptionPolicy = resolveExceptionPolicy({
-                ...(phasePolicy ? {phase: phasePolicy} : {}),
-                ...(hookPolicy ? {hook: hookPolicy} : {}),
-                ...(methodPolicy ? {targetMethod: methodPolicy} : {}),
-                ...(targetPolicy ? {target: targetPolicy} : {}),
+                ...(phasePolicy ? { phase: phasePolicy } : {}),
+                ...(hookPolicy ? { hook: hookPolicy } : {}),
+                ...(methodPolicy ? { targetMethod: methodPolicy } : {}),
+                ...(targetPolicy ? { target: targetPolicy } : {}),
             });
 
-            const priority = declaration.priority
-                ?? metadata.priority
-                ?? methods[method]?.priority
-                ?? targetMetadata.priority
-                ?? 0;
+            const priority =
+                declaration.priority ?? metadata.priority ?? methods[method]?.priority ?? targetMetadata.priority ?? 0;
             const normalizedPriority = normalizePriority(priority, this.diagnostics, {
                 hook: hookName,
                 target: targetName,
@@ -250,11 +253,12 @@ export class ArtifactHookRegistry {
                 origin,
             });
 
-            const existing = this.definitions.find(definition =>
-                definition.hookName === hookName
-                && definition.targetName === targetName
-                && definition.method === method
-                && definition.phase === declaration.phase
+            const existing = this.definitions.find(
+                (definition) =>
+                    definition.hookName === hookName &&
+                    definition.targetName === targetName &&
+                    definition.method === method &&
+                    definition.phase === declaration.phase,
             );
 
             const definition: ArtifactHookDefinition = {
@@ -269,9 +273,9 @@ export class ArtifactHookRegistry {
                 propertyKey: declaration.propertyKey,
                 origin,
                 order: existing?.order ?? this.sequence++,
-                ...(options.file ? {file: options.file} : {}),
-                ...(options.package ? {package: options.package} : {}),
-                ...(options.module ? {module: options.module} : {}),
+                ...(options.file ? { file: options.file } : {}),
+                ...(options.package ? { package: options.package } : {}),
+                ...(options.module ? { module: options.module } : {}),
             };
 
             if (existing) {
@@ -317,7 +321,7 @@ export class ArtifactHookRegistry {
     /** Remove all hooks declared by one hook class (HMR replacement/unmount). */
     removeByHookName(hookName: string): void {
         const affected = new Set<object>();
-        this.definitions = this.definitions.filter(definition => {
+        this.definitions = this.definitions.filter((definition) => {
             if (definition.hookName !== hookName) return true;
             affected.add(definition.targetClass as object);
             return false;
@@ -328,7 +332,7 @@ export class ArtifactHookRegistry {
     /** Remove all hooks discovered in a file that disappeared. */
     removeByFile(filename: string): void {
         const affected = new Set<object>();
-        this.definitions = this.definitions.filter(definition => {
+        this.definitions = this.definitions.filter((definition) => {
             if (definition.file !== filename) return true;
             affected.add(definition.targetClass as object);
             return false;
@@ -346,9 +350,11 @@ export class ArtifactHookRegistry {
         const byMethod = this.chains.get(targetClass);
         if (byMethod) {
             for (const [method, chain] of byMethod) {
-                chain.update(this.definitions.filter(definition =>
-                    definition.targetClass === targetClass && definition.method === method
-                ));
+                chain.update(
+                    this.definitions.filter(
+                        (definition) => definition.targetClass === targetClass && definition.method === method,
+                    ),
+                );
             }
         }
         const methods = this.methodsFor(targetClass);
@@ -362,9 +368,11 @@ export class ArtifactHookRegistry {
             if (!this.chains.has(targetClass)) this.chains.set(targetClass, new Map());
             if (!this.chains.get(targetClass)!.has(method)) {
                 const chain = new ArtifactHookChain(targetClass.name ?? "Target", method);
-                chain.update(this.definitions.filter(definition =>
-                    definition.targetClass === targetClass && definition.method === method
-                ));
+                chain.update(
+                    this.definitions.filter(
+                        (definition) => definition.targetClass === targetClass && definition.method === method,
+                    ),
+                );
                 this.chains.get(targetClass)!.set(method, chain);
             }
         }

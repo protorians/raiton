@@ -1,14 +1,14 @@
 import "reflect-metadata";
-import {afterEach, beforeEach, describe, expect, it} from "bun:test";
-import {Application} from "../source/core/application.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {resolveRequestId, generateRequestId} from "../source/framework/observability/request.ts";
-import {metrics} from "../source/framework/observability/metrics.ts";
-import {currentTrace, traceparent, tracedFetch, withSpan} from "../source/framework/observability/trace.ts";
-import {Readiness} from "../source/framework/observability/readiness.ts";
-import {shutdown} from "../source/framework/observability/shutdown.ts";
-import {HealthCheckManager, registerDefaultHealthCheck} from "../source/framework/health-check.ts";
-import {errorPayload, ERROR_CATALOG} from "../source/framework/errors/catalog.ts";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { Application } from "../source/core/application.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { resolveRequestId, generateRequestId } from "../source/framework/observability/request.ts";
+import { metrics } from "../source/framework/observability/metrics.ts";
+import { currentTrace, traceparent, tracedFetch, withSpan } from "../source/framework/observability/trace.ts";
+import { Readiness } from "../source/framework/observability/readiness.ts";
+import { shutdown } from "../source/framework/observability/shutdown.ts";
+import { HealthCheckManager, registerDefaultHealthCheck } from "../source/framework/health-check.ts";
+import { errorPayload, ERROR_CATALOG } from "../source/framework/errors/catalog.ts";
 
 class MockReply {
     statusCode = 200;
@@ -44,7 +44,7 @@ class MockReply {
 function request(url: string, headers: Record<string, string> = {}) {
     return {
         reply: new MockReply(),
-        input: {method: "GET", url, headers: new Headers(headers)},
+        input: { method: "GET", url, headers: new Headers(headers) },
     };
 }
 
@@ -67,18 +67,18 @@ describe("observabilité", () => {
     });
 
     it("réutilise un identifiant de corrélation valide et rejette les valeurs injectables", () => {
-        expect(resolveRequestId({headers: new Headers({"x-request-id": "req-123"})})).toBe("req-123");
-        const generated = resolveRequestId({headers: new Headers({"x-request-id": "bad value\n"})});
+        expect(resolveRequestId({ headers: new Headers({ "x-request-id": "req-123" }) })).toBe("req-123");
+        const generated = resolveRequestId({ headers: new Headers({ "x-request-id": "bad value\n" }) });
         expect(generated).not.toContain("\n");
         expect(generated).toBeTruthy();
         expect(generateRequestId()).not.toBe(generateRequestId());
     });
 
     it("expose l'identifiant dans la réponse et collecte les métriques", async () => {
-        const app = new Application({port: 5711});
-        app.get("/ping", () => ({ok: true}));
+        const app = new Application({ port: 5711 });
+        app.get("/ping", () => ({ ok: true }));
 
-        const first = request("/ping", {"x-request-id": "req-abc"});
+        const first = request("/ping", { "x-request-id": "req-abc" });
         await app.handle(first.input, first.reply);
 
         expect(first.reply.statusCode).toBe(200);
@@ -108,7 +108,7 @@ describe("observabilité", () => {
                 expect(context.traceId).toHaveLength(32);
                 expect(traceparent(context)).toContain(context.traceId);
 
-                await tracedFetch("http://example.test/outgoing", {method: "POST"});
+                await tracedFetch("http://example.test/outgoing", { method: "POST" });
             });
         } finally {
             globalThis.fetch = originalFetch;
@@ -120,13 +120,13 @@ describe("observabilité", () => {
     });
 
     it("fait échouer la disponibilité dès le début de l'arrêt", async () => {
-        const app = new Application({port: 5711});
+        const app = new Application({ port: 5711 });
         registerDefaultHealthCheck(app);
         const release = shutdown.track();
 
         const draining = shutdown.drain(1000);
-        const {reply} = request("/health");
-        await app.handle({method: "GET", url: "/health", headers: new Headers()}, reply);
+        const { reply } = request("/health");
+        await app.handle({ method: "GET", url: "/health", headers: new Headers() }, reply);
 
         expect(reply.statusCode).toBe(503);
         expect(reply.body.code).toBe("SERVICE_UNAVAILABLE");
@@ -155,7 +155,7 @@ describe("observabilité", () => {
         expect(ERROR_CATALOG.NOT_FOUND.status).toBe(404);
         const payload = errorPayload("VALIDATION_ERROR", {
             requestId: "req-1",
-            details: [{path: "email", code: "invalid_format", message: "Invalid email"}],
+            details: [{ path: "email", code: "invalid_format", message: "Invalid email" }],
         });
         expect(payload.code).toBe("VALIDATION_ERROR");
         expect(payload.statusCode).toBe(400);

@@ -1,5 +1,5 @@
-import type {McpServerRegistrationInterface} from "../types/mcp.ts";
-import {serveMcpHttp, type McpHttpServer} from "../framework/mcp/http-server.ts";
+import type { McpServerRegistrationInterface } from "../types/mcp.ts";
+import { serveMcpHttp, type McpHttpServer } from "../framework/mcp/http-server.ts";
 
 export interface DebugMcpHttpOptions {
     hostname?: string;

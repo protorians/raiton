@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     AuthConfigInterface,
     AuthContextInterface,
@@ -13,11 +13,11 @@ import type {
     AuthStrategyInterface,
     AuthStrategyResult,
 } from "../../types/auth.ts";
-import {AuthRegistry} from "./registry.ts";
-import {authFailureMessage, AUTH_ERROR_CODES, AuthError} from "./errors.ts";
-import {formatChallenge, onceDone} from "./passport.adapter.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
-import {RaitonConfig} from "../config/config.ts";
+import { AuthRegistry } from "./registry.ts";
+import { authFailureMessage, AUTH_ERROR_CODES, AuthError } from "./errors.ts";
+import { formatChallenge, onceDone } from "./passport.adapter.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
+import { RaitonConfig } from "../config/config.ts";
 
 export interface AuthResult extends AuthContextInterface {
     /** HTTP status the middleware should use when the decision failed. */
@@ -41,32 +41,35 @@ function normalizeResult(
     strategy: string,
 ): AuthStrategyResult {
     if (result === undefined || result === null || result === false) {
-        return {success: false, reason: "invalid"};
+        return { success: false, reason: "invalid" };
     }
     if (typeof result === "object" && "success" in (result as any)) {
         const candidate = result as AuthStrategyResult;
         if (!candidate.success) return candidate;
         return {
             ...candidate,
-            principal: {...(candidate.principal as any), strategy: (candidate.principal as any)?.strategy ?? strategy},
+            principal: {
+                ...(candidate.principal as any),
+                strategy: (candidate.principal as any)?.strategy ?? strategy,
+            },
         };
     }
     const principal = result as AuthPrincipal;
     return {
         success: true,
-        principal: {...principal, strategy: principal.strategy ?? strategy},
+        principal: { ...principal, strategy: principal.strategy ?? strategy },
     };
 }
 
 export class AuthManager {
     private static _instance: AuthManager | null = null;
 
-    private _config: AuthConfigInterface = {enabled: false};
+    private _config: AuthConfigInterface = { enabled: false };
     private _configured = false;
     private _configuring?: Promise<void>;
     private _sessions?: import("../../framework/auth/session.ts").AuthSessionManager;
     private _listeners = new Set<AuthEventListener>();
-    private _metrics: AuthMetricsInterface = {attempts: 0, successes: 0, failures: 0, byStrategy: {}};
+    private _metrics: AuthMetricsInterface = { attempts: 0, successes: 0, failures: 0, byStrategy: {} };
     private _now: () => number = () => Date.now();
 
     static get current(): AuthManager {
@@ -106,7 +109,7 @@ export class AuthManager {
     }
 
     configure(config: AuthConfigInterface): this {
-        this._config = {...this._config, ...config};
+        this._config = { ...this._config, ...config };
         this._configured = true;
         return this;
     }
@@ -128,10 +131,11 @@ export class AuthManager {
                 return;
             }
 
-            const {createStrategy} = await import("../../framework/auth/strategies/index.ts");
+            const { createStrategy } = await import("../../framework/auth/strategies/index.ts");
             const definitions = config.strategies ?? {};
-            const ordered = Object.entries(definitions)
-                .sort(([, left], [, right]) => (left.order ?? 0) - (right.order ?? 0));
+            const ordered = Object.entries(definitions).sort(
+                ([, left], [, right]) => (left.order ?? 0) - (right.order ?? 0),
+            );
 
             for (const [name, definition] of ordered) {
                 if (!definition || typeof definition !== "object") {
@@ -139,7 +143,7 @@ export class AuthManager {
                         AUTH_ERROR_CODES.STRATEGY_INVALID,
                         `Authentication strategy "${name}" must be an object.`,
                         500,
-                        {strategy: name, field: "strategies"},
+                        { strategy: name, field: "strategies" },
                     );
                 }
                 const strategy = await createStrategy(name, definition);
@@ -148,10 +152,11 @@ export class AuthManager {
             }
 
             if (config.session?.enabled) {
-                const {createSessionManager} = await import("../../framework/auth/session.ts");
+                const { createSessionManager } = await import("../../framework/auth/session.ts");
                 this._sessions = await createSessionManager(config.session, this._now);
-                const sessionStrategy = await (await import("../../framework/auth/strategies/session.strategy.ts"))
-                    .createSessionStrategy(this._sessions);
+                const sessionStrategy = await (
+                    await import("../../framework/auth/strategies/session.strategy.ts")
+                ).createSessionStrategy(this._sessions);
                 if (!AuthRegistry.has(sessionStrategy.name)) {
                     AuthRegistry.register(sessionStrategy);
                 }
@@ -176,9 +181,9 @@ export class AuthManager {
             throw new AuthError(
                 AUTH_ERROR_CODES.STRATEGY_INVALID,
                 `Default authentication strategy "${defaultStrategy}" is not registered. ` +
-                `Add it to auth.strategies or remove auth.defaultStrategy.`,
+                    `Add it to auth.strategies or remove auth.defaultStrategy.`,
                 500,
-                {strategy: defaultStrategy, field: "auth.defaultStrategy"},
+                { strategy: defaultStrategy, field: "auth.defaultStrategy" },
             );
         }
         for (const [name, definition] of Object.entries(this._config.strategies ?? {})) {
@@ -188,7 +193,7 @@ export class AuthManager {
                     AUTH_ERROR_CODES.STRATEGY_INVALID,
                     `Authentication strategy "${name}" could not be created.`,
                     500,
-                    {strategy: name, field: `auth.strategies.${name}`},
+                    { strategy: name, field: `auth.strategies.${name}` },
                 );
             }
         }
@@ -209,9 +214,9 @@ export class AuthManager {
     reset(): this {
         AuthRegistry.clear();
         this._configured = false;
-        this._config = {enabled: false};
+        this._config = { enabled: false };
         this._sessions = undefined;
-        this._metrics = {attempts: 0, successes: 0, failures: 0, byStrategy: {}};
+        this._metrics = { attempts: 0, successes: 0, failures: 0, byStrategy: {} };
         return this;
     }
 
@@ -234,13 +239,11 @@ export class AuthManager {
         const declared = policy.strategies.length ? policy.strategies : [];
         if (declared.length) return declared;
         if (this._config.defaultStrategy) return [this._config.defaultStrategy];
-        return AuthRegistry.list().map(strategy => strategy.name);
+        return AuthRegistry.list().map((strategy) => strategy.name);
     }
 
     challengeFor(names: string[], fallback: string = "Bearer"): string {
-        const challenges = names.map(name =>
-            AuthRegistry.get(name)?.challenge() ?? fallback
-        );
+        const challenges = names.map((name) => AuthRegistry.get(name)?.challenge() ?? fallback);
         return formatChallenge(challenges, fallback);
     }
 
@@ -303,7 +306,10 @@ export class AuthManager {
             } catch (error: any) {
                 this.record(strategy.name, false);
                 unexpected = error;
-                lastReason = error instanceof AuthError ? error.details?.reason as AuthFailureReason ?? "invalid" : "invalid";
+                lastReason =
+                    error instanceof AuthError
+                        ? ((error.details?.reason as AuthFailureReason) ?? "invalid")
+                        : "invalid";
                 if (error instanceof AuthError && error.code === AUTH_ERROR_CODES.AUTH_STORE_UNAVAILABLE) {
                     lastReason = "store-unavailable";
                 }
@@ -319,7 +325,10 @@ export class AuthManager {
         }
 
         if (unexpected && !(unexpected instanceof AuthError)) {
-            Logger.error(`[auth] strategy failure request_id=${context.state?.requestId ?? ""}`, (unexpected as any)?.message ?? unexpected);
+            Logger.error(
+                `[auth] strategy failure request_id=${context.state?.requestId ?? ""}`,
+                (unexpected as any)?.message ?? unexpected,
+            );
         }
 
         const failed: AuthResult = {
@@ -332,9 +341,10 @@ export class AuthManager {
             request: context,
             resolved: true,
             statusCode: 401,
-            code: lastReason === "store-unavailable"
-                ? AUTH_ERROR_CODES.AUTH_STORE_UNAVAILABLE
-                : AUTH_ERROR_CODES.UNAUTHENTICATED,
+            code:
+                lastReason === "store-unavailable"
+                    ? AUTH_ERROR_CODES.AUTH_STORE_UNAVAILABLE
+                    : AUTH_ERROR_CODES.UNAUTHENTICATED,
             error: unexpected,
         };
         this.emit(context, {
@@ -351,11 +361,7 @@ export class AuthManager {
      * `401`; an authenticated principal without the required attribute is a
      * `403` whose message never reveals other principals' attributes.
      */
-    async authorize(
-        context: AuthRequestContext,
-        policy: AuthPolicyInterface,
-        result: AuthResult,
-    ): Promise<AuthResult> {
+    async authorize(context: AuthRequestContext, policy: AuthPolicyInterface, result: AuthResult): Promise<AuthResult> {
         if (policy.public) return result;
         const roles = policy.roles ?? [];
         const scopes = policy.scopes ?? [];
@@ -378,8 +384,12 @@ export class AuthManager {
         const principalRoles = this.readList(result.principal, rolesSource, this._config.roles?.match);
         const principalScopes = this.readList(result.principal, scopesSource, this._config.scopes?.match);
 
-        const roleOkay = roles.every(role => principalRoles.includes(this.normalize(role, this._config.roles?.match)));
-        const scopeOkay = scopes.every(scope => principalScopes.includes(this.normalize(scope, this._config.scopes?.match)));
+        const roleOkay = roles.every((role) =>
+            principalRoles.includes(this.normalize(role, this._config.roles?.match)),
+        );
+        const scopeOkay = scopes.every((scope) =>
+            principalScopes.includes(this.normalize(scope, this._config.scopes?.match)),
+        );
 
         if (roleOkay && scopeOkay) return result;
 
@@ -455,21 +465,23 @@ export class AuthManager {
         const existing = context.state?.authSessionId as string | undefined;
         const session = await this._sessions.ensure(existing, principal, context);
         if (!session) return principal;
-        return {...principal, sessionId: session.id};
+        return { ...principal, sessionId: session.id };
     }
 
-    private readList(principal: AuthPrincipal, source: string, match: "exact" | "case-insensitive" = "exact"): string[] {
-        const raw = source in principal
-            ? (principal as any)[source]
-            : principal.attributes?.[source];
+    private readList(
+        principal: AuthPrincipal,
+        source: string,
+        match: "exact" | "case-insensitive" = "exact",
+    ): string[] {
+        const raw = source in principal ? (principal as any)[source] : principal.attributes?.[source];
         const values = Array.isArray(raw)
             ? raw
             : typeof raw === "string"
-                ? raw.split(this._config.scopes?.separator ?? " ")
-                : [];
+              ? raw.split(this._config.scopes?.separator ?? " ")
+              : [];
         return values
             .filter((value): value is string => typeof value === "string" && value.length > 0)
-            .map(value => this.normalize(value, match));
+            .map((value) => this.normalize(value, match));
     }
 
     private normalize(value: string, match: "exact" | "case-insensitive" = "exact"): string {
@@ -480,17 +492,19 @@ export class AuthManager {
         const mode = this._config.challenge ?? "bearer";
         if (mode === "none") return "";
         if (mode === "basic") return `Basic realm="${this._config.realm ?? "raiton"}"`;
-        return formatChallenge([{
-            scheme: "Bearer",
-            realm: this._config.realm ?? "raiton",
-        }]);
+        return formatChallenge([
+            {
+                scheme: "Bearer",
+                realm: this._config.realm ?? "raiton",
+            },
+        ]);
     }
 
     private record(strategy: string, success: boolean): void {
         this._metrics.attempts += 1;
         if (success) this._metrics.successes += 1;
         else this._metrics.failures += 1;
-        const bucket = this._metrics.byStrategy[strategy] ?? {success: 0, failure: 0};
+        const bucket = this._metrics.byStrategy[strategy] ?? { success: 0, failure: 0 };
         if (success) bucket.success += 1;
         else bucket.failure += 1;
         this._metrics.byStrategy[strategy] = bucket;
@@ -505,7 +519,7 @@ export class AuthManager {
 
     private recordDuration(strategy: string, durationMs: number): void {
         if (RaitonConfig.getObservability().mode === "off") return;
-        metrics.observe("auth_duration_seconds", durationMs / 1000, {strategy});
+        metrics.observe("auth_duration_seconds", durationMs / 1000, { strategy });
     }
 
     private emit(context: AuthRequestContext, event: Omit<AuthEventPayloadInterface, "requestId">): void {
@@ -525,7 +539,7 @@ export class AuthManager {
 
 function contactCache(context: AuthRequestContext, key: string, result: AuthResult): void {
     if (!context.state) context.state = {};
-    context.state.auth = {policyKey: key, resolved: true, result};
+    context.state.auth = { policyKey: key, resolved: true, result };
     context.state.principal = result.principal ?? null;
 }
 
@@ -548,4 +562,4 @@ export function authErrorBody(result: AuthResult) {
 export const authManager = AuthManager.current;
 
 /** Passport-style `done` helper kept exported for custom strategies. */
-export {onceDone};
+export { onceDone };

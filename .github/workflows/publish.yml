@@ -1,131 +1,131 @@
 name: Publish
 
 on:
-  push:
-    branches:
-      - main
-      - beta
-      - alpha
+    push:
+        branches:
+            - main
+            - beta
+            - alpha
 
 permissions:
-  contents: write      # To commit version changes and tags
-  issues: write
-  pull-requests: write
-  packages: write
-  id-token: write
+    contents: write # To commit version changes and tags
+    issues: write
+    pull-requests: write
+    packages: write
+    id-token: write
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+    release:
+        runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # IMPORTANT for version tags
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0 # IMPORTANT for version tags
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+            - name: Setup Bun
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: latest
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "22"
+                  registry-url: "https://registry.npmjs.org"
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
 
-      - name: Build
-        run: bun run build
+            - name: Build
+              run: bun run build
 
-      - name: Update version
-        id: version
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          bun run version -- --allow-non-conventional
-          if git diff --quiet -- package.json CHANGELOG.md; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Aucun incrément de version : rien à publier."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
+            - name: Update version
+              id: version
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+              run: |
+                  bun run version -- --allow-non-conventional
+                  if git diff --quiet -- package.json CHANGELOG.md; then
+                    echo "changed=false" >> "$GITHUB_OUTPUT"
+                    echo "Aucun incrément de version : rien à publier."
+                  else
+                    echo "changed=true" >> "$GITHUB_OUTPUT"
+                  fi
 
-      - name: Configure Git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            - name: Configure Git
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Commit version changes
-        if: steps.version.outputs.changed == 'true'
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          git add package.json CHANGELOG.md
-          git commit -m "chore(release): v${VERSION} [skip ci]"
+            - name: Commit version changes
+              if: steps.version.outputs.changed == 'true'
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  git add package.json CHANGELOG.md
+                  git commit -m "chore(release): v${VERSION} [skip ci]"
 
-      - name: Tag release
-        if: steps.version.outputs.changed == 'true'
-        # update-version.ts crée déjà le tag vX.Y.Z sur HEAD. On le force ici sur
-        # le commit de release (qui porte le package.json versionné) afin que le
-        # tag pointe vers le bon commit.
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          git tag -f "v${VERSION}"
+            - name: Tag release
+              if: steps.version.outputs.changed == 'true'
+              # update-version.ts crée déjà le tag vX.Y.Z sur HEAD. On le force ici sur
+              # le commit de release (qui porte le package.json versionné) afin que le
+              # tag pointe vers le bon commit.
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  git tag -f "v${VERSION}"
 
-      - name: Push changes
-        if: steps.version.outputs.changed == 'true'
-        run: |
-          git push origin HEAD:${{ github.ref }}
-          git push origin --tags
+            - name: Push changes
+              if: steps.version.outputs.changed == 'true'
+              run: |
+                  git push origin HEAD:${{ github.ref }}
+                  git push origin --tags
 
-      # GitHub releases are the source of truth used by `raiton update`.
-      # `main` publishes stable releases; `alpha` and `beta` publish pre-releases.
-      - name: Create GitHub release
-        if: steps.version.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eu
-          VERSION=$(node -p "require('./package.json').version")
-          TAG="v${VERSION}"
+            # GitHub releases are the source of truth used by `raiton update`.
+            # `main` publishes stable releases; `alpha` and `beta` publish pre-releases.
+            - name: Create GitHub release
+              if: steps.version.outputs.changed == 'true'
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  set -eu
+                  VERSION=$(node -p "require('./package.json').version")
+                  TAG="v${VERSION}"
 
-          awk 'BEGIN{n=0} /^## \[/{n++} n==1{print} n==2{exit}' CHANGELOG.md > release-notes.md
-          if [ ! -s release-notes.md ]; then
-            printf 'Release %s\n' "$TAG" > release-notes.md
-          fi
+                  awk 'BEGIN{n=0} /^## \[/{n++} n==1{print} n==2{exit}' CHANGELOG.md > release-notes.md
+                  if [ ! -s release-notes.md ]; then
+                    printf 'Release %s\n' "$TAG" > release-notes.md
+                  fi
 
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            PRERELEASE="false"
-            LATEST="true"
-          else
-            PRERELEASE="true"
-            LATEST="false"
-          fi
+                  if [ "${{ github.ref_name }}" = "main" ]; then
+                    PRERELEASE="false"
+                    LATEST="true"
+                  else
+                    PRERELEASE="true"
+                    LATEST="false"
+                  fi
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" \
-              --title "$TAG" \
-              --notes-file release-notes.md \
-              --prerelease="$PRERELEASE" \
-              --latest="$LATEST"
-          else
-            gh release create "$TAG" \
-              --title "$TAG" \
-              --notes-file release-notes.md \
-              --verify-tag \
-              --prerelease="$PRERELEASE" \
-              --latest="$LATEST"
-          fi
+                  if gh release view "$TAG" >/dev/null 2>&1; then
+                    gh release edit "$TAG" \
+                      --title "$TAG" \
+                      --notes-file release-notes.md \
+                      --prerelease="$PRERELEASE" \
+                      --latest="$LATEST"
+                  else
+                    gh release create "$TAG" \
+                      --title "$TAG" \
+                      --notes-file release-notes.md \
+                      --verify-tag \
+                      --prerelease="$PRERELEASE" \
+                      --latest="$LATEST"
+                  fi
 
-      - name: Publish to npm
-        if: steps.version.outputs.changed == 'true'
-        run: |
-          bun run build
-          npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+            - name: Publish to npm
+              if: steps.version.outputs.changed == 'true'
+              run: |
+                  bun run build
+                  npm publish --access public
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

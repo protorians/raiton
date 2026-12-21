@@ -1,4 +1,4 @@
-import type {AuthFailureReason} from "../../types/auth.ts";
+import type { AuthFailureReason } from "../../types/auth.ts";
 
 /**
  * Stable authentication error codes (spec 006 FR-009/FR-010/FR-034).
@@ -15,7 +15,7 @@ export const AUTH_ERROR_CODES = {
     OAUTH_STATE_INVALID: "OAUTH_STATE_INVALID",
 } as const;
 
-export type AuthErrorCode = typeof AUTH_ERROR_CODES[keyof typeof AUTH_ERROR_CODES];
+export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[keyof typeof AUTH_ERROR_CODES];
 
 export class AuthError extends Error {
     constructor(

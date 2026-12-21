@@ -1,5 +1,5 @@
-import {Value} from "@sinclair/typebox/value";
-import type {TSchema} from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
+import type { TSchema } from "@sinclair/typebox";
 import type {
     PqcDecryptOptions,
     PqcDiagnostic,
@@ -27,31 +27,17 @@ import type {
     PqcVerifyOptions,
     ResolvedPqcConfig,
 } from "../../types/pqc.ts";
-import type {VaultEnvelope, VaultService} from "../../types/vault.ts";
-import {
-    PQC_AAD_CHECK_BYTES,
-    PQC_SCHEME_IDS,
-    isPqcScheme,
-    isSignatureAlgorithm,
-    schemeInfo,
-} from "./constants.ts";
-import {PqcError, asPqcError, throwIfAborted} from "./errors.ts";
-import {asBytes, decodeBase64Url, wipe} from "./bytes.ts";
-import {
-    buildEnvelope,
-    openEnvelope,
-    parsePqcEnvelope,
-} from "./envelope.ts";
-import {
-    buildSignature,
-    parsePqcSignature,
-    signatureMessage,
-} from "./signature.ts";
-import {PqcKeyring} from "./keyring.ts";
-import {PqcMetrics} from "./metrics.ts";
-import {inspectPqcValue} from "./migration.ts";
-import {buildPqcDiagnostics} from "./diagnostics.ts";
-import type {PqcProvider} from "./provider.ts";
+import type { VaultEnvelope, VaultService } from "../../types/vault.ts";
+import { PQC_AAD_CHECK_BYTES, PQC_SCHEME_IDS, isPqcScheme, isSignatureAlgorithm, schemeInfo } from "./constants.ts";
+import { PqcError, asPqcError, throwIfAborted } from "./errors.ts";
+import { asBytes, decodeBase64Url, wipe } from "./bytes.ts";
+import { buildEnvelope, openEnvelope, parsePqcEnvelope } from "./envelope.ts";
+import { buildSignature, parsePqcSignature, signatureMessage } from "./signature.ts";
+import { PqcKeyring } from "./keyring.ts";
+import { PqcMetrics } from "./metrics.ts";
+import { inspectPqcValue } from "./migration.ts";
+import { buildPqcDiagnostics } from "./diagnostics.ts";
+import type { PqcProvider } from "./provider.ts";
 
 export interface PqcServiceOptions {
     provider: PqcProvider;
@@ -93,12 +79,14 @@ function assertJsonValue(value: unknown, ancestors: Set<object>): void {
     if (value === undefined || typeof value === "bigint" || typeof value === "function" || typeof value === "symbol") {
         throw new PqcError("PQC_SERIALIZATION_FAILED", "Cannot seal a non-JSON value");
     }
-    if (value instanceof Date
-        || value instanceof Map
-        || value instanceof Set
-        || value instanceof RegExp
-        || value instanceof WeakMap
-        || value instanceof WeakSet) {
+    if (
+        value instanceof Date ||
+        value instanceof Map ||
+        value instanceof Set ||
+        value instanceof RegExp ||
+        value instanceof WeakMap ||
+        value instanceof WeakSet
+    ) {
         throw new PqcError("PQC_SERIALIZATION_FAILED", "Cannot seal Date, Map, Set or RegExp values");
     }
     if (ancestors.has(value)) {
@@ -125,7 +113,7 @@ function serializeJson(value: unknown): string {
     try {
         text = JSON.stringify(value);
     } catch (error) {
-        throw new PqcError("PQC_SERIALIZATION_FAILED", "The value is not JSON-serializable", {cause: error});
+        throw new PqcError("PQC_SERIALIZATION_FAILED", "The value is not JSON-serializable", { cause: error });
     }
     if (text === undefined) {
         throw new PqcError("PQC_SERIALIZATION_FAILED", "The value is not JSON-serializable");
@@ -181,7 +169,7 @@ export class PqcService implements PqcServiceInterface {
 
     protected async measure<T>(
         operation: string,
-        labels: {scheme?: string; algorithm?: string},
+        labels: { scheme?: string; algorithm?: string },
         action: () => Promise<T>,
     ): Promise<T> {
         const started = Date.now();
@@ -202,26 +190,26 @@ export class PqcService implements PqcServiceInterface {
         // representation. Multi-byte characters are checked again below.
         if (typeof plaintext === "string" && plaintext.length > this.config.maxPayloadBytes) {
             throw new PqcError("PQC_PAYLOAD_TOO_LARGE", "The plaintext exceeds pqc.maxPayloadBytes", {
-                details: {length: plaintext.length, maxPayloadBytes: this.config.maxPayloadBytes},
+                details: { length: plaintext.length, maxPayloadBytes: this.config.maxPayloadBytes },
             });
         }
         const bytes = asBytes(plaintext);
         if (bytes.length > this.config.maxPayloadBytes) {
             throw new PqcError("PQC_PAYLOAD_TOO_LARGE", "The plaintext exceeds pqc.maxPayloadBytes", {
-                details: {length: bytes.length, maxPayloadBytes: this.config.maxPayloadBytes},
+                details: { length: bytes.length, maxPayloadBytes: this.config.maxPayloadBytes },
             });
         }
         const scheme = options.scheme ?? this.config.defaultScheme;
         if (!isPqcScheme(scheme)) {
             throw new PqcError("PQC_UNKNOWN_SCHEME", `Unknown PQC scheme "${String(scheme)}"`, {
-                details: {supported: PQC_SCHEME_IDS},
+                details: { supported: PQC_SCHEME_IDS },
             });
         }
         const info = schemeInfo(scheme);
         if (this.config.enforceHybrid && !info.hybrid) {
             throw new PqcError("PQC_HYBRID_ENFORCED", `Scheme "${scheme}" is not hybrid and enforceHybrid is enabled`);
         }
-        return this.measure("encrypt", {scheme, algorithm: info.kem}, async () => {
+        return this.measure("encrypt", { scheme, algorithm: info.kem }, async () => {
             const key = await this.keyring.resolveForEncrypt("kem", info.kem, options.keyId, options.signal);
             return buildEnvelope({
                 provider: this.provider,
@@ -239,15 +227,16 @@ export class PqcService implements PqcServiceInterface {
         throwIfAborted(options.signal);
         const inspection = inspectPqcValue(envelope);
         if (inspection.format === "vault-aes-256-gcm") {
-            return this.measure("decrypt", {scheme: "vault-aes-256-gcm", algorithm: "aes-256-gcm"}, () =>
-                this.legacyDecrypt(envelope, options.aad ?? undefined, options.signal));
+            return this.measure("decrypt", { scheme: "vault-aes-256-gcm", algorithm: "aes-256-gcm" }, () =>
+                this.legacyDecrypt(envelope, options.aad ?? undefined, options.signal),
+            );
         }
         if (inspection.format !== "pqc-envelope") {
             throw new PqcError("PQC_ENVELOPE_INVALID", "The value is not a supported PQC envelope", {
-                details: {format: inspection.format, reason: inspection.reason},
+                details: { format: inspection.format, reason: inspection.reason },
             });
         }
-        const parsed = parsePqcEnvelope(envelope, {maxBytes: this.config.maxPayloadBytes});
+        const parsed = parsePqcEnvelope(envelope, { maxBytes: this.config.maxPayloadBytes });
         const info = schemeInfo(parsed.scheme);
         if (this.config.enforceHybrid && !info.hybrid) {
             throw new PqcError("PQC_HYBRID_ENFORCED", `Envelope scheme "${parsed.scheme}" is not hybrid`);
@@ -256,14 +245,16 @@ export class PqcService implements PqcServiceInterface {
         try {
             ciphertextBytes = decodeBase64Url(parsed.ciphertext).length;
         } catch (error) {
-            throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope ciphertext is not valid base64url", {cause: error});
+            throw new PqcError("PQC_ENVELOPE_INVALID", "The envelope ciphertext is not valid base64url", {
+                cause: error,
+            });
         }
         if (ciphertextBytes > this.config.maxPayloadBytes + PQC_AAD_CHECK_BYTES) {
             throw new PqcError("PQC_PAYLOAD_TOO_LARGE", "The envelope exceeds pqc.maxPayloadBytes", {
-                details: {length: ciphertextBytes, maxPayloadBytes: this.config.maxPayloadBytes},
+                details: { length: ciphertextBytes, maxPayloadBytes: this.config.maxPayloadBytes },
             });
         }
-        return this.measure("decrypt", {scheme: parsed.scheme, algorithm: parsed.kem}, async () => {
+        return this.measure("decrypt", { scheme: parsed.scheme, algorithm: parsed.kem }, async () => {
             const key = await this.keyring.material(parsed.keyId, parsed.keyVersion, "kem", parsed.kem, options.signal);
             return openEnvelope({
                 provider: this.provider,
@@ -281,7 +272,7 @@ export class PqcService implements PqcServiceInterface {
 
     async seal(value: unknown, options: PqcSealOptions = {}): Promise<PqcEnvelope> {
         const text = serializeJson(value);
-        const {contract: _contract, ...encryptOptions} = options;
+        const { contract: _contract, ...encryptOptions } = options;
         return this.encrypt(text, encryptOptions);
     }
 
@@ -294,7 +285,7 @@ export class PqcService implements PqcServiceInterface {
         try {
             value = JSON.parse(text);
         } catch (error) {
-            throw new PqcError("PQC_SERIALIZATION_FAILED", "The decrypted value is not valid JSON", {cause: error});
+            throw new PqcError("PQC_SERIALIZATION_FAILED", "The decrypted value is not valid JSON", { cause: error });
         }
         if (!options.contract) return value as T;
 
@@ -302,29 +293,37 @@ export class PqcService implements PqcServiceInterface {
         try {
             valid = Value.Check(options.contract as TSchema, value);
         } catch (error) {
-            throw new PqcError("PQC_CONTRACT_VALIDATION_FAILED", "The provided contract is not a valid TypeBox schema", {
-                cause: error,
-            });
+            throw new PqcError(
+                "PQC_CONTRACT_VALIDATION_FAILED",
+                "The provided contract is not a valid TypeBox schema",
+                {
+                    cause: error,
+                },
+            );
         }
         if (!valid) {
             let paths: string[] = [];
             try {
                 paths = [...Value.Errors(options.contract as TSchema, value)]
                     .slice(0, 8)
-                    .map(error => error.path || "/");
+                    .map((error) => error.path || "/");
             } catch {
                 // Keep the stable failure code even if error reporting fails.
             }
             throw new PqcError("PQC_CONTRACT_VALIDATION_FAILED", "The decrypted value does not match the contract", {
-                details: {paths},
+                details: { paths },
             });
         }
         try {
             return Value.Decode(options.contract as TSchema, value) as T;
         } catch (error) {
-            throw new PqcError("PQC_CONTRACT_VALIDATION_FAILED", "The decrypted value cannot be decoded by the contract", {
-                cause: error,
-            });
+            throw new PqcError(
+                "PQC_CONTRACT_VALIDATION_FAILED",
+                "The decrypted value cannot be decoded by the contract",
+                {
+                    cause: error,
+                },
+            );
         }
     }
 
@@ -335,22 +334,34 @@ export class PqcService implements PqcServiceInterface {
         if (!isSignatureAlgorithm(algorithm)) {
             throw new PqcError("PQC_UNKNOWN_ALGORITHM", `Unknown signature algorithm "${String(algorithm)}"`);
         }
-        return this.measure("sign", {algorithm}, async () => {
+        return this.measure("sign", { algorithm }, async () => {
             const records = await this.keyring.records();
             let keyId = options.keyId;
             if (!keyId) {
                 const active = records
-                    .filter(record => record.usage === "signature" && record.algorithm === algorithm && record.status === "active")
+                    .filter(
+                        (record) =>
+                            record.usage === "signature" &&
+                            record.algorithm === algorithm &&
+                            record.status === "active",
+                    )
                     .sort((left, right) => right.version - left.version)[0];
                 keyId = active?.id ?? `${this.config.defaultKeyId || "default"}:signature`;
-                if (!active && !records.some(record => record.id === keyId)) {
-                    await this.keyring.generateKeyPair({usage: "signature", algorithm, keyId, signal: options.signal});
+                if (!active && !records.some((record) => record.id === keyId)) {
+                    await this.keyring.generateKeyPair({
+                        usage: "signature",
+                        algorithm,
+                        keyId,
+                        signal: options.signal,
+                    });
                 }
             }
             const key = await this.keyring.resolveForEncrypt("signature", algorithm, keyId, options.signal);
             try {
                 const message = signatureMessage(algorithm, key.id, key.version, value);
-                const signature = await this.provider.sign(algorithm, key.secretKey!, message, {signal: options.signal});
+                const signature = await this.provider.sign(algorithm, key.secretKey!, message, {
+                    signal: options.signal,
+                });
                 return buildSignature({
                     algorithm,
                     keyId: key.id,
@@ -372,7 +383,7 @@ export class PqcService implements PqcServiceInterface {
         throwIfAborted(options.signal);
         const parsed = parsePqcSignature(signature);
         const algorithm = parsed.algorithm;
-        return this.measure("verify", {algorithm}, async () => {
+        return this.measure("verify", { algorithm }, async () => {
             let publicKey: Uint8Array;
             if (options.publicKey) {
                 publicKey = this.provider.importPublicKey(algorithm, options.publicKey);
@@ -389,15 +400,16 @@ export class PqcService implements PqcServiceInterface {
                 value,
             );
             const bytes = decodeBase64Url(parsed.signature);
-            return this.provider.verify(algorithm, publicKey, message, bytes, {signal: options.signal});
+            return this.provider.verify(algorithm, publicKey, message, bytes, { signal: options.signal });
         });
     }
 
     async generateKeyPair(options: PqcGenerateKeyOptions): Promise<PqcKeyPair> {
         this.assertEnabled();
         throwIfAborted(options.signal);
-        return this.measure("generateKeyPair", {algorithm: options.algorithm}, () =>
-            this.keyring.generateKeyPair(options));
+        return this.measure("generateKeyPair", { algorithm: options.algorithm }, () =>
+            this.keyring.generateKeyPair(options),
+        );
     }
 
     async rotate(keyId: string, signal?: AbortSignal): Promise<PqcKeyRecord> {
@@ -422,14 +434,16 @@ export class PqcService implements PqcServiceInterface {
         let record: PqcKeyRecord | undefined;
         if (options.keyId) {
             const versions = records
-                .filter(item => item.id === options.keyId)
+                .filter((item) => item.id === options.keyId)
                 .sort((left, right) => right.version - left.version);
             record = options.version
-                ? versions.find(item => item.version === options.version)
-                : versions.find(item => item.status === "active") ?? versions[0];
+                ? versions.find((item) => item.version === options.version)
+                : (versions.find((item) => item.status === "active") ?? versions[0]);
         } else {
             record = records
-                .filter(item => item.status === "active" && (!options.algorithm || item.algorithm === options.algorithm))
+                .filter(
+                    (item) => item.status === "active" && (!options.algorithm || item.algorithm === options.algorithm),
+                )
                 .sort((left, right) => right.version - left.version)[0];
         }
         if (!record) {
@@ -467,7 +481,7 @@ export class PqcService implements PqcServiceInterface {
         const inspection = inspectPqcValue(envelope);
         if (inspection.format === "pqc-envelope") {
             try {
-                const parsed = parsePqcEnvelope(envelope, {maxBytes: this.config.maxPayloadBytes});
+                const parsed = parsePqcEnvelope(envelope, { maxBytes: this.config.maxPayloadBytes });
                 return {
                     status: "unchanged",
                     from: "pqc-envelope",
@@ -555,28 +569,26 @@ export class PqcService implements PqcServiceInterface {
             try {
                 input = JSON.parse(input);
             } catch (error) {
-                throw new PqcError("PQC_ENVELOPE_INVALID", "The legacy envelope is not valid JSON", {cause: error});
+                throw new PqcError("PQC_ENVELOPE_INVALID", "The legacy envelope is not valid JSON", { cause: error });
             }
         }
-        if (!input
-            || typeof input !== "object"
-            || input.v !== 1
-            || input.algorithm !== "aes-256-gcm"
-            || typeof input.keyId !== "string"
-            || !Number.isInteger(input.keyVersion)
-            || typeof input.iv !== "string"
-            || typeof input.tag !== "string"
-            || typeof input.ciphertext !== "string") {
+        if (
+            !input ||
+            typeof input !== "object" ||
+            input.v !== 1 ||
+            input.algorithm !== "aes-256-gcm" ||
+            typeof input.keyId !== "string" ||
+            !Number.isInteger(input.keyVersion) ||
+            typeof input.iv !== "string" ||
+            typeof input.tag !== "string" ||
+            typeof input.ciphertext !== "string"
+        ) {
             throw new PqcError("PQC_ENVELOPE_INVALID", "The value is not a valid Vault AES-GCM envelope");
         }
         return input as VaultEnvelope;
     }
 
-    protected async legacyDecrypt(
-        envelope: unknown,
-        aad?: string,
-        signal?: AbortSignal,
-    ): Promise<Uint8Array> {
+    protected async legacyDecrypt(envelope: unknown, aad?: string, signal?: AbortSignal): Promise<Uint8Array> {
         if (!this.config.allowLegacyDecrypt) {
             throw new PqcError(
                 "PQC_LEGACY_DISABLED",
@@ -586,24 +598,20 @@ export class PqcService implements PqcServiceInterface {
         return this.legacyDecryptValue(envelope, aad, signal);
     }
 
-    protected async legacyDecryptValue(
-        envelope: unknown,
-        aad?: string,
-        signal?: AbortSignal,
-    ): Promise<Uint8Array> {
+    protected async legacyDecryptValue(envelope: unknown, aad?: string, signal?: AbortSignal): Promise<Uint8Array> {
         throwIfAborted(signal);
         const legacy = this.parseLegacyEnvelope(envelope);
         try {
-            return await this.vault.decrypt(legacy, {aad});
+            return await this.vault.decrypt(legacy, { aad });
         } catch (error: any) {
             const code = error?.code;
             if (code === "VAULT_KEY_NOT_FOUND") {
-                throw new PqcError("PQC_KEY_NOT_FOUND", "The legacy vault key was not found", {cause: error});
+                throw new PqcError("PQC_KEY_NOT_FOUND", "The legacy vault key was not found", { cause: error });
             }
             if (aad) {
-                throw new PqcError("PQC_AAD_MISMATCH", "The legacy envelope authentication failed", {cause: error});
+                throw new PqcError("PQC_AAD_MISMATCH", "The legacy envelope authentication failed", { cause: error });
             }
-            throw new PqcError("PQC_DECRYPT_FAILED", "The legacy envelope could not be decrypted", {cause: error});
+            throw new PqcError("PQC_DECRYPT_FAILED", "The legacy envelope could not be decrypted", { cause: error });
         }
     }
 
@@ -624,16 +632,16 @@ export class PqcService implements PqcServiceInterface {
             await this.provider.ready?.();
             const capabilities = this.provider.capabilities();
             const records = await this.keyring.records();
-            const active = records.some(record => record.status === "active");
+            const active = records.some((record) => record.status === "active");
             return {
                 status: active || this.config.defaultKeyId ? "ok" : "degraded",
                 enabled: true,
                 provider: this.provider.name,
-                ...(this.provider.version ? {providerVersion: this.provider.version} : {}),
+                ...(this.provider.version ? { providerVersion: this.provider.version } : {}),
                 schemes: [...PQC_SCHEME_IDS],
                 signatures: capabilities.signature,
                 keys: records.length,
-                ...(active || this.config.defaultKeyId ? {} : {reason: "No active PQC key yet", code: "PQC_NO_KEY"}),
+                ...(active || this.config.defaultKeyId ? {} : { reason: "No active PQC key yet", code: "PQC_NO_KEY" }),
             };
         } catch (error) {
             const pqcError = asPqcError(error, "PQC_PROVIDER_UNAVAILABLE");
@@ -657,7 +665,7 @@ export class PqcService implements PqcServiceInterface {
             provider: this.provider.name,
             providerReady: health.status !== "down",
             ...(health.status === "down" && health.code
-                ? {providerError: {code: health.code, message: health.reason}}
+                ? { providerError: { code: health.code, message: health.reason } }
                 : {}),
             keys: health.keys,
             hasDefaultKeyId: Boolean(this.config.defaultKeyId),
@@ -675,14 +683,14 @@ export class PqcService implements PqcServiceInterface {
         return {
             enabled: this.config.enabled,
             provider: this.provider.name,
-            ...(this.provider.version ? {providerVersion: this.provider.version} : {}),
+            ...(this.provider.version ? { providerVersion: this.provider.version } : {}),
             schemes: [...PQC_SCHEME_IDS],
             signatures: capabilities.signature,
             enforceHybrid: this.config.enforceHybrid,
             allowLegacyDecrypt: this.config.allowLegacyDecrypt,
             defaultScheme: this.config.defaultScheme,
             defaultSignature: this.config.defaultSignature,
-            keys: this.cachedRecords().map(record => ({
+            keys: this.cachedRecords().map((record) => ({
                 id: record.id,
                 version: record.version,
                 usage: record.usage,

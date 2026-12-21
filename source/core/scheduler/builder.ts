@@ -1,7 +1,7 @@
-import {getSchedulerMetadata, registerScheduler, unregisterScheduler} from "./metadata.ts";
-import {Injection} from "../injection/index.ts";
-import {SchedulerManager} from "./manager.ts";
-import {SchedulerRegistrationInterface} from "../../types/index.ts";
+import { getSchedulerMetadata, registerScheduler, unregisterScheduler } from "./metadata.ts";
+import { Injection } from "../injection/index.ts";
+import { SchedulerManager } from "./manager.ts";
+import { SchedulerRegistrationInterface } from "../../types/index.ts";
 
 export function compileScheduler(SchedulerClass: any): SchedulerRegistrationInterface | undefined {
     const metadata = getSchedulerMetadata(SchedulerClass.prototype || SchedulerClass);

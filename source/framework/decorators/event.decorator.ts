@@ -1,16 +1,12 @@
 import "reflect-metadata";
-import {LifetimeEnum} from "@protorians/core";
-import {Injectable} from "./injection.decorator.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { Injectable } from "./injection.decorator.ts";
 import {
     getEventSubscriberMetadata,
     pushEventHandler,
     validateEventSubscriberOptions,
 } from "../../core/events/metadata.ts";
-import type {
-    EventDefinition,
-    EventSubscriberOptionsInterface,
-    OnEventOptionsInterface,
-} from "../../types/events.ts";
+import type { EventDefinition, EventSubscriberOptionsInterface, OnEventOptionsInterface } from "../../types/events.ts";
 
 function parseEventReference(event: EventDefinition<any> | string): {
     name: string;
@@ -18,11 +14,11 @@ function parseEventReference(event: EventDefinition<any> | string): {
 } {
     if (typeof event === "string") {
         const match = event.match(/^(.+)@(\d+)$/);
-        if (match) return {name: match[1], version: Number(match[2])};
-        return {name: event};
+        if (match) return { name: match[1], version: Number(match[2]) };
+        return { name: event };
     }
     if (event && typeof event === "object" && typeof event.name === "string") {
-        return {name: event.name, version: event.version};
+        return { name: event.name, version: event.version };
     }
     throw new TypeError("OnEvent expects an event contract or a non-empty event name");
 }
@@ -60,10 +56,7 @@ export function EventSubscriber(options: EventSubscriberOptionsInterface = {}) {
  * Bind a method to an event contract (typed) or to a `name`/`name@version`
  * string. Method options override the subscriber defaults.
  */
-export function OnEvent(
-    event: EventDefinition<any> | string,
-    options: OnEventOptionsInterface = {},
-) {
+export function OnEvent(event: EventDefinition<any> | string, options: OnEventOptionsInterface = {}) {
     const reference = parseEventReference(event);
     return (target: any, propertyKey: string | symbol) => {
         if (typeof propertyKey === "symbol") {
@@ -71,14 +64,14 @@ export function OnEvent(
         }
         pushEventHandler(target, {
             eventName: reference.name,
-            ...(reference.version !== undefined ? {eventVersion: reference.version} : {}),
+            ...(reference.version !== undefined ? { eventVersion: reference.version } : {}),
             propertyKey,
             options,
-            ...(options.filter ? {filter: options.filter} : {}),
+            ...(options.filter ? { filter: options.filter } : {}),
             priority: options.priority ?? 0,
         });
     };
 }
 
 /** Alias kept expressive for generated code. */
-export {OnEvent as EventHandler};
+export { OnEvent as EventHandler };

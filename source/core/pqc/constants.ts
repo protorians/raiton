@@ -47,10 +47,7 @@ export const PQC_SIGNATURE_ALGORITHMS: PqcSignatureAlgorithm[] = [
     "slh-dsa-sha2-256s",
 ];
 
-export const PQC_ALGORITHMS: PqcAlgorithm[] = [
-    ...PQC_KEM_ALGORITHMS,
-    ...PQC_SIGNATURE_ALGORITHMS,
-];
+export const PQC_ALGORITHMS: PqcAlgorithm[] = [...PQC_KEM_ALGORITHMS, ...PQC_SIGNATURE_ALGORITHMS];
 
 export const PQC_SCHEMES: Record<PqcScheme, PqcSchemeInfo> = {
     "hybrid-x25519-ml-kem-768": {

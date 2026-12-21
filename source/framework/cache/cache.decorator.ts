@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import type {CacheOptions} from "./types.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import type { CacheOptions } from "./types.ts";
 
 /**
  * Décorateur de route : met en cache la réponse du handler pendant `ttl`.

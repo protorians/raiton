@@ -9,11 +9,11 @@ import type {
     TaskInvocationInterface,
     TaskTriggerType,
 } from "../../types/index.ts";
-import {TaskTriggerEnum} from "../../framework/enums/index.ts";
-import {Logger} from "@protorians/logger";
-import {CronSchedule, CronScheduleInterface} from "./cron.ts";
-import {MemoryQueueBackend, wait} from "./queue/backend.ts";
-import {parseDuration} from "./duration.ts";
+import { TaskTriggerEnum } from "../../framework/enums/index.ts";
+import { Logger } from "@protorians/logger";
+import { CronSchedule, CronScheduleInterface } from "./cron.ts";
+import { MemoryQueueBackend, wait } from "./queue/backend.ts";
+import { parseDuration } from "./duration.ts";
 
 interface JobRuntime {
     name: string;
@@ -53,15 +53,15 @@ interface JobOptions {
 
 const DEFAULT_CONFIG: SchedulerConfigInterface = {
     enabled: true,
-    timezone: 'UTC',
+    timezone: "UTC",
     maxConcurrentJobs: 100,
-    defaultQueue: 'default',
+    defaultQueue: "default",
 };
 
 export class SchedulerManager implements SchedulerControlInterface {
     private static _instance: SchedulerManager;
 
-    private readonly _config: SchedulerConfigInterface = {...DEFAULT_CONFIG};
+    private readonly _config: SchedulerConfigInterface = { ...DEFAULT_CONFIG };
     private readonly _backends = new Map<string, QueueBackendInterface>();
     private readonly _queueBackends = new Map<string, string>();
     private readonly _jobs = new Map<string, JobRuntime>();
@@ -135,9 +135,10 @@ export class SchedulerManager implements SchedulerControlInterface {
 
     register(name: string, instance: any, jobs: JobMetaInterface[]): this {
         for (const meta of jobs) {
-            const handler = typeof instance[meta.propertyKey] === 'function'
-                ? instance[meta.propertyKey].bind(instance)
-                : undefined;
+            const handler =
+                typeof instance[meta.propertyKey] === "function"
+                    ? instance[meta.propertyKey].bind(instance)
+                    : undefined;
 
             if (!handler) {
                 Logger.warn(`Scheduler: method "${meta.propertyKey}" not found on "${name}".`);
@@ -151,8 +152,10 @@ export class SchedulerManager implements SchedulerControlInterface {
                 propertyKey: meta.propertyKey,
                 handler,
                 options: this.resolveOptions(meta),
-                queue: meta.queue || 'default',
-                cron: meta.cron ? new CronSchedule(meta.cron, meta.options.timezone ?? this._config.timezone) : undefined,
+                queue: meta.queue || "default",
+                cron: meta.cron
+                    ? new CronSchedule(meta.cron, meta.options.timezone ?? this._config.timezone)
+                    : undefined,
                 interval: meta.interval,
                 delay: meta.delay,
                 running: 0,
@@ -232,7 +235,7 @@ export class SchedulerManager implements SchedulerControlInterface {
         }
 
         this._booted = false;
-        Logger.info('Scheduler stopped.');
+        Logger.info("Scheduler stopped.");
     }
 
     has(name: string): boolean {
@@ -245,10 +248,14 @@ export class SchedulerManager implements SchedulerControlInterface {
     }
 
     getJobs(): ScheduledJobInfoInterface[] {
-        return Array.from(this._jobs.values()).map(job => this.info(job));
+        return Array.from(this._jobs.values()).map((job) => this.info(job));
     }
 
-    async enqueue(name: string, payload?: any, options: Partial<TaskInvocationInterface> = {}): Promise<TaskInvocationInterface> {
+    async enqueue(
+        name: string,
+        payload?: any,
+        options: Partial<TaskInvocationInterface> = {},
+    ): Promise<TaskInvocationInterface> {
         const job = this._jobs.get(name);
         if (!job) throw new Error(`Task "${name}" is not registered.`);
 
@@ -285,7 +292,13 @@ export class SchedulerManager implements SchedulerControlInterface {
         const job = this._jobs.get(name);
         if (!job) throw new Error(`Task "${name}" is not registered.`);
 
-        const ctx = this.buildContext(job, options.payload ?? payload, options.trigger ?? TaskTriggerEnum.Task, options.attempt ?? 0, options.id);
+        const ctx = this.buildContext(
+            job,
+            options.payload ?? payload,
+            options.trigger ?? TaskTriggerEnum.Task,
+            options.attempt ?? 0,
+            options.id,
+        );
         return this.dispatchNow(job, ctx);
     }
 
@@ -346,9 +359,11 @@ export class SchedulerManager implements SchedulerControlInterface {
             case TaskTriggerEnum.Interval:
                 this.armInterval(job);
                 if (job.options.immediate) {
-                    this.dispatchNow(job, this.buildContext(job, undefined, TaskTriggerEnum.Interval)).catch((e: any) => {
-                        Logger.error(`Task "${job.name}" failed`, e?.message ?? e);
-                    });
+                    this.dispatchNow(job, this.buildContext(job, undefined, TaskTriggerEnum.Interval)).catch(
+                        (e: any) => {
+                            Logger.error(`Task "${job.name}" failed`, e?.message ?? e);
+                        },
+                    );
                 }
                 break;
             case TaskTriggerEnum.Timeout:
@@ -420,7 +435,9 @@ export class SchedulerManager implements SchedulerControlInterface {
             job.missed = false;
             setTimeout(() => {
                 if (this._jobs.has(job.name)) {
-                    this.dispatchNow(job, this.buildContext(job, undefined, ctx.trigger)).catch(() => { /* noop */ });
+                    this.dispatchNow(job, this.buildContext(job, undefined, ctx.trigger)).catch(() => {
+                        /* noop */
+                    });
                 }
             }, 0);
         }
@@ -464,10 +481,10 @@ export class SchedulerManager implements SchedulerControlInterface {
 
         while (this._running && this._jobs.get(job.name) === job) {
             try {
-                const messages = await backend.dequeue(job.queue, {blockMs: 1000, count});
+                const messages = await backend.dequeue(job.queue, { blockMs: 1000, count });
                 if (messages.length === 0) continue;
 
-                await Promise.all(messages.map(message => this.processMessage(job, backend, message)));
+                await Promise.all(messages.map((message) => this.processMessage(job, backend, message)));
             } catch (e: any) {
                 if (this._running) Logger.error(`Queue consumer "${job.name}" error`, e?.message ?? e);
                 await wait(1000);
@@ -475,7 +492,11 @@ export class SchedulerManager implements SchedulerControlInterface {
         }
     }
 
-    private async processMessage(job: JobRuntime, backend: QueueBackendInterface, message: QueueMessageInterface): Promise<void> {
+    private async processMessage(
+        job: JobRuntime,
+        backend: QueueBackendInterface,
+        message: QueueMessageInterface,
+    ): Promise<void> {
         const ctx = this.buildContext(job, message.payload, TaskTriggerEnum.Task, message.attempts, message.id);
         ctx.scheduledAt = new Date(message.enqueuedAt ?? Date.now());
 
@@ -487,7 +508,13 @@ export class SchedulerManager implements SchedulerControlInterface {
         }
     }
 
-    private buildContext(job: JobRuntime, payload: any, trigger: TaskTriggerType, attempt = 0, id?: string): TaskContextInterface {
+    private buildContext(
+        job: JobRuntime,
+        payload: any,
+        trigger: TaskTriggerType,
+        attempt = 0,
+        id?: string,
+    ): TaskContextInterface {
         return {
             id: id ?? randomId(),
             name: job.name,
@@ -543,14 +570,14 @@ async function withTimeout<T>(promise: Promise<T>, timeout?: number): Promise<T>
 }
 
 function resolveRetryDelay(delay: number | ((attempt: number) => number) | undefined, attempt: number): number {
-    if (typeof delay === 'function') return delay(attempt);
-    if (typeof delay === 'number') return delay;
+    if (typeof delay === "function") return delay(attempt);
+    if (typeof delay === "number") return delay;
     return 0;
 }
 
 function randomId(): string {
     const g = globalThis as any;
-    if (g.crypto && typeof g.crypto.randomUUID === 'function') {
+    if (g.crypto && typeof g.crypto.randomUUID === "function") {
         return g.crypto.randomUUID();
     }
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

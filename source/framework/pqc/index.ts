@@ -5,14 +5,5 @@
  * provider loads `@noble/post-quantum` lazily on `ready()`.
  */
 export * from "./public.ts";
-export {
-    decryptEntity,
-    decryptFields,
-    encryptEntity,
-    encryptFields,
-} from "../vault/fields.ts";
-export {
-    Encrypted,
-    getEncryptedFields,
-    type EncryptedFieldMetadata,
-} from "../vault/decorators.ts";
+export { decryptEntity, decryptFields, encryptEntity, encryptFields } from "../vault/fields.ts";
+export { Encrypted, getEncryptedFields, type EncryptedFieldMetadata } from "../vault/decorators.ts";

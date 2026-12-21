@@ -1,6 +1,6 @@
-import {ERROR_CATALOG, errorDocsUrl} from "../../framework/errors/catalog.ts";
-import {HttpStatus} from "../../framework/enums/http-status.enum.ts";
-import type {BridgeDiagnostic, BridgeDiagnosticSeverity} from "../../types/bridge.ts";
+import { ERROR_CATALOG, errorDocsUrl } from "../../framework/errors/catalog.ts";
+import { HttpStatus } from "../../framework/enums/http-status.enum.ts";
+import type { BridgeDiagnostic, BridgeDiagnosticSeverity } from "../../types/bridge.ts";
 
 export const BRIDGE_DOCS_PATH = "user-guide/artifact-bridge.md";
 
@@ -58,7 +58,7 @@ export const BRIDGE_DIAGNOSTICS: Record<string, BridgeDiagnosticDefinition> = {
     BRIDGE_NAME_COLLISION: {
         severity: "error",
         message: "Two different classes share the same injection name",
-        action: "Rename one class or use `@Injectable(lifetime, \"unique:name\")`.",
+        action: 'Rename one class or use `@Injectable(lifetime, "unique:name")`.',
     },
     BRIDGE_ABI_MISMATCH: {
         severity: "error",
@@ -124,10 +124,7 @@ export interface BridgeDiagnosticOptions {
     severity?: BridgeDiagnosticSeverity;
 }
 
-export function bridgeDiagnostic(
-    code: string,
-    options: BridgeDiagnosticOptions = {},
-): BridgeDiagnostic {
+export function bridgeDiagnostic(code: string, options: BridgeDiagnosticOptions = {}): BridgeDiagnostic {
     const definition = BRIDGE_DIAGNOSTICS[code] ?? BRIDGE_DIAGNOSTICS.BRIDGE_ENTRY_INVALID;
     return {
         code,
@@ -135,10 +132,10 @@ export function bridgeDiagnostic(
         message: options.message ?? definition.message,
         action: options.action ?? definition.action,
         docsUrl: errorDocsUrl(BRIDGE_DOCS_PATH),
-        ...(options.location ? {location: options.location} : {}),
-        ...(options.entry ? {entry: options.entry} : {}),
-        ...(options.module ? {module: options.module} : {}),
-        ...(options.package ? {package: options.package} : {}),
+        ...(options.location ? { location: options.location } : {}),
+        ...(options.entry ? { entry: options.entry } : {}),
+        ...(options.module ? { module: options.module } : {}),
+        ...(options.package ? { package: options.package } : {}),
     };
 }
 
@@ -168,9 +165,9 @@ export class BridgeError extends Error {
             message: this.message,
             action: this.diagnostic.action,
             docsUrl: this.diagnostic.docsUrl,
-            ...(this.diagnostic.location ? {location: this.diagnostic.location} : {}),
-            ...(this.diagnostic.entry ? {entry: this.diagnostic.entry} : {}),
-            ...(this.diagnostic.module ? {module: this.diagnostic.module} : {}),
+            ...(this.diagnostic.location ? { location: this.diagnostic.location } : {}),
+            ...(this.diagnostic.entry ? { entry: this.diagnostic.entry } : {}),
+            ...(this.diagnostic.module ? { module: this.diagnostic.module } : {}),
         };
     }
 }

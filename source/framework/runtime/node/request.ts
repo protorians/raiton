@@ -1,27 +1,27 @@
-import { IncomingMessage } from 'node:http'
-import type { RuntimeRequestInterface } from '../../../types/index.ts'
-import {getRealIp} from "../../utilities/ip.util.ts";
+import { IncomingMessage } from "node:http";
+import type { RuntimeRequestInterface } from "../../../types/index.ts";
+import { getRealIp } from "../../utilities/ip.util.ts";
 
 export class NodeRequest implements RuntimeRequestInterface {
-    private _headers?: Headers
-    private _body: any
-    private _query?: Record<string, any>
-    private _params?: Record<string, any>
-    private _file: any
-    private _files: any
-    private _ip?: string
+    private _headers?: Headers;
+    private _body: any;
+    private _query?: Record<string, any>;
+    private _params?: Record<string, any>;
+    private _file: any;
+    private _files: any;
+    private _ip?: string;
 
     constructor(public req: IncomingMessage) {
         // In Node, the request body is a stream until the body parser consumes it.
-        this._body = req
+        this._body = req;
     }
 
     get method(): string {
-        return this.req.method ?? 'GET'
+        return this.req.method ?? "GET";
     }
 
     get url(): string {
-        return this.req.url ?? '/'
+        return this.req.url ?? "/";
     }
 
     /**
@@ -30,69 +30,69 @@ export class NodeRequest implements RuntimeRequestInterface {
      */
     get headers(): Headers {
         if (!this._headers) {
-            const headers = new Headers()
+            const headers = new Headers();
             for (const [name, value] of Object.entries(this.req.headers)) {
-                if (value === undefined) continue
+                if (value === undefined) continue;
                 if (Array.isArray(value)) {
-                    for (const item of value) headers.append(name, String(item))
+                    for (const item of value) headers.append(name, String(item));
                 } else {
-                    headers.set(name, String(value))
+                    headers.set(name, String(value));
                 }
             }
-            this._headers = headers
+            this._headers = headers;
         }
-        return this._headers
+        return this._headers;
     }
 
     set headers(value: Headers) {
-        this._headers = value
+        this._headers = value;
     }
 
     get body(): any {
-        return this._body
+        return this._body;
     }
 
     set body(value: any) {
-        this._body = value
+        this._body = value;
     }
 
     get query(): Record<string, any> | undefined {
-        return this._query
+        return this._query;
     }
 
     set query(value: Record<string, any> | undefined) {
-        this._query = value
+        this._query = value;
     }
 
     get params(): Record<string, any> | undefined {
-        return this._params
+        return this._params;
     }
 
     set params(value: Record<string, any> | undefined) {
-        this._params = value
+        this._params = value;
     }
 
     get file(): any {
-        return this._file
+        return this._file;
     }
 
     set file(value: any) {
-        this._file = value
+        this._file = value;
     }
 
     get files(): any {
-        return this._files
+        return this._files;
     }
 
     set files(value: any) {
-        this._files = value
+        this._files = value;
     }
 
     get remoteAddress(): string | undefined {
-        return this.req.socket?.remoteAddress
+        return this.req.socket?.remoteAddress;
     }
 
     get ip(): string | undefined {
-        return this._ip ??= getRealIp(this.headers, this.remoteAddress)
+        return (this._ip ??= getRealIp(this.headers, this.remoteAddress));
     }
 }

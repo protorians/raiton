@@ -1,17 +1,16 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import {getControllerMetadata} from "../../core/controller/metadata.ts";
-import {resolveRouteVersions, versionedRoutePath} from "../../core/controller/versioning.ts";
-import {getRouteVersionMetadata} from "./version.decorator.ts";
-import type {RouteInteractionsSubscriber} from "../../types/router.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import { getControllerMetadata } from "../../core/controller/metadata.ts";
+import { resolveRouteVersions, versionedRoutePath } from "../../core/controller/versioning.ts";
+import { getRouteVersionMetadata } from "./version.decorator.ts";
+import type { RouteInteractionsSubscriber } from "../../types/router.ts";
 import { Raiton } from "../../core/raiton.ts";
 
 /**
  * Represents a route interaction that can be rendered with context data
  */
 export class RouteInteractionDescriptor {
-    constructor(public readonly template: string) {
-    }
+    constructor(public readonly template: string) {}
 
     /**
      * Renders the interaction template with the provided context data
@@ -32,10 +31,10 @@ export class RouteInteractionDescriptor {
 
             // Get the value from context using dot notation (e.g., user.firstname)
             const value = this.getNestedValue(context, path);
-            const stringValue = value !== null && value !== undefined ? String(value) : '';
+            const stringValue = value !== null && value !== undefined ? String(value) : "";
 
             // result = result.replace(new RegExp(`\\${placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g'), stringValue);
-            result = result.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), stringValue);
+            result = result.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), stringValue);
         }
 
         return result;
@@ -48,7 +47,7 @@ export class RouteInteractionDescriptor {
      * @returns The value at the path, or undefined if not found
      */
     private getNestedValue(obj: Record<string, any>, path: string): any {
-        return path.split('.').reduce((current, key) => {
+        return path.split(".").reduce((current, key) => {
             return current?.[key];
         }, obj);
     }
@@ -69,7 +68,7 @@ class RouteInteractionsRegistry {
     public static readonly subscribers = new Set<RouteInteractionsSubscriber>();
 
     static subscribe(target: any, propertyKey: string) {
-        this.subscribers.add({target, propertyKey});
+        this.subscribers.add({ target, propertyKey });
         return this;
     }
 
@@ -141,25 +140,25 @@ export class RouteInteractions {
             const controller = getControllerMetadata(subscriber.target);
             if (!controller) continue;
 
-            const route = controller.routes.find(r => r.propertyKey === subscriber.propertyKey);
+            const route = controller.routes.find((r) => r.propertyKey === subscriber.propertyKey);
 
             if (!route) continue;
 
-            const interactions = Reflect.getMetadata(METADATA_KEYS.ROUTE_INTERACTION, subscriber.target)
+            const interactions = Reflect.getMetadata(METADATA_KEYS.ROUTE_INTERACTION, subscriber.target);
             if (!interactions) continue;
 
             const description = interactions[subscriber.propertyKey]?.description ?? undefined;
             if (!description) continue;
 
-            const appPrefix = Raiton.thread?.application?.config.prefix ?? ''
+            const appPrefix = Raiton.thread?.application?.config.prefix ?? "";
             const versions = resolveRouteVersions(
                 controller,
                 route,
                 getRouteVersionMetadata(subscriber.target, subscriber.propertyKey),
             );
-            const routePath = `${controller.prefix || ''}${route.path}`;
+            const routePath = `${controller.prefix || ""}${route.path}`;
             const paths = versions.length
-                ? versions.map(version => `${appPrefix}${versionedRoutePath(routePath, version)}`)
+                ? versions.map((version) => `${appPrefix}${versionedRoutePath(routePath, version)}`)
                 : [`${appPrefix}${versionedRoutePath(routePath)}`];
 
             if (!paths.includes(pathname)) continue;
@@ -196,4 +195,4 @@ export function RouteInteraction(description: string) {
 }
 
 // Export the registry for internal use and testing
-export {RouteInteractionsRegistry};
+export { RouteInteractionsRegistry };

@@ -1,5 +1,5 @@
-import type {RequestContext} from "../../core/context.ts";
-import type {CacheEntry, CacheOptions, CacheStore} from "./types.ts";
+import type { RequestContext } from "../../core/context.ts";
+import type { CacheEntry, CacheOptions, CacheStore } from "./types.ts";
 
 /**
  * Store en mémoire, à durée de vie bornée (TTL) et taille maximale bornée,
@@ -62,14 +62,14 @@ export class CacheManager {
     private static readonly _routeKeys = new Map<string, Set<string>>();
 
     static configure(options: Partial<CacheOptions>): void {
-        this._defaults = {...this._defaults, ...options};
+        this._defaults = { ...this._defaults, ...options };
         if (options.maxEntries && this._store instanceof MemoryCacheStore) {
             this._store = new MemoryCacheStore(options.maxEntries);
         }
     }
 
     static getDefaults(): Partial<CacheOptions> {
-        return {...this._defaults};
+        return { ...this._defaults };
     }
 
     static getStore(): CacheStore {
@@ -120,7 +120,7 @@ export class CacheManager {
     }
 }
 
-const DEFAULT_METHODS = ['GET', 'HEAD'];
+const DEFAULT_METHODS = ["GET", "HEAD"];
 
 /**
  * Construit la clé de cache par défaut : méthode + route + paramètres d'URL.
@@ -135,7 +135,7 @@ export function defaultCacheKey(context: RequestContext, route: string): string 
             parts.push(String(value));
         }
     }
-    return parts.join('|');
+    return parts.join("|");
 }
 
 /**
@@ -153,15 +153,13 @@ export function resolveCacheOptions(route: string, options: CacheOptions = {}): 
  * Calcule la clé de cache pour une requête donnée.
  */
 export async function buildCacheKey(context: RequestContext, route: string, options: CacheOptions): Promise<string> {
-    const base = options.key
-        ? await options.key(context, route)
-        : defaultCacheKey(context, route);
+    const base = options.key ? await options.key(context, route) : defaultCacheKey(context, route);
 
     const vary = options.vary ?? [];
     if (vary.length === 0) return base;
 
-    const varyParts = vary.map(name => `${name}=${context.req.headers.get(name) ?? ''}`);
-    return `${base}|${varyParts.join('&')}`;
+    const varyParts = vary.map((name) => `${name}=${context.req.headers.get(name) ?? ""}`);
+    return `${base}|${varyParts.join("&")}`;
 }
 
 /**
@@ -213,19 +211,29 @@ export class RouteCache {
     }
 
     async get<T = any>(context: RequestContext, key?: string): Promise<CacheEntry<T> | undefined> {
-        return this.store.get<T>(key ?? await this.key(context));
+        return this.store.get<T>(key ?? (await this.key(context)));
     }
 
-    async set<T = any>(context: RequestContext, body: T, status = 200, headers: Record<string, string> = {}, key?: string): Promise<void> {
+    async set<T = any>(
+        context: RequestContext,
+        body: T,
+        status = 200,
+        headers: Record<string, string> = {},
+        key?: string,
+    ): Promise<void> {
         const ttl = this.options.ttl ?? 60_000;
-        const scopedKey = key ?? await this.key(context);
-        this.store.set(scopedKey, {
-            body,
-            status,
-            headers,
-            createdAt: Date.now(),
-            expiresAt: Date.now() + ttl,
-        }, ttl);
+        const scopedKey = key ?? (await this.key(context));
+        this.store.set(
+            scopedKey,
+            {
+                body,
+                status,
+                headers,
+                createdAt: Date.now(),
+                expiresAt: Date.now() + ttl,
+            },
+            ttl,
+        );
         CacheManager.track(this.route, scopedKey);
     }
 
@@ -239,6 +247,6 @@ export class RouteCache {
  * routes qui ne veulent pas passer par le middleware ETag.
  */
 export function cacheControl(context: RequestContext, value: string | number, publicAccess = true): void {
-    const directive = typeof value === 'number' ? `max-age=${value}` : value;
-    context.reply.header('Cache-Control', `${publicAccess ? 'public' : 'private'}, ${directive}`);
+    const directive = typeof value === "number" ? `max-age=${value}` : value;
+    context.reply.header("Cache-Control", `${publicAccess ? "public" : "private"}, ${directive}`);
 }

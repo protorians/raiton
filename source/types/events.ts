@@ -1,7 +1,7 @@
-import type {TSchema} from "@sinclair/typebox";
-import type {Static} from "@sinclair/typebox";
-import type {ConstructorType} from "./contruct.ts";
-import type {Logger} from "@protorians/logger";
+import type { TSchema } from "@sinclair/typebox";
+import type { Static } from "@sinclair/typebox";
+import type { ConstructorType } from "./contruct.ts";
+import type { Logger } from "@protorians/logger";
 
 /**
  * Event-driven runtime types (spec 005).
@@ -120,7 +120,8 @@ export interface EventSubscriberOptionsInterface {
     timeout?: number;
     dlq?: boolean | string;
     idempotency?: boolean | EventIdempotencyOptionsInterface;
-    orderingKey?: "event-id" | "correlation-id" | "tenant-id" | string | ((envelope: EventEnvelope) => string | undefined);
+    orderingKey?:
+        "event-id" | "correlation-id" | "tenant-id" | string | ((envelope: EventEnvelope) => string | undefined);
     ack?: EventAckMode;
     broadcast?: boolean;
     enabled?: boolean;
@@ -300,7 +301,7 @@ export interface DeadLetterRecordInterface {
     original: EventEnvelope;
     subscriber: string;
     transport: string;
-    error: {name: string; message: string; stack?: string};
+    error: { name: string; message: string; stack?: string };
     attempts: number;
     failedAt: string;
     replayOf?: string;
@@ -332,11 +333,10 @@ export interface OutboxStoreInterface {
     markSent(id: string): Promise<void>;
     markFailed(id: string, error: string): Promise<void>;
     list?(): Promise<OutboxRecordInterface[]>;
-    stats?(): Promise<{pending: number; sent: number; failed: number}>;
+    stats?(): Promise<{ pending: number; sent: number; failed: number }>;
 }
 
-export interface EventsRetryConfigInterface extends EventRetryPolicyInterface {
-}
+export interface EventsRetryConfigInterface extends EventRetryPolicyInterface {}
 
 export interface EventsTransportConfigInterface {
     type: "memory" | "queue" | "redis-streams" | "rabbitmq" | string;
@@ -434,7 +434,7 @@ export interface EventHealthInterface {
     status: "healthy" | "degraded" | "unhealthy";
     enabled: boolean;
     running: boolean;
-    transports: Record<string, TransportStatsInterface & {type: string}>;
+    transports: Record<string, TransportStatsInterface & { type: string }>;
     subscribers: {
         active: number;
         paused: number;
@@ -463,10 +463,10 @@ export interface EventRuntimeConfigInterface {
     payloadLimitBytes: number;
     failFast: boolean;
     retry: EventRetryResolvedPolicyInterface;
-    dlq: {enabled: boolean; suffix: string};
-    idempotency: {enabled: boolean; ttlMs: number};
-    outbox: {enabled: boolean; intervalMs: number; batchSize: number};
-    shutdown: {drainTimeoutMs: number};
+    dlq: { enabled: boolean; suffix: string };
+    idempotency: { enabled: boolean; ttlMs: number };
+    outbox: { enabled: boolean; intervalMs: number; batchSize: number };
+    shutdown: { drainTimeoutMs: number };
     transports: Record<string, EventsTransportConfigInterface>;
 }
 
@@ -475,7 +475,7 @@ export interface EventHarnessOptionsInterface {
     contracts?: EventDefinition<any>[];
     config?: Partial<EventRuntimeConfigInterface>;
     /** Injectable clock, used by retries and delays in tests. */
-    clock?: {now(): number; sleep(ms: number): Promise<void>};
+    clock?: { now(): number; sleep(ms: number): Promise<void> };
     /** Optional outbox store wired into the harness manager. */
     outboxStore?: OutboxStoreInterface;
     /** Optional idempotency store wired into the harness manager. */

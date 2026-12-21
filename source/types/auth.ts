@@ -5,28 +5,13 @@
  * a JWT library, a session store or a network client. Strategies are resolved
  * lazily by the authentication manager.
  */
-import type {ContextInterface} from "./core.ts";
-import type {MiddlewareCallable} from "./middleware.ts";
-import type {ConstructorType} from "./contruct.ts";
+import type { ContextInterface } from "./core.ts";
+import type { MiddlewareCallable } from "./middleware.ts";
+import type { ConstructorType } from "./contruct.ts";
 
-export type AuthStrategyType =
-    | "jwt"
-    | "bearer"
-    | "local"
-    | "api-key"
-    | "oauth2"
-    | "oidc"
-    | "session"
-    | "custom";
+export type AuthStrategyType = "jwt" | "bearer" | "local" | "api-key" | "oauth2" | "oidc" | "session" | "custom";
 
-export type AuthCredentialKind =
-    | "bearer"
-    | "cookie"
-    | "header"
-    | "query"
-    | "session"
-    | "oauth2-redirect"
-    | "none";
+export type AuthCredentialKind = "bearer" | "cookie" | "header" | "query" | "session" | "oauth2-redirect" | "none";
 
 export type AuthFailureReason =
     | "missing"
@@ -40,11 +25,7 @@ export type AuthFailureReason =
     | "insufficient"
     | "error";
 
-export type AuthDecision =
-    | "anonymous"
-    | "authenticated"
-    | "optional"
-    | "failed";
+export type AuthDecision = "anonymous" | "authenticated" | "optional" | "failed";
 
 export interface AuthCredential {
     /** Stable extractor that produced the credential. */
@@ -92,10 +73,15 @@ export interface AuthStrategyResult<TPrincipal = any> {
     error?: unknown;
 }
 
-export type AuthVerifyCallable<TPayload = any, TPrincipal = any> = ((
+export type AuthVerifyCallable<TPayload = any, TPrincipal = any> = (
     payload: TPayload,
     context: AuthRequestContext,
-) => Promise<TPrincipal | null | false | AuthStrategyResult<TPrincipal>> | TPrincipal | null | false | AuthStrategyResult<TPrincipal>);
+) =>
+    | Promise<TPrincipal | null | false | AuthStrategyResult<TPrincipal>>
+    | TPrincipal
+    | null
+    | false
+    | AuthStrategyResult<TPrincipal>;
 
 export type AuthCredentialExtractor = (
     context: AuthRequestContext,
@@ -112,10 +98,7 @@ export interface AuthStrategyInterface<TPayload = any, TPrincipal = any> {
     /** Extract the credential from the request, without side effects. */
     extract(context: AuthRequestContext): AuthCredential | undefined | Promise<AuthCredential | undefined>;
     /** Verify the credential and return a principal. */
-    authenticate(
-        context: AuthRequestContext,
-        credential: AuthCredential,
-    ): Promise<AuthStrategyResult<TPrincipal>>;
+    authenticate(context: AuthRequestContext, credential: AuthCredential): Promise<AuthStrategyResult<TPrincipal>>;
     /** Optional hook used by OAuth2/OIDC redirects. */
     redirect?(context: AuthRequestContext): Promise<unknown> | unknown;
     /** Optional callback hook used by OAuth2/OIDC. */
@@ -138,7 +121,7 @@ export interface AuthStrategyDefinition {
     audience?: string | string[];
     algorithms?: string[];
     clockToleranceSec?: number;
-    cookie?: {name?: string; secretEnv?: string};
+    cookie?: { name?: string; secretEnv?: string };
     /**
      * Container token or callable verifying the credential. Built-in strategies
      * accept either an inline function or a registered verifier name.
@@ -297,7 +280,7 @@ export interface AuthMetricsInterface {
     attempts: number;
     successes: number;
     failures: number;
-    byStrategy: Record<string, {success: number; failure: number}>;
+    byStrategy: Record<string, { success: number; failure: number }>;
 }
 
 export interface AuthStrategyMetadataInterface {
@@ -327,10 +310,7 @@ export interface AuthHarnessInterface {
     session: import("../framework/auth/session.ts").AuthSessionManager;
     register(strategy: AuthStrategyInterface): void;
     request(headers?: Record<string, string>, url?: string): AuthRequestContext;
-    authenticate(
-        policy?: AuthPolicyInterface,
-        headers?: Record<string, string>,
-    ): Promise<AuthContextInterface>;
+    authenticate(policy?: AuthPolicyInterface, headers?: Record<string, string>): Promise<AuthContextInterface>;
     reset(): Promise<void>;
 }
 

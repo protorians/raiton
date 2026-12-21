@@ -1,9 +1,5 @@
-import type {
-    DebugCaptureMode,
-    DebugConfigInterface,
-    DebugJournalConfigInterface,
-} from "../types/config.ts";
-import type {BridgeDiagnostic} from "../types/bridge.ts";
+import type { DebugCaptureMode, DebugConfigInterface, DebugJournalConfigInterface } from "../types/config.ts";
+import type { BridgeDiagnostic } from "../types/bridge.ts";
 
 /** Version of every debug artefact (journal, invocation, explanation, report). */
 export const DEBUG_SCHEMA_VERSION = "1.0.0";
@@ -17,7 +13,7 @@ export class DebugSchemaVersionError extends Error {
     constructor(public readonly version: unknown) {
         super(
             `Unsupported debug schema version: ${String(version)}. ` +
-            `Supported: ${[...SUPPORTED_DEBUG_SCHEMA_VERSIONS].join(", ")}.`,
+                `Supported: ${[...SUPPORTED_DEBUG_SCHEMA_VERSIONS].join(", ")}.`,
         );
         this.name = "DebugSchemaVersionError";
         this.code = "UNSUPPORTED_SCHEMA_VERSION";
@@ -58,7 +54,7 @@ export interface ResolvedDebugConfig {
     journal: ResolvedDebugJournalConfig;
     http: ResolvedDebugHttpConfig;
     mcp: ResolvedDebugMcpConfig;
-    replay: {allowUnsafeMethods: boolean};
+    replay: { allowUnsafeMethods: boolean };
     development: boolean;
     raw: DebugConfigInterface;
 }
@@ -139,7 +135,7 @@ export interface DebugJournalEntry {
     timeline: DebugTimelineStep[];
     validation?: DebugValidationSummary;
     error?: DebugJournalError;
-    cache?: {hit: boolean};
+    cache?: { hit: boolean };
     release: DebugRelease;
     replayedFrom?: string;
     stale?: boolean;
@@ -393,4 +389,4 @@ export interface DebugLogLine {
 }
 
 /** Loose config accepted by `defineConfig`; kept for editor completion. */
-export type {DebugConfigInterface, DebugJournalConfigInterface};
+export type { DebugConfigInterface, DebugJournalConfigInterface };

@@ -7,13 +7,13 @@ import type {
     GraphQLRequestPayload,
     GraphQLSelectionNode,
 } from "../../types/graphql.ts";
-import {GraphQLError, GRAPHQL_ERROR_CODES} from "./errors.ts";
-import {GraphQLRegistry} from "./registry.ts";
-import {parseGraphQL, resolveValue} from "./parser.ts";
-import {enforceLimits, enforceRateLimit, resolveLimits} from "./limits.ts";
-import {buildResolverArguments} from "../../framework/graphql/decorators.ts";
-import {validateContract} from "../../contracts/schema.ts";
-import {Injection} from "../injection/index.ts";
+import { GraphQLError, GRAPHQL_ERROR_CODES } from "./errors.ts";
+import { GraphQLRegistry } from "./registry.ts";
+import { parseGraphQL, resolveValue } from "./parser.ts";
+import { enforceLimits, enforceRateLimit, resolveLimits } from "./limits.ts";
+import { buildResolverArguments } from "../../framework/graphql/decorators.ts";
+import { validateContract } from "../../contracts/schema.ts";
+import { Injection } from "../injection/index.ts";
 
 export interface GraphQLExecutorOptions {
     context: GraphQLContextInterface;
@@ -28,18 +28,16 @@ function timeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     if (!ms || ms <= 0) return promise;
     return new Promise<T>((resolve, reject) => {
         const timer = setTimeout(() => {
-            reject(new GraphQLError(
-                GRAPHQL_ERROR_CODES.GRAPHQL_TIMEOUT,
-                `GraphQL operation timed out after ${ms}ms`,
-                504,
-            ));
+            reject(
+                new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_TIMEOUT, `GraphQL operation timed out after ${ms}ms`, 504),
+            );
         }, ms);
         promise.then(
-            value => {
+            (value) => {
                 clearTimeout(timer);
                 resolve(value);
             },
-            error => {
+            (error) => {
                 clearTimeout(timer);
                 reject(error);
             },
@@ -128,40 +126,59 @@ function schemaIntrospection() {
     const snapshot = GraphQLRegistry.snapshot();
     const operations = GraphQLRegistry.operations();
     return {
-        queryType: {name: "Query"},
-        mutationType: {name: "Mutation"},
-        subscriptionType: {name: "Subscription"},
+        queryType: { name: "Query" },
+        mutationType: { name: "Mutation" },
+        subscriptionType: { name: "Subscription" },
         types: [
-            {name: "Query", kind: "OBJECT", fields: operations.filter(operation => operation.type === "query").map(operation => ({
-                name: operation.name,
-                description: operation.description,
-                args: Object.entries(operation.args ?? {}).map(([name, argument]) => ({
-                    name,
-                    type: {name: argument.schema?.type ?? "JSON", kind: "SCALAR"},
-                    defaultValue: argument.defaultValue !== undefined ? JSON.stringify(argument.defaultValue) : null,
-                })),
-                type: {name: "JSON", kind: "SCALAR"},
-            }))},
-            {name: "Mutation", kind: "OBJECT", fields: operations.filter(operation => operation.type === "mutation").map(operation => ({
-                name: operation.name,
-                description: operation.description,
-                args: [],
-                type: {name: "JSON", kind: "SCALAR"},
-            }))},
-            {name: "Subscription", kind: "OBJECT", fields: operations.filter(operation => operation.type === "subscription").map(operation => ({
-                name: operation.name,
-                description: operation.description,
-                args: [],
-                type: {name: "JSON", kind: "SCALAR"},
-            }))},
-            ...snapshot.types.map(name => ({name, kind: "OBJECT"})),
+            {
+                name: "Query",
+                kind: "OBJECT",
+                fields: operations
+                    .filter((operation) => operation.type === "query")
+                    .map((operation) => ({
+                        name: operation.name,
+                        description: operation.description,
+                        args: Object.entries(operation.args ?? {}).map(([name, argument]) => ({
+                            name,
+                            type: { name: argument.schema?.type ?? "JSON", kind: "SCALAR" },
+                            defaultValue:
+                                argument.defaultValue !== undefined ? JSON.stringify(argument.defaultValue) : null,
+                        })),
+                        type: { name: "JSON", kind: "SCALAR" },
+                    })),
+            },
+            {
+                name: "Mutation",
+                kind: "OBJECT",
+                fields: operations
+                    .filter((operation) => operation.type === "mutation")
+                    .map((operation) => ({
+                        name: operation.name,
+                        description: operation.description,
+                        args: [],
+                        type: { name: "JSON", kind: "SCALAR" },
+                    })),
+            },
+            {
+                name: "Subscription",
+                kind: "OBJECT",
+                fields: operations
+                    .filter((operation) => operation.type === "subscription")
+                    .map((operation) => ({
+                        name: operation.name,
+                        description: operation.description,
+                        args: [],
+                        type: { name: "JSON", kind: "SCALAR" },
+                    })),
+            },
+            ...snapshot.types.map((name) => ({ name, kind: "OBJECT" })),
         ],
     };
 }
 
 function typeIntrospection(name?: string) {
     if (!name) return null;
-    const operation = GraphQLRegistry.operations().find(entry => entry.name === name);
+    const operation = GraphQLRegistry.operations().find((entry) => entry.name === name);
     if (operation) {
         return {
             name: operation.name,
@@ -170,7 +187,7 @@ function typeIntrospection(name?: string) {
         };
     }
     if (GraphQLRegistry.snapshot().types.includes(name)) {
-        return {name, kind: "OBJECT", description: null};
+        return { name, kind: "OBJECT", description: null };
     }
     return null;
 }
@@ -193,9 +210,7 @@ export class GraphQLExecutor {
             const document = parseGraphQL(payload.query);
             enforceLimits(document, payload.query, variables, limits);
             enforceRateLimit(
-                (this.options.context.state as any)?.clientId
-                ?? this.options.context.principal?.id
-                ?? "anonymous",
+                (this.options.context.state as any)?.clientId ?? this.options.context.principal?.id ?? "anonymous",
                 limits,
             );
 
@@ -209,38 +224,45 @@ export class GraphQLExecutor {
                 const key = selectionName(selection);
 
                 if (name === "__typename") {
-                    data[key] = operation.type === "mutation" ? "Mutation" : operation.type === "subscription" ? "Subscription" : "Query";
+                    data[key] =
+                        operation.type === "mutation"
+                            ? "Mutation"
+                            : operation.type === "subscription"
+                              ? "Subscription"
+                              : "Query";
                     continue;
                 }
                 if (name === "__schema" || name === "__type") {
                     if (this.options.introspection === false) {
-                        errors.push(new GraphQLError(
-                            GRAPHQL_ERROR_CODES.GRAPHQL_INTROSPECTION_DISABLED,
-                            "GraphQL introspection is disabled",
-                            400,
-                            undefined,
-                            [key],
-                        ).toPayload());
+                        errors.push(
+                            new GraphQLError(
+                                GRAPHQL_ERROR_CODES.GRAPHQL_INTROSPECTION_DISABLED,
+                                "GraphQL introspection is disabled",
+                                400,
+                                undefined,
+                                [key],
+                            ).toPayload(),
+                        );
                         data[key] = null;
                         continue;
                     }
                     const args = resolveValue(selection.arguments ?? {}, variables);
-                    const value = name === "__schema"
-                        ? schemaIntrospection()
-                        : typeIntrospection(args.name);
+                    const value = name === "__schema" ? schemaIntrospection() : typeIntrospection(args.name);
                     data[key] = project(value, selection.selections ?? [], document, variables, [key], errors);
                     continue;
                 }
 
                 const definition = GraphQLRegistry.operation(operation.type, name);
                 if (!definition) {
-                    errors.push(new GraphQLError(
-                        GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
-                        `Cannot query field "${name}" on type "${operation.type === "query" ? "Query" : operation.type === "mutation" ? "Mutation" : "Subscription"}"`,
-                        400,
-                        undefined,
-                        [key],
-                    ).toPayload());
+                    errors.push(
+                        new GraphQLError(
+                            GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
+                            `Cannot query field "${name}" on type "${operation.type === "query" ? "Query" : operation.type === "mutation" ? "Mutation" : "Subscription"}"`,
+                            400,
+                            undefined,
+                            [key],
+                        ).toPayload(),
+                    );
                     data[key] = null;
                     continue;
                 }
@@ -250,7 +272,7 @@ export class GraphQLExecutor {
                     const fieldValue = await this.executeField(definition, args, document, variables, [key], errors);
                     data[key] = selection.selections?.length
                         ? project(fieldValue, selection.selections, document, variables, [key], errors)
-                        : fieldValue ?? null;
+                        : (fieldValue ?? null);
                 } catch (error: any) {
                     if (process.env.GRAPHQL_DEBUG) console.error(error?.stack ?? error);
                     const graphError = toGraphQLError(error, [key]);
@@ -261,7 +283,7 @@ export class GraphQLExecutor {
 
             return {
                 data,
-                ...(errors.length ? {errors} : {}),
+                ...(errors.length ? { errors } : {}),
             };
         } catch (error: any) {
             const graphError = toGraphQLError(error);
@@ -294,7 +316,7 @@ export class GraphQLExecutor {
                         GRAPHQL_ERROR_CODES.VALIDATION_ERROR,
                         `Argument "${name}" is required`,
                         400,
-                        {field: name},
+                        { field: name },
                         [...path, name],
                     );
                 }
@@ -348,7 +370,7 @@ export class GraphQLExecutor {
 
 export function selectOperation(document: GraphQLDocumentNode, operationName?: string) {
     if (operationName) {
-        const match = document.operations.find(operation => operation.name === operationName);
+        const match = document.operations.find((operation) => operation.name === operationName);
         if (!match) {
             throw new GraphQLError(
                 GRAPHQL_ERROR_CODES.GRAPHQL_OPERATION_NOT_FOUND,

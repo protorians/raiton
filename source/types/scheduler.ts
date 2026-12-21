@@ -1,10 +1,10 @@
-import type {ConstructorType} from "./contruct.ts";
+import type { ConstructorType } from "./contruct.ts";
 
-export type TaskTriggerType = 'cron' | 'interval' | 'timeout' | 'task';
+export type TaskTriggerType = "cron" | "interval" | "timeout" | "task";
 
-export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'timed-out';
+export type TaskStatus = "pending" | "running" | "completed" | "failed" | "cancelled" | "timed-out";
 
-export type TaskPriority = 'lowest' | 'low' | 'normal' | 'high' | 'highest';
+export type TaskPriority = "lowest" | "low" | "normal" | "high" | "highest";
 
 export type ScheduleInterval = number | string;
 
@@ -27,17 +27,13 @@ export interface TaskOptionsInterface {
     data?: any;
 }
 
-export interface CronOptionsInterface extends TaskOptionsInterface {
-}
+export interface CronOptionsInterface extends TaskOptionsInterface {}
 
-export interface IntervalOptionsInterface extends TaskOptionsInterface {
-}
+export interface IntervalOptionsInterface extends TaskOptionsInterface {}
 
-export interface TimeoutOptionsInterface extends TaskOptionsInterface {
-}
+export interface TimeoutOptionsInterface extends TaskOptionsInterface {}
 
-export interface TaskDeclarationInterface extends TaskOptionsInterface {
-}
+export interface TaskDeclarationInterface extends TaskOptionsInterface {}
 
 export interface JobMetaInterface {
     propertyKey: string;

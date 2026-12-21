@@ -1,13 +1,13 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     CqrsContextInterface,
     CqrsIdempotencyStoreInterface,
     CqrsMiddleware,
     CqrsUnitOfWorkInterface,
 } from "../../../types/cqrs.ts";
-import {CqrsError, CQRS_ERROR_CODES} from "../../../core/cqrs/errors.ts";
-import {metrics} from "../../observability/metrics.ts";
-import {RaitonConfig} from "../../../core/config/config.ts";
+import { CqrsError, CQRS_ERROR_CODES } from "../../../core/cqrs/errors.ts";
+import { metrics } from "../../observability/metrics.ts";
+import { RaitonConfig } from "../../../core/config/config.ts";
 
 /** Logs identifiers only; payloads and principals are never logged. */
 export const loggingMiddleware: CqrsMiddleware = async (context, next) => {
@@ -17,14 +17,14 @@ export const loggingMiddleware: CqrsMiddleware = async (context, next) => {
     } catch (error: any) {
         Logger.warn(
             `[cqrs] ${context.kind} ${context.name}@${context.version} rejected` +
-            (context.correlationId ? ` correlation_id=${context.correlationId}` : ""),
+                (context.correlationId ? ` correlation_id=${context.correlationId}` : ""),
             error?.code ?? error?.message ?? error,
         );
         throw error;
     } finally {
         Logger.debug(
             `[cqrs] ${context.kind} ${context.name}@${context.version} ` +
-            `id=${context.id} duration_ms=${Math.round(performance.now() - started)}`,
+                `id=${context.id} duration_ms=${Math.round(performance.now() - started)}`,
         );
     }
 };
@@ -62,7 +62,7 @@ export const metricsMiddleware: CqrsMiddleware = async (context, next) => {
  * only reads the actor already attached to the execution context.
  */
 export const authorizationMiddleware: CqrsMiddleware = async (context, next) => {
-    const authorization = (context.metadata?.authorization ?? {}) as {roles?: string[]; scopes?: string[]};
+    const authorization = (context.metadata?.authorization ?? {}) as { roles?: string[]; scopes?: string[] };
     const roles = authorization.roles ?? [];
     const scopes = authorization.scopes ?? [];
     if (!roles.length && !scopes.length) {
@@ -74,8 +74,9 @@ export const authorizationMiddleware: CqrsMiddleware = async (context, next) => 
     }
     const principalRoles = context.principal.roles ?? [];
     const principalScopes = context.principal.scopes ?? [];
-    const allowed = roles.every(role => principalRoles.includes(role))
-        && scopes.every(scope => principalScopes.includes(scope));
+    const allowed =
+        roles.every((role) => principalRoles.includes(role)) &&
+        scopes.every((scope) => principalScopes.includes(scope));
     if (!allowed) {
         throw new CqrsError(CQRS_ERROR_CODES.FORBIDDEN, "Forbidden", 403);
     }
@@ -83,7 +84,7 @@ export const authorizationMiddleware: CqrsMiddleware = async (context, next) => 
 };
 
 export class MemoryIdempotencyStore implements CqrsIdempotencyStoreInterface {
-    private entries = new Map<string, {status: "in-progress" | "complete"; expiresAt: number}>();
+    private entries = new Map<string, { status: "in-progress" | "complete"; expiresAt: number }>();
 
     async begin(key: string, ttlMs: number): Promise<"acquired" | "duplicate" | "in-progress"> {
         const now = Date.now();
@@ -92,12 +93,12 @@ export class MemoryIdempotencyStore implements CqrsIdempotencyStoreInterface {
             if (entry.expiresAt > now) return entry.status === "complete" ? "duplicate" : "in-progress";
             this.entries.delete(key);
         }
-        this.entries.set(key, {status: "in-progress", expiresAt: now + ttlMs});
+        this.entries.set(key, { status: "in-progress", expiresAt: now + ttlMs });
         return "acquired";
     }
 
     async complete(key: string, ttlMs = 60_000): Promise<void> {
-        this.entries.set(key, {status: "complete", expiresAt: Date.now() + ttlMs});
+        this.entries.set(key, { status: "complete", expiresAt: Date.now() + ttlMs });
     }
 
     async release(key: string): Promise<void> {
@@ -109,10 +110,7 @@ export class MemoryIdempotencyStore implements CqrsIdempotencyStoreInterface {
     }
 }
 
-export function idempotencyMiddleware(
-    store: CqrsIdempotencyStoreInterface,
-    ttlMs = 60_000,
-): CqrsMiddleware {
+export function idempotencyMiddleware(store: CqrsIdempotencyStoreInterface, ttlMs = 60_000): CqrsMiddleware {
     return async (context, next) => {
         const key = context.idempotencyKey;
         if (!key) {
@@ -125,7 +123,7 @@ export function idempotencyMiddleware(
                 CQRS_ERROR_CODES.CQRS_IDEMPOTENCY_CONFLICT,
                 "This operation was already processed",
                 409,
-                {key},
+                { key },
             );
         }
         if (state === "in-progress") {
@@ -133,7 +131,7 @@ export function idempotencyMiddleware(
                 CQRS_ERROR_CODES.CQRS_IDEMPOTENCY_CONFLICT,
                 "This operation is already in progress",
                 409,
-                {key},
+                { key },
             );
         }
         try {
@@ -163,8 +161,4 @@ export function transactionMiddleware(
     };
 }
 
-export const defaultMiddlewares: CqrsMiddleware[] = [
-    loggingMiddleware,
-    metricsMiddleware,
-    authorizationMiddleware,
-];
+export const defaultMiddlewares: CqrsMiddleware[] = [loggingMiddleware, metricsMiddleware, authorizationMiddleware];

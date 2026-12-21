@@ -1,21 +1,15 @@
 import "reflect-metadata";
-import type {AuthPolicyInterface, AuthPrincipal} from "../../types/auth.ts";
-import {
-    AuthManager,
-} from "../../core/auth/manager.ts";
-import {
-    markPublic,
-    setClassAuthPolicy,
-    setRouteAuthPolicy,
-} from "../../core/auth/metadata.ts";
-import {Parametrable} from "../enums/http-parameters.enum.ts";
-import {createRouteParametrableDecorator} from "../decorators/parametrable.decorator.ts";
-import {Injectable} from "../decorators/injection.decorator.ts";
-import {LifetimeEnum} from "@protorians/core";
-import {AuthRegistry} from "../../core/auth/registry.ts";
-import {Injection} from "../../core/injection/index.ts";
-import {extractBearer, extractCookie, extractCustomHeader, extractQuery} from "../../core/auth/passport.adapter.ts";
-import type {AuthStrategyType} from "../../types/auth.ts";
+import type { AuthPolicyInterface, AuthPrincipal } from "../../types/auth.ts";
+import { AuthManager } from "../../core/auth/manager.ts";
+import { markPublic, setClassAuthPolicy, setRouteAuthPolicy } from "../../core/auth/metadata.ts";
+import { Parametrable } from "../enums/http-parameters.enum.ts";
+import { createRouteParametrableDecorator } from "../decorators/parametrable.decorator.ts";
+import { Injectable } from "../decorators/injection.decorator.ts";
+import { LifetimeEnum } from "@protorians/core";
+import { AuthRegistry } from "../../core/auth/registry.ts";
+import { Injection } from "../../core/injection/index.ts";
+import { extractBearer, extractCookie, extractCustomHeader, extractQuery } from "../../core/auth/passport.adapter.ts";
+import type { AuthStrategyType } from "../../types/auth.ts";
 
 export interface AuthenticateOptions {
     /** Strategies tried in order. */
@@ -29,12 +23,10 @@ export interface AuthenticateOptions {
 }
 
 function normalizeOptions(input?: string | string[] | AuthenticateOptions): Partial<AuthPolicyInterface> {
-    if (input === undefined) return {strategies: []};
-    if (typeof input === "string") return {strategies: [input]};
-    if (Array.isArray(input)) return {strategies: input};
-    const strategies = typeof input.strategies === "string"
-        ? [input.strategies]
-        : input.strategies ?? [];
+    if (input === undefined) return { strategies: [] };
+    if (typeof input === "string") return { strategies: [input] };
+    if (Array.isArray(input)) return { strategies: input };
+    const strategies = typeof input.strategies === "string" ? [input.strategies] : (input.strategies ?? []);
     return {
         strategies,
         optional: input.optional,
@@ -44,11 +36,7 @@ function normalizeOptions(input?: string | string[] | AuthenticateOptions): Part
     };
 }
 
-function applyPolicy(
-    target: any,
-    propertyKey: string | undefined,
-    policy: Partial<AuthPolicyInterface>,
-): void {
+function applyPolicy(target: any, propertyKey: string | undefined, policy: Partial<AuthPolicyInterface>): void {
     if (propertyKey) setRouteAuthPolicy(target, propertyKey, policy);
     else setClassAuthPolicy(target, policy);
 }
@@ -68,9 +56,10 @@ export function Authenticate(
     strategiesOrOptions?: string | string[] | AuthenticateOptions,
     maybeOptions: Omit<AuthenticateOptions, "strategies"> = {},
 ) {
-    const direct = typeof strategiesOrOptions === "object" && !Array.isArray(strategiesOrOptions)
-        ? strategiesOrOptions
-        : {...maybeOptions, strategies: strategiesOrOptions as string | string[] | undefined};
+    const direct =
+        typeof strategiesOrOptions === "object" && !Array.isArray(strategiesOrOptions)
+            ? strategiesOrOptions
+            : { ...maybeOptions, strategies: strategiesOrOptions as string | string[] | undefined };
     const policy = normalizeOptions(direct);
     return (target: any, propertyKey?: string) => applyPolicy(target, propertyKey, policy);
 }
@@ -91,14 +80,14 @@ export function Public() {
 /** Require one or more roles. Authentication is implied. */
 export function Roles(...roles: string[]) {
     return (target: any, propertyKey?: string) => {
-        applyPolicy(target, propertyKey, {roles});
+        applyPolicy(target, propertyKey, { roles });
     };
 }
 
 /** Require one or more scopes. Authentication is implied. */
 export function Scopes(...scopes: string[]) {
     return (target: any, propertyKey?: string) => {
-        applyPolicy(target, propertyKey, {scopes});
+        applyPolicy(target, propertyKey, { scopes });
     };
 }
 
@@ -107,14 +96,11 @@ export function Scopes(...scopes: string[]) {
  * into a handler argument.
  */
 export function CurrentUser(): ParameterDecorator {
-    return createRouteParametrableDecorator(
-        Parametrable.CUSTOM,
-        (context: any): AuthPrincipal | null => {
-            const cached = context?.state?.auth?.result?.principal;
-            if (cached !== undefined) return cached;
-            return AuthManager.current.principal(context) ?? null;
-        },
-    )() as ParameterDecorator;
+    return createRouteParametrableDecorator(Parametrable.CUSTOM, (context: any): AuthPrincipal | null => {
+        const cached = context?.state?.auth?.result?.principal;
+        if (cached !== undefined) return cached;
+        return AuthManager.current.principal(context) ?? null;
+    })() as ParameterDecorator;
 }
 
 /**
@@ -154,12 +140,16 @@ export function AuthStrategy(
         const extract = (context: any) => {
             switch (type) {
                 case "api-key":
-                    return extractCustomHeader(context, options.header ?? "x-api-key")
-                        ?? (options.query ? extractQuery(context, options.query) : undefined);
+                    return (
+                        extractCustomHeader(context, options.header ?? "x-api-key") ??
+                        (options.query ? extractQuery(context, options.query) : undefined)
+                    );
                 case "jwt":
                 case "bearer":
-                    return extractBearer(context, options.header ?? "authorization")
-                        ?? (options.query ? extractQuery(context, options.query) : undefined);
+                    return (
+                        extractBearer(context, options.header ?? "authorization") ??
+                        (options.query ? extractQuery(context, options.query) : undefined)
+                    );
                 case "session":
                     return options.cookie ? extractCookie(context, options.cookie) : undefined;
                 case "local":
@@ -167,7 +157,9 @@ export function AuthStrategy(
                 default:
                     return options.header
                         ? extractCustomHeader(context, options.header)
-                        : (options.query ? extractQuery(context, options.query) : undefined);
+                        : options.query
+                          ? extractQuery(context, options.query)
+                          : undefined;
             }
         };
 
@@ -180,20 +172,20 @@ export function AuthStrategy(
             extract,
             async authenticate(context: any, credential: any) {
                 const instance: any = Injection.get(name);
-                if (!instance) return {success: false, reason: "error" as const};
+                if (!instance) return { success: false, reason: "error" as const };
                 try {
                     if (typeof instance.authenticate === "function") {
                         return await instance.authenticate(context, credential);
                     }
                     if (typeof instance.verify === "function") {
                         const result = await instance.verify(credential.token ?? credential, context);
-                        if (!result) return {success: false, reason: "invalid" as const};
+                        if (!result) return { success: false, reason: "invalid" as const };
                         if (typeof result === "object" && "success" in result) return result;
-                        return {success: true, principal: {...result, strategy: name}};
+                        return { success: true, principal: { ...result, strategy: name } };
                     }
-                    return {success: false, reason: "error" as const};
+                    return { success: false, reason: "error" as const };
                 } catch (error) {
-                    return {success: false, reason: "error" as const, error};
+                    return { success: false, reason: "error" as const, error };
                 }
             },
         };

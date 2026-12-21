@@ -20,7 +20,7 @@ export const PORT_TOKENS = {
     integrations: "raiton:port:integrations",
 } as const;
 
-export type PortToken = typeof PORT_TOKENS[keyof typeof PORT_TOKENS];
+export type PortToken = (typeof PORT_TOKENS)[keyof typeof PORT_TOKENS];
 
 export interface NotificationMessage {
     to: string | string[];
@@ -55,10 +55,14 @@ export interface StoredObject {
 }
 
 export interface StoragePort {
-    put(key: string, body: Uint8Array | string, options?: {contentType?: string; metadata?: Record<string, unknown>}): Promise<StoredObject>;
+    put(
+        key: string,
+        body: Uint8Array | string,
+        options?: { contentType?: string; metadata?: Record<string, unknown> },
+    ): Promise<StoredObject>;
     get(key: string): Promise<Uint8Array>;
     delete(key: string): Promise<boolean>;
-    url(key: string, options?: {expiresIn?: number}): Promise<string>;
+    url(key: string, options?: { expiresIn?: number }): Promise<string>;
     list(prefix?: string): Promise<StoredObject[]>;
 }
 
@@ -76,7 +80,11 @@ export interface SearchHit<T = SearchDocument> {
 export interface SearchPort {
     index(name: string, documents: SearchDocument[]): Promise<void>;
     delete(name: string, ids: string[]): Promise<void>;
-    search<T = SearchDocument>(name: string, query: string, options?: {filter?: Record<string, unknown>; limit?: number}): Promise<SearchHit<T>[]>;
+    search<T = SearchDocument>(
+        name: string,
+        query: string,
+        options?: { filter?: Record<string, unknown>; limit?: number },
+    ): Promise<SearchHit<T>[]>;
 }
 
 export interface PaymentIntent {
@@ -89,7 +97,12 @@ export interface PaymentIntent {
 }
 
 export interface PaymentsPort {
-    createIntent(input: {amount: number; currency: string; customerId?: string; metadata?: Record<string, unknown>}): Promise<PaymentIntent>;
+    createIntent(input: {
+        amount: number;
+        currency: string;
+        customerId?: string;
+        metadata?: Record<string, unknown>;
+    }): Promise<PaymentIntent>;
     refund(intentId: string, amount?: number): Promise<PaymentIntent>;
     getIntent(intentId: string): Promise<PaymentIntent | undefined>;
 }
@@ -120,7 +133,7 @@ export interface WebhookDelivery {
 }
 
 export interface WebhooksPort {
-    deliver(event: string, payload: unknown, options?: {endpoint?: string}): Promise<WebhookDelivery>;
+    deliver(event: string, payload: unknown, options?: { endpoint?: string }): Promise<WebhookDelivery>;
     replay(deliveryId: string): Promise<WebhookDelivery>;
     list(event?: string): Promise<WebhookDelivery[]>;
 }
@@ -154,9 +167,15 @@ export interface AnalyticsPort {
 export interface IntegrationConnector {
     readonly name: string;
     readonly provider: string;
-    authorize?(input: {redirectUri?: string; scopes?: string[]}): Promise<{url: string; state?: string}>;
-    request<T = unknown>(input: {method: string; path: string; body?: unknown; headers?: Record<string, string>; query?: Record<string, unknown>}): Promise<T>;
-    health?(): Promise<{status: "ok" | "degraded" | "down"; message?: string}>;
+    authorize?(input: { redirectUri?: string; scopes?: string[] }): Promise<{ url: string; state?: string }>;
+    request<T = unknown>(input: {
+        method: string;
+        path: string;
+        body?: unknown;
+        headers?: Record<string, string>;
+        query?: Record<string, unknown>;
+    }): Promise<T>;
+    health?(): Promise<{ status: "ok" | "degraded" | "down"; message?: string }>;
 }
 
 export interface IntegrationsPort {

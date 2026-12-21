@@ -1,12 +1,12 @@
 import "reflect-metadata";
-import {afterEach, describe, expect, it} from "bun:test";
-import {validateConfig, getConfigJsonSchema} from "../source/core/config/schema.ts";
-import {resolvePqcConfig} from "../source/core/pqc/config.ts";
-import {PqcRuntime} from "../source/core/pqc/runtime.ts";
-import {NoblePqcProvider} from "../source/core/pqc/noble-provider.ts";
-import {Vault} from "../source/core/vault/vault.ts";
-import {LocalKeyProvider} from "../source/core/vault/local-provider.ts";
-import {PQC_SCHEME_IDS, PQC_SIGNATURE_ALGORITHMS} from "../source/core/pqc/constants.ts";
+import { afterEach, describe, expect, it } from "bun:test";
+import { validateConfig, getConfigJsonSchema } from "../source/core/config/schema.ts";
+import { resolvePqcConfig } from "../source/core/pqc/config.ts";
+import { PqcRuntime } from "../source/core/pqc/runtime.ts";
+import { NoblePqcProvider } from "../source/core/pqc/noble-provider.ts";
+import { Vault } from "../source/core/vault/vault.ts";
+import { LocalKeyProvider } from "../source/core/vault/local-provider.ts";
+import { PQC_SCHEME_IDS, PQC_SIGNATURE_ALGORITHMS } from "../source/core/pqc/constants.ts";
 
 afterEach(async () => {
     await PqcRuntime.reset();
@@ -40,30 +40,28 @@ describe("PQC configuration", () => {
     });
 
     it("rejects an unknown scheme with the supported list", () => {
-        const result = validateConfig({rootDir: "./source", pqc: {defaultScheme: "rsa-2048"}});
+        const result = validateConfig({ rootDir: "./source", pqc: { defaultScheme: "rsa-2048" } });
         expect(result.valid).toBe(false);
-        const error = result.errors.find(item => item.field === "pqc.defaultScheme")!;
+        const error = result.errors.find((item) => item.field === "pqc.defaultScheme")!;
         expect(error.message).toContain(PQC_SCHEME_IDS[0]);
     });
 
     it("rejects an unknown signature algorithm with the supported list", () => {
-        const result = validateConfig({rootDir: "./source", pqc: {defaultSignature: "ecdsa"}});
+        const result = validateConfig({ rootDir: "./source", pqc: { defaultSignature: "ecdsa" } });
         expect(result.valid).toBe(false);
-        const error = result.errors.find(item => item.field === "pqc.defaultSignature")!;
+        const error = result.errors.find((item) => item.field === "pqc.defaultSignature")!;
         expect(error.message).toContain(PQC_SIGNATURE_ALGORITHMS[0]);
     });
 
     it("rejects invalid payload limits and non-boolean flags", () => {
         const result = validateConfig({
             rootDir: "./source",
-            pqc: {enabled: "yes", enforceHybrid: "no", maxPayloadBytes: 0},
+            pqc: { enabled: "yes", enforceHybrid: "no", maxPayloadBytes: 0 },
         });
         expect(result.valid).toBe(false);
-        expect(result.errors.map(error => error.field)).toEqual(expect.arrayContaining([
-            "pqc.enabled",
-            "pqc.enforceHybrid",
-            "pqc.maxPayloadBytes",
-        ]));
+        expect(result.errors.map((error) => error.field)).toEqual(
+            expect.arrayContaining(["pqc.enabled", "pqc.enforceHybrid", "pqc.maxPayloadBytes"]),
+        );
     });
 
     it("publishes the pqc section in the JSON schema", () => {
@@ -75,7 +73,7 @@ describe("PQC configuration", () => {
     it("does nothing when disabled: no provider, no key lookup, strict get() error", async () => {
         const provider = new NoblePqcProvider();
         expect(provider.capabilities().kem).toEqual(["x25519"]);
-        const result = await PqcRuntime.configure({enabled: false});
+        const result = await PqcRuntime.configure({ enabled: false });
         expect(result).toBeNull();
         expect(PqcRuntime.has()).toBe(false);
         try {
@@ -88,13 +86,16 @@ describe("PQC configuration", () => {
 
     it("becomes available after explicit configuration", async () => {
         const vault = new Vault({
-            provider: new LocalKeyProvider({masterKey: "config-key-at-least-32-characters", keyPrefix: "config"}),
+            provider: new LocalKeyProvider({ masterKey: "config-key-at-least-32-characters", keyPrefix: "config" }),
         });
-        const service = await PqcRuntime.configure({
-            enabled: true,
-            defaultKeyId: "configured",
-            maxPayloadBytes: 256,
-        }, {vault});
+        const service = await PqcRuntime.configure(
+            {
+                enabled: true,
+                defaultKeyId: "configured",
+                maxPayloadBytes: 256,
+            },
+            { vault },
+        );
         expect(service).not.toBeNull();
         expect(PqcRuntime.has()).toBe(true);
         expect(PqcRuntime.get()).toBe(service!);
@@ -103,7 +104,7 @@ describe("PQC configuration", () => {
 
     it("rejects creating a service while disabled", async () => {
         try {
-            await PqcRuntime.create({enabled: false});
+            await PqcRuntime.create({ enabled: false });
             throw new Error("should have failed");
         } catch (error: any) {
             expect(error.code).toBe("PQC_DISABLED");

@@ -1,5 +1,5 @@
-import type {DebugExplanation, DebugJournalEntry, DebugValidationIssue} from "./types.ts";
-import {DEBUG_SCHEMA_VERSION, DebugSchemaVersionError, isSupportedDebugSchemaVersion} from "./types.ts";
+import type { DebugExplanation, DebugJournalEntry, DebugValidationIssue } from "./types.ts";
+import { DEBUG_SCHEMA_VERSION, DebugSchemaVersionError, isSupportedDebugSchemaVersion } from "./types.ts";
 
 function issueHint(issues: DebugValidationIssue[]): string {
     if (!issues.length) return "Retry the request after fixing the reported field.";
@@ -10,7 +10,7 @@ function issueHint(issues: DebugValidationIssue[]): string {
     return `Fix ${field}.${expected}${received} The handler was not executed.`;
 }
 
-function rootCause(entry: DebugJournalEntry): {code: string; message: string; hint: string} {
+function rootCause(entry: DebugJournalEntry): { code: string; message: string; hint: string } {
     const validation = entry.validation;
     if (validation && validation.ok === false) {
         const issues = validation.issues ?? [];
@@ -98,7 +98,9 @@ function nextActions(entry: DebugJournalEntry): string[] {
     } else {
         actions.push(`raiton call ${method} ${route} --example default`);
     }
-    actions.push(`raiton call --replay ${entry.requestId}${["GET", "HEAD", "OPTIONS"].includes(method) ? "" : " --force"}`);
+    actions.push(
+        `raiton call --replay ${entry.requestId}${["GET", "HEAD", "OPTIONS"].includes(method) ? "" : " --force"}`,
+    );
     if (entry.response.status === 404) actions.push("raiton routes");
     return actions;
 }
@@ -107,10 +109,7 @@ function nextActions(entry: DebugJournalEntry): string[] {
  * Reconstruct the timeline, root cause and next actions from a journal entry.
  * Pure function: no I/O, no side effect.
  */
-export function explainEntry(
-    entry: DebugJournalEntry,
-    options: {verbose?: boolean} = {},
-): DebugExplanation {
+export function explainEntry(entry: DebugJournalEntry, options: { verbose?: boolean } = {}): DebugExplanation {
     if (!isSupportedDebugSchemaVersion(entry.schemaVersion)) {
         throw new DebugSchemaVersionError(entry.schemaVersion);
     }
@@ -125,18 +124,18 @@ export function explainEntry(
             durationMs: entry.response.durationMs,
             startedAt: entry.startedAt,
         },
-        ...(entry.source ? {source: entry.source} : {}),
+        ...(entry.source ? { source: entry.source } : {}),
         timeline: entry.timeline ?? [],
         diagnosis: {
             code: cause.code,
             rootCause: cause.message,
             issues: entry.validation?.issues ?? [],
             hint: cause.hint,
-            ...(entry.error?.location ? {location: entry.error.location} : {}),
-            ...(entry.error?.stack?.length ? {stack: entry.error.stack} : {}),
+            ...(entry.error?.location ? { location: entry.error.location } : {}),
+            ...(entry.error?.stack?.length ? { stack: entry.error.stack } : {}),
         },
         nextActions: nextActions(entry),
-        ...(entry.stale ? {stale: true} : {}),
+        ...(entry.stale ? { stale: true } : {}),
     };
 
     if (options.verbose) {
@@ -149,10 +148,14 @@ export function explainEntry(
 
 export function explainHuman(explanation: DebugExplanation): string {
     const lines: string[] = [];
-    lines.push(`${explanation.request.method} ${explanation.request.route} → ${explanation.request.status} (${explanation.request.durationMs}ms)`);
+    lines.push(
+        `${explanation.request.method} ${explanation.request.route} → ${explanation.request.status} (${explanation.request.durationMs}ms)`,
+    );
     lines.push(`request_id: ${explanation.requestId}`);
     if (explanation.source) {
-        lines.push(`source:     ${explanation.source.file}${explanation.source.line ? `:${explanation.source.line}` : ""} (${explanation.source.controller}.${explanation.source.handler})`);
+        lines.push(
+            `source:     ${explanation.source.file}${explanation.source.line ? `:${explanation.source.line}` : ""} (${explanation.source.controller}.${explanation.source.handler})`,
+        );
         const ownership = explanation.source.package ?? explanation.source.module ?? explanation.source.origin;
         if (ownership) lines.push(`owner:      ${ownership}`);
     }
@@ -168,16 +171,18 @@ export function explainHuman(explanation: DebugExplanation): string {
     for (const issue of explanation.diagnosis.issues) {
         lines.push(
             `  - ${issue.path} (${issue.code}): ${issue.message}` +
-            (issue.expected ? ` expected ${issue.expected}` : "") +
-            (issue.received !== undefined ? ` received ${issue.received}` : "") +
-            (issue.location ? ` at ${issue.location}` : ""),
+                (issue.expected ? ` expected ${issue.expected}` : "") +
+                (issue.received !== undefined ? ` received ${issue.received}` : "") +
+                (issue.location ? ` at ${issue.location}` : ""),
         );
     }
     if (explanation.timeline.length) {
         lines.push("");
         lines.push("timeline:");
         for (const step of explanation.timeline) {
-            lines.push(`  - ${step.step}: ${step.result ?? "ok"}${step.durationMs !== undefined ? ` (${step.durationMs}ms)` : ""}${step.detail ? ` — ${step.detail}` : ""}`);
+            lines.push(
+                `  - ${step.step}: ${step.result ?? "ok"}${step.durationMs !== undefined ? ` (${step.durationMs}ms)` : ""}${step.detail ? ` — ${step.detail}` : ""}`,
+            );
         }
     }
     if (explanation.nextActions.length) {

@@ -1,5 +1,5 @@
-import {Logger} from "@protorians/logger";
-import {docsUrl} from "../docs.ts";
+import { Logger } from "@protorians/logger";
+import { docsUrl } from "../docs.ts";
 
 /** Version of the stable CLI JSON envelope. */
 export const CLI_JSON_SCHEMA_VERSION = "1.0.0";
@@ -50,30 +50,34 @@ export class CliError extends Error {
             message: this.message,
             hint: this.hint,
             docsUrl: this.docsUrl,
-            ...(this.location ? {location: this.location} : {}),
-            ...(this.details !== undefined ? {details: this.details} : {}),
+            ...(this.location ? { location: this.location } : {}),
+            ...(this.details !== undefined ? { details: this.details } : {}),
         };
     }
 }
 
 export function fail(error: unknown, json = false): void {
-    const cliError = error instanceof CliError
-        ? error
-        : new CliError(
-            error instanceof Error ? error.message : String(error),
-            {
-                code: "COMMAND_FAILED",
-                hint: "Check the command arguments and the project configuration.",
-                exitCode: ExitCode.USAGE,
-            },
-        );
+    const cliError =
+        error instanceof CliError
+            ? error
+            : new CliError(error instanceof Error ? error.message : String(error), {
+                  code: "COMMAND_FAILED",
+                  hint: "Check the command arguments and the project configuration.",
+                  exitCode: ExitCode.USAGE,
+              });
 
     if (json) {
-        process.stdout.write(JSON.stringify({
-            error: true,
-            schemaVersion: CLI_JSON_SCHEMA_VERSION,
-            ...cliError.toJSON(),
-        }, null, 2) + "\n");
+        process.stdout.write(
+            JSON.stringify(
+                {
+                    error: true,
+                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                    ...cliError.toJSON(),
+                },
+                null,
+                2,
+            ) + "\n",
+        );
     } else if (cliError.code === "CANCELLED") {
         // A user declining a prompt is not a failure: keep the output quiet and
         // exit successfully so scripts can tell cancellation from an error.
@@ -108,7 +112,9 @@ export async function silenceStdout<T>(callable: () => Promise<T> | T): Promise<
     const originalLog = console.log;
 
     const redirect = (...args: any[]) => {
-        process.stderr.write(args.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" ") + "\n");
+        process.stderr.write(
+            args.map((value) => (typeof value === "string" ? value : JSON.stringify(value))).join(" ") + "\n",
+        );
     };
 
     (process.stdout as any).write = (chunk: any, encoding?: any, callback?: any) => {
@@ -143,7 +149,9 @@ export function jsonEventStream(): JsonEventStream {
     let restored = false;
 
     const redirect = (...args: any[]) => {
-        process.stderr.write(args.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" ") + "\n");
+        process.stderr.write(
+            args.map((value) => (typeof value === "string" ? value : JSON.stringify(value))).join(" ") + "\n",
+        );
     };
 
     (process.stdout as any).write = (chunk: any, encoding?: any, callback?: any) => {
@@ -156,7 +164,7 @@ export function jsonEventStream(): JsonEventStream {
 
     return {
         emit(event) {
-            originalWrite(JSON.stringify({schemaVersion: CLI_JSON_SCHEMA_VERSION, ...event}) + "\n");
+            originalWrite(JSON.stringify({ schemaVersion: CLI_JSON_SCHEMA_VERSION, ...event }) + "\n");
         },
         write(line) {
             originalWrite(line.endsWith("\n") ? line : `${line}\n`);
@@ -179,13 +187,10 @@ export function ensureNonInteractive(required: Record<string, any>): void {
         .filter(([, value]) => value === undefined || value === null || value === "")
         .map(([key]) => key);
     if (missing.length) {
-        throw new CliError(
-            `Missing required option(s): ${missing.join(", ")}`,
-            {
-                code: "MISSING_OPTION",
-                hint: `Provide ${missing.map(key => `--${key}`).join(", ")} in non-interactive mode.`,
-                exitCode: ExitCode.USAGE,
-            },
-        );
+        throw new CliError(`Missing required option(s): ${missing.join(", ")}`, {
+            code: "MISSING_OPTION",
+            hint: `Provide ${missing.map((key) => `--${key}`).join(", ")} in non-interactive mode.`,
+            exitCode: ExitCode.USAGE,
+        });
     }
 }

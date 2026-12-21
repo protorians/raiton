@@ -9,7 +9,10 @@ function labelKey(labels?: MetricLabels): string {
     const entries = Object.entries(labels)
         .filter(([, value]) => value !== undefined)
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, value]) => `${key}="${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`);
+        .map(
+            ([key, value]) =>
+                `${key}="${String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`,
+        );
     return entries.length ? `{${entries.join(",")}}` : "";
 }
 
@@ -27,7 +30,7 @@ interface HistogramEntry {
     name: string;
     help: string;
     buckets: number[];
-    values: Map<string, {counts: number[]; sum: number; count: number}>;
+    values: Map<string, { counts: number[]; sum: number; count: number }>;
 }
 
 /**
@@ -41,7 +44,7 @@ export class MetricsRegistry {
 
     counter(name: string, help = ""): this {
         const key = metricName(name);
-        if (!this.counters.has(key)) this.counters.set(key, {name: key, help, values: new Map()});
+        if (!this.counters.has(key)) this.counters.set(key, { name: key, help, values: new Map() });
         return this;
     }
 
@@ -49,7 +52,7 @@ export class MetricsRegistry {
         const key = metricName(name);
         let entry = this.counters.get(key);
         if (!entry) {
-            entry = {name: key, help: `${name} counter`, values: new Map()};
+            entry = { name: key, help: `${name} counter`, values: new Map() };
             this.counters.set(key, entry);
         }
         const labelsKey = labelKey(labels);
@@ -85,7 +88,7 @@ export class MetricsRegistry {
         const labelsKey = labelKey(labels);
         let bucketData = entry.values.get(labelsKey);
         if (!bucketData) {
-            bucketData = {counts: new Array(entry.buckets.length).fill(0), sum: 0, count: 0};
+            bucketData = { counts: new Array(entry.buckets.length).fill(0), sum: 0, count: 0 };
             entry.values.set(labelsKey, bucketData);
         }
         bucketData.sum += value;
@@ -103,20 +106,26 @@ export class MetricsRegistry {
 
     snapshot(): Record<string, any> {
         return {
-            counters: Object.fromEntries([...this.counters].map(([name, entry]) => [
-                name,
-                Object.fromEntries(entry.values),
-            ])),
-            histograms: Object.fromEntries([...this.histograms].map(([name, entry]) => [
-                name,
-                {
-                    buckets: entry.buckets,
-                    values: Object.fromEntries([...entry.values].map(([labels, value]) => [labels, {
-                        count: value.count,
-                        sum: value.sum,
-                    }])),
-                },
-            ])),
+            counters: Object.fromEntries(
+                [...this.counters].map(([name, entry]) => [name, Object.fromEntries(entry.values)]),
+            ),
+            histograms: Object.fromEntries(
+                [...this.histograms].map(([name, entry]) => [
+                    name,
+                    {
+                        buckets: entry.buckets,
+                        values: Object.fromEntries(
+                            [...entry.values].map(([labels, value]) => [
+                                labels,
+                                {
+                                    count: value.count,
+                                    sum: value.sum,
+                                },
+                            ]),
+                        ),
+                    },
+                ]),
+            ),
         };
     }
 

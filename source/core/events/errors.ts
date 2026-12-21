@@ -1,6 +1,6 @@
-import {ERROR_CATALOG, errorDocsUrl} from "../../framework/errors/catalog.ts";
-import {HttpStatus} from "../../framework/enums/http-status.enum.ts";
-import type {EventValidationIssue} from "../../types/events.ts";
+import { ERROR_CATALOG, errorDocsUrl } from "../../framework/errors/catalog.ts";
+import { HttpStatus } from "../../framework/enums/http-status.enum.ts";
+import type { EventValidationIssue } from "../../types/events.ts";
 
 export const EVENTS_DOCS_PATH = "user-guide/events/README.md";
 
@@ -161,7 +161,7 @@ export class EventError extends Error {
 
     constructor(code: string, options: EventErrorOptions = {}) {
         const definition = EVENT_ERRORS[code] ?? EVENT_ERRORS.EVENT_CONTRACT_INVALID;
-        super(options.message ?? definition.message, {cause: options.cause});
+        super(options.message ?? definition.message, { cause: options.cause });
         this.name = "EventError";
         this.code = code;
         this.action = options.action ?? definition.action;
@@ -180,11 +180,11 @@ export class EventError extends Error {
             message: this.message,
             action: this.action,
             docsUrl: this.docsUrl,
-            ...(this.details !== undefined ? {details: this.details} : {}),
-            ...(this.location ? {location: this.location} : {}),
-            ...(this.event ? {event: this.event} : {}),
-            ...(this.subscriber ? {subscriber: this.subscriber} : {}),
-            ...(this.transport ? {transport: this.transport} : {}),
+            ...(this.details !== undefined ? { details: this.details } : {}),
+            ...(this.location ? { location: this.location } : {}),
+            ...(this.event ? { event: this.event } : {}),
+            ...(this.subscriber ? { subscriber: this.subscriber } : {}),
+            ...(this.transport ? { transport: this.transport } : {}),
         };
     }
 }
@@ -193,10 +193,7 @@ export function eventError(code: string, options: EventErrorOptions = {}): Event
     return new EventError(code, options);
 }
 
-export function eventValidationError(
-    event: string,
-    issues: EventValidationIssue[],
-): EventError {
+export function eventValidationError(event: string, issues: EventValidationIssue[]): EventError {
     return new EventError("EVENT_PAYLOAD_INVALID", {
         message: `Payload does not match ${event}`,
         details: issues,

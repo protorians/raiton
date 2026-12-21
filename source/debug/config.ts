@@ -1,4 +1,4 @@
-import {RaitonConfig} from "../core/config/config.ts";
+import { RaitonConfig } from "../core/config/config.ts";
 import type {
     DebugCaptureMode,
     DebugConfigInterface,
@@ -6,7 +6,7 @@ import type {
     DebugJournalConfigInterface,
     DebugMcpConfigInterface,
 } from "../types/config.ts";
-import type {ResolvedDebugConfig} from "./types.ts";
+import type { ResolvedDebugConfig } from "./types.ts";
 
 const FALSEY = new Set(["0", "false", "off", "no", "disabled"]);
 const TRUTHY = new Set(["1", "true", "on", "yes", "enabled"]);

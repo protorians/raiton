@@ -1,9 +1,9 @@
 import path from "node:path";
-import type {ApplicationInterface} from "../types/application.ts";
-import type {ProjectManifest} from "../manifest/schema.ts";
-import {DebugCollector} from "./collector.ts";
-import {DebugJournal} from "./journal.ts";
-import type {DebugLogLine, ResolvedDebugConfig} from "./types.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import type { ProjectManifest } from "../manifest/schema.ts";
+import { DebugCollector } from "./collector.ts";
+import { DebugJournal } from "./journal.ts";
+import type { DebugLogLine, ResolvedDebugConfig } from "./types.ts";
 
 const GLOBAL_KEY = "__raitonDebugRuntime";
 const LOG_CAPACITY = 200;
@@ -27,7 +27,7 @@ function createLogBuffer(): DebugLogBuffer {
     return {
         record(level, message) {
             try {
-                lines.push({at: new Date().toISOString(), level, message: maskSecrets(String(message))});
+                lines.push({ at: new Date().toISOString(), level, message: maskSecrets(String(message)) });
                 if (lines.length > LOG_CAPACITY) lines.splice(0, lines.length - LOG_CAPACITY);
             } catch {
                 // Logging must never fail.
@@ -84,7 +84,7 @@ export function configureDebug(options: ConfigureDebugOptions): DebugRuntimeStat
         });
         // Preserve entries across HMR by moving them into the new journal.
         if (previous?.journal) {
-            const retained = previous.journal.recent({limit: options.config.journal.capacity});
+            const retained = previous.journal.recent({ limit: options.config.journal.capacity });
             for (const entry of retained.reverse()) journal.push(entry);
         }
         journal.setBuildId(buildId);
@@ -92,11 +92,11 @@ export function configureDebug(options: ConfigureDebugOptions): DebugRuntimeStat
 
     const collector = journal
         ? new DebugCollector({
-            config: options.config,
-            journal,
-            buildId,
-            development: options.development,
-        })
+              config: options.config,
+              journal,
+              buildId,
+              development: options.development,
+          })
         : undefined;
 
     const state: DebugRuntimeState = {
@@ -170,8 +170,8 @@ export async function loadDebugManifest(refresh = false): Promise<ProjectManifes
     if (!runtime) {
         throw new Error("Debug runtime is not configured");
     }
-    const {generateManifest} = await import("../manifest/manifest.ts");
-    return generateManifest({workdir: runtime.workdir, refresh});
+    const { generateManifest } = await import("../manifest/manifest.ts");
+    return generateManifest({ workdir: runtime.workdir, refresh });
 }
 
 /** Resolve the session-journal file used to bridge short-lived CLI processes. */

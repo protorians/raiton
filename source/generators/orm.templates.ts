@@ -1,8 +1,8 @@
-import {Raiton} from "../core/raiton.ts";
-import {ORM_TYPES, type OrmType} from "../types/orm.ts";
-import type {ArtifactFile} from "./artifact.templates.ts";
+import { Raiton } from "../core/raiton.ts";
+import { ORM_TYPES, type OrmType } from "../types/orm.ts";
+import type { ArtifactFile } from "./artifact.templates.ts";
 
-export {ORM_TYPES, type OrmType};
+export { ORM_TYPES, type OrmType };
 
 export const ORM_GENERATOR_PREFIX = "orm:";
 
@@ -593,12 +593,7 @@ export class SequelizeService {
  */
 export function ormArtifactFiles(orm: OrmType, directory: string): ArtifactFile[] {
     const base = directory.replace(/\/+$/g, "");
-    return [
-        providerFile(orm),
-        repositoryFile(orm),
-        serviceFile(orm),
-        indexFile(orm),
-    ].map(file => ({
+    return [providerFile(orm), repositoryFile(orm), serviceFile(orm), indexFile(orm)].map((file) => ({
         ...file,
         path: base ? `${base}/${file.path}` : file.path,
     }));

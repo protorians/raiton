@@ -1,7 +1,7 @@
 import path from "node:path";
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {assertRelativeDirectory, writeFiles} from "../bin/file-utils.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { assertRelativeDirectory, writeFiles } from "../bin/file-utils.ts";
 import {
     ARTIFACT_TYPES,
     artifactFiles,
@@ -16,14 +16,8 @@ import {
     isOrmGenerator,
     ormArtifactFiles,
 } from "../generators/orm.templates.ts";
-import {RaitonConfig} from "../core/config/config.ts";
-import {
-    canPrompt,
-    promptConfirm,
-    promptInput,
-    promptSelect,
-    withSpinner,
-} from "../bin/cli-ui.ts";
+import { RaitonConfig } from "../core/config/config.ts";
+import { canPrompt, promptConfirm, promptInput, promptSelect, withSpinner } from "../bin/cli-ui.ts";
 
 interface GenerateOptions {
     dryRun?: boolean;
@@ -53,15 +47,22 @@ export default class GenerateCommand extends RaitonCommand {
         this.cli
             .command("generate [type] [name]")
             .alias("g")
-            .description("Generate an artifact or an ORM integration: controller, service, repository, dto, mcp-tool, event, subscriber, plugin, test, resource, command, orm:prisma, orm:drizzle, orm:typeorm, orm:kysely, orm:sequelize")
+            .description(
+                "Generate an artifact or an ORM integration: controller, service, repository, dto, mcp-tool, event, subscriber, plugin, test, resource, command, orm:prisma, orm:drizzle, orm:typeorm, orm:kysely, orm:sequelize",
+            )
             .option("--dry-run", "Print the file plan without writing anything")
             .option("--force", "Overwrite existing files explicitly")
             .option("--json", "Emit a machine-readable result on stdout")
             .action((type: string | undefined, name: string | undefined, options: GenerateOptions) =>
-                this.run(type, name, options).catch(error => fail(error, options.json)));
+                this.run(type, name, options).catch((error) => fail(error, options.json)),
+            );
     }
 
-    private async run(typeInput: string | undefined, nameInput: string | undefined, options: GenerateOptions): Promise<void> {
+    private async run(
+        typeInput: string | undefined,
+        nameInput: string | undefined,
+        options: GenerateOptions,
+    ): Promise<void> {
         await RaitonConfig.sync(this.workdir);
 
         const interactive = canPrompt(options);
@@ -79,12 +80,12 @@ export default class GenerateCommand extends RaitonCommand {
             type = await promptSelect({
                 message: "What do you want to generate?",
                 choices: [
-                    ...ARTIFACT_TYPES.map(value => ({
+                    ...ARTIFACT_TYPES.map((value) => ({
                         name: value,
                         value,
                         description: ARTIFACT_DESCRIPTIONS[value],
                     })),
-                    ...ORM_TYPES.map(orm => ({
+                    ...ORM_TYPES.map((orm) => ({
                         name: `${ORM_GENERATOR_PREFIX}${orm}`,
                         value: `${ORM_GENERATOR_PREFIX}${orm}`,
                         description: `Persistence kit for ${orm}`,
@@ -106,14 +107,14 @@ export default class GenerateCommand extends RaitonCommand {
                 message: isOrmGenerator(type) ? "Target directory" : `Name of the ${type}`,
                 default: isOrmGenerator(type) ? "source/database" : undefined,
                 placeholder: isOrmGenerator(type) ? "source/database" : "users",
-                validate: value => value.trim().length > 0 || "A value is required.",
+                validate: (value) => value.trim().length > 0 || "A value is required.",
                 json: options.json,
             });
         }
 
         const generator = this.resolveGenerator(type, name);
         const files = this.relocate(generator.files);
-        const plan = writeFiles(this.workdir, files, {dryRun: true, force: true});
+        const plan = writeFiles(this.workdir, files, { dryRun: true, force: true });
 
         let force = options.force === true;
         if (plan.conflicts.length && !force && !options.dryRun) {
@@ -134,19 +135,19 @@ export default class GenerateCommand extends RaitonCommand {
         }
 
         const result = options.dryRun
-            ? writeFiles(this.workdir, files, {force, dryRun: true})
+            ? writeFiles(this.workdir, files, { force, dryRun: true })
             : await withSpinner(
-                `Writing ${files.length} file(s)...`,
-                () => writeFiles(this.workdir, files, {force}),
-                {json: options.json, successText: `Generated ${files.length} file(s).`},
-            );
+                  `Writing ${files.length} file(s)...`,
+                  () => writeFiles(this.workdir, files, { force }),
+                  { json: options.json, successText: `Generated ${files.length} file(s).` },
+              );
 
         const payload = {
             schemaVersion: CLI_JSON_SCHEMA_VERSION,
             status: options.dryRun ? "planned" : "generated",
             type: generator.type,
             name: generator.target,
-            ...(generator.orm ? {orm: generator.orm} : {}),
+            ...(generator.orm ? { orm: generator.orm } : {}),
             files: result.files,
             conflicts: result.conflicts,
         };
@@ -166,13 +167,18 @@ export default class GenerateCommand extends RaitonCommand {
             return;
         }
 
-        print(generator.orm
-            ? `Generated ${payload.type} integration in "${payload.name}":`
-            : `Generated ${payload.type} "${payload.name}":`);
+        print(
+            generator.orm
+                ? `Generated ${payload.type} integration in "${payload.name}":`
+                : `Generated ${payload.type} "${payload.name}":`,
+        );
         for (const file of payload.files) print(`  - ${file}`);
     }
 
-    private resolveGenerator(type: string, name: string): {
+    private resolveGenerator(
+        type: string,
+        name: string,
+    ): {
         type: string;
         target: string;
         orm?: string;
@@ -192,7 +198,7 @@ export default class GenerateCommand extends RaitonCommand {
                 if (error instanceof CliError) throw error;
                 throw new CliError(error?.message ?? String(error), {
                     code: "INVALID_OPTION",
-                    hint: `Use ${ORM_TYPES.map(value => `${ORM_GENERATOR_PREFIX}${value}`).join(", ")} followed by a relative directory.`,
+                    hint: `Use ${ORM_TYPES.map((value) => `${ORM_GENERATOR_PREFIX}${value}`).join(", ")} followed by a relative directory.`,
                     exitCode: ExitCode.USAGE,
                 });
             }
@@ -226,10 +232,10 @@ export default class GenerateCommand extends RaitonCommand {
         if (!rootDir || rootDir === "." || rootDir === "./") return files;
 
         const sourceRoot = path.resolve(this.workdir, rootDir);
-        return files.map(file => {
+        return files.map((file) => {
             if (!file.path.startsWith("source/")) return file;
             const absolute = path.join(sourceRoot, file.path.slice("source/".length));
-            return {...file, path: path.relative(this.workdir, absolute)};
+            return { ...file, path: path.relative(this.workdir, absolute) };
         });
     }
 }

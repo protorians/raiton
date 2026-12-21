@@ -1,10 +1,6 @@
-import type {
-    EventEnvelope,
-    OutboxRecordInterface,
-    OutboxStoreInterface,
-} from "../../types/events.ts";
-import {Logger} from "@protorians/logger";
-import {metrics} from "../../framework/observability/metrics.ts";
+import type { EventEnvelope, OutboxRecordInterface, OutboxStoreInterface } from "../../types/events.ts";
+import { Logger } from "@protorians/logger";
+import { metrics } from "../../framework/observability/metrics.ts";
 
 /**
  * Bounded in-memory outbox. Tests and monoliths can use it as-is; a SQL
@@ -14,14 +10,13 @@ import {metrics} from "../../framework/observability/metrics.ts";
 export class MemoryOutboxStore implements OutboxStoreInterface {
     private readonly records = new Map<string, OutboxRecordInterface>();
 
-    constructor(private readonly maxEntries = 10_000) {
-    }
+    constructor(private readonly maxEntries = 10_000) {}
 
     async enqueue(record: OutboxRecordInterface): Promise<void> {
         if (this.records.size >= this.maxEntries && !this.records.has(record.id)) {
             throw new Error(`Memory outbox is full (${this.maxEntries} entries)`);
         }
-        this.records.set(record.id, {...record});
+        this.records.set(record.id, { ...record });
     }
 
     async claim(limit: number): Promise<OutboxRecordInterface[]> {
@@ -33,7 +28,7 @@ export class MemoryOutboxStore implements OutboxStoreInterface {
             record.status = "claimed";
             record.claimedAt = now;
             record.attempts += 1;
-            claimed.push({...record});
+            claimed.push({ ...record });
         }
         return claimed;
     }
@@ -54,10 +49,10 @@ export class MemoryOutboxStore implements OutboxStoreInterface {
     }
 
     async list(): Promise<OutboxRecordInterface[]> {
-        return [...this.records.values()].map(record => ({...record}));
+        return [...this.records.values()].map((record) => ({ ...record }));
     }
 
-    async stats(): Promise<{pending: number; sent: number; failed: number}> {
+    async stats(): Promise<{ pending: number; sent: number; failed: number }> {
         let pending = 0;
         let sent = 0;
         let failed = 0;
@@ -66,7 +61,7 @@ export class MemoryOutboxStore implements OutboxStoreInterface {
             else if (record.status === "failed") failed++;
             else pending++;
         }
-        return {pending, sent, failed};
+        return { pending, sent, failed };
     }
 
     reset(): void {
@@ -77,7 +72,7 @@ export class MemoryOutboxStore implements OutboxStoreInterface {
 export interface OutboxRelayOptions {
     intervalMs?: number;
     batchSize?: number;
-  /** Called after a record is claimed. Must publish the envelope. */
+    /** Called after a record is claimed. Must publish the envelope. */
     publish: (envelope: EventEnvelope) => Promise<unknown>;
 }
 
@@ -94,8 +89,7 @@ export class OutboxRelay {
     constructor(
         private readonly store: OutboxStoreInterface,
         private readonly options: OutboxRelayOptions,
-    ) {
-    }
+    ) {}
 
     get started(): boolean {
         return this.running;
@@ -127,11 +121,13 @@ export class OutboxRelay {
                 try {
                     await this.options.publish(record.envelope);
                     await this.store.markSent(record.id);
-                    metrics.increment("events_outbox_sent_total", {event: record.envelope.name});
+                    metrics.increment("events_outbox_sent_total", { event: record.envelope.name });
                 } catch (error: any) {
                     await this.store.markFailed(record.id, error?.message ?? String(error));
-                    metrics.increment("events_outbox_failed_total", {event: record.envelope.name});
-                    Logger.warn(`[events] outbox publish failed for ${record.envelope.name}: ${error?.message ?? error}`);
+                    metrics.increment("events_outbox_failed_total", { event: record.envelope.name });
+                    Logger.warn(
+                        `[events] outbox publish failed for ${record.envelope.name}: ${error?.message ?? error}`,
+                    );
                 }
             }
         })().finally(() => {

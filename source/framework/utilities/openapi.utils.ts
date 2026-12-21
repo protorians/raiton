@@ -1,4 +1,4 @@
-import type {PluginScope} from "../../core/plugins/scope.ts";
+import type { PluginScope } from "../../core/plugins/scope.ts";
 
 /**
  * Génération OpenAPI paresseuse : l'implémentation (et ses dépendances :
@@ -6,6 +6,6 @@ import type {PluginScope} from "../../core/plugins/scope.ts";
  * démarrage du framework ne paie donc pas ce module.
  */
 export async function generateOpenApiSpec(scope: PluginScope, opts: any): Promise<any> {
-    const {generateOpenApiSpec: generate} = await import("./openapi.utils.impl.ts")
-    return generate(scope, opts)
+    const { generateOpenApiSpec: generate } = await import("./openapi.utils.impl.ts");
+    return generate(scope, opts);
 }

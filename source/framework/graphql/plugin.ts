@@ -1,4 +1,4 @@
-import type {PluginInterface} from "../../types/index.ts";
+import type { PluginInterface } from "../../types/index.ts";
 import type {
     GraphQLConfigInterface,
     GraphQLContextInterface,
@@ -7,26 +7,24 @@ import type {
     GraphQLRequestPayload,
     GraphQLSelectionNode,
 } from "../../types/graphql.ts";
-import {definePlugin} from "../../core/plugins/index.ts";
-import {RaitonConfig} from "../../core/config/config.ts";
-import {GraphQLRegistry} from "../../core/graphql/registry.ts";
-import {executeGraphQL, GraphQLExecutor, toGraphQLError} from "../../core/graphql/executor.ts";
-import {parseGraphQL, resolveValue} from "../../core/graphql/parser.ts";
-import {GraphQLError, GRAPHQL_ERROR_CODES} from "../../core/graphql/errors.ts";
-import {resolveLimits} from "../../core/graphql/limits.ts";
-import {resolveAuthPolicy} from "../../core/auth/metadata.ts";
-import {AuthManager} from "../../core/auth/manager.ts";
-import {Injection} from "../../core/injection/index.ts";
-import {buildResolverArguments} from "./decorators.ts";
-import {HttpStatus} from "../enums/http-status.enum.ts";
-import {HttpMethod} from "../enums/http-method.enum.ts";
-import {GRAPHQL_CAPABILITIES, resolveSubscriptionTransports} from "../../core/graphql/capabilities.ts";
+import { definePlugin } from "../../core/plugins/index.ts";
+import { RaitonConfig } from "../../core/config/config.ts";
+import { GraphQLRegistry } from "../../core/graphql/registry.ts";
+import { executeGraphQL, GraphQLExecutor, toGraphQLError } from "../../core/graphql/executor.ts";
+import { parseGraphQL, resolveValue } from "../../core/graphql/parser.ts";
+import { GraphQLError, GRAPHQL_ERROR_CODES } from "../../core/graphql/errors.ts";
+import { resolveLimits } from "../../core/graphql/limits.ts";
+import { resolveAuthPolicy } from "../../core/auth/metadata.ts";
+import { AuthManager } from "../../core/auth/manager.ts";
+import { Injection } from "../../core/injection/index.ts";
+import { buildResolverArguments } from "./decorators.ts";
+import { HttpStatus } from "../enums/http-status.enum.ts";
+import { HttpMethod } from "../enums/http-method.enum.ts";
+import { GRAPHQL_CAPABILITIES, resolveSubscriptionTransports } from "../../core/graphql/capabilities.ts";
 
 function isDevelopment(): boolean {
     return Boolean(
-        RaitonConfig.get("develop")
-        || (globalThis as any).__RAITON_DEV__
-        || process.env.NODE_ENV === "development",
+        RaitonConfig.get("develop") || (globalThis as any).__RAITON_DEV__ || process.env.NODE_ENV === "development",
     );
 }
 
@@ -52,9 +50,9 @@ ReactDOM.createRoot(document.getElementById('graphiql')).render(
 }
 
 function hasSelection(selections: GraphQLSelectionNode[], name: string): boolean {
-    return selections.some(selection =>
-        (selection.name === name)
-        || (selection.selections ? hasSelection(selection.selections, name) : false)
+    return selections.some(
+        (selection) =>
+            selection.name === name || (selection.selections ? hasSelection(selection.selections, name) : false),
     );
 }
 
@@ -62,7 +60,7 @@ function isMutationRequest(query: string, operationName?: string): boolean {
     try {
         const document = parseGraphQL(query);
         if (operationName) {
-            return document.operations.find(operation => operation.name === operationName)?.type === "mutation";
+            return document.operations.find((operation) => operation.name === operationName)?.type === "mutation";
         }
         return document.operations.length === 1 && document.operations[0].type === "mutation";
     } catch {
@@ -129,9 +127,7 @@ async function buildContext(request: any, config: GraphQLConfigInterface): Promi
 
 async function readPayload(req: any, config: GraphQLConfigInterface): Promise<GraphQLRequestPayload> {
     const method = String(req.method ?? "GET").toUpperCase();
-    const url = req.state?.url instanceof URL
-        ? req.state.url
-        : new URL(req.url ?? "/", "http://localhost");
+    const url = req.state?.url instanceof URL ? req.state.url : new URL(req.url ?? "/", "http://localhost");
 
     if (method === "GET") {
         const query = url.searchParams.get("query") ?? undefined;
@@ -142,23 +138,15 @@ async function readPayload(req: any, config: GraphQLConfigInterface): Promise<Gr
             try {
                 variables = JSON.parse(variablesRaw);
             } catch {
-                throw new GraphQLError(
-                    GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
-                    "Invalid variables JSON",
-                    400,
-                );
+                throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR, "Invalid variables JSON", 400);
             }
         }
-        return {query, operationName, variables};
+        return { query, operationName, variables };
     }
 
     const body: any = req.body;
     if (body === undefined || body === null) {
-        throw new GraphQLError(
-            GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
-            "A GraphQL request body is required",
-            400,
-        );
+        throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR, "A GraphQL request body is required", 400);
     }
     if (typeof body === "string") {
         const maxBytes = config.maxBodyBytes ?? 1_048_576;
@@ -170,31 +158,26 @@ async function readPayload(req: any, config: GraphQLConfigInterface): Promise<Gr
             );
         }
         const contentType = String(req.headers?.get?.("content-type") ?? "");
-        if (contentType.includes("application/graphql")) return {query: body};
+        if (contentType.includes("application/graphql")) return { query: body };
         try {
             return JSON.parse(body);
         } catch {
-            throw new GraphQLError(
-                GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
-                "Invalid JSON body",
-                400,
-            );
+            throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR, "Invalid JSON body", 400);
         }
     }
     return body as GraphQLRequestPayload;
 }
 
-function singleSubscription(
-    document: ReturnType<typeof parseGraphQL>,
-    operationName: string | undefined,
-) {
+function singleSubscription(document: ReturnType<typeof parseGraphQL>, operationName: string | undefined) {
     const operation = operationName
-        ? document.operations.find(entry => entry.name === operationName)
-        : document.operations.length === 1 ? document.operations[0] : undefined;
+        ? document.operations.find((entry) => entry.name === operationName)
+        : document.operations.length === 1
+          ? document.operations[0]
+          : undefined;
     if (!operation || operation.type !== "subscription") return undefined;
-    const selection = operation.selections.find(entry => entry.kind === "field" && entry.name);
+    const selection = operation.selections.find((entry) => entry.kind === "field" && entry.name);
     if (!selection?.name) return undefined;
-    return {operation, selection};
+    return { operation, selection };
 }
 
 async function handleSubscription(request: any, payload: GraphQLRequestPayload): Promise<Response | undefined> {
@@ -211,13 +194,13 @@ async function handleSubscription(request: any, payload: GraphQLRequestPayload):
             400,
         );
     }
-    const context = await buildContext(request, {enabled: true} as GraphQLConfigInterface);
+    const context = await buildContext(request, { enabled: true } as GraphQLConfigInterface);
     const denied = await authorizeOperation(request, definition);
     if (denied) {
         request.reply.status(denied.statusCode);
-        return new Response(JSON.stringify({data: null, errors: [denied.toPayload()]}), {
+        return new Response(JSON.stringify({ data: null, errors: [denied.toPayload()] }), {
             status: denied.statusCode,
-            headers: {"content-type": "application/json"},
+            headers: { "content-type": "application/json" },
         });
     }
     context.principal = request.state?.principal ?? null;
@@ -232,7 +215,11 @@ async function handleSubscription(request: any, payload: GraphQLRequestPayload):
     const source = instance[definition.propertyKey].apply(instance, invocation);
 
     if (!source || typeof source[Symbol.asyncIterator] !== "function") {
-        throw new GraphQLError(GRAPHQL_ERROR_CODES.INTERNAL_SERVER_ERROR, "Subscription must return an AsyncIterable", 500);
+        throw new GraphQLError(
+            GRAPHQL_ERROR_CODES.INTERNAL_SERVER_ERROR,
+            "Subscription must return an AsyncIterable",
+            500,
+        );
     }
 
     const encoder = new TextEncoder();
@@ -241,14 +228,18 @@ async function handleSubscription(request: any, payload: GraphQLRequestPayload):
             const send = (event: string, data: unknown) => {
                 controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
             };
-            send("next", {data: null});
+            send("next", { data: null });
             try {
                 for await (const value of source as AsyncIterable<any>) {
-                    send("next", {data: {[selected.selection.alias ?? selected.selection.name!]: value}});
+                    send("next", { data: { [selected.selection.alias ?? selected.selection.name!]: value } });
                 }
                 send("complete", {});
             } catch (error: any) {
-                send("error", {errors: [{message: String(error?.message ?? error), extensions: {code: "INTERNAL_SERVER_ERROR"}}]});
+                send("error", {
+                    errors: [
+                        { message: String(error?.message ?? error), extensions: { code: "INTERNAL_SERVER_ERROR" } },
+                    ],
+                });
             } finally {
                 controller.close();
             }
@@ -274,19 +265,11 @@ async function handleRequest(request: any, config: GraphQLConfigInterface): Prom
         if (method === "GET" && resolveToggle(config.graphiql, development, false)) {
             return graphiqlHtml(config.path ?? "/graphql");
         }
-        throw new GraphQLError(
-            GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR,
-            "A GraphQL query is required",
-            400,
-        );
+        throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_VALIDATION_ERROR, "A GraphQL query is required", 400);
     }
 
     if (method === "GET" && isMutationRequest(payload.query, payload.operationName)) {
-        throw new GraphQLError(
-            GRAPHQL_ERROR_CODES.GRAPHQL_MUTATION_VIA_GET,
-            "Mutations are not allowed over GET",
-            405,
-        );
+        throw new GraphQLError(GRAPHQL_ERROR_CODES.GRAPHQL_MUTATION_VIA_GET, "Mutations are not allowed over GET", 405);
     }
 
     const context = await buildContext(request, config);
@@ -295,7 +278,7 @@ async function handleRequest(request: any, config: GraphQLConfigInterface): Prom
         context,
         limits: config.limits,
         introspection,
-        authorize: async operation => {
+        authorize: async (operation) => {
             const denied = await authorizeOperation(request, operation);
             context.principal = request.state?.principal ?? null;
             return denied;
@@ -304,62 +287,63 @@ async function handleRequest(request: any, config: GraphQLConfigInterface): Prom
     return executor.execute(payload);
 }
 
-export const graphqlPlugin = (options: GraphQLConfigInterface = {}): PluginInterface => definePlugin((scope) => {
-    const config: GraphQLConfigInterface = {
-        enabled: true,
-        path: "/graphql",
-        graphiql: "auto",
-        introspection: "auto",
-        ...(RaitonConfig.get("graphql") ?? {}),
-        ...options,
-    };
-    const path = config.path ?? "/graphql";
-    if (config.subscriptions?.enabled) {
-        const transports = resolveSubscriptionTransports(config.subscriptions.transports);
-        config.subscriptions = {...config.subscriptions, transports};
-    }
-
-    const handler = async (request: any) => {
-        try {
-            const accept = String(request.req?.headers?.get?.("accept") ?? "");
-            if (config.subscriptions?.enabled && accept.includes("text/event-stream")) {
-                const payload = await readPayload(request.req ?? request, config);
-                const stream = await handleSubscription(request, payload);
-                if (stream) return stream;
-            }
-            const result = await handleRequest(request, config);
-            request.reply.header("cache-control", "no-store");
-            if (typeof result === "string") {
-                request.reply.type("text/html");
-                return result;
-            }
-            request.reply.type("application/json");
-            return result;
-        } catch (error: any) {
-            const graphError = toGraphQLError(error);
-            request.reply.status(graphError.statusCode);
-            request.reply.type("application/json");
-            return {data: null, errors: [graphError.toPayload()]};
+export const graphqlPlugin = (options: GraphQLConfigInterface = {}): PluginInterface =>
+    definePlugin((scope) => {
+        const config: GraphQLConfigInterface = {
+            enabled: true,
+            path: "/graphql",
+            graphiql: "auto",
+            introspection: "auto",
+            ...(RaitonConfig.get("graphql") ?? {}),
+            ...options,
+        };
+        const path = config.path ?? "/graphql";
+        if (config.subscriptions?.enabled) {
+            const transports = resolveSubscriptionTransports(config.subscriptions.transports);
+            config.subscriptions = { ...config.subscriptions, transports };
         }
-    };
-    (handler as any)._raitonInternal = true;
-    (handler as any)._raitonGraphQL = true;
 
-    scope.get(path, handler);
-    scope.route(HttpMethod.POST, path, handler);
-    scope.route(HttpMethod.OPTIONS, path, async (request: any) => {
-        request.reply.status(HttpStatus.NO_CONTENT);
-        request.reply.header("allow", "GET, POST, OPTIONS");
-        return "";
-    });
-}, "graphql");
+        const handler = async (request: any) => {
+            try {
+                const accept = String(request.req?.headers?.get?.("accept") ?? "");
+                if (config.subscriptions?.enabled && accept.includes("text/event-stream")) {
+                    const payload = await readPayload(request.req ?? request, config);
+                    const stream = await handleSubscription(request, payload);
+                    if (stream) return stream;
+                }
+                const result = await handleRequest(request, config);
+                request.reply.header("cache-control", "no-store");
+                if (typeof result === "string") {
+                    request.reply.type("text/html");
+                    return result;
+                }
+                request.reply.type("application/json");
+                return result;
+            } catch (error: any) {
+                const graphError = toGraphQLError(error);
+                request.reply.status(graphError.statusCode);
+                request.reply.type("application/json");
+                return { data: null, errors: [graphError.toPayload()] };
+            }
+        };
+        (handler as any)._raitonInternal = true;
+        (handler as any)._raitonGraphQL = true;
+
+        scope.get(path, handler);
+        scope.route(HttpMethod.POST, path, handler);
+        scope.route(HttpMethod.OPTIONS, path, async (request: any) => {
+            request.reply.status(HttpStatus.NO_CONTENT);
+            request.reply.header("allow", "GET, POST, OPTIONS");
+            return "";
+        });
+    }, "graphql");
 
 /** GraphQL health/metrics metadata for the manifest and CLI. */
 export function graphqlSnapshot() {
     return {
         ...GraphQLRegistry.snapshot(),
         capabilities: GRAPHQL_CAPABILITIES,
-        operations: GraphQLRegistry.operations().map(operation => ({
+        operations: GraphQLRegistry.operations().map((operation) => ({
             name: operation.name,
             type: operation.type,
             resolver: operation.resolverName,
@@ -368,8 +352,8 @@ export function graphqlSnapshot() {
             roles: operation.roles ?? [],
             scopes: operation.scopes ?? [],
         })),
-        resolvers: GraphQLRegistry.resolvers().map(resolver => resolver.name),
+        resolvers: GraphQLRegistry.resolvers().map((resolver) => resolver.name),
     };
 }
 
-export {resolveLimits, hasSelection, executeGraphQL};
+export { resolveLimits, hasSelection, executeGraphQL };

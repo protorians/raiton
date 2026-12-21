@@ -1,6 +1,6 @@
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {loadProject} from "../bin/project-utils.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { loadProject } from "../bin/project-utils.ts";
 
 interface CommonOptions {
     json?: boolean;
@@ -17,25 +17,25 @@ export default class AuthCommand extends RaitonCommand {
             .command("strategies")
             .description("List the registered authentication strategies")
             .option("--json", "Emit a machine-readable list on stdout")
-            .action((options: CommonOptions) => this.strategies(options).catch(error => fail(error, options.json)));
+            .action((options: CommonOptions) => this.strategies(options).catch((error) => fail(error, options.json)));
 
         command
             .command("routes")
             .description("List the routes protected by an authentication policy")
             .option("--json", "Emit a machine-readable list on stdout")
-            .action((options: CommonOptions) => this.routes(options).catch(error => fail(error, options.json)));
+            .action((options: CommonOptions) => this.routes(options).catch((error) => fail(error, options.json)));
 
         command
             .command("check")
             .description("Validate the authentication configuration")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: CommonOptions) => this.check(options).catch(error => fail(error, options.json)));
+            .action((options: CommonOptions) => this.check(options).catch((error) => fail(error, options.json)));
     }
 
     private async strategies(options: CommonOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
-        const auth = manifest.auth ?? {enabled: false, strategies: [], routes: [], schemes: {}, env: []};
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, enabled: auth.enabled, strategies: auth.strategies};
+        const { manifest } = await loadProject(this.workdir, options.json);
+        const auth = manifest.auth ?? { enabled: false, strategies: [], routes: [], schemes: {}, env: [] };
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, enabled: auth.enabled, strategies: auth.strategies };
         if (options.json) {
             print(payload, true);
             return;
@@ -51,9 +51,9 @@ export default class AuthCommand extends RaitonCommand {
     }
 
     private async routes(options: CommonOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const routes = manifest.auth?.routes ?? [];
-        const payload = {schemaVersion: CLI_JSON_SCHEMA_VERSION, routes};
+        const payload = { schemaVersion: CLI_JSON_SCHEMA_VERSION, routes };
         if (options.json) {
             print(payload, true);
             return;
@@ -71,12 +71,14 @@ export default class AuthCommand extends RaitonCommand {
     }
 
     private async check(options: CommonOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const auth = manifest.auth;
-        const errors: Array<{code: string; strategy?: string; field: string; message: string; hint: string}> = [];
+        const errors: Array<{ code: string; strategy?: string; field: string; message: string; hint: string }> = [];
 
         if (auth?.enabled) {
-            const names = new Set(auth.strategies.filter(strategy => strategy.enabled).map(strategy => strategy.name));
+            const names = new Set(
+                auth.strategies.filter((strategy) => strategy.enabled).map((strategy) => strategy.name),
+            );
             if (auth.defaultStrategy && !names.has(auth.defaultStrategy)) {
                 errors.push({
                     code: "STRATEGY_INVALID",

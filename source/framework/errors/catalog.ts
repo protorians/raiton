@@ -1,6 +1,6 @@
-import {HttpStatus} from "../enums/index.ts";
-import {redactValue} from "../../debug/redaction.ts";
-import {docsUrl} from "../../docs.ts";
+import { HttpStatus } from "../enums/index.ts";
+import { redactValue } from "../../debug/redaction.ts";
+import { docsUrl } from "../../docs.ts";
 
 export interface ErrorCatalogEntry {
     code: string;
@@ -313,11 +313,13 @@ export function errorPayload(code: string, options: ErrorPayloadOptions = {}) {
         message: options.message ?? entry.message,
         docsUrl: options.docsUrl ?? errorDocsUrl(entry.docsPath),
         hint: options.hint ?? entry.hint ?? hintFor(entry.code),
-        ...(options.requestId ? {requestId: options.requestId} : {}),
-        ...(options.details !== undefined ? {details: redactValue(options.details, {keys: options.redact ?? []})} : {}),
-        ...(options.data !== undefined ? {data: redactValue(options.data, {keys: options.redact ?? []})} : {}),
-        ...(options.location ? {location: options.location} : {}),
-        ...(options.stack ? {stack: options.stack} : {}),
+        ...(options.requestId ? { requestId: options.requestId } : {}),
+        ...(options.details !== undefined
+            ? { details: redactValue(options.details, { keys: options.redact ?? [] }) }
+            : {}),
+        ...(options.data !== undefined ? { data: redactValue(options.data, { keys: options.redact ?? [] }) } : {}),
+        ...(options.location ? { location: options.location } : {}),
+        ...(options.stack ? { stack: options.stack } : {}),
     };
     return payload;
 }
@@ -352,10 +354,11 @@ export function enrichErrorPayload(
     requestId?: string,
     options: ErrorPayloadOptions = {},
 ) {
-    const safe = redactValue(payload, {keys: options.redact ?? []});
-    const code = safe?.code
-        ?? (typeof safe?.errorCode === "string" ? safe.errorCode : undefined)
-        ?? codeForStatus(statusCode ?? safe?.statusCode ?? 500);
+    const safe = redactValue(payload, { keys: options.redact ?? [] });
+    const code =
+        safe?.code ??
+        (typeof safe?.errorCode === "string" ? safe.errorCode : undefined) ??
+        codeForStatus(statusCode ?? safe?.statusCode ?? 500);
     const known = ERROR_CATALOG[code];
     const fallback = catalogEntry(codeForStatus(statusCode ?? safe?.statusCode ?? 500));
     return {
@@ -365,8 +368,8 @@ export function enrichErrorPayload(
         statusCode: safe?.statusCode ?? statusCode ?? known?.status ?? fallback.status,
         docsUrl: safe?.docsUrl ?? errorDocsUrl(known?.docsPath ?? fallback.docsPath),
         hint: safe?.hint ?? options.hint ?? known?.hint ?? hintFor(known?.code ?? code),
-        ...(requestId ? {requestId} : {}),
-        ...(options.location ? {location: options.location} : {}),
-        ...(options.stack ? {stack: options.stack} : {}),
+        ...(requestId ? { requestId } : {}),
+        ...(options.location ? { location: options.location } : {}),
+        ...(options.stack ? { stack: options.stack } : {}),
     };
 }

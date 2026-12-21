@@ -28,7 +28,7 @@ export function base64UrlDecodeBytes(input: string): Uint8Array {
 export async function subtle(): Promise<SubtleCrypto> {
     const globalSubtle = (globalThis as any).crypto?.subtle as SubtleCrypto | undefined;
     if (globalSubtle) return globalSubtle;
-    const {webcrypto} = await import("node:crypto");
+    const { webcrypto } = await import("node:crypto");
     return webcrypto.subtle as unknown as SubtleCrypto;
 }
 
@@ -43,13 +43,10 @@ export async function hmacSign(
 ): Promise<Uint8Array> {
     const webcrypto = await subtle();
     const hash = algorithm === "HS256" ? "SHA-256" : algorithm === "HS384" ? "SHA-384" : "SHA-512";
-    const key = await webcrypto.importKey(
-        "raw",
-        new TextEncoder().encode(secret),
-        {name: "HMAC", hash},
-        false,
-        ["sign", "verify"],
-    );
+    const key = await webcrypto.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash }, false, [
+        "sign",
+        "verify",
+    ]);
     const signature = await webcrypto.sign("HMAC", key, new TextEncoder().encode(data));
     return new Uint8Array(signature);
 }
@@ -71,17 +68,17 @@ export async function verifyHmac(
     return constantTimeEqual(expected, signature);
 }
 
-const ALGORITHM_MAP: Record<string, {name: string; hash?: string}> = {
-    RS256: {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"},
-    RS384: {name: "RSASSA-PKCS1-v1_5", hash: "SHA-384"},
-    RS512: {name: "RSASSA-PKCS1-v1_5", hash: "SHA-512"},
-    PS256: {name: "RSA-PSS", hash: "SHA-256"},
-    PS384: {name: "RSA-PSS", hash: "SHA-384"},
-    PS512: {name: "RSA-PSS", hash: "SHA-512"},
-    ES256: {name: "ECDSA", hash: "SHA-256"},
-    ES384: {name: "ECDSA", hash: "SHA-384"},
-    ES512: {name: "ECDSA", hash: "SHA-512"},
-    EdDSA: {name: "Ed25519"},
+const ALGORITHM_MAP: Record<string, { name: string; hash?: string }> = {
+    RS256: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    RS384: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-384" },
+    RS512: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-512" },
+    PS256: { name: "RSA-PSS", hash: "SHA-256" },
+    PS384: { name: "RSA-PSS", hash: "SHA-384" },
+    PS512: { name: "RSA-PSS", hash: "SHA-512" },
+    ES256: { name: "ECDSA", hash: "SHA-256" },
+    ES384: { name: "ECDSA", hash: "SHA-384" },
+    ES512: { name: "ECDSA", hash: "SHA-512" },
+    EdDSA: { name: "Ed25519" },
 };
 
 export async function verifyJwkSignature(
@@ -94,19 +91,13 @@ export async function verifyJwkSignature(
     if (!spec) return false;
     const webcrypto = await subtle();
 
-    const importParams: any = {name: spec.name};
+    const importParams: any = { name: spec.name };
     if (spec.hash) importParams.hash = spec.hash;
     if (spec.name === "RSA-PSS") importParams.hash = spec.hash;
 
-    const key = await webcrypto.importKey(
-        "jwk",
-        jwk,
-        importParams,
-        false,
-        ["verify"],
-    );
+    const key = await webcrypto.importKey("jwk", jwk, importParams, false, ["verify"]);
 
-    const verifyParams: any = {name: spec.name};
+    const verifyParams: any = { name: spec.name };
     if (spec.name === "RSA-PSS") {
         verifyParams.saltLength = signature.length <= 32 ? 32 : signature.length <= 48 ? 48 : 64;
     }

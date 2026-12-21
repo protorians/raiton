@@ -8,7 +8,7 @@
  * Spec 011 extends the contract additively with post-quantum algorithms and
  * usages. Providers that only know AES-GCM keep working unchanged.
  */
-import type {PqcAlgorithm, PqcKeyUsage, PqcScheme} from "./pqc.ts";
+import type { PqcAlgorithm, PqcKeyUsage, PqcScheme } from "./pqc.ts";
 
 export type VaultKeyStatus = "active" | "retired" | "revoked" | "destroyed";
 
@@ -114,8 +114,8 @@ export interface VaultHealth {
 export interface VaultService {
     readonly provider: VaultKeyProvider;
     encrypt(plaintext: string | Uint8Array, options?: VaultEncryptOptions): Promise<VaultEnvelope>;
-    decrypt(envelope: VaultEnvelope, options?: {aad?: string}): Promise<Uint8Array>;
-    decryptText(envelope: VaultEnvelope, options?: {aad?: string}): Promise<string>;
+    decrypt(envelope: VaultEnvelope, options?: { aad?: string }): Promise<Uint8Array>;
+    decryptText(envelope: VaultEnvelope, options?: { aad?: string }): Promise<string>;
     sign(value: string | Uint8Array, options?: VaultSignOptions): Promise<string>;
     verify(value: string | Uint8Array, signature: string, options?: VaultSignOptions): Promise<boolean>;
     rotate(keyId: string): Promise<VaultKeyRecord>;

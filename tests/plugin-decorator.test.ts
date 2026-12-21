@@ -1,20 +1,20 @@
 import "reflect-metadata";
 import fs from "node:fs";
 import path from "node:path";
-import {afterEach, describe, expect, it} from "bun:test";
-import {Artifacts} from "../source/framework/artifacts.ts";
-import {Plugin} from "../source/framework/decorators/plugin.decorator.ts";
-import {Injectable} from "../source/framework/decorators/injection.decorator.ts";
-import {classifyConstruct} from "../source/core/bridge/classifier.ts";
-import {resolvePlugin} from "../source/core/plugins/metadata.ts";
-import {Application} from "../source/core/application.ts";
-import {Injection} from "../source/core/injection/injection.ts";
-import {ArtifactRegistry} from "../source/core/bridge/registry.ts";
-import {BridgeLoader} from "../source/core/bridge/loader.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {RaitonThread} from "../source/core/thread.ts";
-import {Raiton} from "../source/core/raiton.ts";
-import {introspectProject} from "../source/manifest/introspect.ts";
+import { afterEach, describe, expect, it } from "bun:test";
+import { Artifacts } from "../source/framework/artifacts.ts";
+import { Plugin } from "../source/framework/decorators/plugin.decorator.ts";
+import { Injectable } from "../source/framework/decorators/injection.decorator.ts";
+import { classifyConstruct } from "../source/core/bridge/classifier.ts";
+import { resolvePlugin } from "../source/core/plugins/metadata.ts";
+import { Application } from "../source/core/application.ts";
+import { Injection } from "../source/core/injection/injection.ts";
+import { ArtifactRegistry } from "../source/core/bridge/registry.ts";
+import { BridgeLoader } from "../source/core/bridge/loader.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { RaitonThread } from "../source/core/thread.ts";
+import { Raiton } from "../source/core/raiton.ts";
+import { introspectProject } from "../source/manifest/introspect.ts";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const FRAMEWORK = path.join(ROOT, "source", "framework", "index.ts");
@@ -29,12 +29,12 @@ function fixture(files: Record<string, string>): string {
 
     for (const [name, content] of Object.entries(files)) {
         const filename = path.join(root, name);
-        fs.mkdirSync(path.dirname(filename), {recursive: true});
+        fs.mkdirSync(path.dirname(filename), { recursive: true });
         fs.writeFileSync(filename, content, "utf-8");
     }
 
     const modules = path.join(root, "node_modules");
-    fs.mkdirSync(modules, {recursive: true});
+    fs.mkdirSync(modules, { recursive: true });
     for (const name of ["reflect-metadata"]) {
         const source = path.join(ROOT, "node_modules", name);
         const target = path.join(modules, name);
@@ -64,7 +64,7 @@ function reset() {
 afterEach(() => {
     reset();
     for (const root of temporary.splice(0)) {
-        fs.rmSync(root, {recursive: true, force: true});
+        fs.rmSync(root, { recursive: true, force: true });
     }
 });
 
@@ -77,7 +77,7 @@ describe("plugins par décorateur", () => {
     });
 
     it("expose un constructeur @Plugin comme plugin consommable", () => {
-        @Plugin({name: "unit-decorated-plugin"})
+        @Plugin({ name: "unit-decorated-plugin" })
         class UnitDecoratedPlugin {
             setup() {
                 (globalThis as any).__unitDecoratedPlugin = true;
@@ -95,7 +95,7 @@ describe("plugins par décorateur", () => {
     });
 
     it("enregistre une classe @Plugin passée directement à application.register", () => {
-        @Plugin({name: "unit-register-plugin"})
+        @Plugin({ name: "unit-register-plugin" })
         class UnitRegisterPlugin {
             setup() {
                 (globalThis as any).__unitRegisterPlugin = true;
@@ -103,18 +103,18 @@ describe("plugins par décorateur", () => {
         }
         registered.push("unit-register-plugin");
 
-        const application = new Application({port: 0});
+        const application = new Application({ port: 0 });
         application.register(UnitRegisterPlugin);
 
-        expect(application.plugins.map(plugin => plugin.name)).toContain("unit-register-plugin");
+        expect(application.plugins.map((plugin) => plugin.name)).toContain("unit-register-plugin");
         expect((globalThis as any).__unitRegisterPlugin).toBe(true);
         delete (globalThis as any).__unitRegisterPlugin;
     });
 
     it("découvre et monte un artifact *.plugin.ts par le scan", async () => {
         const root = fixture({
-            "raiton.config.json": JSON.stringify({rootDir: "./source", version: "0.1.0", port: 5898}),
-            "package.json": JSON.stringify({name: "plugin-fixture"}),
+            "raiton.config.json": JSON.stringify({ rootDir: "./source", version: "0.1.0", port: 5898 }),
+            "package.json": JSON.stringify({ name: "plugin-fixture" }),
             "source/main.ts": `
 import "reflect-metadata";
 import {Application} from ${JSON.stringify(CORE)};
@@ -158,16 +158,18 @@ export class AuditController {
 `,
         });
 
-        const {application, manifest} = await introspectProject(root);
+        const { application, manifest } = await introspectProject(root);
 
         expect((globalThis as any).__scannedPlugin).toBe("scanned-plugin");
-        expect(application.plugins.map(plugin => plugin.name)).toContain("audit-plugin");
+        expect(application.plugins.map((plugin) => plugin.name)).toContain("audit-plugin");
 
-        const artifact = ArtifactRegistry.records().find(record => record.kind === "plugin" && record.name === "audit-plugin");
+        const artifact = ArtifactRegistry.records().find(
+            (record) => record.kind === "plugin" && record.name === "audit-plugin",
+        );
         expect(artifact?.origin).toBe("scan");
         expect(artifact?.file?.endsWith("audit.plugin.ts")).toBe(true);
 
-        const route = manifest.routes.find(item => item.path === "/audit/");
+        const route = manifest.routes.find((item) => item.path === "/audit/");
         expect(route?.origin).toBe("scan");
 
         delete (globalThis as any).__scannedPlugin;
@@ -175,8 +177,8 @@ export class AuditController {
 
     it("monte une classe @Plugin déclarée dans le bridge", async () => {
         const root = fixture({
-            "raiton.config.json": JSON.stringify({rootDir: "./source", version: "0.1.0", port: 5897}),
-            "package.json": JSON.stringify({name: "plugin-bridge-fixture"}),
+            "raiton.config.json": JSON.stringify({ rootDir: "./source", version: "0.1.0", port: 5897 }),
+            "package.json": JSON.stringify({ name: "plugin-bridge-fixture" }),
             "source/main.ts": `
 import "reflect-metadata";
 import {Application} from ${JSON.stringify(CORE)};
@@ -200,13 +202,13 @@ export default defineArtifactBridge({
 `,
         });
 
-        const {application} = await introspectProject(root);
+        const { application } = await introspectProject(root);
 
         expect((globalThis as any).__bridgeDecoratedPlugin).toBe(true);
-        expect(application.plugins.map(plugin => plugin.name)).toContain("bridge-decorated-plugin");
+        expect(application.plugins.map((plugin) => plugin.name)).toContain("bridge-decorated-plugin");
 
         const artifact = ArtifactRegistry.records().find(
-            record => record.kind === "plugin" && record.name === "bridge-decorated-plugin",
+            (record) => record.kind === "plugin" && record.name === "bridge-decorated-plugin",
         );
         expect(artifact?.origin).toBe("bridge");
         expect(artifact?.file?.endsWith("bridge.plugin.ts")).toBe(true);
@@ -216,8 +218,8 @@ export default defineArtifactBridge({
 
     it("accepte un descripteur {plugin} avec une classe décorée", async () => {
         const root = fixture({
-            "raiton.config.json": JSON.stringify({rootDir: "./source", version: "0.1.0", port: 5896}),
-            "package.json": JSON.stringify({name: "plugin-descriptor-fixture"}),
+            "raiton.config.json": JSON.stringify({ rootDir: "./source", version: "0.1.0", port: 5896 }),
+            "package.json": JSON.stringify({ name: "plugin-descriptor-fixture" }),
             "source/main.ts": `
 import "reflect-metadata";
 import {Application} from ${JSON.stringify(CORE)};
@@ -241,10 +243,10 @@ export default defineArtifactBridge({
 `,
         });
 
-        const {application} = await introspectProject(root);
+        const { application } = await introspectProject(root);
 
         expect((globalThis as any).__descriptorDecoratedPlugin).toBe(true);
-        expect(application.plugins.map(plugin => plugin.name)).toContain("descriptor-decorated-plugin");
+        expect(application.plugins.map((plugin) => plugin.name)).toContain("descriptor-decorated-plugin");
 
         delete (globalThis as any).__descriptorDecoratedPlugin;
     });

@@ -1,8 +1,8 @@
-import {describe, expect, it} from "bun:test";
-import {DOCS_BASE_URL, docsUrl} from "../source/docs.ts";
-import {errorDocsUrl} from "../source/framework/errors/catalog.ts";
-import {docsUrl as contractDocsUrl} from "../source/contracts/errors.ts";
-import {CliError} from "../source/bin/cli-output.ts";
+import { describe, expect, it } from "bun:test";
+import { DOCS_BASE_URL, docsUrl } from "../source/docs.ts";
+import { errorDocsUrl } from "../source/framework/errors/catalog.ts";
+import { docsUrl as contractDocsUrl } from "../source/contracts/errors.ts";
+import { CliError } from "../source/bin/cli-output.ts";
 
 describe("documentation URLs", () => {
     it("pointe vers la documentation publiée, jamais vers GitHub", () => {

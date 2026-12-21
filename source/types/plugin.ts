@@ -1,22 +1,22 @@
-import type {PluginScope} from "../core/plugins/scope.ts";
-import type {ConstructorType} from "./contruct.ts";
+import type { PluginScope } from "../core/plugins/scope.ts";
+import type { ConstructorType } from "./contruct.ts";
 
-export type PluginCallable = (scope: PluginScope) => Promise<void> | void
+export type PluginCallable = (scope: PluginScope) => Promise<void> | void;
 
 export interface PluginInterface {
-  name?: string
-  setup: PluginCallable
+    name?: string;
+    setup: PluginCallable;
 }
 
 /** Options accepted by the {@link Plugin} class decorator. */
 export interface PluginOptionsInterface {
-  /** Stable registration name. Defaults to the class name. */
-  name?: string
+    /** Stable registration name. Defaults to the class name. */
+    name?: string;
 }
 
 /** Metadata attached to a class decorated with `@Plugin()`. */
 export interface PluginMetadataInterface {
-  name?: string
+    name?: string;
 }
 
 /**
@@ -24,16 +24,16 @@ export interface PluginMetadataInterface {
  * scope used to install routes, middleware and hooks.
  */
 export interface PluginClassInterface {
-  setup(scope: PluginScope): Promise<void> | void
+    setup(scope: PluginScope): Promise<void> | void;
 }
 
 /** Constructor of a class decorated with `@Plugin()`. */
-export type PluginConstructType = ConstructorType<PluginClassInterface>
+export type PluginConstructType = ConstructorType<PluginClassInterface>;
 
 /** Plugin registered on an application, exposed to debug and inspection tooling. */
 export interface RegisteredPluginInterface {
-  name: string;
-  setup?: PluginCallable;
-  /** Class used to create the plugin, when it was declared with `@Plugin()`. */
-  construct?: PluginConstructType;
+    name: string;
+    setup?: PluginCallable;
+    /** Class used to create the plugin, when it was declared with `@Plugin()`. */
+    construct?: PluginConstructType;
 }

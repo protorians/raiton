@@ -19,7 +19,7 @@ function randomId(): string {
 }
 
 function emptyCounts(): QueueCountsInterface {
-    return {waiting: 0, delayed: 0, active: 0, completed: 0, failed: 0, paused: 0, stalled: 0};
+    return { waiting: 0, delayed: 0, active: 0, completed: 0, failed: 0, paused: 0, stalled: 0 };
 }
 
 /**
@@ -51,9 +51,13 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
         const id = options.jobId ?? randomId();
         if (options.deduplicationId) {
             for (const stored of this.jobs.values()) {
-                if (stored.job.queue === queue
-                    && stored.job.opts.deduplicationId === options.deduplicationId
-                    && (stored.job.status === "waiting" || stored.job.status === "active" || stored.job.status === "delayed")) {
+                if (
+                    stored.job.queue === queue &&
+                    stored.job.opts.deduplicationId === options.deduplicationId &&
+                    (stored.job.status === "waiting" ||
+                        stored.job.status === "active" ||
+                        stored.job.status === "delayed")
+                ) {
                     return stored.job;
                 }
             }
@@ -70,7 +74,7 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
             progress: 0,
             attemptsMade: 0,
             timestamp: now,
-            opts: {...options},
+            opts: { ...options },
         };
         this.jobs.set(id, {
             job,
@@ -82,7 +86,7 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
             for (const child of options.children) {
                 const created = await this.add(queue, child.name, child.data, {
                     ...(child.options ?? {}),
-                    parent: {id, queue},
+                    parent: { id, queue },
                 });
                 void created;
             }
@@ -90,7 +94,10 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
         return job;
     }
 
-    async addBulk(queue: string, jobs: Array<{name: string; data: any; options?: JobOptionsInterface}>): Promise<JobInterface[]> {
+    async addBulk(
+        queue: string,
+        jobs: Array<{ name: string; data: any; options?: JobOptionsInterface }>,
+    ): Promise<JobInterface[]> {
         const output: JobInterface[] = [];
         for (const job of jobs) output.push(await this.add(queue, job.name, job.data, job.options));
         return output;
@@ -153,10 +160,13 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
         if (this.paused.has(queue)) return [];
         const now = this.now();
         const candidates = [...this.jobs.values()]
-            .filter(stored =>
-                stored.job.queue === queue
-                && (stored.job.status === "waiting" || stored.job.status === "delayed" || stored.job.status === "stalled")
-                && stored.availableAt <= now
+            .filter(
+                (stored) =>
+                    stored.job.queue === queue &&
+                    (stored.job.status === "waiting" ||
+                        stored.job.status === "delayed" ||
+                        stored.job.status === "stalled") &&
+                    stored.availableAt <= now,
             )
             .sort((left, right) => {
                 const priority = (left.job.opts.priority ?? 0) - (right.job.opts.priority ?? 0);
@@ -198,8 +208,8 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
                     ? backoff.type === "fixed"
                         ? backoff.delay
                         : backoff.type === "linear"
-                            ? backoff.delay * stored.job.attemptsMade
-                            : backoff.delay * Math.pow(2, stored.job.attemptsMade - 1)
+                          ? backoff.delay * stored.job.attemptsMade
+                          : backoff.delay * Math.pow(2, stored.job.attemptsMade - 1)
                     : 0;
                 stored.job.status = "waiting";
                 stored.availableAt = this.now() + delay;
@@ -221,9 +231,9 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
 
     async list(queue: string, status?: JobStatus): Promise<JobInterface[]> {
         return [...this.jobs.values()]
-            .filter(stored => stored.job.queue === queue && (!status || stored.job.status === status))
+            .filter((stored) => stored.job.queue === queue && (!status || stored.job.status === status))
             .sort((left, right) => left.order - right.order)
-            .map(stored => stored.job);
+            .map((stored) => stored.job);
     }
 
     /** Test helper: fail jobs whose lease elapsed (stalled jobs). */
@@ -235,6 +245,6 @@ export class MemoryJobBackend implements JobQueueBackendInterface {
             if (stored.availableAt <= now) ids.push(id);
         }
         if (ids.length) await this.stalled(queue, ids);
-        return ids.map(id => this.jobs.get(id)!.job);
+        return ids.map((id) => this.jobs.get(id)!.job);
     }
 }

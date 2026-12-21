@@ -7,8 +7,8 @@ import {
     writeUpdateCache,
     type CachedRelease,
 } from "./cache.ts";
-import {DEFAULT_REPOSITORY, checkReleaseUpdate, fetchGithubReleases, type GithubRelease} from "./releases.ts";
-import {isNewerVersion, type ReleaseChannel} from "./version.ts";
+import { DEFAULT_REPOSITORY, checkReleaseUpdate, fetchGithubReleases, type GithubRelease } from "./releases.ts";
+import { isNewerVersion, type ReleaseChannel } from "./version.ts";
 
 export interface CheckForUpdatesOptions {
     currentVersion: string;
@@ -39,10 +39,7 @@ export interface UpdateCheckResult {
 
 const CHECK_SCHEMA_VERSION = "1.0.0";
 
-function fromCache(
-    cached: ReturnType<typeof readUpdateCache>,
-    currentVersion: string,
-): UpdateCheckResult {
+function fromCache(cached: ReturnType<typeof readUpdateCache>, currentVersion: string): UpdateCheckResult {
     const latest = cached!.latest;
 
     // The cached result belongs to a previous invocation. Re-evaluate the
@@ -55,9 +52,7 @@ function fromCache(
 
     return {
         schemaVersion: CHECK_SCHEMA_VERSION,
-        status: latest
-            ? updateAvailable ? "update-available" : "up-to-date"
-            : "no-release",
+        status: latest ? (updateAvailable ? "update-available" : "up-to-date") : "no-release",
         channel: cached!.channel,
         currentVersion,
         latest,
@@ -82,11 +77,11 @@ export async function checkForUpdates(options: CheckForUpdatesOptions): Promise<
     const cached = readUpdateCache(cacheFile);
 
     if (
-        useCache
-        && cached
-        && cached.repo === repo
-        && cached.channel === options.channel
-        && isUpdateCacheFresh(cached, options.ttlMs ?? updateCacheTtlMs())
+        useCache &&
+        cached &&
+        cached.repo === repo &&
+        cached.channel === options.channel &&
+        isUpdateCacheFresh(cached, options.ttlMs ?? updateCacheTtlMs())
     ) {
         return fromCache(cached, options.currentVersion);
     }
@@ -99,24 +94,23 @@ export async function checkForUpdates(options: CheckForUpdatesOptions): Promise<
 
     const check = checkReleaseUpdate(options.currentVersion, releases, options.channel);
     const checkedAt = Date.now();
-    const latest = check.latest
-        ? cachedReleaseFromGithub(check.latest, check.breaking)
-        : null;
+    const latest = check.latest ? cachedReleaseFromGithub(check.latest, check.breaking) : null;
 
-    writeUpdateCache({
-        schema: 1,
-        checkedAt,
-        repo,
-        channel: options.channel,
-        currentVersion: options.currentVersion,
-        latest,
-    }, cacheFile);
+    writeUpdateCache(
+        {
+            schema: 1,
+            checkedAt,
+            repo,
+            channel: options.channel,
+            currentVersion: options.currentVersion,
+            latest,
+        },
+        cacheFile,
+    );
 
     return {
         schemaVersion: CHECK_SCHEMA_VERSION,
-        status: latest
-            ? check.updateAvailable ? "update-available" : "up-to-date"
-            : "no-release",
+        status: latest ? (check.updateAvailable ? "update-available" : "up-to-date") : "no-release",
         channel: options.channel,
         currentVersion: options.currentVersion,
         latest,
@@ -138,12 +132,15 @@ export function rememberRelease(options: {
     latest: CachedRelease | null;
     cacheFile?: string;
 }): void {
-    writeUpdateCache({
-        schema: 1,
-        checkedAt: Date.now(),
-        repo: options.repo ?? process.env.RAITON_REPO ?? DEFAULT_REPOSITORY,
-        channel: options.channel,
-        currentVersion: options.currentVersion,
-        latest: options.latest,
-    }, options.cacheFile ?? updateCachePath());
+    writeUpdateCache(
+        {
+            schema: 1,
+            checkedAt: Date.now(),
+            repo: options.repo ?? process.env.RAITON_REPO ?? DEFAULT_REPOSITORY,
+            channel: options.channel,
+            currentVersion: options.currentVersion,
+            latest: options.latest,
+        },
+        options.cacheFile ?? updateCachePath(),
+    );
 }

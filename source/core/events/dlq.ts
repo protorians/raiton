@@ -1,4 +1,4 @@
-import type {DeadLetterRecordInterface, EventEnvelope} from "../../types/events.ts";
+import type { DeadLetterRecordInterface, EventEnvelope } from "../../types/events.ts";
 
 function deadLetterId(): string {
     const cryptoObject: any = (globalThis as any).crypto;
@@ -24,11 +24,11 @@ export function createDeadLetterRecord(options: {
         error: {
             name: error?.name ?? "Error",
             message: error?.message ?? String(error),
-            ...(options.includeStack && error?.stack ? {stack: String(error.stack)} : {}),
+            ...(options.includeStack && error?.stack ? { stack: String(error.stack) } : {}),
         },
         attempts: options.attempts,
         failedAt: new Date().toISOString(),
-        ...(options.replayOf ? {replayOf: options.replayOf} : {}),
+        ...(options.replayOf ? { replayOf: options.replayOf } : {}),
     };
 }
 
@@ -39,8 +39,7 @@ export function createDeadLetterRecord(options: {
 export class DeadLetterQueue {
     private readonly records: DeadLetterRecordInterface[] = [];
 
-    constructor(private readonly maxEntries = 1_000) {
-    }
+    constructor(private readonly maxEntries = 1_000) {}
 
     get size(): number {
         return this.records.length;
@@ -53,17 +52,15 @@ export class DeadLetterQueue {
     }
 
     list(subscriber?: string): DeadLetterRecordInterface[] {
-        return subscriber
-            ? this.records.filter(record => record.subscriber === subscriber)
-            : [...this.records];
+        return subscriber ? this.records.filter((record) => record.subscriber === subscriber) : [...this.records];
     }
 
     get(id: string): DeadLetterRecordInterface | undefined {
-        return this.records.find(record => record.id === id);
+        return this.records.find((record) => record.id === id);
     }
 
     remove(id: string): DeadLetterRecordInterface | undefined {
-        const index = this.records.findIndex(record => record.id === id);
+        const index = this.records.findIndex((record) => record.id === id);
         if (index === -1) return undefined;
         return this.records.splice(index, 1)[0];
     }

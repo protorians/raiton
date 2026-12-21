@@ -1,6 +1,6 @@
-import {ModuleManager} from "../../core/modules/manager.ts";
-import {ModuleRegistry} from "../../core/modules/registry.ts";
-import type {ModuleDefinition} from "../../types/module.ts";
+import { ModuleManager } from "../../core/modules/manager.ts";
+import { ModuleRegistry } from "../../core/modules/registry.ts";
+import type { ModuleDefinition } from "../../types/module.ts";
 
 /**
  * Install modules registered by the scan or the bridge.

@@ -1,6 +1,6 @@
-import type {EventDefinition, EventEnvelope, EventPayload} from "../../types/events.ts";
-import type {CqrsContextInterface} from "../../types/cqrs.ts";
-import type {OutboxStoreInterface} from "../../types/events.ts";
+import type { EventDefinition, EventEnvelope, EventPayload } from "../../types/events.ts";
+import type { CqrsContextInterface } from "../../types/cqrs.ts";
+import type { OutboxStoreInterface } from "../../types/events.ts";
 
 export interface CqrsEventPublisherOptions {
     correlationId?: string;
@@ -19,7 +19,7 @@ export async function publishDomainEvent<E extends EventDefinition<any>>(
     context: CqrsContextInterface,
     options: CqrsEventPublisherOptions = {},
 ): Promise<void> {
-    const {EventBus} = await import("../events/bus.ts");
+    const { EventBus } = await import("../events/bus.ts");
     const bus = EventBus.current;
     await bus.publish(event, payload, {
         correlationId: options.correlationId ?? context.correlationId,

@@ -1,4 +1,4 @@
-import {GenericValuesType} from "../../types/index.ts";
+import { GenericValuesType } from "../../types/index.ts";
 
 export function getType(value: any): GenericValuesType {
     if (typeof value === "string") return "string";
@@ -8,18 +8,18 @@ export function getType(value: any): GenericValuesType {
         if (Number.isInteger(value)) return "int";
         return "float";
     }
-    return (typeof value) as any;
+    return typeof value as any;
 }
 
 export function stabilizeJson<T>(json: string | T | null) {
     if (!json) return {} as T;
 
     switch (typeof json) {
-        case 'string':
+        case "string":
             return JSON.parse(json);
-        case 'object':
+        case "object":
             return json as T;
         default:
-            throw new Error('Invalid JSON format');
+            throw new Error("Invalid JSON format");
     }
 }

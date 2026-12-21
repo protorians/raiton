@@ -1,11 +1,11 @@
-import {ConfigurableInterface} from "../../types/config.ts";
-import {JsonUtil} from "../../framework/utilities/index.ts";
-import {ConfigValidationError, validateConfig} from "./schema.ts";
+import { ConfigurableInterface } from "../../types/config.ts";
+import { JsonUtil } from "../../framework/utilities/index.ts";
+import { ConfigValidationError, validateConfig } from "./schema.ts";
 
 function mergeWithPackage(config: Partial<ConfigurableInterface>, workdir: string) {
     let pkg: any = {};
     try {
-        pkg = JsonUtil.import(workdir + '/package.json');
+        pkg = JsonUtil.import(workdir + "/package.json");
     } catch {
         pkg = {};
     }
@@ -13,8 +13,8 @@ function mergeWithPackage(config: Partial<ConfigurableInterface>, workdir: strin
     const merged = {
         ...config,
         ...(pkg.raitonConfig || {}),
-        rootDir: config.rootDir || pkg.raitonConfig?.rootDir || './',
-        version: config.version || pkg.raitonConfig?.version || pkg.version || '0.0.1',
+        rootDir: config.rootDir || pkg.raitonConfig?.rootDir || "./",
+        version: config.version || pkg.raitonConfig?.version || pkg.version || "0.0.1",
     } as ConfigurableInterface;
 
     const validation = validateConfig(merged);

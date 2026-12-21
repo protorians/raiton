@@ -2,18 +2,10 @@
  * Distributed job queues (spec 008). Bull/BullMQ is an optional dependency:
  * the in-memory backend provides the same contract for tests and development.
  */
-import type {TSchema} from "@sinclair/typebox";
-import type {ConstructorType} from "./contruct.ts";
+import type { TSchema } from "@sinclair/typebox";
+import type { ConstructorType } from "./contruct.ts";
 
-export type JobStatus =
-    | "waiting"
-    | "delayed"
-    | "active"
-    | "completed"
-    | "failed"
-    | "paused"
-    | "stalled"
-    | "unknown";
+export type JobStatus = "waiting" | "delayed" | "active" | "completed" | "failed" | "paused" | "stalled" | "unknown";
 
 export interface QueueRetryBackoffInterface {
     type: "fixed" | "linear" | "exponential";
@@ -38,9 +30,9 @@ export interface JobOptionsInterface {
     /** Deduplication key. Jobs with the same key are coalesced. */
     deduplicationId?: string;
     /** Parent relationship used by flows. */
-    parent?: {id: string; queue: string};
+    parent?: { id: string; queue: string };
     /** Child jobs created together with this job. */
-    children?: Array<{name: string; data: any; options?: JobOptionsInterface}>;
+    children?: Array<{ name: string; data: any; options?: JobOptionsInterface }>;
     /** Arbitrary correlation metadata. */
     metadata?: Record<string, unknown>;
 }
@@ -59,12 +51,12 @@ export interface JobInterface<TData = any, TResult = any> {
     failedReason?: string;
     returnValue?: TResult;
     opts: JobOptionsInterface;
-    parent?: {id: string; queue: string};
+    parent?: { id: string; queue: string };
 }
 
 export interface QueueConfigInterface {
     concurrency?: number;
-    rateLimit?: {max: number; duration: number};
+    rateLimit?: { max: number; duration: number };
     attempts?: number;
     backoff?: QueueRetryBackoffInterface;
     lockDurationMs?: number;
@@ -80,13 +72,13 @@ export interface QueuesConfigInterface {
     /** Defaults to `false`. */
     enabled?: boolean;
     /** Redis connection. `url` accepts a literal in development only. */
-    connection?: {url?: string; urlEnv?: string; prefix?: string};
+    connection?: { url?: string; urlEnv?: string; prefix?: string };
     /** Queue name prefix. @default 'raiton:jobs' */
     prefix?: string;
     defaultJobOptions?: JobOptionsInterface;
     queues?: Record<string, QueueConfigInterface>;
     /** Readiness checks. */
-    health?: {enabled?: boolean; timeoutMs?: number};
+    health?: { enabled?: boolean; timeoutMs?: number };
     /** Bull Board integration, opt-in and protected. */
     board?: {
         enabled?: boolean;
@@ -112,17 +104,10 @@ export interface ProcessorMetadataInterface {
     name: string;
     queue: string;
     processes: ProcessMetadataInterface[];
-    events: Array<{event: WorkerEventName; propertyKey: string}>;
+    events: Array<{ event: WorkerEventName; propertyKey: string }>;
 }
 
-export type WorkerEventName =
-    | "completed"
-    | "failed"
-    | "active"
-    | "stalled"
-    | "error"
-    | "drained"
-    | "progress";
+export type WorkerEventName = "completed" | "failed" | "active" | "stalled" | "error" | "drained" | "progress";
 
 export interface ProcessorRegistrationInterface {
     name: string;
@@ -146,7 +131,9 @@ export interface QueueCountsInterface {
 export interface QueueServiceInterface<TData = any> {
     readonly name: string;
     add(name: string, data: TData, options?: JobOptionsInterface): Promise<JobInterface<TData>>;
-    addBulk(jobs: Array<{name: string; data: TData; options?: JobOptionsInterface}>): Promise<Array<JobInterface<TData>>>;
+    addBulk(
+        jobs: Array<{ name: string; data: TData; options?: JobOptionsInterface }>,
+    ): Promise<Array<JobInterface<TData>>>;
     getJob(id: string): Promise<JobInterface<TData> | undefined>;
     counts(): Promise<QueueCountsInterface>;
     remove(id: string): Promise<boolean>;
@@ -162,7 +149,10 @@ export interface JobQueueBackendInterface {
     connect(): Promise<void>;
     disconnect(): Promise<void>;
     add(queue: string, name: string, data: any, options: JobOptionsInterface): Promise<JobInterface>;
-    addBulk(queue: string, jobs: Array<{name: string; data: any; options?: JobOptionsInterface}>): Promise<JobInterface[]>;
+    addBulk(
+        queue: string,
+        jobs: Array<{ name: string; data: any; options?: JobOptionsInterface }>,
+    ): Promise<JobInterface[]>;
     get(queue: string, id: string): Promise<JobInterface | undefined>;
     counts(queue: string): Promise<QueueCountsInterface>;
     remove(queue: string, id: string): Promise<boolean>;
@@ -182,7 +172,7 @@ export interface WorkerOptionsInterface {
     concurrency?: number;
     lockDurationMs?: number;
     timeoutMs?: number;
-    rateLimit?: {max: number; duration: number};
+    rateLimit?: { max: number; duration: number };
     stalledIntervalMs?: number;
 }
 
@@ -199,7 +189,7 @@ export interface QueueMetricsInterface {
     failed: number;
     retried: number;
     stalled: number;
-    byQueue: Record<string, {added: number; completed: number; failed: number}>;
+    byQueue: Record<string, { added: number; completed: number; failed: number }>;
 }
 
 export interface QueueHarnessInterface {
@@ -213,7 +203,7 @@ export interface QueueHarnessInterface {
 
 export interface QueueProcessorOptionsInterface {
     concurrency?: number;
-    rateLimit?: {max: number; duration: number};
+    rateLimit?: { max: number; duration: number };
     lockDurationMs?: number;
     timeoutMs?: number;
 }
@@ -221,7 +211,7 @@ export interface QueueProcessorOptionsInterface {
 export interface QueueProcessorMetadataOptionsInterface {
     queue?: string;
     concurrency?: number;
-    rateLimit?: {max: number; duration: number};
+    rateLimit?: { max: number; duration: number };
     timeoutMs?: number;
 }
 

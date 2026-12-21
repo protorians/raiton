@@ -1,5 +1,5 @@
-import type {ArtifactBridgeDefinition, ArtifactBridgeEntry} from "../../types/bridge.ts";
-import {BridgeError} from "./diagnostics.ts";
+import type { ArtifactBridgeDefinition, ArtifactBridgeEntry } from "../../types/bridge.ts";
+import { BridgeError } from "./diagnostics.ts";
 
 /**
  * Public helper used by `artifacts.bridge.ts` files.
@@ -11,9 +11,7 @@ import {BridgeError} from "./diagnostics.ts";
 export function defineArtifactBridge(
     definition: ArtifactBridgeDefinition | ArtifactBridgeEntry[],
 ): ArtifactBridgeDefinition {
-    const artifacts = Array.isArray(definition)
-        ? definition
-        : definition?.artifacts;
+    const artifacts = Array.isArray(definition) ? definition : definition?.artifacts;
 
     if (!Array.isArray(artifacts)) {
         throw new BridgeError("BRIDGE_FILE_INVALID_EXPORT", {
@@ -23,13 +21,9 @@ export function defineArtifactBridge(
         });
     }
 
-    return Array.isArray(definition)
-        ? {artifacts}
-        : {...definition, artifacts};
+    return Array.isArray(definition) ? { artifacts } : { ...definition, artifacts };
 }
 
 export function isArtifactBridgeDefinition(value: unknown): value is ArtifactBridgeDefinition {
-    return Boolean(value)
-        && typeof value === "object"
-        && Array.isArray((value as any).artifacts);
+    return Boolean(value) && typeof value === "object" && Array.isArray((value as any).artifacts);
 }

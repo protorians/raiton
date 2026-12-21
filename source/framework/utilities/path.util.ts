@@ -12,8 +12,8 @@ export function getFilename(importMetaUrl: string): string {
 export function getPackageRoot(importMetaUrl: string): string {
     const dirname = getDirname(importMetaUrl);
     // On remonte jusqu'à trouver un package.json ou on remonte d'un niveau si on est dans source/bin ou build/bin
-    if (dirname.endsWith('bin')) {
-        return path.join(dirname, '..');
+    if (dirname.endsWith("bin")) {
+        return path.join(dirname, "..");
     }
     return dirname;
 }

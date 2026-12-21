@@ -1,5 +1,5 @@
-import type {ModuleCapabilityDefinition, ModuleConfig, ModuleDefinition} from "../../types/module.ts";
-import {ModuleError} from "./errors.ts";
+import type { ModuleCapabilityDefinition, ModuleConfig, ModuleDefinition } from "../../types/module.ts";
+import { ModuleError } from "./errors.ts";
 
 export function normalizeCapabilityDefinitions(
     capabilities: ModuleCapabilityDefinition[] | undefined,
@@ -12,13 +12,10 @@ export function normalizeCapabilityDefinitions(
             throw new ModuleError("MODULE_INVALID", "A capability must have a non-empty name");
         }
         if (seen.has(capability.name)) {
-            throw new ModuleError(
-                "MODULE_INVALID",
-                `Capability "${capability.name}" is declared twice`,
-            );
+            throw new ModuleError("MODULE_INVALID", `Capability "${capability.name}" is declared twice`);
         }
         seen.add(capability.name);
-        output.push({...capability});
+        output.push({ ...capability });
     }
     return output;
 }
@@ -31,12 +28,9 @@ export function normalizeCapabilityDefinitions(
  * - an object overrides the declared defaults;
  * - without a selection, capabilities whose `default` is not `false` are on.
  */
-export function resolveCapabilities(
-    definition: ModuleDefinition,
-    config: ModuleConfig = {},
-): Set<string> {
+export function resolveCapabilities(definition: ModuleDefinition, config: ModuleConfig = {}): Set<string> {
     const declared = normalizeCapabilityDefinitions(definition.capabilities);
-    const index = new Map(declared.map(capability => [capability.name, capability]));
+    const index = new Map(declared.map((capability) => [capability.name, capability]));
     const selection = config.capabilities;
 
     const explicitlyEnabled = new Set<string>();
@@ -70,9 +64,7 @@ export function resolveCapabilities(
     const enabled = new Set<string>();
 
     for (const capability of declared) {
-        const selected = selection === undefined
-            ? capability.default === true
-            : explicitlyEnabled.has(capability.name);
+        const selected = selection === undefined ? capability.default === true : explicitlyEnabled.has(capability.name);
         if (selected) enabled.add(capability.name);
     }
 
@@ -127,7 +119,7 @@ export function assertCapabilities(
 
 /** Topological order for module dependencies. */
 export function resolveModuleOrder(definitions: ModuleDefinition[]): ModuleDefinition[] {
-    const index = new Map(definitions.map(definition => [definition.name, definition]));
+    const index = new Map(definitions.map((definition) => [definition.name, definition]));
     const output: ModuleDefinition[] = [];
     const visiting = new Set<string>();
     const visited = new Set<string>();

@@ -5,7 +5,7 @@ import type {
     AuthStrategyInterface,
     AuthStrategyResult,
 } from "../../../types/auth.ts";
-import {resolveVerifier} from "./resolve.ts";
+import { resolveVerifier } from "./resolve.ts";
 
 function readBody(context: AuthRequestContext): Record<string, any> {
     const body: any = context.req?.body;
@@ -25,10 +25,7 @@ function readBody(context: AuthRequestContext): Record<string, any> {
  * Local (username/password) strategy. The password verifier is pluggable: the
  * framework never imposes bcrypt, argon2 or any other hashing algorithm.
  */
-export function createLocalStrategy(
-    name: string,
-    definition: AuthStrategyDefinition,
-): AuthStrategyInterface {
+export function createLocalStrategy(name: string, definition: AuthStrategyDefinition): AuthStrategyInterface {
     const usernameField = definition.usernameField ?? "username";
     const passwordField = definition.passwordField ?? "password";
 
@@ -48,7 +45,7 @@ export function createLocalStrategy(
                 scheme: "Basic",
                 token: String(password),
                 source: "body",
-                data: {[usernameField]: String(username), [passwordField]: String(password)},
+                data: { [usernameField]: String(username), [passwordField]: String(password) },
             };
         },
         async authenticate(context, credential): Promise<AuthStrategyResult> {
@@ -58,8 +55,7 @@ export function createLocalStrategy(
                     success: false,
                     reason: "error",
                     error: new Error(
-                        `Local strategy "${name}" requires a password verifier ` +
-                        `(auth.strategies.${name}.verify).`,
+                        `Local strategy "${name}" requires a password verifier ` + `(auth.strategies.${name}.verify).`,
                     ),
                 };
             }
@@ -69,13 +65,13 @@ export function createLocalStrategy(
                     password: (credential.data?.[passwordField] as string) ?? credential.token ?? "",
                 };
                 const result = await verifier(payload, context as any);
-                if (!result) return {success: false, reason: "invalid"};
+                if (!result) return { success: false, reason: "invalid" };
                 if (typeof result === "object" && "success" in (result as any)) {
                     return result as AuthStrategyResult;
                 }
-                return {success: true, principal: {...(result as any), strategy: name}};
+                return { success: true, principal: { ...(result as any), strategy: name } };
             } catch (error: any) {
-                return {success: false, reason: "invalid", error};
+                return { success: false, reason: "invalid", error };
             }
         },
     };

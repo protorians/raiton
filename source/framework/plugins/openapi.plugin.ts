@@ -1,6 +1,6 @@
-import type {PluginInterface} from "../../types/index.ts";
-import type {ContextInterface} from "../../types/core.ts";
-import type {PluginScope} from "../../core/plugins/scope.ts";
+import type { PluginInterface } from "../../types/index.ts";
+import type { ContextInterface } from "../../types/core.ts";
+import type { PluginScope } from "../../core/plugins/scope.ts";
 
 /**
  * OpenAPI plugin options
@@ -15,7 +15,7 @@ export interface OpenApiOptions {
     /**
      * The HTML string page. A Redoc UI is provided by default.
      */
-    ui?: (config: Omit<OpenApiOptions, 'ui'>, context: ContextInterface) => string;
+    ui?: (config: Omit<OpenApiOptions, "ui">, context: ContextInterface) => string;
 
     /**
      * The endpoint for the raw JSON OpenAPI spec (e.g., '/docs/json')
@@ -90,36 +90,31 @@ export function defaultOpenApiUi(config: Omit<OpenApiOptions, "ui">): string {
 }
 
 function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export function openApiPlugin(options: OpenApiOptions = {}): PluginInterface {
     const opts = {
-        route: '/docs',
-        endpoint: '/docs/json',
-        title: 'API',
-        version: '1.0.0',
-        description: '',
+        route: "/docs",
+        endpoint: "/docs/json",
+        title: "API",
+        version: "1.0.0",
+        description: "",
         termsOfService: undefined,
         contact: undefined,
         license: undefined,
-        ...options
+        ...options,
     };
 
     return {
-        name: 'openapi-plugin',
+        name: "openapi-plugin",
         setup: (scope: PluginScope) => {
-
             if (opts.route) {
                 const ui = opts.ui ?? defaultOpenApiUi;
-                const handler = async ({reply, req, ...context}: ContextInterface) => {
-                    const optionsWithoutUi = {...opts, ui: undefined}
-                    const html = ui(optionsWithoutUi, {reply, req, ...context});
-                    reply.type('text/html');
+                const handler = async ({ reply, req, ...context }: ContextInterface) => {
+                    const optionsWithoutUi = { ...opts, ui: undefined };
+                    const html = ui(optionsWithoutUi, { reply, req, ...context });
+                    reply.type("text/html");
                     return html || defaultOpenApiUi(optionsWithoutUi);
                 };
                 (handler as any)._raitonInternal = true;
@@ -127,15 +122,15 @@ export function openApiPlugin(options: OpenApiOptions = {}): PluginInterface {
             }
 
             if (opts.endpoint) {
-                const handler = async ({reply}: ContextInterface) => {
-                    const {generateOpenApiSpec} = await import("../utilities/openapi.utils.ts")
+                const handler = async ({ reply }: ContextInterface) => {
+                    const { generateOpenApiSpec } = await import("../utilities/openapi.utils.ts");
                     const spec = await generateOpenApiSpec(scope, opts);
-                    reply.type('application/json');
-                    return spec
+                    reply.type("application/json");
+                    return spec;
                 };
                 (handler as any)._raitonInternal = true;
                 scope.get(opts.endpoint, handler);
             }
-        }
+        },
     };
 }

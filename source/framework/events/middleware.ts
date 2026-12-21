@@ -1,6 +1,6 @@
-import {Logger} from "@protorians/logger";
-import type {EventContextInterface, EventMiddlewareType, EventRetryPolicyInterface} from "../../types/events.ts";
-import {resolveRetryPolicy, retryDelay, waitDelay} from "../../core/events/retry.ts";
+import { Logger } from "@protorians/logger";
+import type { EventContextInterface, EventMiddlewareType, EventRetryPolicyInterface } from "../../types/events.ts";
+import { resolveRetryPolicy, retryDelay, waitDelay } from "../../core/events/retry.ts";
 
 export interface EventLoggingMiddlewareOptions {
     /** Log payloads only when explicitly enabled (development only). */
@@ -14,13 +14,13 @@ export function eventLogging(options: EventLoggingMiddlewareOptions = {}): Event
             await next();
             Logger.debug(
                 `[events] handled ${context.name}@${context.version} event_id=${context.id} ` +
-                `subscriber=${context.subscriber} transport=${context.transport} ` +
-                `attempt=${context.attempt} durationMs=${Math.round(performance.now() - started)}`,
+                    `subscriber=${context.subscriber} transport=${context.transport} ` +
+                    `attempt=${context.attempt} durationMs=${Math.round(performance.now() - started)}`,
             );
         } catch (error: any) {
             Logger.error(
                 `[events] failed ${context.name}@${context.version} event_id=${context.id} ` +
-                `subscriber=${context.subscriber}: ${error?.message ?? error}`,
+                    `subscriber=${context.subscriber}: ${error?.message ?? error}`,
             );
             throw error;
         }
@@ -65,7 +65,10 @@ export function eventTimeout(timeoutMs: number): EventMiddlewareType {
             await Promise.race([
                 next(),
                 new Promise<never>((_, reject) => {
-                    timer = setTimeout(() => reject(new Error(`Event middleware timed out after ${timeoutMs}ms`)), timeoutMs);
+                    timer = setTimeout(
+                        () => reject(new Error(`Event middleware timed out after ${timeoutMs}ms`)),
+                        timeoutMs,
+                    );
                 }),
             ]);
         } finally {
@@ -79,4 +82,4 @@ export function eventMiddleware(middleware: EventMiddlewareType): EventMiddlewar
     return middleware;
 }
 
-export type {EventContextInterface, EventMiddlewareType};
+export type { EventContextInterface, EventMiddlewareType };

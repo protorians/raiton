@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import {RaitonConfig} from "../config/config.ts";
-import type {ArtifactBridgeEntry} from "../../types/bridge.ts";
-import type {BridgeDiagnostic} from "../../types/bridge.ts";
-import {bridgeDiagnostic} from "./diagnostics.ts";
-import {readJsonFile, resolvePackageJson} from "./resolver.ts";
+import { RaitonConfig } from "../config/config.ts";
+import type { ArtifactBridgeEntry } from "../../types/bridge.ts";
+import type { BridgeDiagnostic } from "../../types/bridge.ts";
+import { bridgeDiagnostic } from "./diagnostics.ts";
+import { readJsonFile, resolvePackageJson } from "./resolver.ts";
 
-import hostPackage from "../../../package.json" with {type: "json"};
+import hostPackage from "../../../package.json" with { type: "json" };
 
 export interface PackageBridgeEntry {
     entry: ArtifactBridgeEntry;
@@ -24,19 +24,23 @@ export interface PackageDiscoveryResult {
 
 function major(version: string | undefined): number | null {
     if (!version) return null;
-    const match = String(version).replace(/^[^\d]*/, "").match(/^(\d+)/);
+    const match = String(version)
+        .replace(/^[^\d]*/, "")
+        .match(/^(\d+)/);
     return match ? Number(match[1]) : null;
 }
 
 function directDependencies(packageJson: any): string[] {
-    return [...new Set([
-        ...Object.keys(packageJson?.dependencies ?? {}),
-        ...Object.keys(packageJson?.devDependencies ?? {}),
-    ])].sort();
+    return [
+        ...new Set([
+            ...Object.keys(packageJson?.dependencies ?? {}),
+            ...Object.keys(packageJson?.devDependencies ?? {}),
+        ]),
+    ].sort();
 }
 
 function isStringArray(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every(item => typeof item === "string" && item.trim().length > 0);
+    return Array.isArray(value) && value.every((item) => typeof item === "string" && item.trim().length > 0);
 }
 
 /**
@@ -51,10 +55,12 @@ function normalizeField(field: unknown): ArtifactBridgeEntry[] | null {
     if (typeof field === "string" && field.trim()) return [field];
     if (isStringArray(field)) return field;
     if (Array.isArray(field)) {
-        const entries = field.filter(item =>
-            typeof item === "string"
-            || (item && typeof item === "object" && Array.isArray((item as any).artifacts)));
-        return entries.length === field.length ? entries as ArtifactBridgeEntry[] : null;
+        const entries = field.filter(
+            (item) =>
+                typeof item === "string" ||
+                (item && typeof item === "object" && Array.isArray((item as any).artifacts)),
+        );
+        return entries.length === field.length ? (entries as ArtifactBridgeEntry[]) : null;
     }
     if (field && typeof field === "object" && Array.isArray((field as any).artifacts)) {
         return (field as any).artifacts as ArtifactBridgeEntry[];
@@ -81,10 +87,10 @@ export function discoverPackageArtifacts(
 ): PackageDiscoveryResult {
     const config = RaitonConfig.get("artifacts");
     const enabled = options.enabled ?? config?.packages ?? true;
-    if (!enabled) return {packages: [], entries: [], diagnostics: []};
+    if (!enabled) return { packages: [], entries: [], diagnostics: [] };
 
     const packageFile = path.join(workdir, "package.json");
-    if (!fs.existsSync(packageFile)) return {packages: [], entries: [], diagnostics: []};
+    if (!fs.existsSync(packageFile)) return { packages: [], entries: [], diagnostics: [] };
 
     let projectPackage: any;
     try {
@@ -93,17 +99,18 @@ export function discoverPackageArtifacts(
         return {
             packages: [],
             entries: [],
-            diagnostics: [bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
-                message: `Cannot read project package.json: ${error?.message ?? error}`,
-                location: packageFile,
-            })],
+            diagnostics: [
+                bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
+                    message: `Cannot read project package.json: ${error?.message ?? error}`,
+                    location: packageFile,
+                }),
+            ],
         };
     }
 
     const allowlist = options.allowlist ?? config?.packageAllowlist;
     const allowSet = allowlist?.length ? new Set(allowlist) : null;
-    const dependencies = directDependencies(projectPackage)
-        .filter(name => !allowSet || allowSet.has(name));
+    const dependencies = directDependencies(projectPackage).filter((name) => !allowSet || allowSet.has(name));
 
     const entries: PackageBridgeEntry[] = [];
     const packages: string[] = [];
@@ -118,11 +125,13 @@ export function discoverPackageArtifacts(
         try {
             packageJson = readJsonFile(packageJsonFile);
         } catch (error: any) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
-                package: name,
-                message: `Cannot read ${name}/package.json: ${error?.message ?? error}`,
-                location: packageJsonFile,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
+                    package: name,
+                    message: `Cannot read ${name}/package.json: ${error?.message ?? error}`,
+                    location: packageJsonFile,
+                }),
+            );
             continue;
         }
 
@@ -131,11 +140,13 @@ export function discoverPackageArtifacts(
 
         const normalized = normalizeField(field);
         if (!normalized) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
-                package: name,
-                message: `${name} declares an invalid package.json#raiton.artifacts field`,
-                location: packageJsonFile,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
+                    package: name,
+                    message: `${name} declares an invalid package.json#raiton.artifacts field`,
+                    location: packageJsonFile,
+                }),
+            );
             continue;
         }
 
@@ -144,31 +155,37 @@ export function discoverPackageArtifacts(
 
         // ABI / packaging contract checks.
         if (packageJson.dependencies?.raiton) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_ABI_MISMATCH", {
-                package: name,
-                message: `${name} embeds Raiton in dependencies instead of peerDependencies`,
-                action: "Move `raiton` to peerDependencies and rebuild the package.",
-                location: packageJsonFile,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_ABI_MISMATCH", {
+                    package: name,
+                    message: `${name} embeds Raiton in dependencies instead of peerDependencies`,
+                    action: "Move `raiton` to peerDependencies and rebuild the package.",
+                    location: packageJsonFile,
+                }),
+            );
         }
         const peer = packageJson.peerDependencies?.raiton;
         const peerMajor = major(peer);
         if (peer && hostMajor !== null && peerMajor !== null && peerMajor !== hostMajor) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_ABI_MISMATCH", {
-                package: name,
-                message: `${name} targets Raiton ${peer}, host is ${hostPackage.version}`,
-                action: "Align the package's raiton peerDependency with the host major version and rebuild it.",
-                location: packageJsonFile,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_ABI_MISMATCH", {
+                    package: name,
+                    message: `${name} targets Raiton ${peer}, host is ${hostPackage.version}`,
+                    action: "Align the package's raiton peerDependency with the host major version and rebuild it.",
+                    location: packageJsonFile,
+                }),
+            );
         }
         const nested = path.join(packageRoot, "node_modules", "raiton", "package.json");
         if (fs.existsSync(nested)) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_ABI_MISMATCH", {
-                package: name,
-                message: `${name} contains its own copy of Raiton`,
-                action: "Remove the nested raiton copy and declare `raiton` as a peerDependency.",
-                location: nested,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_ABI_MISMATCH", {
+                    package: name,
+                    message: `${name} contains its own copy of Raiton`,
+                    action: "Remove the nested raiton copy and declare `raiton` as a peerDependency.",
+                    location: nested,
+                }),
+            );
         }
 
         for (const entry of normalized) {
@@ -182,15 +199,17 @@ export function discoverPackageArtifacts(
         }
 
         if (options.verbose) {
-            diagnostics.push(bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
-                severity: "info",
-                package: name,
-                message: `${name} declares ${normalized.length} bridge artifact(s)`,
-                action: "No action required.",
-                location: packageJsonFile,
-            }));
+            diagnostics.push(
+                bridgeDiagnostic("BRIDGE_PACKAGE_FIELD_INVALID", {
+                    severity: "info",
+                    package: name,
+                    message: `${name} declares ${normalized.length} bridge artifact(s)`,
+                    action: "No action required.",
+                    location: packageJsonFile,
+                }),
+            );
         }
     }
 
-    return {packages, entries, diagnostics};
+    return { packages, entries, diagnostics };
 }

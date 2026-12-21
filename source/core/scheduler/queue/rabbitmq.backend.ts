@@ -1,5 +1,5 @@
-import {BaseQueueBackend, wait} from "./backend.ts";
-import type {QueueDequeueOptionsInterface, QueueMessageInterface} from "../../../types/index.ts";
+import { BaseQueueBackend, wait } from "./backend.ts";
+import type { QueueDequeueOptionsInterface, QueueMessageInterface } from "../../../types/index.ts";
 
 export interface RabbitMqQueueBackendOptions {
     url?: string;
@@ -22,7 +22,7 @@ export interface RabbitMqQueueBackendOptions {
  * ```
  */
 export class RabbitMqQueueBackend extends BaseQueueBackend {
-    readonly name = 'rabbitmq';
+    readonly name = "rabbitmq";
     private connection: any;
     private channel: any;
     private readonly options: RabbitMqQueueBackendOptions;
@@ -41,7 +41,7 @@ export class RabbitMqQueueBackend extends BaseQueueBackend {
             this.channel = await this.connection.createChannel();
         } else {
             const amqp = await importAmqplib();
-            this.connection = await amqp.connect(this.options.url ?? 'amqp://localhost');
+            this.connection = await amqp.connect(this.options.url ?? "amqp://localhost");
             this.channel = await this.connection.createChannel();
         }
         this.connected = true;
@@ -49,14 +49,14 @@ export class RabbitMqQueueBackend extends BaseQueueBackend {
 
     async disconnect(): Promise<void> {
         if (!this.connected) return;
-        if (typeof this.channel.close === 'function') await this.channel.close();
-        if (this.connection && typeof this.connection.close === 'function') await this.connection.close();
+        if (typeof this.channel.close === "function") await this.channel.close();
+        if (this.connection && typeof this.connection.close === "function") await this.connection.close();
         this.connected = false;
     }
 
     async enqueue(queue: string, message: QueueMessageInterface): Promise<string> {
         await this.ensureConnected();
-        await this.channel.assertQueue(queue, {durable: true});
+        await this.channel.assertQueue(queue, { durable: true });
         this.channel.sendToQueue(queue, Buffer.from(JSON.stringify(message)), {
             persistent: this.options.persistent ?? true,
         });
@@ -65,17 +65,17 @@ export class RabbitMqQueueBackend extends BaseQueueBackend {
 
     async dequeue(queue: string, options: QueueDequeueOptionsInterface = {}): Promise<QueueMessageInterface[]> {
         await this.ensureConnected();
-        await this.channel.assertQueue(queue, {durable: true});
+        await this.channel.assertQueue(queue, { durable: true });
         const blockMs = options.blockMs ?? 0;
         const count = options.count ?? 1;
         const deadline = Date.now() + blockMs;
         const results: QueueMessageInterface[] = [];
 
         while (results.length < count) {
-            const message = await this.channel.get(queue, {noAck: false});
+            const message = await this.channel.get(queue, { noAck: false });
             if (message) {
                 const parsed = JSON.parse(message.content.toString()) as QueueMessageInterface;
-                parsed.receipt = {channel: this.channel, tag: message.fields.deliveryTag};
+                parsed.receipt = { channel: this.channel, tag: message.fields.deliveryTag };
                 results.push(parsed);
                 continue;
             }
@@ -115,7 +115,7 @@ export class RabbitMqQueueBackend extends BaseQueueBackend {
 async function importAmqplib(): Promise<any> {
     try {
         // @ts-ignore - optional peer dependency, imported lazily
-        return await import('amqplib');
+        return await import("amqplib");
     } catch (e: any) {
         throw new Error(
             'RabbitMqQueueBackend requires the "amqplib" package. Install it with `bun add amqplib` or `npm install amqplib`.',

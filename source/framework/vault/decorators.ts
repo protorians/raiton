@@ -1,6 +1,6 @@
 import "reflect-metadata";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import type {EncryptedFieldOptions} from "../../types/vault.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import type { EncryptedFieldOptions } from "../../types/vault.ts";
 
 export interface EncryptedFieldMetadata extends EncryptedFieldOptions {
     propertyKey: string;
@@ -17,8 +17,8 @@ export function Encrypted(options: EncryptedFieldOptions = {}) {
     return (target: any, propertyKey: string) => {
         const holder = target?.constructor ?? target;
         const fields: EncryptedFieldMetadata[] = Reflect.getMetadata(METADATA_KEYS.ENCRYPTED, holder) ?? [];
-        if (!fields.some(field => field.propertyKey === propertyKey)) {
-            fields.push({propertyKey, ...options});
+        if (!fields.some((field) => field.propertyKey === propertyKey)) {
+            fields.push({ propertyKey, ...options });
             Reflect.defineMetadata(METADATA_KEYS.ENCRYPTED, fields, holder);
         }
     };

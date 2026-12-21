@@ -59,12 +59,14 @@ export class PqcError extends Error {
 }
 
 export function isPqcError(error: unknown): error is PqcError {
-    return error instanceof PqcError
-        || (typeof error === "object"
-            && error !== null
-            && (error as any).name === "PqcError"
-            && typeof (error as any).code === "string"
-            && String((error as any).code).startsWith("PQC_"));
+    return (
+        error instanceof PqcError ||
+        (typeof error === "object" &&
+            error !== null &&
+            (error as any).name === "PqcError" &&
+            typeof (error as any).code === "string" &&
+            String((error as any).code).startsWith("PQC_"))
+    );
 }
 
 export function throwIfAborted(signal?: AbortSignal): void {
@@ -76,12 +78,12 @@ export function throwIfAborted(signal?: AbortSignal): void {
 export function asPqcError(error: unknown, fallback: PqcErrorCode = "PQC_OPERATION_FAILED"): PqcError {
     if (isPqcError(error)) return error;
     const message = error instanceof Error ? error.message : String(error);
-    return new PqcError(fallback, message, {cause: error});
+    return new PqcError(fallback, message, { cause: error });
 }
 
 /** Remove any accidental secret from an error before it reaches a log. */
-export function redactError(error: unknown): {name: string; code?: string; message: string} {
-    if (isPqcError(error)) return {name: "PqcError", code: error.code, message: error.message};
-    if (error instanceof Error) return {name: error.name, message: error.message};
-    return {name: "Error", message: String(error)};
+export function redactError(error: unknown): { name: string; code?: string; message: string } {
+    if (isPqcError(error)) return { name: "PqcError", code: error.code, message: error.message };
+    if (error instanceof Error) return { name: error.name, message: error.message };
+    return { name: "Error", message: String(error) };
 }

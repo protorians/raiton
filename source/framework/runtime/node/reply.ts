@@ -1,48 +1,48 @@
-import { ServerResponse } from 'node:http'
-import { Readable } from 'node:stream'
-import type { RuntimeReplyInterface } from '../../../types/index.ts'
+import { ServerResponse } from "node:http";
+import { Readable } from "node:stream";
+import type { RuntimeReplyInterface } from "../../../types/index.ts";
 
 export class NodeReply implements RuntimeReplyInterface {
     constructor(public res: ServerResponse) {}
 
     status(code: number): void {
-        this.res.statusCode = code
+        this.res.statusCode = code;
     }
 
     header(name: string, value: string): void {
-        this.res.setHeader(name, value)
+        this.res.setHeader(name, value);
     }
 
     send(body: any): void {
         if (body instanceof Response) {
-            this.res.statusCode = body.status
-            body.headers.forEach((value, name) => this.res.setHeader(name, value))
+            this.res.statusCode = body.status;
+            body.headers.forEach((value, name) => this.res.setHeader(name, value));
             if (body.body) {
-                Readable.fromWeb(body.body as any).pipe(this.res)
+                Readable.fromWeb(body.body as any).pipe(this.res);
             } else {
-                this.res.end()
+                this.res.end();
             }
-            return
+            return;
         }
         if (body === undefined) {
-            this.res.end()
-        } else if (typeof body === 'string' || Buffer.isBuffer(body)) {
-            this.res.end(body)
+            this.res.end();
+        } else if (typeof body === "string" || Buffer.isBuffer(body)) {
+            this.res.end(body);
         } else {
-            this.res.setHeader('content-type', 'application/json')
-            this.res.end(JSON.stringify(body))
+            this.res.setHeader("content-type", "application/json");
+            this.res.end(JSON.stringify(body));
         }
     }
 
     text(text: string | Buffer): void {
-        this.res.end(text)
+        this.res.end(text);
     }
 
     json(json: any): void {
-        this.res.end(JSON.stringify(json))
+        this.res.end(JSON.stringify(json));
     }
 
     type(contentType: string): void {
-        this.res.setHeader('content-type', contentType)
+        this.res.setHeader("content-type", contentType);
     }
 }

@@ -1,10 +1,10 @@
 import "reflect-metadata";
-import {beforeEach, describe, expect, it} from "bun:test";
-import {Application} from "../source/core/application.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {openApiPlugin} from "../source/framework/plugins/openapi.plugin.ts";
-import {RaitonResponses} from "../source/framework/responses/helpers.ts";
-import {HttpStatus} from "../source/framework/enums/index.ts";
+import { beforeEach, describe, expect, it } from "bun:test";
+import { Application } from "../source/core/application.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { openApiPlugin } from "../source/framework/plugins/openapi.plugin.ts";
+import { RaitonResponses } from "../source/framework/responses/helpers.ts";
+import { HttpStatus } from "../source/framework/enums/index.ts";
 
 class MockReply {
     statusCode = 200;
@@ -40,7 +40,7 @@ class MockReply {
 function request(url: string) {
     return {
         reply: new MockReply(),
-        input: {method: "GET", url, headers: new Headers()},
+        input: { method: "GET", url, headers: new Headers() },
     };
 }
 
@@ -48,8 +48,8 @@ describe("découvrabilité", () => {
     beforeEach(() => RaitonConfig.reset());
 
     it("monte la page de développement uniquement en développement", async () => {
-        const dev = new Application({port: 5711, develop: true});
-        dev.get("/ping", () => ({ok: true}));
+        const dev = new Application({ port: 5711, develop: true });
+        dev.get("/ping", () => ({ ok: true }));
 
         const page = request("/__dev");
         await dev.handle(page.input, page.reply);
@@ -63,17 +63,17 @@ describe("découvrabilité", () => {
         expect(manifest.reply.statusCode).toBe(200);
         expect(manifest.reply.body.schemaVersion).toBe("1.0.0");
 
-        const prod = new Application({port: 5711});
+        const prod = new Application({ port: 5711 });
         const missing = request("/__dev");
         await prod.handle(missing.input, missing.reply);
         expect(missing.reply.statusCode).toBe(404);
     });
 
     it("suggère la route la plus proche en développement", async () => {
-        const app = new Application({port: 5711, develop: true});
-        app.get("/users/:id", () => ({ok: true}));
+        const app = new Application({ port: 5711, develop: true });
+        app.get("/users/:id", () => ({ ok: true }));
 
-        const {input, reply} = request("/users/7");
+        const { input, reply } = request("/users/7");
         await app.handle(input, reply);
 
         // `/users/7` does not match `/:id`? It does; use a really unknown path.
@@ -85,9 +85,9 @@ describe("découvrabilité", () => {
     });
 
     it("fournit une UI OpenAPI par défaut et un endpoint JSON", async () => {
-        const app = new Application({port: 5711});
-        app.register(openApiPlugin({route: "/docs", endpoint: "/docs/json", title: "Demo"}));
-        app.get("/items", () => ({ok: true}));
+        const app = new Application({ port: 5711 });
+        app.register(openApiPlugin({ route: "/docs", endpoint: "/docs/json", title: "Demo" }));
+        app.get("/items", () => ({ ok: true }));
 
         const ui = request("/docs");
         await app.handle(ui.input, ui.reply);
@@ -103,10 +103,10 @@ describe("découvrabilité", () => {
     });
 
     it("enrichit une erreur legacy avec le catalogue stable", async () => {
-        const app = new Application({port: 5711});
-        app.get("/legacy", () => RaitonResponses("Nope", null, HttpStatus.NOT_FOUND, {error: true}));
+        const app = new Application({ port: 5711 });
+        app.get("/legacy", () => RaitonResponses("Nope", null, HttpStatus.NOT_FOUND, { error: true }));
 
-        const {input, reply} = request("/legacy");
+        const { input, reply } = request("/legacy");
         await app.handle(input, reply);
 
         expect(reply.statusCode).toBe(404);
@@ -116,8 +116,8 @@ describe("découvrabilité", () => {
     });
 
     it("peut désactiver explicitement la page de développement", async () => {
-        RaitonConfig.current.set("devPage", {enabled: false});
-        const app = new Application({port: 5711, develop: true});
+        RaitonConfig.current.set("devPage", { enabled: false });
+        const app = new Application({ port: 5711, develop: true });
         const page = request("/__dev");
         await app.handle(page.input, page.reply);
         expect(page.reply.statusCode).toBe(404);

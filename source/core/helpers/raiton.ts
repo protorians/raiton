@@ -1,3 +1,1 @@
-export function raiton<T>(input: T) {
-
-}
+export function raiton<T>(input: T) {}

@@ -1,6 +1,6 @@
-import {HttpException} from "../../framework/exceptions/http-exception.ts";
-import {ThrowableResponse} from "../../framework/responses/http-throwable.ts";
-import type {ExceptionPolicy} from "../../types/index.ts";
+import { HttpException } from "../../framework/exceptions/http-exception.ts";
+import { ThrowableResponse } from "../../framework/responses/http-throwable.ts";
+import type { ExceptionPolicy } from "../../types/index.ts";
 
 /**
  * `ignore` only applies to HTTP exceptions. Every other error is always
@@ -25,11 +25,7 @@ export interface ExceptionPolicyLevels {
  * Precedence: phase > hook class > target method > target class > propagate.
  */
 export function resolveExceptionPolicy(levels: ExceptionPolicyLevels): ExceptionPolicy {
-    return levels.phase
-        ?? levels.hook
-        ?? levels.targetMethod
-        ?? levels.target
-        ?? "propagate";
+    return levels.phase ?? levels.hook ?? levels.targetMethod ?? levels.target ?? "propagate";
 }
 
 export function shouldIgnoreException(policy: ExceptionPolicy, error: unknown): boolean {

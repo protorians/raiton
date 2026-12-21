@@ -8,9 +8,9 @@ import type {
     AuthSessionConfigInterface,
     AuthStrategyInterface,
 } from "../../types/auth.ts";
-import {AuthManager} from "../../core/auth/manager.ts";
-import {AuthRegistry} from "../../core/auth/registry.ts";
-import {createSessionManager, type AuthSessionManager} from "./session.ts";
+import { AuthManager } from "../../core/auth/manager.ts";
+import { AuthRegistry } from "../../core/auth/registry.ts";
+import { createSessionManager, type AuthSessionManager } from "./session.ts";
 
 class HarnessReply {
     statusCode = 200;
@@ -69,7 +69,7 @@ export async function createAuthHarness(options: AuthHarnessOptionsInterface = {
         }
         session = await createSessionManager(config, now);
         manager.attachSessions(session);
-        const {createSessionStrategy} = await import("./strategies/session.strategy.ts");
+        const { createSessionStrategy } = await import("./strategies/session.strategy.ts");
         manager.register(createSessionStrategy(session));
     }
 
@@ -97,7 +97,7 @@ export async function createAuthHarness(options: AuthHarnessOptionsInterface = {
         const context = {
             req,
             reply,
-            state: {requestId: "harness", url: new URL(url, "http://localhost")},
+            state: { requestId: "harness", url: new URL(url, "http://localhost") },
             decorate() {},
             get(key: string) {
                 return (this as any).state[key];
@@ -119,7 +119,7 @@ export async function createAuthHarness(options: AuthHarnessOptionsInterface = {
         },
         request,
         async authenticate(
-            policy: AuthPolicyInterface = {strategies: []},
+            policy: AuthPolicyInterface = { strategies: [] },
             headers: Record<string, string> = {},
         ): Promise<AuthContextInterface> {
             const context = request(headers);

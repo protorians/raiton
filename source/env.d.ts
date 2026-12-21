@@ -1,3 +1,1 @@
-declare interface IGlobalGrafts{
-
-}
+declare interface IGlobalGrafts {}

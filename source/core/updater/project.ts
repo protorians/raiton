@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import {spawnSync} from "node:child_process";
-import {isBunUsed, isDenoUsed} from "../../bin/constants.ts";
-import {UpdateError} from "./errors.ts";
-import {stripVersionPrefix} from "./releases.ts";
-import {compareVersions, parseVersion} from "./version.ts";
+import { spawnSync } from "node:child_process";
+import { isBunUsed, isDenoUsed } from "../../bin/constants.ts";
+import { UpdateError } from "./errors.ts";
+import { stripVersionPrefix } from "./releases.ts";
+import { compareVersions, parseVersion } from "./version.ts";
 
 export type PackageManager = "bun" | "npm" | "pnpm" | "yarn" | "deno";
 export type AuditSeverity = "error" | "warning" | "info";
@@ -71,13 +71,14 @@ export function readProjectPackage(workdir: string, packageName = "raiton"): Pro
 
     const dependencies = packageJson?.dependencies;
     const devDependencies = packageJson?.devDependencies;
-    const dependency = typeof dependencies?.[packageName] === "string"
-        ? {name: packageName, spec: dependencies[packageName], type: "dependencies" as const}
-        : typeof devDependencies?.[packageName] === "string"
-            ? {name: packageName, spec: devDependencies[packageName], type: "devDependencies" as const}
-            : null;
+    const dependency =
+        typeof dependencies?.[packageName] === "string"
+            ? { name: packageName, spec: dependencies[packageName], type: "dependencies" as const }
+            : typeof devDependencies?.[packageName] === "string"
+              ? { name: packageName, spec: devDependencies[packageName], type: "devDependencies" as const }
+              : null;
 
-    return {file, packageJson, dependency};
+    return { file, packageJson, dependency };
 }
 
 /** Read the installed copy of a package from `node_modules`. */
@@ -101,7 +102,9 @@ export function detectPackageManager(workdir: string): PackageManager {
     }
 
     const packageJson = readProjectPackage(workdir)?.packageJson;
-    const declared = String(packageJson?.packageManager ?? "").trim().toLowerCase();
+    const declared = String(packageJson?.packageManager ?? "")
+        .trim()
+        .toLowerCase();
     const declaredManager = declared.split("@")[0];
     if (["bun", "npm", "pnpm", "yarn", "deno"].includes(declaredManager)) {
         return declaredManager as PackageManager;
@@ -124,7 +127,7 @@ export function planInstall(
     workdir: string,
     version: string,
     packageName = "raiton",
-    options: {exact?: boolean; manager?: PackageManager} = {},
+    options: { exact?: boolean; manager?: PackageManager } = {},
 ): InstallPlan {
     const project = readProjectPackage(workdir, packageName);
     if (!project) {
@@ -168,7 +171,7 @@ export function planInstall(
             break;
     }
 
-    return {manager, command, args, dev, exact, packageName, version: stripVersionPrefix(version)};
+    return { manager, command, args, dev, exact, packageName, version: stripVersionPrefix(version) };
 }
 
 export interface InstallResult {
@@ -180,28 +183,24 @@ export interface InstallResult {
 
 export function executeInstall(
     plan: InstallPlan,
-    options: {workdir: string; timeoutMs?: number} = {workdir: process.cwd()},
+    options: { workdir: string; timeoutMs?: number } = { workdir: process.cwd() },
 ): InstallResult {
     const result = spawnSync(plan.command, plan.args, {
         cwd: options.workdir,
         encoding: "utf-8",
         timeout: options.timeoutMs ?? 300_000,
-        env: {...process.env, NO_COLOR: process.env.NO_COLOR ?? "1"},
+        env: { ...process.env, NO_COLOR: process.env.NO_COLOR ?? "1" },
     });
 
     if (result.error) {
-        const code = (result.error as any)?.code === "ENOENT"
-            ? "PACKAGE_MANAGER_MISSING"
-            : "UPDATE_INSTALL_FAILED";
-        throw new UpdateError(
-            `Could not run ${plan.command}: ${result.error.message}`,
-            {
-                code,
-                hint: code === "PACKAGE_MANAGER_MISSING"
+        const code = (result.error as any)?.code === "ENOENT" ? "PACKAGE_MANAGER_MISSING" : "UPDATE_INSTALL_FAILED";
+        throw new UpdateError(`Could not run ${plan.command}: ${result.error.message}`, {
+            code,
+            hint:
+                code === "PACKAGE_MANAGER_MISSING"
                     ? `Install ${plan.command} or run \`raiton update --manager npm\`.`
                     : "Check the package manager output and retry.",
-            },
-        );
+        });
     }
 
     return {
@@ -215,9 +214,9 @@ export function executeInstall(
 /** Current runtime, matching the keys used by npm `engines`. */
 export function currentRuntime(): { name: string; version: string } {
     const versions = process.versions as any;
-    if (isBunUsed) return {name: "bun", version: versions.bun ?? "unknown"};
-    if (isDenoUsed) return {name: "deno", version: versions.deno ?? "unknown"};
-    return {name: "node", version: versions.node ?? "unknown"};
+    if (isBunUsed) return { name: "bun", version: versions.bun ?? "unknown" };
+    if (isDenoUsed) return { name: "deno", version: versions.deno ?? "unknown" };
+    return { name: "node", version: versions.node ?? "unknown" };
 }
 
 /** Small `engines` range evaluator; enough for `>=`, `^`, `~` and exact pins. */
@@ -225,53 +224,60 @@ export function satisfiesRange(version: string, range: string): boolean {
     const parsed = parseVersion(version);
     if (!parsed || !range.trim()) return true;
 
-    const alternatives = range.split("||").map(part => part.trim()).filter(Boolean);
-    return alternatives.some(alternative => alternative.split(/\s+/).every(token => {
-        const match = token.match(/^(>=|<=|>|<|\^|~|=)?\s*v?(.+)$/);
-        if (!match) return true;
-        const operator = match[1] ?? "=";
-        const rawTarget = match[2].trim();
-        const target = parseVersion(rawTarget)
-            ?? (/^\d+$/.test(rawTarget) ? parseVersion(`${rawTarget}.0.0`) : null)
-            ?? (/^\d+\.\d+$/.test(rawTarget) ? parseVersion(`${rawTarget}.0`) : null);
-        if (!target) return true;
+    const alternatives = range
+        .split("||")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    return alternatives.some((alternative) =>
+        alternative.split(/\s+/).every((token) => {
+            const match = token.match(/^(>=|<=|>|<|\^|~|=)?\s*v?(.+)$/);
+            if (!match) return true;
+            const operator = match[1] ?? "=";
+            const rawTarget = match[2].trim();
+            const target =
+                parseVersion(rawTarget) ??
+                (/^\d+$/.test(rawTarget) ? parseVersion(`${rawTarget}.0.0`) : null) ??
+                (/^\d+\.\d+$/.test(rawTarget) ? parseVersion(`${rawTarget}.0`) : null);
+            if (!target) return true;
 
-        const comparison = compareVersions(version, target.raw);
-        switch (operator) {
-            case ">=":
-                return comparison >= 0;
-            case ">":
-                return comparison > 0;
-            case "<=":
-                return comparison <= 0;
-            case "<":
-                return comparison < 0;
-            case "^": {
-                if (comparison < 0) return false;
-                if (target.major > 0) return parsed.major === target.major;
-                if (target.minor > 0) return parsed.major === 0 && parsed.minor === target.minor;
-                return parsed.major === 0 && parsed.minor === 0 && parsed.patch === target.patch;
+            const comparison = compareVersions(version, target.raw);
+            switch (operator) {
+                case ">=":
+                    return comparison >= 0;
+                case ">":
+                    return comparison > 0;
+                case "<=":
+                    return comparison <= 0;
+                case "<":
+                    return comparison < 0;
+                case "^": {
+                    if (comparison < 0) return false;
+                    if (target.major > 0) return parsed.major === target.major;
+                    if (target.minor > 0) return parsed.major === 0 && parsed.minor === target.minor;
+                    return parsed.major === 0 && parsed.minor === 0 && parsed.patch === target.patch;
+                }
+                case "~":
+                    return comparison >= 0 && parsed.major === target.major && parsed.minor === target.minor;
+                case "=":
+                default:
+                    return comparison === 0;
             }
-            case "~":
-                return comparison >= 0
-                    && parsed.major === target.major
-                    && parsed.minor === target.minor;
-            case "=":
-            default:
-                return comparison === 0;
-        }
-    }));
+        }),
+    );
 }
 
 function packageNamesFrom(value: any): string[] {
-    return Array.isArray(value) ? value.filter(item => typeof item === "string") : [];
+    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 }
 
 /** Internal, offline checks run before spawning the installed CLI doctor. */
 export function inspectProjectCompatibility(
     workdir: string,
-    options: {expectedVersion?: string | null; packageName?: string} = {},
-): Pick<CompatibilityAudit, "packageName" | "packageManager" | "declaredSpec" | "installedVersion" | "expectedVersion" | "runtime" | "issues"> {
+    options: { expectedVersion?: string | null; packageName?: string } = {},
+): Pick<
+    CompatibilityAudit,
+    "packageName" | "packageManager" | "declaredSpec" | "installedVersion" | "expectedVersion" | "runtime" | "issues"
+> {
     const packageName = options.packageName ?? "raiton";
     const runtime = currentRuntime();
     const issues: AuditIssue[] = [];
@@ -342,8 +348,8 @@ export function inspectProjectCompatibility(
         const peerMeta = installedPackage.peerDependenciesMeta ?? {};
         for (const name of packageNamesFrom(Object.keys(peerDependencies))) {
             if (peerMeta?.[name]?.optional === true) continue;
-            const declared = project?.packageJson?.dependencies?.[name]
-                ?? project?.packageJson?.devDependencies?.[name];
+            const declared =
+                project?.packageJson?.dependencies?.[name] ?? project?.packageJson?.devDependencies?.[name];
             if (!declared) {
                 issues.push({
                     code: "PEER_DEPENDENCY_MISSING",
@@ -379,7 +385,7 @@ function resolveDoctorInvocation(workdir: string, packageName: string): DoctorIn
         path.join(root, "bin", "index.mjs"),
         path.join(root, "source", "bin", "index.ts"),
         path.join(root, "bin", "index.ts"),
-    ].filter(file => fs.existsSync(file));
+    ].filter((file) => fs.existsSync(file));
 
     for (const file of candidates) {
         const isTypeScript = file.endsWith(".ts");
@@ -430,7 +436,7 @@ function resolveDoctorInvocation(workdir: string, packageName: string): DoctorIn
  */
 export function runDoctorAudit(
     workdir: string,
-    options: {packageName?: string; timeoutMs?: number} = {},
+    options: { packageName?: string; timeoutMs?: number } = {},
 ): DoctorAudit {
     const packageName = options.packageName ?? "raiton";
     const invocation = resolveDoctorInvocation(workdir, packageName);
@@ -501,14 +507,14 @@ export function runDoctorAudit(
 
     const issues: AuditIssue[] = Array.isArray(payload.issues)
         ? payload.issues
-            .filter((issue: any) => issue && typeof issue.code === "string")
-            .map((issue: any) => ({
-                code: String(issue.code),
-                severity: ["error", "warning", "info"].includes(issue.severity) ? issue.severity : "info",
-                message: String(issue.message ?? issue.code),
-                action: String(issue.action ?? "Review the diagnostic."),
-                ...(issue.location ? {location: String(issue.location)} : {}),
-            }))
+              .filter((issue: any) => issue && typeof issue.code === "string")
+              .map((issue: any) => ({
+                  code: String(issue.code),
+                  severity: ["error", "warning", "info"].includes(issue.severity) ? issue.severity : "info",
+                  message: String(issue.message ?? issue.code),
+                  action: String(issue.action ?? "Review the diagnostic."),
+                  ...(issue.location ? { location: String(issue.location) } : {}),
+              }))
         : [];
 
     return {
@@ -517,9 +523,11 @@ export function runDoctorAudit(
         exitCode: result.status ?? 1,
         command: invocation.display,
         summary: {
-            errors: Number(payload?.summary?.errors ?? issues.filter(issue => issue.severity === "error").length),
-            warnings: Number(payload?.summary?.warnings ?? issues.filter(issue => issue.severity === "warning").length),
-            infos: Number(payload?.summary?.infos ?? issues.filter(issue => issue.severity === "info").length),
+            errors: Number(payload?.summary?.errors ?? issues.filter((issue) => issue.severity === "error").length),
+            warnings: Number(
+                payload?.summary?.warnings ?? issues.filter((issue) => issue.severity === "warning").length,
+            ),
+            infos: Number(payload?.summary?.infos ?? issues.filter((issue) => issue.severity === "info").length),
         },
         issues,
     };
@@ -536,20 +544,21 @@ export function auditCompatibility(
     } = {},
 ): CompatibilityAudit {
     const offline = inspectProjectCompatibility(workdir, options);
-    const doctor = options.runDoctor === false
-        ? {
-            executed: false,
-            ok: true,
-            exitCode: null,
-            command: null,
-            summary: null,
-            issues: [] as AuditIssue[],
-            error: "Compatibility audit disabled with --no-audit.",
-        }
-        : runDoctorAudit(workdir, {
-            packageName: options.packageName,
-            timeoutMs: options.timeoutMs,
-        });
+    const doctor =
+        options.runDoctor === false
+            ? {
+                  executed: false,
+                  ok: true,
+                  exitCode: null,
+                  command: null,
+                  summary: null,
+                  issues: [] as AuditIssue[],
+                  error: "Compatibility audit disabled with --no-audit.",
+              }
+            : runDoctorAudit(workdir, {
+                  packageName: options.packageName,
+                  timeoutMs: options.timeoutMs,
+              });
 
     const doctorIssues = [...doctor.issues];
     if (options.runDoctor !== false && !doctor.executed && doctor.error) {
@@ -563,9 +572,9 @@ export function auditCompatibility(
 
     const allIssues = [...offline.issues, ...doctorIssues];
     const summary = {
-        errors: allIssues.filter(issue => issue.severity === "error").length,
-        warnings: allIssues.filter(issue => issue.severity === "warning").length,
-        infos: allIssues.filter(issue => issue.severity === "info").length,
+        errors: allIssues.filter((issue) => issue.severity === "error").length,
+        warnings: allIssues.filter((issue) => issue.severity === "warning").length,
+        infos: allIssues.filter((issue) => issue.severity === "info").length,
     };
 
     return {

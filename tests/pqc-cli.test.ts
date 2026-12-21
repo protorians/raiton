@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {spawnSync} from "node:child_process";
-import {afterAll, describe, expect, it} from "bun:test";
+import { spawnSync } from "node:child_process";
+import { afterAll, describe, expect, it } from "bun:test";
 
 const REPO = path.resolve(import.meta.dir, "..");
 const BIN = path.join(REPO, "source", "bin", "index.ts");
@@ -16,19 +16,22 @@ function tempDir(): string {
 
 function write(root: string, relative: string, content: string): void {
     const absolute = path.join(root, relative);
-    fs.mkdirSync(path.dirname(absolute), {recursive: true});
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
     fs.writeFileSync(absolute, content, "utf-8");
 }
 
 function project(config: string): string {
     const root = tempDir();
-    write(root, "package.json", JSON.stringify({name: "pqc-cli-fixture", private: true, type: "module"}, null, 2));
-    fs.mkdirSync(path.join(root, "node_modules"), {recursive: true});
+    write(root, "package.json", JSON.stringify({ name: "pqc-cli-fixture", private: true, type: "module" }, null, 2));
+    fs.mkdirSync(path.join(root, "node_modules"), { recursive: true });
     fs.symlinkSync(REPO, path.join(root, "node_modules", "raiton"), "dir");
     const core = path.join(REPO, "source", "core", "index.ts");
     const enums = path.join(REPO, "source", "framework", "enums", "index.ts");
     const types = path.join(REPO, "source", "types", "index.ts");
-    write(root, "source/main.ts", `
+    write(
+        root,
+        "source/main.ts",
+        `
 import {Application} from ${JSON.stringify(core)};
 import {RuntimeType} from ${JSON.stringify(enums)};
 import type {ThreadInterface} from ${JSON.stringify(types)};
@@ -39,7 +42,8 @@ export default async (thread: ThreadInterface) => {
     runtime: RuntimeType.Bun,
   }).run();
 };
-`);
+`,
+    );
     write(root, "raiton.config.ts", config);
     return root;
 }
@@ -48,7 +52,7 @@ function run(root: string, args: string[]) {
     const result = spawnSync(process.execPath, [BIN, ...args], {
         cwd: root,
         encoding: "utf-8",
-        env: {...process.env, NO_COLOR: "1"},
+        env: { ...process.env, NO_COLOR: "1" },
         timeout: 60_000,
     });
     return {
@@ -59,7 +63,7 @@ function run(root: string, args: string[]) {
 }
 
 afterAll(() => {
-    for (const root of roots.splice(0)) fs.rmSync(root, {recursive: true, force: true});
+    for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
 });
 
 const ENABLED = `export default {

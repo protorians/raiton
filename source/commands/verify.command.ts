@@ -1,15 +1,15 @@
 import path from "node:path";
 import fs from "node:fs";
-import {RaitonCommand} from "../core/command.ts";
-import {CliError, ExitCode, fail, print, silenceStdout} from "../bin/cli-output.ts";
-import {createProgressBar, withSpinner} from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {enableCliDebug} from "../debug/cli.ts";
-import {verifyManifest, verifyHuman} from "../debug/verify.ts";
-import {defaultExample} from "../debug/examples.ts";
-import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
-import type {DebugVerificationReport} from "../debug/types.ts";
-import {asCliError, parseStatusFilters, parseTimeout} from "./debug.shared.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CliError, ExitCode, fail, print, silenceStdout } from "../bin/cli-output.ts";
+import { createProgressBar, withSpinner } from "../bin/cli-ui.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { enableCliDebug } from "../debug/cli.ts";
+import { verifyManifest, verifyHuman } from "../debug/verify.ts";
+import { defaultExample } from "../debug/examples.ts";
+import type { ProjectManifest, ProjectRouteManifest } from "../manifest/schema.ts";
+import type { DebugVerificationReport } from "../debug/types.ts";
+import { asCliError, parseStatusFilters, parseTimeout } from "./debug.shared.ts";
 
 interface VerifyOptions {
     from?: string;
@@ -50,9 +50,7 @@ export default class VerifyCommand extends RaitonCommand {
     private async action(options: VerifyOptions): Promise<void> {
         const json = options.json === true;
         try {
-            const output = json
-                ? await silenceStdout(() => this.run(options, true))
-                : await this.run(options, false);
+            const output = json ? await silenceStdout(() => this.run(options, true)) : await this.run(options, false);
             if (json) print(output.report, true);
             else print(output.text);
             if (output.report.summary.failed > 0) process.exitCode = ExitCode.DIAGNOSTIC_FAILED;
@@ -61,7 +59,10 @@ export default class VerifyCommand extends RaitonCommand {
         }
     }
 
-    private async run(options: VerifyOptions, json: boolean): Promise<{report: DebugVerificationReport; text: string}> {
+    private async run(
+        options: VerifyOptions,
+        json: boolean,
+    ): Promise<{ report: DebugVerificationReport; text: string }> {
         const source = (options.from ?? "manifest").toLowerCase();
         if (source !== "manifest" && source !== "openapi") {
             throw new CliError(`Unknown verification source: ${options.from}`, {
@@ -82,7 +83,7 @@ export default class VerifyCommand extends RaitonCommand {
             });
         }
 
-        const {application, manifest} = await loadProject(this.workdir, json);
+        const { application, manifest } = await loadProject(this.workdir, json);
         const runtime = enableCliDebug(application, this.workdir);
 
         let routes = manifest.routes;
@@ -90,7 +91,7 @@ export default class VerifyCommand extends RaitonCommand {
             routes = loadOpenApiRoutes(this.workdir);
         }
 
-        const selectedManifest: ProjectManifest = {...manifest, routes};
+        const selectedManifest: ProjectManifest = { ...manifest, routes };
         const baseUrl = options.url?.replace(/\/+$/, "");
         const headers: Record<string, string> = {};
         if (options.token) headers.authorization = `Bearer ${options.token}`;
@@ -122,10 +123,8 @@ export default class VerifyCommand extends RaitonCommand {
             try {
                 report = await verifyManifest({
                     ...verificationOptions,
-                    onProgress: (completed, total, route) => progress.update(
-                        completed,
-                        `${route.method} ${route.path}`,
-                    ),
+                    onProgress: (completed, total, route) =>
+                        progress.update(completed, `${route.method} ${route.path}`),
                 });
             } finally {
                 progress.stop("done");
@@ -134,11 +133,11 @@ export default class VerifyCommand extends RaitonCommand {
             report = await withSpinner(
                 `Verifying ${selectedManifest.routes.length} route(s)...`,
                 () => verifyManifest(verificationOptions),
-                {json, successText: "Route verification complete."},
+                { json, successText: "Route verification complete." },
             );
         }
 
-        return {report, text: verifyHuman(report)};
+        return { report, text: verifyHuman(report) };
     }
 }
 
@@ -157,7 +156,7 @@ function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
         path.join(workdir, "docs", "openapi.json"),
         path.join(workdir, "docs", "generated", "openapi.json"),
     ];
-    const filename = candidates.find(candidate => fs.existsSync(candidate));
+    const filename = candidates.find((candidate) => fs.existsSync(candidate));
     if (!filename) {
         throw new CliError("No OpenAPI document found", {
             code: "OPENAPI_NOT_FOUND",
@@ -184,13 +183,11 @@ function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
         for (const [method, operation] of Object.entries(item as any)) {
             if (!OPENAPI_METHODS.has(method.toLowerCase())) continue;
             const op: any = operation;
-            const parameters = [...itemParameters, ...(Array.isArray(op?.parameters) ? op.parameters : [])]
-                .map((parameter: any) => dereference(parameter, document));
-
-            const inputSchema = dereference(
-                mediaSchema(op?.requestBody?.content),
-                document,
+            const parameters = [...itemParameters, ...(Array.isArray(op?.parameters) ? op.parameters : [])].map(
+                (parameter: any) => dereference(parameter, document),
             );
+
+            const inputSchema = dereference(mediaSchema(op?.requestBody?.content), document);
             const [expectedStatus, outputSchema] = resolveResponse(op?.responses, document);
             const pathSchema = parametersSchema(parameters, "path", document);
             const querySchema = parametersSchema(parameters, "query", document);
@@ -202,16 +199,18 @@ function loadOpenApiRoutes(workdir: string): ProjectRouteManifest[] {
                 handler: op?.operationId ?? method,
                 file: "",
                 line: 0,
-                ...(inputSchema ? {inputSchema} : {}),
-                ...(outputSchema ? {outputSchema} : {}),
-                ...(pathSchema ? {paramsSchema: pathSchema} : {}),
-                ...(querySchema ? {querySchema} : {}),
-                examples: [defaultExample({
-                    bodySchema: inputSchema,
-                    paramsSchema: pathSchema,
-                    querySchema,
-                    expectedStatus,
-                })],
+                ...(inputSchema ? { inputSchema } : {}),
+                ...(outputSchema ? { outputSchema } : {}),
+                ...(pathSchema ? { paramsSchema: pathSchema } : {}),
+                ...(querySchema ? { querySchema } : {}),
+                examples: [
+                    defaultExample({
+                        bodySchema: inputSchema,
+                        paramsSchema: pathSchema,
+                        querySchema,
+                        expectedStatus,
+                    }),
+                ],
             });
         }
     }
@@ -222,18 +221,20 @@ const OPENAPI_METHODS = new Set(["get", "post", "put", "patch", "delete", "optio
 
 function mediaSchema(content: any): any {
     if (!content || typeof content !== "object") return undefined;
-    const key = Object.keys(content).find(type => type === "application/json")
-        ?? Object.keys(content).find(type => type.endsWith("+json") || type === "*/*");
+    const key =
+        Object.keys(content).find((type) => type === "application/json") ??
+        Object.keys(content).find((type) => type.endsWith("+json") || type === "*/*");
     return key ? (content as any)[key]?.schema : undefined;
 }
 
 function resolveResponse(responses: any, document: any): [number, any] {
     if (!responses || typeof responses !== "object") return [200, undefined];
     const keys = Object.keys(responses);
-    const status = keys.find(key => key === "200")
-        ?? keys.find(key => key === "201")
-        ?? keys.find(key => key === "204")
-        ?? keys.filter(key => /^2\d\d$/.test(key)).sort()[0];
+    const status =
+        keys.find((key) => key === "200") ??
+        keys.find((key) => key === "201") ??
+        keys.find((key) => key === "204") ??
+        keys.filter((key) => /^2\d\d$/.test(key)).sort()[0];
     if (!status) return [200, undefined];
     return [Number(status), dereference(mediaSchema(responses[status]?.content), document)];
 }
@@ -241,32 +242,32 @@ function resolveResponse(responses: any, document: any): [number, any] {
 function parametersSchema(parameters: any[], location: "path" | "query", document: any): any | undefined {
     const properties = Object.fromEntries(
         parameters
-            .filter(parameter => parameter?.in === location && parameter?.name)
-            .map(parameter => [parameter.name, dereference(parameter.schema ?? {}, document)]),
+            .filter((parameter) => parameter?.in === location && parameter?.name)
+            .map((parameter) => [parameter.name, dereference(parameter.schema ?? {}, document)]),
     );
     if (!Object.keys(properties).length) return undefined;
     const required = parameters
-        .filter(parameter => parameter?.in === location && parameter?.required === true && parameter?.name)
-        .map(parameter => parameter.name);
+        .filter((parameter) => parameter?.in === location && parameter?.required === true && parameter?.name)
+        .map((parameter) => parameter.name);
     return {
         type: "object",
         properties,
-        ...(required.length ? {required} : {}),
+        ...(required.length ? { required } : {}),
     };
 }
 
 function dereference(schema: any, document: any, seen = new Set<string>()): any {
     if (!schema || typeof schema !== "object") return schema;
     if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/")) {
-        if (seen.has(schema.$ref)) return {type: "object"};
+        if (seen.has(schema.$ref)) return { type: "object" };
         const target = schema.$ref
             .slice(2)
             .split("/")
             .reduce((value: any, key: string) => value?.[key.replace(/~1/g, "/").replace(/~0/g, "~")], document);
         // Copy the chain so sibling `$ref`s to the same schema still resolve.
-        return dereference(target ?? {type: "object"}, document, new Set(seen).add(schema.$ref));
+        return dereference(target ?? { type: "object" }, document, new Set(seen).add(schema.$ref));
     }
-    if (Array.isArray(schema)) return schema.map(item => dereference(item, document, seen));
+    if (Array.isArray(schema)) return schema.map((item) => dereference(item, document, seen));
     const output: Record<string, any> = {};
     for (const [key, value] of Object.entries(schema)) {
         output[key] = dereference(value, document, seen);

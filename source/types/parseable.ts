@@ -1,5 +1,3 @@
-
-
 export type ParseableType = string | number | boolean | null | undefined | ParseableType[] | object;
 
 export type ParseableEntriesType = Record<string, ParseableType>;

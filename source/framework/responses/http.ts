@@ -1,21 +1,19 @@
-import {HttpResponseInterface} from "../../types/index.ts";
-import {HttpStatus} from "../enums/index.ts";
-import {ThrowableResponse} from "./index.ts";
-
+import { HttpResponseInterface } from "../../types/index.ts";
+import { HttpStatus } from "../enums/index.ts";
+import { ThrowableResponse } from "./index.ts";
 
 export class HttpResponse {
     public static push(response: Partial<HttpResponseInterface<any>>): void {
         throw new ThrowableResponse({
             statusCode: response.statusCode || HttpStatus.BAD_REQUEST,
-            message: response.message || 'No response message provided',
+            message: response.message || "No response message provided",
             data: response.data,
             error: response.error,
-            errorStack: response.errorStack
-        })
+            errorStack: response.errorStack,
+        });
     }
 
-    constructor(public readonly response: HttpResponseInterface<any>) {
-    }
+    constructor(public readonly response: HttpResponseInterface<any>) {}
 
     status(statusCode: HttpStatus): this {
         this.response.statusCode = statusCode;
@@ -38,11 +36,11 @@ export class HttpResponse {
     }
 
     stack(stack: Error) {
-        this.response.errorStack = stack
+        this.response.errorStack = stack;
         return this;
     }
 
     render(): HttpResponseInterface<any> {
-        return (new ThrowableResponse({...this.response})).render()
+        return new ThrowableResponse({ ...this.response }).render();
     }
 }

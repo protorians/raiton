@@ -5,8 +5,8 @@ import type {
     AuthStrategyInterface,
     AuthStrategyResult,
 } from "../../../types/auth.ts";
-import {readQuery} from "../../../core/auth/passport.adapter.ts";
-import {pkceChallenge, randomToken} from "../crypto.ts";
+import { readQuery } from "../../../core/auth/passport.adapter.ts";
+import { pkceChallenge, randomToken } from "../crypto.ts";
 
 interface OAuthStateRecord {
     state: string;
@@ -31,10 +31,7 @@ function pruneStates(ttlMs: number): void {
  * from its login route. The callback is verified here (state + PKCE), then the
  * application verifier turns the provider profile into a principal.
  */
-export function createOAuth2Strategy(
-    name: string,
-    definition: AuthStrategyDefinition,
-): AuthStrategyInterface {
+export function createOAuth2Strategy(name: string, definition: AuthStrategyDefinition): AuthStrategyInterface {
     const stateTtlMs = Math.max(1_000, (definition.stateTtlSec ?? 600) * 1000);
     const usePkce = definition.pkce !== false;
 
@@ -48,12 +45,12 @@ export function createOAuth2Strategy(
         }
     }
 
-    function authorizationUrlFor(context: AuthRequestContext): {url: string; state: string; verifier: string} {
+    function authorizationUrlFor(context: AuthRequestContext): { url: string; state: string; verifier: string } {
         const clientId = definition.clientIdEnv ? process.env[definition.clientIdEnv] : undefined;
         if (!definition.authorizationUrl || !clientId) {
             throw new Error(
                 `OAuth2 strategy "${name}" requires authorizationUrl and ` +
-                `clientIdEnv pointing to a defined environment variable.`,
+                    `clientIdEnv pointing to a defined environment variable.`,
             );
         }
         const state = randomToken(24);
@@ -76,7 +73,7 @@ export function createOAuth2Strategy(
             // The challenge is derived asynchronously; callers use redirect().
             (url as any).__verifier = verifier;
         }
-        return {url: url.toString(), state, verifier};
+        return { url: url.toString(), state, verifier };
     }
 
     async function exchange(code: string, redirectUri: string, verifier?: string): Promise<any> {
@@ -86,9 +83,7 @@ export function createOAuth2Strategy(
         const clientId = definition.clientIdEnv ? process.env[definition.clientIdEnv] : undefined;
         const clientSecret = definition.clientSecretEnv ? process.env[definition.clientSecretEnv] : undefined;
         if (!clientId || !clientSecret) {
-            throw new Error(
-                `OAuth2 strategy "${name}" requires clientIdEnv and clientSecretEnv.`,
-            );
+            throw new Error(`OAuth2 strategy "${name}" requires clientIdEnv and clientSecretEnv.`);
         }
         const body = new URLSearchParams({
             grant_type: "authorization_code",
@@ -141,44 +136,46 @@ export function createOAuth2Strategy(
                 kind: "oauth2-redirect",
                 token: code,
                 source: "query",
-                data: {state, ...(readQuery(context, "error") ? {error: readQuery(context, "error")} : {})},
+                data: { state, ...(readQuery(context, "error") ? { error: readQuery(context, "error") } : {}) },
             };
         },
 
-        async redirect(context: AuthRequestContext): Promise<{url: string; state: string}> {
+        async redirect(context: AuthRequestContext): Promise<{ url: string; state: string }> {
             const generated = authorizationUrlFor(context);
             if (usePkce) {
                 const url = new URL(generated.url);
                 const challenge = await pkceChallenge(generated.verifier);
                 url.searchParams.set("code_challenge", challenge);
                 url.searchParams.set("code_challenge_method", "S256");
-                return {url: url.toString(), state: generated.state};
+                return { url: url.toString(), state: generated.state };
             }
-            return {url: generated.url, state: generated.state};
+            return { url: generated.url, state: generated.state };
         },
 
         async authenticate(context, credential): Promise<AuthStrategyResult> {
             if (!credential.data?.state) {
-                return {success: false, reason: "invalid", message: "Missing OAuth state"};
+                return { success: false, reason: "invalid", message: "Missing OAuth state" };
             }
             if (credential.data.error) {
-                return {success: false, reason: "invalid", message: String(credential.data.error)};
+                return { success: false, reason: "invalid", message: String(credential.data.error) };
             }
             const state = String(credential.data.state);
             const record = states.get(state);
             if (!record || Date.now() - record.createdAt > stateTtlMs) {
                 states.delete(state);
-                return {success: false, reason: "invalid", message: "Expired or unknown OAuth state"};
+                return { success: false, reason: "invalid", message: "Expired or unknown OAuth state" };
             }
             // Single use: a replayed callback can never succeed.
             states.delete(state);
 
             try {
-                const token = await exchange(credential.token!, record.redirectUrl ?? baseUrl(context), record.verifier);
+                const token = await exchange(
+                    credential.token!,
+                    record.redirectUrl ?? baseUrl(context),
+                    record.verifier,
+                );
                 const profile = await fetchProfile(token.access_token);
-                const verifier = typeof definition.verify === "function"
-                    ? definition.verify
-                    : undefined;
+                const verifier = typeof definition.verify === "function" ? definition.verify : undefined;
                 if (!verifier) {
                     return {
                         success: false,
@@ -186,14 +183,14 @@ export function createOAuth2Strategy(
                         error: new Error(`OAuth2 strategy "${name}" requires a verify function.`),
                     };
                 }
-                const principal = await verifier({...profile, tokens: token, provider: name}, context as any);
-                if (!principal) return {success: false, reason: "invalid"};
+                const principal = await verifier({ ...profile, tokens: token, provider: name }, context as any);
+                if (!principal) return { success: false, reason: "invalid" };
                 if (typeof principal === "object" && "success" in (principal as any)) {
                     return principal as AuthStrategyResult;
                 }
-                return {success: true, principal: {...(principal as any), strategy: name}};
+                return { success: true, principal: { ...(principal as any), strategy: name } };
             } catch (error: any) {
-                return {success: false, reason: "invalid", error};
+                return { success: false, reason: "invalid", error };
             }
         },
     };

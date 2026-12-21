@@ -1,4 +1,4 @@
-import {UpdateError} from "./errors.ts";
+import { UpdateError } from "./errors.ts";
 import {
     channelFromVersion,
     compareVersions,
@@ -74,29 +74,25 @@ export function releaseChannel(release: GithubRelease): ReleaseChannel | null {
 }
 
 /** Newest non-draft release for a channel. */
-export function selectLatestRelease(
-    releases: GithubRelease[],
-    channel: ReleaseChannel,
-): GithubRelease | null {
-    return releases
-        .filter(release => !release.draft)
-        .filter(release => releaseChannel(release) === channel)
-        .sort((a, b) => {
-            try {
-                return compareVersions(b.version, a.version);
-            } catch {
-                return 0;
-            }
-        })[0] ?? null;
+export function selectLatestRelease(releases: GithubRelease[], channel: ReleaseChannel): GithubRelease | null {
+    return (
+        releases
+            .filter((release) => !release.draft)
+            .filter((release) => releaseChannel(release) === channel)
+            .sort((a, b) => {
+                try {
+                    return compareVersions(b.version, a.version);
+                } catch {
+                    return 0;
+                }
+            })[0] ?? null
+    );
 }
 
 /** Find one release by version, with or without the `v` prefix. */
-export function findReleaseByVersion(
-    releases: GithubRelease[],
-    version: string,
-): GithubRelease | null {
+export function findReleaseByVersion(releases: GithubRelease[], version: string): GithubRelease | null {
     const wanted = stripVersionPrefix(version);
-    return releases.find(release => !release.draft && release.version === wanted) ?? null;
+    return releases.find((release) => !release.draft && release.version === wanted) ?? null;
 }
 
 export function checkReleaseUpdate(
@@ -117,7 +113,7 @@ export function checkReleaseUpdate(
         }
     }
 
-    return {channel, currentVersion, latest, updateAvailable, breaking};
+    return { channel, currentVersion, latest, updateAvailable, breaking };
 }
 
 /**
@@ -127,9 +123,10 @@ export function checkReleaseUpdate(
  */
 export async function fetchGithubReleases(options: FetchReleasesOptions = {}): Promise<GithubRelease[]> {
     const repo = options.repo ?? process.env.RAITON_REPO ?? DEFAULT_REPOSITORY;
-    const apiUrl = options.apiUrl
-        ?? process.env.RAITON_UPDATE_API_URL
-        ?? `https://api.github.com/repos/${repo}/releases?per_page=100`;
+    const apiUrl =
+        options.apiUrl ??
+        process.env.RAITON_UPDATE_API_URL ??
+        `https://api.github.com/repos/${repo}/releases?per_page=100`;
     const token = options.token ?? process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
     const fetchImpl = options.fetchImpl ?? globalThis.fetch;
     const timeoutMs = options.timeoutMs ?? 8_000;
@@ -151,17 +148,15 @@ export async function fetchGithubReleases(options: FetchReleasesOptions = {}): P
         };
         if (token) headers.Authorization = `Bearer ${token}`;
 
-        const response = await fetchImpl(apiUrl, {headers, signal: controller.signal});
+        const response = await fetchImpl(apiUrl, { headers, signal: controller.signal });
         if (!response.ok) {
-            throw new UpdateError(
-                `GitHub release lookup failed with HTTP ${response.status}`,
-                {
-                    code: response.status === 403 ? "UPDATE_RATE_LIMITED" : "UPDATE_FETCH_FAILED",
-                    hint: response.status === 403
+            throw new UpdateError(`GitHub release lookup failed with HTTP ${response.status}`, {
+                code: response.status === 403 ? "UPDATE_RATE_LIMITED" : "UPDATE_FETCH_FAILED",
+                hint:
+                    response.status === 403
                         ? "GitHub rate limit reached. Retry later or set GITHUB_TOKEN."
                         : "Check your network connection and try `raiton update check` again.",
-                },
-            );
+            });
         }
 
         const payload = await response.json();
@@ -171,9 +166,7 @@ export async function fetchGithubReleases(options: FetchReleasesOptions = {}): P
             });
         }
 
-        return payload
-            .map(mapGithubRelease)
-            .filter((release): release is GithubRelease => release !== null);
+        return payload.map(mapGithubRelease).filter((release): release is GithubRelease => release !== null);
     } catch (error: any) {
         if (error instanceof UpdateError) throw error;
         if (error?.name === "AbortError" || error?.name === "TimeoutError") {

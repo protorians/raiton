@@ -1,4 +1,4 @@
-import type {ProjectManifest} from "./schema.ts";
+import type { ProjectManifest } from "./schema.ts";
 
 function channelKey(name: string, version: number): string {
     return `${name}.v${version}`;
@@ -14,13 +14,13 @@ function headersSchema() {
     return {
         type: "object",
         properties: {
-            "correlation-id": {type: "string"},
-            "causation-id": {type: "string"},
-            traceparent: {type: "string"},
-            "tenant-id": {type: "string"},
-            "content-type": {type: "string", const: "application/json"},
-            "x-raiton-producer": {type: "string"},
-            "x-raiton-schema": {type: "string"},
+            "correlation-id": { type: "string" },
+            "causation-id": { type: "string" },
+            traceparent: { type: "string" },
+            "tenant-id": { type: "string" },
+            "content-type": { type: "string", const: "application/json" },
+            "x-raiton-producer": { type: "string" },
+            "x-raiton-schema": { type: "string" },
         },
     };
 }
@@ -28,12 +28,15 @@ function headersSchema() {
 /**
  * Generate an AsyncAPI 3.0 document from the manifest events section.
  */
-export function generateAsyncApi(manifest: ProjectManifest, options: {
-    title?: string;
-    version?: string;
-    description?: string;
-} = {}): Record<string, any> {
-    const events = manifest.events ?? {contracts: [], subscribers: [], transports: []};
+export function generateAsyncApi(
+    manifest: ProjectManifest,
+    options: {
+        title?: string;
+        version?: string;
+        description?: string;
+    } = {},
+): Record<string, any> {
+    const events = manifest.events ?? { contracts: [], subscribers: [], transports: [] };
     const messages: Record<string, any> = {};
     const channels: Record<string, any> = {};
     const operations: Record<string, any> = {};
@@ -43,15 +46,15 @@ export function generateAsyncApi(manifest: ProjectManifest, options: {
         messages[key] = {
             name: key,
             title: contract.description || `${contract.name} v${contract.version}`,
-            ...(contract.description ? {summary: contract.description} : {}),
+            ...(contract.description ? { summary: contract.description } : {}),
             contentType: "application/json",
             headers: headersSchema(),
-            payload: contract.payloadSchema ?? {type: "object"},
+            payload: contract.payloadSchema ?? { type: "object" },
         };
         channels[key] = {
             address: contract.name,
             title: contract.description || contract.name,
-            messages: {[key]: {$ref: `#/components/messages/${key}`}},
+            messages: { [key]: { $ref: `#/components/messages/${key}` } },
         };
     }
 
@@ -64,27 +67,29 @@ export function generateAsyncApi(manifest: ProjectManifest, options: {
             if (!channels[key]) {
                 channels[key] = {
                     address: name,
-                    messages: {[key]: {$ref: `#/components/messages/${key}`}},
+                    messages: { [key]: { $ref: `#/components/messages/${key}` } },
                 };
             }
             if (!messages[key]) {
                 messages[key] = {
                     name: key,
                     contentType: "application/json",
-                    payload: {type: "object"},
+                    payload: { type: "object" },
                 };
             }
             const operationId = `${subscriber.name}.${name}.receive`;
             operations[operationId] = {
                 action: "receive",
-                channel: {$ref: `#/channels/${key}`},
-                messages: [{$ref: `#/channels/${key}/messages/${key}`}],
-                ...(subscriber.group ? {bindings: {}} : {}),
-                traits: [{
-                    "x-raiton-subscriber": subscriber.name,
-                    "x-raiton-transport": subscriber.transport,
-                    "x-raiton-queue": subscriber.queue,
-                }],
+                channel: { $ref: `#/channels/${key}` },
+                messages: [{ $ref: `#/channels/${key}/messages/${key}` }],
+                ...(subscriber.group ? { bindings: {} } : {}),
+                traits: [
+                    {
+                        "x-raiton-subscriber": subscriber.name,
+                        "x-raiton-transport": subscriber.transport,
+                        "x-raiton-queue": subscriber.queue,
+                    },
+                ],
             };
         }
     }
@@ -100,7 +105,7 @@ export function generateAsyncApi(manifest: ProjectManifest, options: {
         };
     }
     if (!Object.keys(servers).length) {
-        servers.memory = {host: "localhost", protocol: "in-process"};
+        servers.memory = { host: "localhost", protocol: "in-process" };
     }
 
     return {
@@ -108,12 +113,12 @@ export function generateAsyncApi(manifest: ProjectManifest, options: {
         info: {
             title: options.title ?? "Raiton events",
             version: options.version ?? "1.0.0",
-            ...(options.description ? {description: options.description} : {}),
+            ...(options.description ? { description: options.description } : {}),
         },
         defaultContentType: "application/json",
         servers,
         channels,
         operations,
-        components: {messages},
+        components: { messages },
     };
 }

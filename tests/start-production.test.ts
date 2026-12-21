@@ -1,11 +1,11 @@
 import "reflect-metadata";
 import fs from "node:fs";
 import path from "node:path";
-import {afterEach, beforeEach, describe, expect, it} from "bun:test";
-import {RaitonBuilder} from "../source/core/builder.ts";
-import {RaitonConfig} from "../source/core/config/config.ts";
-import {Runtime} from "../source/framework/runtime/index.ts";
-import {RuntimeType} from "../source/framework/enums/runtime.enum.ts";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { RaitonBuilder } from "../source/core/builder.ts";
+import { RaitonConfig } from "../source/core/config/config.ts";
+import { Runtime } from "../source/framework/runtime/index.ts";
+import { RuntimeType } from "../source/framework/enums/runtime.enum.ts";
 
 const temporary: string[] = [];
 
@@ -38,7 +38,7 @@ class TestBuilder extends RaitonBuilder {
 function write(root: string, files: Record<string, string>) {
     for (const [name, content] of Object.entries(files)) {
         const filename = path.join(root, name);
-        fs.mkdirSync(path.dirname(filename), {recursive: true});
+        fs.mkdirSync(path.dirname(filename), { recursive: true });
         fs.writeFileSync(filename, content, "utf-8");
     }
 }
@@ -63,7 +63,7 @@ describe("start — build de production", () => {
     afterEach(() => {
         RaitonConfig.reset();
         for (const root of temporary.splice(0)) {
-            fs.rmSync(root, {recursive: true, force: true});
+            fs.rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -78,23 +78,21 @@ describe("start — build de production", () => {
     it("compile chaque artefact conventionnel dans .raiton/server", async () => {
         const root = fixture({
             "source/main.ts": "export default async () => ({ok: true})\n",
-            "source/controllers/users.controller.ts":
-                "export class UsersController { list() { return [] } }\n",
-            "source/services/users.service.ts":
-                "export class UsersService { readonly name = 'users' }\n",
+            "source/controllers/users.controller.ts": "export class UsersController { list() { return [] } }\n",
+            "source/services/users.service.ts": "export class UsersService { readonly name = 'users' }\n",
             "source/dto/user.dto.ts": "export const User = {id: 1}\n",
-            "source/artifacts.bridge.ts":
-                "export default {artifacts: []}\n",
+            "source/artifacts.bridge.ts": "export default {artifacts: []}\n",
         });
 
-        const builder = new TestBuilder(root, {serve: true, hmr: false});
+        const builder = new TestBuilder(root, { serve: true, hmr: false });
         await builder.prepare();
 
-        expect(builder.entries().map(entry => entry.out).sort()).toEqual([
-            "controllers/users.controller",
-            "dto/user.dto",
-            "services/users.service",
-        ]);
+        expect(
+            builder
+                .entries()
+                .map((entry) => entry.out)
+                .sort(),
+        ).toEqual(["controllers/users.controller", "dto/user.dto", "services/users.service"]);
 
         await builder.compileNow();
 
@@ -109,16 +107,15 @@ describe("start — build de production", () => {
     it("supprime les artefacts compilés qui n'existent plus dans les sources", async () => {
         const root = fixture({
             "source/main.ts": "export default async () => ({ok: true})\n",
-            "source/controllers/users.controller.ts":
-                "export class UsersController { list() { return [] } }\n",
+            "source/controllers/users.controller.ts": "export class UsersController { list() { return [] } }\n",
         });
 
-        const builder = new TestBuilder(root, {serve: true, hmr: false});
+        const builder = new TestBuilder(root, { serve: true, hmr: false });
         await builder.prepare();
         await builder.compileNow();
 
         const legacy = output(root, "controllers/removed.controller.mjs");
-        fs.mkdirSync(path.dirname(legacy), {recursive: true});
+        fs.mkdirSync(path.dirname(legacy), { recursive: true });
         fs.writeFileSync(legacy, "export const removed = true\n");
 
         await builder.compileNow();
@@ -130,11 +127,10 @@ describe("start — build de production", () => {
     it("détecte un build plus ancien que les sources", async () => {
         const root = fixture({
             "source/main.ts": "export default async () => ({ok: true})\n",
-            "source/controllers/users.controller.ts":
-                "export class UsersController { list() { return [] } }\n",
+            "source/controllers/users.controller.ts": "export class UsersController { list() { return [] } }\n",
         });
 
-        const builder = new TestBuilder(root, {serve: true, hmr: false});
+        const builder = new TestBuilder(root, { serve: true, hmr: false });
         await builder.prepare();
         await builder.compileNow();
 
@@ -149,11 +145,10 @@ describe("start — build de production", () => {
     it("signale un artefact conventionnel non encore compilé", async () => {
         const root = fixture({
             "source/main.ts": "export default async () => ({ok: true})\n",
-            "source/controllers/users.controller.ts":
-                "export class UsersController { list() { return [] } }\n",
+            "source/controllers/users.controller.ts": "export class UsersController { list() { return [] } }\n",
         });
 
-        const builder = new TestBuilder(root, {serve: true, hmr: false});
+        const builder = new TestBuilder(root, { serve: true, hmr: false });
         await builder.prepare();
         await builder.compileNow();
 
@@ -167,11 +162,10 @@ describe("start — build de production", () => {
     it("détecte et nettoie un artefact dont la source a été supprimée", async () => {
         const root = fixture({
             "source/main.ts": "export default async () => ({ok: true})\n",
-            "source/controllers/users.controller.ts":
-                "export class UsersController { list() { return [] } }\n",
+            "source/controllers/users.controller.ts": "export class UsersController { list() { return [] } }\n",
         });
 
-        const builder = new TestBuilder(root, {serve: true, hmr: false});
+        const builder = new TestBuilder(root, { serve: true, hmr: false });
         await builder.prepare();
         await builder.compileNow();
         expect(builder.staleOutputs()).toBe(false);

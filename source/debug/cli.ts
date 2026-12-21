@@ -1,32 +1,25 @@
-import type {ApplicationInterface} from "../types/application.ts";
-import type {ProjectManifest, ProjectRouteManifest} from "../manifest/schema.ts";
-import {resolveDebugConfig} from "./config.ts";
-import {configureDebug, getDebugRuntime, type DebugRuntimeState} from "./runtime.ts";
-import {appendSessionEntry} from "./session.ts";
-import type {
-    DebugInvocationRequest,
-    DebugInvocationResult,
-    DebugJournalEntry,
-} from "./types.ts";
-import {DEBUG_SCHEMA_VERSION} from "./types.ts";
+import type { ApplicationInterface } from "../types/application.ts";
+import type { ProjectManifest, ProjectRouteManifest } from "../manifest/schema.ts";
+import { resolveDebugConfig } from "./config.ts";
+import { configureDebug, getDebugRuntime, type DebugRuntimeState } from "./runtime.ts";
+import { appendSessionEntry } from "./session.ts";
+import type { DebugInvocationRequest, DebugInvocationResult, DebugJournalEntry } from "./types.ts";
+import { DEBUG_SCHEMA_VERSION } from "./types.ts";
 
 /**
  * Enable the journal on an application booted without a socket, so `raiton
  * call` and `raiton verify` can capture the in-process exchange and `explain`
  * can read it back later.
  */
-export function enableCliDebug(
-    application: ApplicationInterface,
-    workdir: string,
-): DebugRuntimeState {
-    const resolved = resolveDebugConfig({development: true, workdir});
+export function enableCliDebug(application: ApplicationInterface, workdir: string): DebugRuntimeState {
+    const resolved = resolveDebugConfig({ development: true, workdir });
     const runtime = configureDebug({
         config: {
             ...resolved,
             enabled: true,
             // The CLI does not open the HTTP/MCP surfaces; it only captures.
-            http: {...resolved.http, enabled: false},
-            mcp: {...resolved.mcp, enabled: false},
+            http: { ...resolved.http, enabled: false },
+            mcp: { ...resolved.mcp, enabled: false },
         },
         development: true,
         workdir,
@@ -40,7 +33,7 @@ export function enableCliDebug(
 export function baseUrlOf(application?: ApplicationInterface): string {
     const app: any = application;
     const config = app?.config ?? {};
-    const protocol = app?.https?.enabled ? "https" : (config.protocole || "http");
+    const protocol = app?.https?.enabled ? "https" : config.protocole || "http";
     const host = config.hostname && config.hostname !== "0.0.0.0" ? config.hostname : "localhost";
     const port = config.port ? `:${config.port}` : "";
     const pathname = config.pathname && config.pathname !== "/" ? config.pathname.replace(/\/+$/, "") : "";
@@ -63,13 +56,13 @@ export interface RemoteDebugResponse {
 export async function remoteDebug(
     options: RemoteDebugOptions,
     path: string,
-    init: {method?: string; body?: any} = {},
+    init: { method?: string; body?: any } = {},
 ): Promise<RemoteDebugResponse> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 1_500);
     (timeout as any)?.unref?.();
     try {
-        const headers: Record<string, string> = {accept: "application/json"};
+        const headers: Record<string, string> = { accept: "application/json" };
         if (options.token) {
             headers["x-raiton-debug-token"] = options.token;
             headers.authorization = `Bearer ${options.token}`;
@@ -78,7 +71,7 @@ export async function remoteDebug(
         const response = await fetch(`${options.baseUrl.replace(/\/+$/, "")}${path}`, {
             method: init.method ?? "GET",
             headers,
-            ...(init.body !== undefined ? {body: JSON.stringify(init.body)} : {}),
+            ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
             signal: controller.signal,
         });
         const text = await response.text();
@@ -90,7 +83,7 @@ export async function remoteDebug(
                 body = text;
             }
         }
-        return {status: response.status, body};
+        return { status: response.status, body };
     } finally {
         clearTimeout(timeout);
     }
@@ -114,10 +107,12 @@ function sourceOf(route?: ProjectRouteManifest): DebugJournalEntry["source"] {
         line: route.line,
         controller: route.controller,
         handler: route.handler,
-        ...(route.method ? {decorator: `@${route.method.charAt(0)}${route.method.slice(1).toLowerCase()}("${route.path}")`} : {}),
-        ...(route.origin ? {origin: route.origin} : {}),
-        ...(route.package ? {package: route.package} : {}),
-        ...(route.module ? {module: route.module} : {}),
+        ...(route.method
+            ? { decorator: `@${route.method.charAt(0)}${route.method.slice(1).toLowerCase()}("${route.path}")` }
+            : {}),
+        ...(route.origin ? { origin: route.origin } : {}),
+        ...(route.package ? { package: route.package } : {}),
+        ...(route.module ? { module: route.module } : {}),
     };
 }
 
@@ -141,14 +136,15 @@ export function entryFromInvocation(
     spec: DebugInvocationRequest,
     result: DebugInvocationResult,
 ): DebugJournalEntry {
-    const route = manifest.routes.find(item =>
-        item.method.toUpperCase() === spec.method.toUpperCase()
-        && item.path === spec.path);
+    const route = manifest.routes.find(
+        (item) => item.method.toUpperCase() === spec.method.toUpperCase() && item.path === spec.path,
+    );
     const bodyCode = codeOf(result);
-    const failed = result.response.status === 0
-        || result.response.status >= 400
-        || result.contract.input === "invalid"
-        || result.contract.output === "invalid";
+    const failed =
+        result.response.status === 0 ||
+        result.response.status >= 400 ||
+        result.contract.input === "invalid" ||
+        result.contract.output === "invalid";
     return {
         schemaVersion: DEBUG_SCHEMA_VERSION,
         requestId: result.response.requestId,
@@ -159,21 +155,32 @@ export function entryFromInvocation(
             route: result.request.path,
             pattern: route?.path ?? result.request.path,
             path: result.request.path,
-            ...(result.request.query && Object.keys(result.request.query).length ? {query: result.request.query} : {}),
-            ...(result.request.params && Object.keys(result.request.params).length ? {params: result.request.params} : {}),
-            ...(result.request.headers && Object.keys(result.request.headers).length ? {headers: result.request.headers} : {}),
-            ...(result.request.body !== undefined ? {body: result.request.body} : {}),
+            ...(result.request.query && Object.keys(result.request.query).length
+                ? { query: result.request.query }
+                : {}),
+            ...(result.request.params && Object.keys(result.request.params).length
+                ? { params: result.request.params }
+                : {}),
+            ...(result.request.headers && Object.keys(result.request.headers).length
+                ? { headers: result.request.headers }
+                : {}),
+            ...(result.request.body !== undefined ? { body: result.request.body } : {}),
         },
         response: {
             status: result.response.status,
             durationMs: result.response.durationMs,
-            ...(result.response.body !== undefined ? {body: result.response.body} : {}),
+            ...(result.response.body !== undefined ? { body: result.response.body } : {}),
         },
-        ...(sourceOf(route) ? {source: sourceOf(route)} : {}),
+        ...(sourceOf(route) ? { source: sourceOf(route) } : {}),
         timeline: [
             {
                 step: "validation:input",
-                result: result.contract.input === "invalid" ? "rejected" : result.contract.input === "absent" ? "absent" : "ok",
+                result:
+                    result.contract.input === "invalid"
+                        ? "rejected"
+                        : result.contract.input === "absent"
+                          ? "absent"
+                          : "ok",
             },
             {
                 step: "handler",
@@ -182,25 +189,28 @@ export function entryFromInvocation(
         ],
         ...(result.contract.input === "invalid"
             ? {
-                validation: {
-                    ok: false,
-                    issues: result.contract.issues,
-                },
-            }
+                  validation: {
+                      ok: false,
+                      issues: result.contract.issues,
+                  },
+              }
             : result.contract.issues.length
-                ? {validation: {ok: true, issues: result.contract.issues}}
-                : {}),
-        ...(failed ? {
-            error: {
-                code: bodyCode,
-                message: typeof (result.response.body as any)?.message === "string"
-                    ? (result.response.body as any).message
-                    : bodyCode,
-                ...(result.response.status ? {statusCode: result.response.status} : {}),
-            },
-        } : {}),
-        release: {hmr: false, buildId: "cli"},
-        ...(result.replayedFrom ? {replayedFrom: result.replayedFrom} : {}),
+              ? { validation: { ok: true, issues: result.contract.issues } }
+              : {}),
+        ...(failed
+            ? {
+                  error: {
+                      code: bodyCode,
+                      message:
+                          typeof (result.response.body as any)?.message === "string"
+                              ? (result.response.body as any).message
+                              : bodyCode,
+                      ...(result.response.status ? { statusCode: result.response.status } : {}),
+                  },
+              }
+            : {}),
+        release: { hmr: false, buildId: "cli" },
+        ...(result.replayedFrom ? { replayedFrom: result.replayedFrom } : {}),
     };
 }
 

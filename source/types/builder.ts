@@ -1,5 +1,5 @@
-import {WatchEventType} from "node:fs";
-import type {HmrChannel} from "../framework/artifacts.ts";
+import { WatchEventType } from "node:fs";
+import type { HmrChannel } from "../framework/artifacts.ts";
 
 export interface StartCommandOptionsInterface {
     develop?: boolean;
@@ -35,7 +35,7 @@ export interface BuilderConfigInterface {
     json?: boolean;
 }
 
-export type BuilderBootCallableType = (builder: BuilderInterface) => Promise<void>
+export type BuilderBootCallableType = (builder: BuilderInterface) => Promise<void>;
 
 export interface BuilderInterface {
     readonly workdir: string;
@@ -64,12 +64,11 @@ export interface BuilderInterface {
     // start(callable?: BuilderBootCallable): Promise<this>;
 }
 
-
 export interface BuilderHMRDeclarationInterface {
     filename: string;
     timestamp?: number;
     version?: number;
-    type?: WatchEventType
-    channel?: HmrChannel
-    artifactType?: string
+    type?: WatchEventType;
+    channel?: HmrChannel;
+    artifactType?: string;
 }

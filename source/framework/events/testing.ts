@@ -1,8 +1,8 @@
-import {EventBus} from "../../core/events/bus.ts";
-import {EventBusManager} from "../../core/events/manager.ts";
-import {compileEventSubscriber} from "../../core/events/builder.ts";
-import {registerEventDefinition} from "../../core/events/registry.ts";
-import {resetEventClock, setEventClock} from "../../core/events/retry.ts";
+import { EventBus } from "../../core/events/bus.ts";
+import { EventBusManager } from "../../core/events/manager.ts";
+import { compileEventSubscriber } from "../../core/events/builder.ts";
+import { registerEventDefinition } from "../../core/events/registry.ts";
+import { resetEventClock, setEventClock } from "../../core/events/retry.ts";
 import type {
     DeadLetterRecordInterface,
     EventDefinition,
@@ -54,7 +54,7 @@ export function createEventHarness(options: EventHarnessOptionsInterface = {}): 
             });
             for (const contract of options.contracts ?? []) registerEventDefinition(contract);
             for (const subscriber of options.subscribers ?? []) {
-                await compileEventSubscriber(subscriber, {origin: "scan"});
+                await compileEventSubscriber(subscriber, { origin: "scan" });
             }
             await manager.start();
             ready = true;

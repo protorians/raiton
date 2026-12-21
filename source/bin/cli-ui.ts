@@ -1,4 +1,4 @@
-import {CliError, ExitCode, isInteractive} from "./cli-output.ts";
+import { CliError, ExitCode, isInteractive } from "./cli-output.ts";
 
 /**
  * Shared interactive layer for the CLI.
@@ -69,9 +69,7 @@ export class CancelledError extends CliError {
 }
 
 function noInteractiveEnv(): boolean {
-    return process.env.RAITON_NO_INTERACTIVE === "1"
-        || process.env.RAITON_NO_TTY === "1"
-        || process.env.CI === "true";
+    return process.env.RAITON_NO_INTERACTIVE === "1" || process.env.RAITON_NO_TTY === "1" || process.env.CI === "true";
 }
 
 /**
@@ -92,8 +90,8 @@ function isPromptCancellation(error: unknown): boolean {
 type ReadlineInterface = { question(query: string): Promise<string>; close(): void };
 
 async function withReadline<T>(callable: (readline: ReadlineInterface) => Promise<T>): Promise<T> {
-    const {createInterface} = await import("node:readline/promises");
-    const readline = createInterface({input: process.stdin, output: process.stderr});
+    const { createInterface } = await import("node:readline/promises");
+    const readline = createInterface({ input: process.stdin, output: process.stderr });
     try {
         return await callable(readline);
     } finally {
@@ -115,7 +113,7 @@ async function loadInquirer(): Promise<InquirerModule | null> {
 }
 
 function normalizeChoices<T>(choices: PromptChoice<T>[]): PromptChoice<T>[] {
-    const enabled = choices.filter(choice => !choice.disabled);
+    const enabled = choices.filter((choice) => !choice.disabled);
     if (!enabled.length) {
         throw new CliError("No choice is available for this prompt", {
             code: "PROMPT_UNAVAILABLE",
@@ -140,19 +138,23 @@ export async function promptInput(options: InputPromptOptions): Promise<string> 
     const inquirer = await loadInquirer();
     if (inquirer) {
         try {
-            const answers = await inquirer.default.prompt([{
-                type: "input",
-                name: "value",
-                message: options.message,
-                default: options.default,
-                ...(options.placeholder ? {placeholder: options.placeholder} : {}),
-                ...(options.validate ? {
-                    validate: (value: string) => {
-                        const result = options.validate!(String(value ?? ""));
-                        return result === true ? true : result;
-                    },
-                } : {}),
-            }] as any) as Record<string, unknown>;
+            const answers = (await inquirer.default.prompt([
+                {
+                    type: "input",
+                    name: "value",
+                    message: options.message,
+                    default: options.default,
+                    ...(options.placeholder ? { placeholder: options.placeholder } : {}),
+                    ...(options.validate
+                        ? {
+                              validate: (value: string) => {
+                                  const result = options.validate!(String(value ?? ""));
+                                  return result === true ? true : result;
+                              },
+                          }
+                        : {}),
+                },
+            ] as any)) as Record<string, unknown>;
             return String(answers.value ?? "").trim();
         } catch (error) {
             if (isPromptCancellation(error)) throw new CancelledError();
@@ -160,7 +162,7 @@ export async function promptInput(options: InputPromptOptions): Promise<string> 
         }
     }
 
-    return withReadline(async readline => {
+    return withReadline(async (readline) => {
         while (true) {
             const suffix = options.default !== undefined ? ` [${options.default}]` : "";
             const answer = (await readline.question(`${options.message}${suffix}: `)).trim();
@@ -187,18 +189,20 @@ export async function promptSelect<T = string>(options: SelectPromptOptions<T>):
     const inquirer = await loadInquirer();
     if (inquirer) {
         try {
-            const answers = await inquirer.default.prompt([{
-                type: "select",
-                name: "value",
-                message: options.message,
-                choices: choices.map(choice => ({
-                    name: choice.name,
-                    value: choice.value,
-                    ...(choice.description ? {description: choice.description} : {}),
-                })),
-                default: options.default,
-                pageSize: options.pageSize,
-            }] as any) as Record<string, unknown>;
+            const answers = (await inquirer.default.prompt([
+                {
+                    type: "select",
+                    name: "value",
+                    message: options.message,
+                    choices: choices.map((choice) => ({
+                        name: choice.name,
+                        value: choice.value,
+                        ...(choice.description ? { description: choice.description } : {}),
+                    })),
+                    default: options.default,
+                    pageSize: options.pageSize,
+                },
+            ] as any)) as Record<string, unknown>;
             return answers.value as T;
         } catch (error) {
             if (isPromptCancellation(error)) throw new CancelledError();
@@ -206,14 +210,17 @@ export async function promptSelect<T = string>(options: SelectPromptOptions<T>):
         }
     }
 
-    return withReadline(async readline => {
-        const selectable = choices.filter(choice => !choice.disabled);
+    return withReadline(async (readline) => {
+        const selectable = choices.filter((choice) => !choice.disabled);
         process.stderr.write(`${options.message}\n`);
         selectable.forEach((choice, index) => {
             const suffix = choice.description ? ` — ${choice.description}` : "";
             process.stderr.write(`  ${index + 1}. ${choice.name}${suffix}\n`);
         });
-        const defaultIndex = Math.max(0, selectable.findIndex(choice => choice.value === options.default));
+        const defaultIndex = Math.max(
+            0,
+            selectable.findIndex((choice) => choice.value === options.default),
+        );
         while (true) {
             const answer = (await readline.question(`Choose [1-${selectable.length}] (${defaultIndex + 1}): `)).trim();
             if (!answer) return selectable[defaultIndex].value;
@@ -221,7 +228,7 @@ export async function promptSelect<T = string>(options: SelectPromptOptions<T>):
             if (Number.isInteger(asIndex) && asIndex >= 1 && asIndex <= selectable.length) {
                 return selectable[asIndex - 1].value;
             }
-            const direct = selectable.find(choice => String(choice.value) === answer);
+            const direct = selectable.find((choice) => String(choice.value) === answer);
             if (direct) return direct.value;
             process.stderr.write(`Invalid choice "${answer}".\n`);
         }
@@ -236,12 +243,14 @@ export async function promptConfirm(options: ConfirmPromptOptions): Promise<bool
     const inquirer = await loadInquirer();
     if (inquirer) {
         try {
-            const answers = await inquirer.default.prompt([{
-                type: "confirm",
-                name: "value",
-                message: options.message,
-                default: fallback,
-            }] as any) as Record<string, unknown>;
+            const answers = (await inquirer.default.prompt([
+                {
+                    type: "confirm",
+                    name: "value",
+                    message: options.message,
+                    default: fallback,
+                },
+            ] as any)) as Record<string, unknown>;
             return Boolean(answers.value);
         } catch (error) {
             if (isPromptCancellation(error)) return false;
@@ -249,7 +258,7 @@ export async function promptConfirm(options: ConfirmPromptOptions): Promise<bool
         }
     }
 
-    return withReadline(async readline => {
+    return withReadline(async (readline) => {
         while (true) {
             const answer = (await readline.question(`${options.message} ${fallback ? "[Y/n]" : "[y/N]"} `)).trim();
             if (!answer) return fallback;
@@ -384,7 +393,7 @@ export function createSpinner(text: string, options: InteractionOptions = {}): S
 export async function withSpinner<T>(
     text: string,
     task: () => Promise<T> | T,
-    options: InteractionOptions & {successText?: string; failText?: string} = {},
+    options: InteractionOptions & { successText?: string; failText?: string } = {},
 ): Promise<T> {
     const enabled = supportsAnimation(options) && activeSpinners === 0;
     if (!enabled) return task();

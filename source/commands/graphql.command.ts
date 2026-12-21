@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import {RaitonCommand} from "../core/command.ts";
-import {CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print} from "../bin/cli-output.ts";
-import {canPrompt, promptConfirm, promptInput} from "../bin/cli-ui.ts";
-import {loadProject} from "../bin/project-utils.ts";
-import {readJsonFile} from "../bin/file-utils.ts";
+import { RaitonCommand } from "../core/command.ts";
+import { CLI_JSON_SCHEMA_VERSION, CliError, ExitCode, fail, print } from "../bin/cli-output.ts";
+import { canPrompt, promptConfirm, promptInput } from "../bin/cli-ui.ts";
+import { loadProject } from "../bin/project-utils.ts";
+import { readJsonFile } from "../bin/file-utils.ts";
 
 interface CommonOptions {
     json?: boolean;
@@ -32,24 +32,24 @@ export default class GraphQLCommand extends RaitonCommand {
             .option("--out <file>", "Write the SDL to a file")
             .option("--force", "Overwrite an existing SDL file")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: SchemaOptions) => this.schema(options).catch(error => fail(error, options.json)));
+            .action((options: SchemaOptions) => this.schema(options).catch((error) => fail(error, options.json)));
 
         command
             .command("operations")
             .description("List the registered GraphQL operations")
             .option("--json", "Emit a machine-readable list on stdout")
-            .action((options: CommonOptions) => this.operations(options).catch(error => fail(error, options.json)));
+            .action((options: CommonOptions) => this.operations(options).catch((error) => fail(error, options.json)));
 
         command
             .command("check")
             .description("Detect breaking GraphQL schema changes")
             .option("--baseline <file>", "Baseline manifest or SDL file")
             .option("--json", "Emit a machine-readable result on stdout")
-            .action((options: CheckOptions) => this.check(options).catch(error => fail(error, options.json)));
+            .action((options: CheckOptions) => this.check(options).catch((error) => fail(error, options.json)));
     }
 
     private async schema(options: SchemaOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const graphql = manifest.graphql;
         if (!graphql) {
             throw new CliError("GraphQL is not configured", {
@@ -71,18 +71,21 @@ export default class GraphQLCommand extends RaitonCommand {
                     return;
                 }
             }
-            fs.mkdirSync(path.dirname(filename), {recursive: true});
+            fs.mkdirSync(path.dirname(filename), { recursive: true });
             fs.writeFileSync(filename, graphql.sdl + "\n", "utf-8");
-            print({
-                schemaVersion: CLI_JSON_SCHEMA_VERSION,
-                status: "exported",
-                file: path.relative(this.workdir, filename),
-                hash: graphql.hash,
-            }, true);
+            print(
+                {
+                    schemaVersion: CLI_JSON_SCHEMA_VERSION,
+                    status: "exported",
+                    file: path.relative(this.workdir, filename),
+                    hash: graphql.hash,
+                },
+                true,
+            );
             return;
         }
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, hash: graphql.hash, sdl: graphql.sdl}, true);
+            print({ schemaVersion: CLI_JSON_SCHEMA_VERSION, hash: graphql.hash, sdl: graphql.sdl }, true);
             return;
         }
         print(graphql.sdl);
@@ -90,11 +93,11 @@ export default class GraphQLCommand extends RaitonCommand {
     }
 
     private async operations(options: CommonOptions): Promise<void> {
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const graphql = manifest.graphql;
         const operations = graphql?.operations ?? [];
         if (options.json) {
-            print({schemaVersion: CLI_JSON_SCHEMA_VERSION, enabled: graphql?.enabled ?? false, operations}, true);
+            print({ schemaVersion: CLI_JSON_SCHEMA_VERSION, enabled: graphql?.enabled ?? false, operations }, true);
             return;
         }
         for (const operation of operations) {
@@ -119,7 +122,7 @@ export default class GraphQLCommand extends RaitonCommand {
                 json: options.json,
             });
         }
-        const {manifest} = await loadProject(this.workdir, options.json);
+        const { manifest } = await loadProject(this.workdir, options.json);
         const current = manifest.graphql;
         if (!current) {
             throw new CliError("GraphQL is not configured", {
@@ -139,7 +142,10 @@ export default class GraphQLCommand extends RaitonCommand {
             baselineHash,
         };
         if (options.json) print(payload, true);
-        else print(compatible ? "GraphQL schema is compatible." : "GraphQL schema hash changed; review the exported SDL.");
+        else
+            print(
+                compatible ? "GraphQL schema is compatible." : "GraphQL schema hash changed; review the exported SDL.",
+            );
         if (!compatible) process.exitCode = ExitCode.DIAGNOSTIC_FAILED;
     }
 }

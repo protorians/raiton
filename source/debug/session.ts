@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import {DebugJournal} from "./journal.ts";
-import {sessionJournalFile} from "./runtime.ts";
-import type {DebugJournalEntry} from "./types.ts";
-import {DEBUG_SCHEMA_VERSION, DebugSchemaVersionError, isSupportedDebugSchemaVersion} from "./types.ts";
+import { DebugJournal } from "./journal.ts";
+import { sessionJournalFile } from "./runtime.ts";
+import type { DebugJournalEntry } from "./types.ts";
+import { DEBUG_SCHEMA_VERSION, DebugSchemaVersionError, isSupportedDebugSchemaVersion } from "./types.ts";
 
 const MAX_ENTRIES = 1_000;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -16,7 +16,7 @@ interface DebugSessionFile {
 }
 
 function empty(): DebugSessionFile {
-    return {schemaVersion: DEBUG_SCHEMA_VERSION, updatedAt: new Date().toISOString(), entries: []};
+    return { schemaVersion: DEBUG_SCHEMA_VERSION, updatedAt: new Date().toISOString(), entries: [] };
 }
 
 /**
@@ -43,10 +43,10 @@ export function readSessionFile(workdir?: string): DebugSessionFile {
             schemaVersion: typeof parsed.schemaVersion === "string" ? parsed.schemaVersion : DEBUG_SCHEMA_VERSION,
             updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
             entries: parsed.entries
-                .filter((entry: DebugJournalEntry) =>
-                    entry
-                    && typeof entry.requestId === "string"
-                    && Date.parse(entry.startedAt) >= threshold)
+                .filter(
+                    (entry: DebugJournalEntry) =>
+                        entry && typeof entry.requestId === "string" && Date.parse(entry.startedAt) >= threshold,
+                )
                 .slice(-MAX_ENTRIES),
         };
     } catch (error) {
@@ -60,7 +60,7 @@ export function readSessionEntries(workdir?: string): DebugJournalEntry[] {
 }
 
 export function loadSessionJournal(workdir?: string): DebugJournal {
-    const journal = new DebugJournal({capacity: MAX_ENTRIES, ttlMs: TTL_MS, maxTotalBytes: MAX_BYTES});
+    const journal = new DebugJournal({ capacity: MAX_ENTRIES, ttlMs: TTL_MS, maxTotalBytes: MAX_BYTES });
     for (const entry of readSessionEntries(workdir)) journal.push(entry);
     return journal;
 }
@@ -68,7 +68,7 @@ export function loadSessionJournal(workdir?: string): DebugJournal {
 export function appendSessionEntry(entry: DebugJournalEntry, workdir?: string): void {
     if (!entry?.requestId) return;
     const file = readSessionFile(workdir);
-    const entries = file.entries.filter(candidate => candidate.requestId !== entry.requestId);
+    const entries = file.entries.filter((candidate) => candidate.requestId !== entry.requestId);
     entries.push(entry);
     const bounded = entries.slice(-MAX_ENTRIES);
     const payload: DebugSessionFile = {
@@ -89,7 +89,7 @@ export function appendSessionEntry(entry: DebugJournalEntry, workdir?: string): 
 export function clearSessionJournal(workdir?: string): void {
     try {
         const filename = sessionJournalFile(workdir);
-        if (fs.existsSync(filename)) fs.rmSync(filename, {force: true});
+        if (fs.existsSync(filename)) fs.rmSync(filename, { force: true });
     } catch {
         // Ignore.
     }
@@ -97,7 +97,7 @@ export function clearSessionJournal(workdir?: string): void {
 
 function writeAtomic(filename: string, content: string): void {
     try {
-        fs.mkdirSync(path.dirname(filename), {recursive: true});
+        fs.mkdirSync(path.dirname(filename), { recursive: true });
         const temporary = `${filename}.${process.pid}.tmp`;
         fs.writeFileSync(temporary, content, "utf-8");
         fs.renameSync(temporary, filename);

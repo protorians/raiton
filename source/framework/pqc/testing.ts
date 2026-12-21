@@ -1,12 +1,12 @@
-import type {PqcConfig} from "../../types/pqc.ts";
-import type {VaultService} from "../../types/vault.ts";
-import {Vault} from "../../core/vault/vault.ts";
-import {LocalKeyProvider} from "../../core/vault/local-provider.ts";
-import {NoblePqcProvider} from "../../core/pqc/noble-provider.ts";
-import type {PqcProvider} from "../../core/pqc/provider.ts";
-import {resolvePqcConfig} from "../../core/pqc/config.ts";
-import {PqcService} from "../../core/pqc/service.ts";
-import {PqcRuntime} from "../../core/pqc/runtime.ts";
+import type { PqcConfig } from "../../types/pqc.ts";
+import type { VaultService } from "../../types/vault.ts";
+import { Vault } from "../../core/vault/vault.ts";
+import { LocalKeyProvider } from "../../core/vault/local-provider.ts";
+import { NoblePqcProvider } from "../../core/pqc/noble-provider.ts";
+import type { PqcProvider } from "../../core/pqc/provider.ts";
+import { resolvePqcConfig } from "../../core/pqc/config.ts";
+import { PqcService } from "../../core/pqc/service.ts";
+import { PqcRuntime } from "../../core/pqc/runtime.ts";
 
 export interface PqcHarnessOptions {
     config?: PqcConfig;
@@ -23,12 +23,14 @@ export interface PqcHarness {
 
 /** Deterministic local PQC harness for tests and non-HTTP workers. */
 export async function createPqcHarness(options: PqcHarnessOptions = {}): Promise<PqcHarness> {
-    const vault = options.vault ?? new Vault({
-        provider: new LocalKeyProvider({
-            masterKey: options.masterKey ?? "test-pqc-master-key-at-least-32-chars",
-            keyPrefix: "test-pqc",
-        }),
-    });
+    const vault =
+        options.vault ??
+        new Vault({
+            provider: new LocalKeyProvider({
+                masterKey: options.masterKey ?? "test-pqc-master-key-at-least-32-chars",
+                keyPrefix: "test-pqc",
+            }),
+        });
     const config = resolvePqcConfig({
         enabled: true,
         defaultKeyId: "test-pqc",

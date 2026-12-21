@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {afterAll, describe, expect, it} from "bun:test";
+import { afterAll, describe, expect, it } from "bun:test";
 import {
     channelFromVersion,
     compareVersions,
@@ -20,8 +20,8 @@ import {
     releaseChannel,
     selectLatestRelease,
 } from "../source/core/updater/releases.ts";
-import {checkForUpdates, readUpdateCache, writeUpdateCache} from "../source/core/updater/index.ts";
-import {notifyCachedUpdate} from "../source/core/updater/notify.ts";
+import { checkForUpdates, readUpdateCache, writeUpdateCache } from "../source/core/updater/index.ts";
+import { notifyCachedUpdate } from "../source/core/updater/notify.ts";
 import {
     detectPackageManager,
     inspectProjectCompatibility,
@@ -42,16 +42,19 @@ function tempDir(): string {
 
 function write(root: string, relative: string, content: string): void {
     const file = path.join(root, relative);
-    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content, "utf-8");
 }
 
-function release(tag: string, options: {
-    prerelease?: boolean;
-    draft?: boolean;
-    body?: string;
-    publishedAt?: string;
-} = {}) {
+function release(
+    tag: string,
+    options: {
+        prerelease?: boolean;
+        draft?: boolean;
+        body?: string;
+        publishedAt?: string;
+    } = {},
+) {
     return mapGithubRelease({
         tag_name: tag,
         name: tag,
@@ -80,13 +83,13 @@ async function run(root: string, args: string[], env: Record<string, string> = {
         new Response(child.stderr).text(),
         child.exited,
     ]);
-    return {stdout, stderr, status};
+    return { stdout, stderr, status };
 }
 
 afterAll(() => {
     for (const server of servers.splice(0)) server.stop(true);
     for (const root of roots.splice(0)) {
-        fs.rmSync(root, {recursive: true, force: true});
+        fs.rmSync(root, { recursive: true, force: true });
     }
 });
 
@@ -140,7 +143,7 @@ describe("updater — sélection des releases GitHub", () => {
         release("v6.17.0-beta.36"),
         release("v6.17.0-alpha.9"),
         release("v6.16.0"),
-        release("v6.18.0-beta.1", {draft: true}),
+        release("v6.18.0-beta.1", { draft: true }),
     ];
 
     it("déduit le canal depuis le tag", () => {
@@ -175,22 +178,25 @@ describe("updater — cache et vérification", () => {
     it("écrit et relit le cache", () => {
         const root = tempDir();
         const file = path.join(root, "cache.json");
-        writeUpdateCache({
-            schema: 1,
-            checkedAt: Date.now(),
-            repo: "protorians/raiton",
-            channel: "beta",
-            currentVersion: "6.16.0-beta.35",
-            latest: {
-                version: "6.17.0-beta.36",
-                tagName: "v6.17.0-beta.36",
-                name: "v6.17.0-beta.36",
-                url: "https://example.test/release",
-                publishedAt: "2026-01-01T00:00:00Z",
-                prerelease: true,
-                breaking: false,
+        writeUpdateCache(
+            {
+                schema: 1,
+                checkedAt: Date.now(),
+                repo: "protorians/raiton",
+                channel: "beta",
+                currentVersion: "6.16.0-beta.35",
+                latest: {
+                    version: "6.17.0-beta.36",
+                    tagName: "v6.17.0-beta.36",
+                    name: "v6.17.0-beta.36",
+                    url: "https://example.test/release",
+                    publishedAt: "2026-01-01T00:00:00Z",
+                    prerelease: true,
+                    breaking: false,
+                },
             },
-        }, file);
+            file,
+        );
 
         const cache = readUpdateCache(file);
         expect(cache?.latest?.version).toBe("6.17.0-beta.36");
@@ -217,7 +223,7 @@ describe("updater — cache et vérification", () => {
             channel: "beta",
             repo: "protorians/raiton",
             cacheFile: file,
-            fetchImpl: async () => new Response(JSON.stringify(payload), {status: 200}),
+            fetchImpl: async () => new Response(JSON.stringify(payload), { status: 200 }),
         });
         expect(first.status).toBe("update-available");
         expect(first.latest?.version).toBe("6.17.0-beta.36");
@@ -239,29 +245,32 @@ describe("updater — cache et vérification", () => {
         const root = tempDir();
         const file = path.join(root, "cache.json");
         const messages: string[] = [];
-        writeUpdateCache({
-            schema: 1,
-            checkedAt: Date.now(),
-            repo: "protorians/raiton",
-            channel: "beta",
-            currentVersion: "6.16.0-beta.35",
-            latest: {
-                version: "6.17.0-beta.36",
-                tagName: "v6.17.0-beta.36",
-                name: "v6.17.0-beta.36",
-                url: "https://example.test/release",
-                publishedAt: "2026-01-01T00:00:00Z",
-                prerelease: true,
-                breaking: false,
+        writeUpdateCache(
+            {
+                schema: 1,
+                checkedAt: Date.now(),
+                repo: "protorians/raiton",
+                channel: "beta",
+                currentVersion: "6.16.0-beta.35",
+                latest: {
+                    version: "6.17.0-beta.36",
+                    tagName: "v6.17.0-beta.36",
+                    name: "v6.17.0-beta.36",
+                    url: "https://example.test/release",
+                    publishedAt: "2026-01-01T00:00:00Z",
+                    prerelease: true,
+                    breaking: false,
+                },
             },
-        }, file);
+            file,
+        );
 
         const result = notifyCachedUpdate({
             currentVersion: "6.16.0-beta.35",
             channel: "beta",
             repo: "protorians/raiton",
             cacheFile: file,
-            stdout: {isTTY: true, write: (chunk: string) => messages.push(chunk) > 0},
+            stdout: { isTTY: true, write: (chunk: string) => messages.push(chunk) > 0 },
         });
 
         expect(result.notified).toBe(true);
@@ -274,7 +283,7 @@ describe("updater — cache et vérification", () => {
 describe("updater — projet et audit de compatibilité", () => {
     it("détecte le gestionnaire de paquets", () => {
         const root = tempDir();
-        write(root, "package.json", JSON.stringify({name: "app", dependencies: {raiton: "^1.0.0"}}));
+        write(root, "package.json", JSON.stringify({ name: "app", dependencies: { raiton: "^1.0.0" } }));
         write(root, "bun.lock", "");
         expect(detectPackageManager(root)).toBe("bun");
 
@@ -285,13 +294,17 @@ describe("updater — projet et audit de compatibilité", () => {
 
     it("construit la commande d'installation avec la bonne section", () => {
         const root = tempDir();
-        write(root, "package.json", JSON.stringify({
-            name: "app",
-            devDependencies: {raiton: "^6.16.0-beta.35"},
-        }));
+        write(
+            root,
+            "package.json",
+            JSON.stringify({
+                name: "app",
+                devDependencies: { raiton: "^6.16.0-beta.35" },
+            }),
+        );
         write(root, "bun.lock", "");
 
-        const plan = planInstall(root, "6.17.0-beta.36", "raiton", {manager: "bun"});
+        const plan = planInstall(root, "6.17.0-beta.36", "raiton", { manager: "bun" });
         expect(plan.dev).toBe(true);
         expect(plan.command).toBe("bun");
         expect(plan.args).toEqual(["add", "raiton@6.17.0-beta.36", "--dev", "--exact"]);
@@ -299,21 +312,29 @@ describe("updater — projet et audit de compatibilité", () => {
 
     it("audite les versions et les peer dependencies", () => {
         const root = tempDir();
-        write(root, "package.json", JSON.stringify({
-            name: "app",
-            dependencies: {raiton: "^6.16.0-beta.35"},
-        }));
+        write(
+            root,
+            "package.json",
+            JSON.stringify({
+                name: "app",
+                dependencies: { raiton: "^6.16.0-beta.35" },
+            }),
+        );
         write(root, "bun.lock", "");
-        write(root, "node_modules/raiton/package.json", JSON.stringify({
-            name: "raiton",
-            version: "6.17.0-beta.36",
-            peerDependencies: {"reflect-metadata": "*"},
-        }));
+        write(
+            root,
+            "node_modules/raiton/package.json",
+            JSON.stringify({
+                name: "raiton",
+                version: "6.17.0-beta.36",
+                peerDependencies: { "reflect-metadata": "*" },
+            }),
+        );
 
-        const audit = inspectProjectCompatibility(root, {expectedVersion: "6.17.0-beta.36"});
+        const audit = inspectProjectCompatibility(root, { expectedVersion: "6.17.0-beta.36" });
         expect(audit.installedVersion).toBe("6.17.0-beta.36");
-        expect(audit.issues.some(issue => issue.code === "PEER_DEPENDENCY_MISSING")).toBe(true);
-        expect(audit.issues.some(issue => issue.code === "RAITON_VERSION_MISMATCH")).toBe(false);
+        expect(audit.issues.some((issue) => issue.code === "PEER_DEPENDENCY_MISSING")).toBe(true);
+        expect(audit.issues.some((issue) => issue.code === "RAITON_VERSION_MISMATCH")).toBe(false);
     });
 
     it("évalue les plages engines usuelles", () => {
@@ -330,20 +351,22 @@ describe("updater — commande CLI", () => {
         // `update` compares the releases to the version of the installed CLI,
         // which is the repository version. Deriving both values keeps the test
         // valid after every release bump.
-        const currentVersion = String(
-            JSON.parse(fs.readFileSync(path.join(REPO, "package.json"), "utf-8")).version,
-        );
+        const currentVersion = String(JSON.parse(fs.readFileSync(path.join(REPO, "package.json"), "utf-8")).version);
         const parsed = parseVersion(currentVersion)!;
         const targetVersion = `${parsed.major}.${parsed.minor + 1}.0-beta.1`;
         const tag = `v${targetVersion}`;
 
         const root = tempDir();
-        write(root, "package.json", JSON.stringify({
-            name: "update-fixture",
-            private: true,
-            type: "module",
-            dependencies: {raiton: `^${currentVersion}`},
-        }));
+        write(
+            root,
+            "package.json",
+            JSON.stringify({
+                name: "update-fixture",
+                private: true,
+                type: "module",
+                dependencies: { raiton: `^${currentVersion}` },
+            }),
+        );
         write(root, "bun.lock", "");
 
         const server = Bun.serve({
@@ -380,7 +403,7 @@ describe("updater — commande CLI", () => {
 
     it("retourne une erreur JSON pour un canal inconnu", async () => {
         const root = tempDir();
-        write(root, "package.json", JSON.stringify({name: "app", private: true}));
+        write(root, "package.json", JSON.stringify({ name: "app", private: true }));
 
         const result = await run(root, ["update", "check", "--channel", "nightly-lts", "--json"]);
         expect(result.status).toBe(1);

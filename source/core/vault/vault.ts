@@ -1,10 +1,4 @@
-import {
-    createCipheriv,
-    createDecipheriv,
-    createHmac,
-    randomBytes,
-    timingSafeEqual,
-} from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type {
     VaultConfig,
     VaultEncryptOptions,
@@ -14,8 +8,8 @@ import type {
     VaultService,
     VaultSignOptions,
 } from "../../types/vault.ts";
-import {VaultError} from "./errors.ts";
-import {LocalKeyProvider} from "./local-provider.ts";
+import { VaultError } from "./errors.ts";
+import { LocalKeyProvider } from "./local-provider.ts";
 
 export interface VaultOptions {
     provider: VaultKeyProvider;
@@ -49,10 +43,7 @@ export class Vault implements VaultService {
         const iv = new Uint8Array(randomBytes(12));
         const cipher = createCipheriv("aes-256-gcm", material.secret, iv);
         if (options.aad) cipher.setAAD(new TextEncoder().encode(options.aad));
-        const ciphertext = new Uint8Array(Buffer.concat([
-            cipher.update(asBytes(plaintext)),
-            cipher.final(),
-        ]));
+        const ciphertext = new Uint8Array(Buffer.concat([cipher.update(asBytes(plaintext)), cipher.final()]));
         return {
             v: 1,
             keyId: material.record.id,
@@ -61,18 +52,21 @@ export class Vault implements VaultService {
             iv: toBase64(iv),
             tag: toBase64(new Uint8Array(cipher.getAuthTag())),
             ciphertext: toBase64(ciphertext),
-            ...(options.aad ? {aad: options.aad} : {}),
+            ...(options.aad ? { aad: options.aad } : {}),
             createdAt: new Date().toISOString(),
         };
     }
 
-    public async decrypt(envelope: VaultEnvelope, options: {aad?: string} = {}): Promise<Uint8Array> {
+    public async decrypt(envelope: VaultEnvelope, options: { aad?: string } = {}): Promise<Uint8Array> {
         if (!envelope || envelope.v !== 1 || envelope.algorithm !== "aes-256-gcm") {
             throw new VaultError("VAULT_INVALID_ENVELOPE", "Unsupported vault envelope");
         }
         const material = await this.provider.getKey(envelope.keyId, envelope.keyVersion);
         if (!material) {
-            throw new VaultError("VAULT_KEY_NOT_FOUND", `Key "${envelope.keyId}" version ${envelope.keyVersion} was not found`);
+            throw new VaultError(
+                "VAULT_KEY_NOT_FOUND",
+                `Key "${envelope.keyId}" version ${envelope.keyVersion} was not found`,
+            );
         }
         if (material.record.algorithm !== "aes-256-gcm") {
             throw new VaultError("VAULT_KEY_USAGE_MISMATCH", `Key "${envelope.keyId}" is not an AES-GCM key`);
@@ -82,10 +76,7 @@ export class Vault implements VaultService {
             decipher.setAuthTag(fromBase64(envelope.tag));
             const aad = options.aad ?? envelope.aad;
             if (aad) decipher.setAAD(new TextEncoder().encode(aad));
-            return new Uint8Array(Buffer.concat([
-                decipher.update(fromBase64(envelope.ciphertext)),
-                decipher.final(),
-            ]));
+            return new Uint8Array(Buffer.concat([decipher.update(fromBase64(envelope.ciphertext)), decipher.final()]));
         } catch (error: any) {
             throw new VaultError("VAULT_DECRYPT_FAILED", "Unable to decrypt the envelope", {
                 cause: error?.message ?? String(error),
@@ -93,18 +84,20 @@ export class Vault implements VaultService {
         }
     }
 
-    public async decryptText(envelope: VaultEnvelope, options: {aad?: string} = {}): Promise<string> {
+    public async decryptText(envelope: VaultEnvelope, options: { aad?: string } = {}): Promise<string> {
         return new TextDecoder().decode(await this.decrypt(envelope, options));
     }
 
     public async sign(value: string | Uint8Array, options: VaultSignOptions = {}): Promise<string> {
         const material = await this.resolveKey(options.keyId);
-        return createHmac("sha256", material.secret)
-            .update(asBytes(value))
-            .digest("base64url");
+        return createHmac("sha256", material.secret).update(asBytes(value)).digest("base64url");
     }
 
-    public async verify(value: string | Uint8Array, signature: string, options: VaultSignOptions = {}): Promise<boolean> {
+    public async verify(
+        value: string | Uint8Array,
+        signature: string,
+        options: VaultSignOptions = {},
+    ): Promise<boolean> {
         const expected = await this.sign(value, options);
         const left = Buffer.from(expected);
         const right = Buffer.from(signature);
@@ -116,7 +109,7 @@ export class Vault implements VaultService {
     }
 
     public async shred(keyId: string): Promise<boolean> {
-        const versions = (await this.provider.listKeys()).filter(key => key.id === keyId);
+        const versions = (await this.provider.listKeys()).filter((key) => key.id === keyId);
         if (!versions.length) return false;
         let shredded = false;
         for (const key of versions) {
@@ -134,10 +127,10 @@ export class Vault implements VaultService {
         try {
             const keys = await this.provider.listKeys();
             return {
-                status: keys.some(key => key.status === "active") ? "ok" : "degraded",
+                status: keys.some((key) => key.status === "active") ? "ok" : "degraded",
                 provider: this.provider.name,
                 keys: keys.length,
-                ...(keys.length ? {} : {message: "No key has been created yet"}),
+                ...(keys.length ? {} : { message: "No key has been created yet" }),
             };
         } catch (error: any) {
             return {
@@ -163,18 +156,17 @@ export class Vault implements VaultService {
         }
         // The Vault keeps owning classic AES-GCM envelopes: PQC keys share the
         // same provider but are never selected for `vault.encrypt()`.
-        const keys = (await this.provider.listKeys())
-            .filter(key => key.algorithm === "aes-256-gcm");
-        const active = keys.find(key => key.status === "active");
+        const keys = (await this.provider.listKeys()).filter((key) => key.algorithm === "aes-256-gcm");
+        const active = keys.find((key) => key.status === "active");
         if (active) {
             const material = await this.provider.getKey(active.id, active.version);
             if (material) return material;
         }
         // First use creates the default key lazily.
-        const created = await this.provider.createKey({id: "default"});
+        const created = await this.provider.createKey({ id: "default" });
         const material = await this.provider.getKey(created.id, created.version);
         if (!material) {
-            throw new VaultError("VAULT_KEY_NOT_FOUND", 'Unable to create the default vault key');
+            throw new VaultError("VAULT_KEY_NOT_FOUND", "Unable to create the default vault key");
         }
         return material;
     }

@@ -5,9 +5,9 @@ import type {
     AuthStrategyInterface,
     AuthStrategyResult,
 } from "../../../types/auth.ts";
-import {extractBearer} from "../../../core/auth/passport.adapter.ts";
-import {base64UrlDecodeBytes, decodeJson, verifyHmac, verifyJwkSignature} from "../crypto.ts";
-import {readSecret, resolveVerifier} from "./resolve.ts";
+import { extractBearer } from "../../../core/auth/passport.adapter.ts";
+import { base64UrlDecodeBytes, decodeJson, verifyHmac, verifyJwkSignature } from "../crypto.ts";
+import { readSecret, resolveVerifier } from "./resolve.ts";
 
 interface JwkSet {
     keys: JsonWebKey[];
@@ -35,24 +35,21 @@ function audienceMatches(audience: string | string[] | undefined, expected: stri
     if (!audience) return false;
     const expectedList = Array.isArray(expected) ? expected : [expected];
     const audienceList = Array.isArray(audience) ? audience : [audience];
-    return expectedList.some(value => audienceList.includes(value));
+    return expectedList.some((value) => audienceList.includes(value));
 }
 
 /**
  * JWT / JWKS strategy. Supports HMAC secrets and asymmetric JWKS keys without
  * a hard dependency on `jsonwebtoken` or `jose`.
  */
-export function createJwtStrategy(
-    name: string,
-    definition: AuthStrategyDefinition,
-): AuthStrategyInterface {
-    let jwksCache: {keys: JsonWebKey[]; fetchedAt: number} | undefined;
+export function createJwtStrategy(name: string, definition: AuthStrategyDefinition): AuthStrategyInterface {
+    let jwksCache: { keys: JsonWebKey[]; fetchedAt: number } | undefined;
     let jwksLoading: Promise<JsonWebKey[]> | undefined;
     const verifier = resolveVerifier(definition.verify);
     const header = definition.header ?? "authorization";
 
-    const jwksUrl = () => definition.jwksUrl
-        ?? (definition.jwksUrlEnv ? process.env[definition.jwksUrlEnv] : undefined);
+    const jwksUrl = () =>
+        definition.jwksUrl ?? (definition.jwksUrlEnv ? process.env[definition.jwksUrlEnv] : undefined);
 
     async function loadJwks(): Promise<JsonWebKey[]> {
         const url = jwksUrl();
@@ -63,13 +60,13 @@ export function createJwtStrategy(
 
         jwksLoading = (async () => {
             try {
-                const response = await fetch(url, {headers: {accept: "application/json"}});
+                const response = await fetch(url, { headers: { accept: "application/json" } });
                 if (!response.ok) {
                     throw new Error(`JWKS endpoint responded ${response.status}`);
                 }
-                const body = await response.json() as JwkSet;
+                const body = (await response.json()) as JwkSet;
                 const keys = Array.isArray(body?.keys) ? body.keys : [];
-                jwksCache = {keys, fetchedAt: Date.now()};
+                jwksCache = { keys, fetchedAt: Date.now() };
                 return keys;
             } finally {
                 jwksLoading = undefined;
@@ -81,7 +78,7 @@ export function createJwtStrategy(
 
     async function verifyToken(token: string): Promise<AuthStrategyResult> {
         const parts = token.split(".");
-        if (parts.length !== 3) return {success: false, reason: "malformed"};
+        if (parts.length !== 3) return { success: false, reason: "malformed" };
 
         let headerJson: any;
         let payload: JwtPayload;
@@ -89,16 +86,16 @@ export function createJwtStrategy(
             headerJson = decodeJson(parts[0]);
             payload = decodeJson<JwtPayload>(parts[1]);
         } catch {
-            return {success: false, reason: "malformed"};
+            return { success: false, reason: "malformed" };
         }
 
         const algorithm = headerJson?.alg;
         if (!algorithm || algorithm === "none") {
-            return {success: false, reason: "invalid"};
+            return { success: false, reason: "invalid" };
         }
         const allowed = definition.algorithms ?? [algorithm];
         if (!allowed.includes(algorithm)) {
-            return {success: false, reason: "invalid"};
+            return { success: false, reason: "invalid" };
         }
 
         const signature = base64UrlDecodeBytes(parts[2]);
@@ -111,7 +108,7 @@ export function createJwtStrategy(
         } else {
             const keys = await loadJwks();
             const kid = headerJson?.kid;
-            const candidates = kid ? keys.filter(key => (key as any).kid === kid) : keys;
+            const candidates = kid ? keys.filter((key) => (key as any).kid === kid) : keys;
             for (const key of candidates) {
                 try {
                     if (await verifyJwkSignature(algorithm, key, signedData, signature)) {
@@ -124,21 +121,21 @@ export function createJwtStrategy(
             }
         }
 
-        if (!valid) return {success: false, reason: "signature"};
+        if (!valid) return { success: false, reason: "signature" };
 
         const now = Math.floor(Date.now() / 1000);
         const tolerance = definition.clockToleranceSec ?? 0;
         if (typeof payload.exp === "number" && now - tolerance >= payload.exp) {
-            return {success: false, reason: "expired"};
+            return { success: false, reason: "expired" };
         }
         if (typeof payload.nbf === "number" && now + tolerance < payload.nbf) {
-            return {success: false, reason: "invalid"};
+            return { success: false, reason: "invalid" };
         }
         if (definition.issuer && payload.iss !== definition.issuer) {
-            return {success: false, reason: "issuer"};
+            return { success: false, reason: "issuer" };
         }
         if (!audienceMatches(payload.aud, definition.audience)) {
-            return {success: false, reason: "audience"};
+            return { success: false, reason: "audience" };
         }
 
         const principal = {
@@ -149,13 +146,13 @@ export function createJwtStrategy(
             scopes: Array.isArray(payload.scopes)
                 ? payload.scopes
                 : typeof payload.scopes === "string"
-                    ? payload.scopes.split(" ")
-                    : undefined,
+                  ? payload.scopes.split(" ")
+                  : undefined,
             raw: payload,
         };
 
-        if (!principal.id) return {success: false, reason: "invalid"};
-        return {success: true, principal};
+        if (!principal.id) return { success: false, reason: "invalid" };
+        return { success: true, principal };
     }
 
     return {
@@ -166,17 +163,17 @@ export function createJwtStrategy(
         challenge: () => `Bearer realm="${definition.header ?? "raiton"}"`,
         extract: (context: AuthRequestContext): AuthCredential | undefined => extractBearer(context, header),
         async authenticate(context, credential) {
-            if (!credential.token) return {success: false, reason: "missing"};
+            if (!credential.token) return { success: false, reason: "missing" };
             try {
                 if (verifier) {
                     const result = await verifier(credential.token, context as any);
-                    if (!result) return {success: false, reason: "invalid"};
+                    if (!result) return { success: false, reason: "invalid" };
                     if (typeof result === "object" && "success" in (result as any)) {
                         return result as AuthStrategyResult;
                     }
                     return {
                         success: true,
-                        principal: {...(result as any), strategy: name},
+                        principal: { ...(result as any), strategy: name },
                     };
                 }
                 return verifyToken(credential.token);
@@ -191,4 +188,4 @@ export function createJwtStrategy(
     };
 }
 
-export {headerValue};
+export { headerValue };

@@ -1,8 +1,8 @@
-import type {PqcEnvelope} from "../../types/pqc.ts";
-import type {PqcService} from "../../core/pqc/service.ts";
-import type {VaultEnvelope, VaultService} from "../../types/vault.ts";
-import {canonicalAad} from "../../core/pqc/aad.ts";
-import {getEncryptedFields, type EncryptedFieldMetadata} from "./decorators.ts";
+import type { PqcEnvelope } from "../../types/pqc.ts";
+import type { PqcService } from "../../core/pqc/service.ts";
+import type { VaultEnvelope, VaultService } from "../../types/vault.ts";
+import { canonicalAad } from "../../core/pqc/aad.ts";
+import { getEncryptedFields, type EncryptedFieldMetadata } from "./decorators.ts";
 
 const FIELDS = Symbol.for("raiton:vault:encrypted-fields");
 
@@ -63,7 +63,7 @@ function isPqcEnvelope(value: VaultEnvelope | PqcEnvelope): value is PqcEnvelope
     return (value as any).kind === "pqc-envelope";
 }
 
-function fieldAad(options: {aad?: string; aadContext?: Record<string, unknown>}): string | undefined {
+function fieldAad(options: { aad?: string; aadContext?: Record<string, unknown> }): string | undefined {
     if (options.aad) return options.aad;
     if (options.aadContext) return canonicalAad(options.aadContext);
     return undefined;
@@ -80,9 +80,9 @@ export async function encryptFields<T extends Record<string, any>>(
     vault: VaultService,
     value: T,
     fields: string[],
-    options: {keyId?: string; aad?: string} & FieldCryptoOptions = {},
+    options: { keyId?: string; aad?: string } & FieldCryptoOptions = {},
 ): Promise<T> {
-    const output: Record<string, any> = {...value};
+    const output: Record<string, any> = { ...value };
     for (const field of fields) {
         if (output[field] === undefined || output[field] === null) continue;
         if (options.scheme === "pqc") {
@@ -104,15 +104,15 @@ export async function decryptFields<T extends Record<string, any>>(
     vault: VaultService,
     value: T,
     fields: string[],
-    options: {aad?: string} & FieldCryptoOptions = {},
+    options: { aad?: string } & FieldCryptoOptions = {},
 ): Promise<T> {
-    const output: Record<string, any> = {...value};
+    const output: Record<string, any> = { ...value };
     for (const field of fields) {
         const envelope = parseEnvelope(output[field]);
         if (!envelope) continue;
         if (isPqcEnvelope(envelope) || options.scheme === "pqc") {
             const pqc = await resolvePqc(options);
-            const plaintext = await pqc.decryptText(envelope, {aad: options.aad});
+            const plaintext = await pqc.decryptText(envelope, { aad: options.aad });
             output[field] = deserialize(plaintext);
         } else {
             const plaintext = await vault.decryptText(envelope as VaultEnvelope, options);
@@ -135,7 +135,7 @@ export async function encryptEntity<T extends Record<string, any>>(
 ): Promise<T> {
     const fields = fieldsOf(value);
     if (!fields.length) return value;
-    const output: Record<string, any> = {...value};
+    const output: Record<string, any> = { ...value };
     for (const field of fields) {
         if (output[field.propertyKey] === undefined || output[field.propertyKey] === null) continue;
         const aad = fieldAad(field);
@@ -147,10 +147,10 @@ export async function encryptEntity<T extends Record<string, any>>(
                 scheme: field.pqcScheme,
             });
         } else {
-            output[field.propertyKey] = await vault.encrypt(
-                serialize(output[field.propertyKey]),
-                {keyId: field.keyId, aad},
-            );
+            output[field.propertyKey] = await vault.encrypt(serialize(output[field.propertyKey]), {
+                keyId: field.keyId,
+                aad,
+            });
         }
     }
     return rememberFields(output as T, fields);
@@ -164,16 +164,16 @@ export async function decryptEntity<T extends Record<string, any>>(
 ): Promise<T> {
     const fields = fieldsOf(value);
     if (!fields.length) return value;
-    const output: Record<string, any> = {...value};
+    const output: Record<string, any> = { ...value };
     for (const field of fields) {
         const envelope = parseEnvelope(output[field.propertyKey]);
         if (!envelope) continue;
         if (isPqcEnvelope(envelope) || field.scheme === "pqc") {
             const pqc = await resolvePqc(options);
-            const plaintext = await pqc.decryptText(envelope, {aad: fieldAad(field)});
+            const plaintext = await pqc.decryptText(envelope, { aad: fieldAad(field) });
             output[field.propertyKey] = deserialize(plaintext);
         } else {
-            const plaintext = await vault.decryptText(envelope as VaultEnvelope, {aad: fieldAad(field)});
+            const plaintext = await vault.decryptText(envelope as VaultEnvelope, { aad: fieldAad(field) });
             output[field.propertyKey] = deserialize(plaintext);
         }
     }

@@ -1,5 +1,5 @@
-import type {AgentMemory} from "../../types/agent.ts";
-import type {AiMessage} from "../../types/ai.ts";
+import type { AgentMemory } from "../../types/agent.ts";
+import type { AiMessage } from "../../types/ai.ts";
 
 /** Simple bounded conversation memory for tests and single-process agents. */
 export class MemoryAgentMemory implements AgentMemory {
@@ -10,18 +10,12 @@ export class MemoryAgentMemory implements AgentMemory {
         this.limit = limit;
     }
 
-    load(input: {agent: {name: string}}): AiMessage[] {
+    load(input: { agent: { name: string } }): AiMessage[] {
         return [...(this.histories.get(input.agent.name) ?? [])];
     }
 
-    save(input: {
-        agent: {name: string};
-        messages: AiMessage[];
-        output: string;
-    }): void {
-        const history = input.messages
-            .filter(message => message.role !== "system")
-            .slice(-this.limit);
+    save(input: { agent: { name: string }; messages: AiMessage[]; output: string }): void {
+        const history = input.messages.filter((message) => message.role !== "system").slice(-this.limit);
         this.histories.set(input.agent.name, history);
     }
 

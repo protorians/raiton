@@ -10,7 +10,7 @@
  * Chain methods are attached as non-enumerable properties so schemas stay
  * pure JSON Schema for OpenAPI, the manifest and `JSON.stringify`.
  */
-import {Type, type Static, type TSchema, type TOptional} from "@sinclair/typebox";
+import { Type, type Static, type TSchema, type TOptional } from "@sinclair/typebox";
 
 declare module "@sinclair/typebox" {
     interface TSchema {
@@ -30,12 +30,12 @@ declare module "@sinclair/typebox" {
     }
 }
 
-export type {TSchema, Static};
+export type { TSchema, Static };
 export type Infer<S extends TSchema> = Static<S>;
-export {Type};
+export { Type };
 
 function cloneSchema(schema: TSchema): TSchema {
-    return {...schema};
+    return { ...schema };
 }
 
 function setFormat(schema: TSchema, format: string): TSchema {
@@ -162,20 +162,23 @@ const LOWERCASE_METHODS = {
 } as const;
 
 type LowercaseMethods = {
-    [K in keyof typeof LOWERCASE_METHODS]:
-        (typeof Type)[Extract<(typeof LOWERCASE_METHODS)[K], keyof typeof Type>];
+    [K in keyof typeof LOWERCASE_METHODS]: (typeof Type)[Extract<(typeof LOWERCASE_METHODS)[K], keyof typeof Type>];
 };
 
 type InferMethod = {
     infer: <S extends TSchema>(schema: S) => Static<S>;
 };
 
-const facade: any = {infer: undefined};
+const facade: any = { infer: undefined };
 
 // TypeBox exposes builder methods on a frozen class instance. Copy the method
 // functions onto a plain facade and wrap them so every produced schema carries
 // the chainable Raiton API.
-for (let prototype = Object.getPrototypeOf(Type); prototype && prototype !== Object.prototype; prototype = Object.getPrototypeOf(prototype)) {
+for (
+    let prototype = Object.getPrototypeOf(Type);
+    prototype && prototype !== Object.prototype;
+    prototype = Object.getPrototypeOf(prototype)
+) {
     for (const name of Object.getOwnPropertyNames(prototype)) {
         if (name === "constructor" || name in facade) continue;
         const descriptor = Object.getOwnPropertyDescriptor(prototype, name);

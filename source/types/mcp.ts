@@ -1,4 +1,4 @@
-export type McpArgumentType = 'string' | 'number' | 'boolean' | 'integer' | 'array' | 'object' | 'null';
+export type McpArgumentType = "string" | "number" | "boolean" | "integer" | "array" | "object" | "null";
 
 export interface McpArgumentSchema {
     type?: McpArgumentType;
@@ -18,7 +18,7 @@ export interface McpArgumentMetaInterface {
     metatype?: any;
 }
 
-export type McpElementType = 'tool' | 'prompt' | 'resource' | 'resource-template' | 'read';
+export type McpElementType = "tool" | "prompt" | "resource" | "resource-template" | "read";
 
 /**
  * MCP tool safety annotations (spec 2024-11-05 / 2025-06-18).
@@ -88,18 +88,18 @@ export interface McpToolOptions {
 }
 
 export type McpNodeMethod =
-    | 'initialize'
-    | 'ping'
-    | 'tools/list'
-    | 'tools/call'
-    | 'prompts/list'
-    | 'prompts/get'
-    | 'resources/list'
-    | 'resources/templates/list'
-    | 'resources/read'
-    | 'logging/setLevel';
+    | "initialize"
+    | "ping"
+    | "tools/list"
+    | "tools/call"
+    | "prompts/list"
+    | "prompts/get"
+    | "resources/list"
+    | "resources/templates/list"
+    | "resources/read"
+    | "logging/setLevel";
 
-export type McpTransportType = 'streamable-http' | 'stdio';
+export type McpTransportType = "streamable-http" | "stdio";
 
 export interface McpServerRegistrationInterface {
     path: string;
@@ -136,12 +136,10 @@ export interface JsonRpcResponse {
     error?: JsonRpcError;
 }
 
-export type McpArgumentDecorator =
-    | string
-    | McpArgumentMetaInterface;
+export type McpArgumentDecorator = string | McpArgumentMetaInterface;
 
 export interface McpToolResultContent {
-    type: 'text' | 'image' | 'resource';
+    type: "text" | "image" | "resource";
     text?: string;
     data?: string;
     mimeType?: string;
@@ -149,7 +147,7 @@ export interface McpToolResultContent {
 }
 
 export interface McpTextContent {
-    type: 'text';
+    type: "text";
     text: string;
 }
 

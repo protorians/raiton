@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import {createRequire} from "node:module";
-import {pathToFileURL} from "node:url";
-import {BridgeError} from "./diagnostics.ts";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { BridgeError } from "./diagnostics.ts";
 
 export const LOCAL_PATH_PATTERN = /^(\.\.?\/|\/|file:)/;
 export const REMOTE_URL_PATTERN = /^(https?:|npm:|jsr:|data:|node:)/i;
@@ -32,9 +32,9 @@ function candidatesForLocal(base: string): string[] {
     const extension = path.extname(base).toLowerCase();
     if (SOURCE_EXTENSIONS.includes(extension)) {
         const stem = base.slice(0, -extension.length);
-        return [...new Set([base, ...SOURCE_EXTENSIONS.map(candidate => `${stem}${candidate}`)])];
+        return [...new Set([base, ...SOURCE_EXTENSIONS.map((candidate) => `${stem}${candidate}`)])];
     }
-    return [...SOURCE_EXTENSIONS.map(candidate => `${base}${candidate}`)];
+    return [...SOURCE_EXTENSIONS.map((candidate) => `${base}${candidate}`)];
 }
 
 function firstExisting(candidates: string[]): string | null {
@@ -53,10 +53,7 @@ function firstExisting(candidates: string[]): string | null {
  * the project root. This also keeps compiled Node bridges usable when local
  * entries are expressed relative to the source root.
  */
-export function resolveLocalModule(
-    specifier: string,
-    directories: Array<string | undefined>,
-): string | null {
+export function resolveLocalModule(specifier: string, directories: Array<string | undefined>): string | null {
     let raw = specifier;
     if (specifier.startsWith("file:")) {
         try {
@@ -67,7 +64,7 @@ export function resolveLocalModule(
     }
     const bases = path.isAbsolute(raw)
         ? [raw]
-        : directories.filter(Boolean).map(directory => path.resolve(directory!, raw));
+        : directories.filter(Boolean).map((directory) => path.resolve(directory!, raw));
     for (const base of bases) {
         const found = firstExisting(candidatesForLocal(base));
         if (found) return found;
@@ -86,7 +83,7 @@ export interface ResolvedBridgeModule {
 
 export function resolveBridgeModule(
     specifier: string,
-    options: {directories: Array<string | undefined>; workdir: string},
+    options: { directories: Array<string | undefined>; workdir: string },
 ): ResolvedBridgeModule {
     if (!specifier || typeof specifier !== "string") {
         throw new BridgeError("BRIDGE_ENTRY_INVALID", {
@@ -111,11 +108,11 @@ export function resolveBridgeModule(
                 entry: specifier,
             });
         }
-        return {file: found, external: found.includes(`${path.sep}node_modules${path.sep}`)};
+        return { file: found, external: found.includes(`${path.sep}node_modules${path.sep}`) };
     }
 
     if (specifier.startsWith("node:")) {
-        return {file: specifier, external: true};
+        return { file: specifier, external: true };
     }
 
     const packageName = packageNameFromSpecifier(specifier);
@@ -130,7 +127,7 @@ export function resolveBridgeModule(
     } catch {
         // A local directory may still be addressable by an alias/relative path.
         const found = resolveLocalModule(specifier, options.directories);
-        if (found) return {file: found, package: packageName, external: false};
+        if (found) return { file: found, package: packageName, external: false };
         throw new BridgeError("BRIDGE_MODULE_NOT_FOUND", {
             message: `Bridge module could not be resolved: ${specifier}`,
             action: packageName
@@ -144,17 +141,16 @@ export function resolveBridgeModule(
 
 export async function importBridgeModule(
     resolved: ResolvedBridgeModule,
-    options: {cacheBust?: boolean} = {},
+    options: { cacheBust?: boolean } = {},
 ): Promise<any> {
-    const url = resolved.file.startsWith("node:")
-        ? resolved.file
-        : pathToFileURL(resolved.file).href;
+    const url = resolved.file.startsWith("node:") ? resolved.file : pathToFileURL(resolved.file).href;
     // Bun (and Deno's file loader) cache modules by path: a `file://` URL with
     // a query string is still served from the first evaluation. A plain
     // absolute path plus a query is a real cache key on those runtimes.
-    const href = options.cacheBust && !resolved.file.startsWith("node:")
-        ? `${resolved.file}${resolved.file.includes("?") ? "&" : "?"}v=${Date.now()}&t=${Date.now()}`
-        : url;
+    const href =
+        options.cacheBust && !resolved.file.startsWith("node:")
+            ? `${resolved.file}${resolved.file.includes("?") ? "&" : "?"}v=${Date.now()}&t=${Date.now()}`
+            : url;
     try {
         return await import(href);
     } catch (error: any) {

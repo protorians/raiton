@@ -1,12 +1,12 @@
 import "reflect-metadata";
 import path from "node:path";
-import {fileURLToPath} from "node:url";
-import {LifetimeEnum} from "@protorians/core";
-import {Injectable} from "./injection.decorator.ts";
-import {getPluginMetadata} from "../../core/plugins/metadata.ts";
-import {Injection} from "../../core/injection/index.ts";
-import {METADATA_KEYS} from "../constants/decorators.constant.ts";
-import type {PluginOptionsInterface} from "../../types/index.ts";
+import { fileURLToPath } from "node:url";
+import { LifetimeEnum } from "@protorians/core";
+import { Injectable } from "./injection.decorator.ts";
+import { getPluginMetadata } from "../../core/plugins/metadata.ts";
+import { Injection } from "../../core/injection/index.ts";
+import { METADATA_KEYS } from "../constants/decorators.constant.ts";
+import type { PluginOptionsInterface } from "../../types/index.ts";
 
 const DECORATOR_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,8 +22,7 @@ function pluginSourceFile(): string | undefined {
 
     const candidates: string[] = [];
     for (const line of stack.split("\n").slice(1)) {
-        const match = line.match(/\(([^()]+):\d+:\d+\)$/)
-            ?? line.match(/at (?:async )?(.+):\d+:\d+$/);
+        const match = line.match(/\(([^()]+):\d+:\d+\)$/) ?? line.match(/at (?:async )?(.+):\d+:\d+$/);
         let filename = match?.[1]?.trim();
         if (!filename) continue;
 
@@ -42,11 +41,11 @@ function pluginSourceFile(): string | undefined {
     // `reflect-metadata` wraps decorator application in its own `__decorate`
     // helper. Keep the first application-owned frame, then fall back to the
     // deepest candidate (for a plugin exported by a package).
-    const meaningful = candidates.filter(
-        filename => !filename.includes(`${path.sep}reflect-metadata${path.sep}`),
+    const meaningful = candidates.filter((filename) => !filename.includes(`${path.sep}reflect-metadata${path.sep}`));
+    return (
+        meaningful.find((filename) => !filename.includes(`${path.sep}node_modules${path.sep}`)) ??
+        meaningful[meaningful.length - 1]
     );
-    return meaningful.find(filename => !filename.includes(`${path.sep}node_modules${path.sep}`))
-        ?? meaningful[meaningful.length - 1];
 }
 
 /**
@@ -74,7 +73,7 @@ function pluginSourceFile(): string | undefined {
  */
 export function Plugin(options: PluginOptionsInterface | string = {}) {
     return (target: any) => {
-        const configuration = typeof options === "string" ? {name: options} : options;
+        const configuration = typeof options === "string" ? { name: options } : options;
         const name = configuration.name || target.name;
 
         Injectable(LifetimeEnum.SINGLETON, name)(target);
@@ -91,4 +90,4 @@ export function Plugin(options: PluginOptionsInterface | string = {}) {
     };
 }
 
-export {Plugin as RaitonPlugin};
+export { Plugin as RaitonPlugin };

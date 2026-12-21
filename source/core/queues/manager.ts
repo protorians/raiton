@@ -1,4 +1,4 @@
-import {Logger} from "@protorians/logger";
+import { Logger } from "@protorians/logger";
 import type {
     JobInterface,
     ProcessorRegistrationInterface,
@@ -9,12 +9,12 @@ import type {
     QueuesConfigInterface,
     WorkerEventName,
 } from "../../types/queues.ts";
-import {RaitonConfig} from "../config/config.ts";
-import {Injection} from "../injection/index.ts";
-import {metrics} from "../../framework/observability/metrics.ts";
-import {QueueRegistry} from "./registry.ts";
-import {MemoryJobBackend} from "./memory.backend.ts";
-import {QueueService} from "./service.ts";
+import { RaitonConfig } from "../config/config.ts";
+import { Injection } from "../injection/index.ts";
+import { metrics } from "../../framework/observability/metrics.ts";
+import { QueueRegistry } from "./registry.ts";
+import { MemoryJobBackend } from "./memory.backend.ts";
+import { QueueService } from "./service.ts";
 
 interface RunningWorker {
     registration: ProcessorRegistrationInterface;
@@ -34,7 +34,7 @@ export class QueueManager {
     private backend?: JobQueueBackendInterface;
     private services = new Map<string, QueueService>();
     private workers = new Map<string, RunningWorker>();
-    private config: QueuesConfigInterface = {enabled: false};
+    private config: QueuesConfigInterface = { enabled: false };
     private configured = false;
     private configuring?: Promise<void>;
     private running = false;
@@ -70,15 +70,22 @@ export class QueueManager {
         return this.running;
     }
 
-    async health(): Promise<{ status: "healthy" | "degraded" | "unhealthy"; enabled: boolean; running: boolean; backend?: string; queues: number; processors: number }> {
+    async health(): Promise<{
+        status: "healthy" | "degraded" | "unhealthy";
+        enabled: boolean;
+        running: boolean;
+        backend?: string;
+        queues: number;
+        processors: number;
+    }> {
         await this.configureFromProject().catch(() => undefined);
         const queues = QueueRegistry.queues().length;
         const processors = QueueRegistry.processors().length;
         if (!this.enabled) {
-            return {status: "healthy", enabled: false, running: false, queues, processors};
+            return { status: "healthy", enabled: false, running: false, queues, processors };
         }
         if (!this.backend) {
-            return {status: "unhealthy", enabled: true, running: false, queues, processors};
+            return { status: "unhealthy", enabled: true, running: false, queues, processors };
         }
         return {
             status: this.running ? "healthy" : "degraded",
@@ -122,8 +129,7 @@ export class QueueManager {
                 await this.configureFromProject();
                 if (!this.backend) {
                     throw new Error(
-                        `Queue "${name}" is not available: bull queues are disabled. ` +
-                        `Set bull.enabled to true.`,
+                        `Queue "${name}" is not available: bull queues are disabled. ` + `Set bull.enabled to true.`,
                     );
                 }
                 return this.backend;
@@ -144,10 +150,11 @@ export class QueueManager {
     }
 
     queueConfig(name: string): QueueConfigInterface {
-        return {...(QueueRegistry.queue(name) ?? {})};
+        return { ...(QueueRegistry.queue(name) ?? {}) };
     }
 
-    async start(): Promise<void> {        await this.configureFromProject();
+    async start(): Promise<void> {
+        await this.configureFromProject();
         if (!this.enabled || this.running || !this.backend) return;
         this.running = true;
 
@@ -175,8 +182,10 @@ export class QueueManager {
         }
         const timeout = this.config.shutdownTimeoutMs ?? 10_000;
         await Promise.race([
-            Promise.allSettled([...this.workers.values()].map(worker => worker.loop).filter(Boolean) as Promise<void>[]),
-            new Promise(resolve => setTimeout(resolve, timeout)),
+            Promise.allSettled(
+                [...this.workers.values()].map((worker) => worker.loop).filter(Boolean) as Promise<void>[],
+            ),
+            new Promise((resolve) => setTimeout(resolve, timeout)),
         ]);
         this.workers.clear();
         await this.backend?.disconnect();
@@ -188,8 +197,9 @@ export class QueueManager {
         const key = `${registration.queue}:${registration.name}`;
         if (this.workers.has(key)) return;
 
-        const instance = registration.instance
-            ?? (() => {
+        const instance =
+            registration.instance ??
+            (() => {
                 try {
                     return Injection.get(registration.construct.name) ?? new (registration.construct as any)();
                 } catch {
@@ -218,7 +228,7 @@ export class QueueManager {
     }
 
     private async consume(worker: RunningWorker): Promise<void> {
-        const {registration, instance} = worker;
+        const { registration, instance } = worker;
         const queue = registration.queue;
         const config = this.queueConfig(queue);
         const concurrency = Math.max(1, config.concurrency ?? registration.metadata.processes[0]?.concurrency ?? 1);
@@ -241,7 +251,9 @@ export class QueueManager {
                     windowCount = 0;
                 }
                 if (windowCount >= config.rateLimit.max) {
-                    await new Promise(resolve => setTimeout(resolve, Math.max(10, config.rateLimit!.duration - (Date.now() - windowStart))));
+                    await new Promise((resolve) =>
+                        setTimeout(resolve, Math.max(10, config.rateLimit!.duration - (Date.now() - windowStart))),
+                    );
                     continue;
                 }
             }
@@ -251,17 +263,17 @@ export class QueueManager {
                 jobs = await backend.claim(queue, available);
             } catch (error: any) {
                 Logger.error(`[queue] claim failed for "${queue}": ${error?.message ?? error}`);
-                await new Promise(resolve => setTimeout(resolve, 500));
+                await new Promise((resolve) => setTimeout(resolve, 500));
                 continue;
             }
             if (!jobs.length) {
-                await new Promise(resolve => setTimeout(resolve, 50));
+                await new Promise((resolve) => setTimeout(resolve, 50));
                 continue;
             }
 
             for (const job of jobs) {
                 windowCount += 1;
-                this.emit(registration, instance, "active", {queue, job, at: Date.now()});
+                this.emit(registration, instance, "active", { queue, job, at: Date.now() });
                 const promise = this.runJob(worker, job, timeoutMs).finally(() => {
                     inFlight.delete(promise);
                 });
@@ -273,12 +285,17 @@ export class QueueManager {
     }
 
     private async runJob(worker: RunningWorker, job: JobInterface, timeoutMs: number): Promise<void> {
-        const {registration, instance} = worker;
-        const process = registration.metadata.processes.find(entry => entry.name === job.name);
+        const { registration, instance } = worker;
+        const process = registration.metadata.processes.find((entry) => entry.name === job.name);
         if (!process) {
             await this.backend!.fail(job.queue, job.id, `No processor for job "${job.name}"`, false);
             this.bump(job.queue, "failed");
-            this.emit(registration, instance, "failed", {queue: job.queue, job, at: Date.now(), error: new Error("No processor")});
+            this.emit(registration, instance, "failed", {
+                queue: job.queue,
+                job,
+                at: Date.now(),
+                error: new Error("No processor"),
+            });
             return;
         }
 
@@ -286,20 +303,23 @@ export class QueueManager {
         try {
             if (typeof handler !== "function") throw new Error(`Processor method "${process.propertyKey}" is missing`);
             const invocation = Promise.resolve(handler.call(instance, job));
-            const result = timeoutMs > 0
-                ? await Promise.race([
-                    invocation,
-                    new Promise((_, reject) => setTimeout(() => reject(new Error(`Job timed out after ${timeoutMs}ms`)), timeoutMs)),
-                ])
-                : await invocation;
+            const result =
+                timeoutMs > 0
+                    ? await Promise.race([
+                          invocation,
+                          new Promise((_, reject) =>
+                              setTimeout(() => reject(new Error(`Job timed out after ${timeoutMs}ms`)), timeoutMs),
+                          ),
+                      ])
+                    : await invocation;
             await this.backend!.complete(job.queue, job.id, result);
             this.bump(job.queue, "completed");
             job.status = "completed";
-            this.emit(registration, instance, "completed", {queue: job.queue, job, at: Date.now()});
+            this.emit(registration, instance, "completed", { queue: job.queue, job, at: Date.now() });
         } catch (error: any) {
             await this.backend!.fail(job.queue, job.id, String(error?.message ?? error), true);
             this.bump(job.queue, "failed");
-            this.emit(registration, instance, "failed", {queue: job.queue, job, error, at: Date.now()});
+            this.emit(registration, instance, "failed", { queue: job.queue, job, error, at: Date.now() });
         }
     }
 
@@ -309,7 +329,7 @@ export class QueueManager {
         event: WorkerEventName,
         payload: QueueEventPayloadInterface,
     ): void {
-        for (const handler of registration.metadata.events.filter(entry => entry.event === event)) {
+        for (const handler of registration.metadata.events.filter((entry) => entry.event === event)) {
             try {
                 instance[handler.propertyKey]?.(payload.job, payload.error);
             } catch (error: any) {
@@ -326,7 +346,7 @@ export class QueueManager {
 
     private bump(queue: string, kind: "added" | "completed" | "failed" | "retried" | "stalled"): void {
         this._metrics[kind] += 1;
-        const bucket = this._metrics.byQueue[queue] ?? {added: 0, completed: 0, failed: 0};
+        const bucket = this._metrics.byQueue[queue] ?? { added: 0, completed: 0, failed: 0 };
         if (kind === "added" || kind === "completed" || kind === "failed") bucket[kind] += 1;
         this._metrics.byQueue[queue] = bucket;
     }
@@ -335,7 +355,7 @@ export class QueueManager {
         if (!this.backend || !this.running) return;
         const backend = this.backend as any;
         if (typeof backend.detectStalled !== "function") return;
-        for (const queue of new Set(QueueRegistry.processors().map(process => process.queue))) {
+        for (const queue of new Set(QueueRegistry.processors().map((process) => process.queue))) {
             const stalled = await backend.detectStalled(queue);
             if (stalled.length) {
                 this._metrics.stalled += stalled.length;
@@ -352,13 +372,14 @@ export class QueueManager {
 }
 
 async function createBackend(config: QueuesConfigInterface): Promise<JobQueueBackendInterface> {
-    const url = config.connection?.url
-        ?? (config.connection?.urlEnv ? process.env[config.connection.urlEnv] : undefined)
-        ?? (process.env.REDIS_URL);
+    const url =
+        config.connection?.url ??
+        (config.connection?.urlEnv ? process.env[config.connection.urlEnv] : undefined) ??
+        process.env.REDIS_URL;
     if (!url) return new MemoryJobBackend();
 
     try {
-        const {BullQueueBackend} = await import("./bull/backend.ts");
+        const { BullQueueBackend } = await import("./bull/backend.ts");
         return new BullQueueBackend({
             url,
             prefix: config.prefix ?? "raiton:jobs",
@@ -366,7 +387,7 @@ async function createBackend(config: QueuesConfigInterface): Promise<JobQueueBac
     } catch (error: any) {
         throw new Error(
             `Bull queues are enabled and REDIS is configured, but the optional "bullmq" package ` +
-            `could not be loaded: ${error?.message ?? error}. Install bullmq or remove bull.connection.`,
+                `could not be loaded: ${error?.message ?? error}. Install bullmq or remove bull.connection.`,
         );
     }
 }
