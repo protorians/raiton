@@ -3,7 +3,7 @@
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.23.0-beta.49"
+    "version": "6.23.1-beta.50"
   },
   "runtime": "unknown",
   "runtimeCapabilities": {
@@ -205,7 +205,6 @@
     "TERM_PROGRAM",
     "TEST_GRACEFUL_FS_GLOBAL_PATCH",
     "TEST_PSEUDOMAP",
-    "TMPDIR",
     "USER",
     "USERNAME",
     "USERPROFILE",

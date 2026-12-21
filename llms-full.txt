@@ -90,7 +90,7 @@
 
 ## Project inventory
 
-- Framework: raiton 6.23.0-beta.49
+- Framework: raiton 6.23.1-beta.50
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
@@ -5292,7 +5292,7 @@ This layering keeps the application readable as the number of routes grows.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.23.0-beta.49"
+    "version": "6.23.1-beta.50"
   },
   "runtime": "unknown",
   "runtimeCapabilities": {
@@ -5494,7 +5494,6 @@ This layering keeps the application readable as the number of routes grows.
     "TERM_PROGRAM",
     "TEST_GRACEFUL_FS_GLOBAL_PATCH",
     "TEST_PSEUDOMAP",
-    "TMPDIR",
     "USER",
     "USERNAME",
     "USERPROFILE",

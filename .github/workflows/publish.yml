@@ -65,7 +65,9 @@ jobs:
               if: steps.version.outputs.changed == 'true'
               run: |
                   VERSION=$(node -p "require('./package.json').version")
-                  git add package.json CHANGELOG.md
+                  bun source/bin/index.ts docs agents
+                  bun fmt --no-script
+                  git add package.json CHANGELOG.md AGENTS.md CLAUDE.md llms.txt llms-full.txt docs/generated
                   git commit -m "chore(release): v${VERSION} [skip ci]"
 
             - name: Tag release
