@@ -1,3 +1,13 @@
+## [6.23.1-beta.50](https://github.com/protorians/raiton/compare/v6.23.0-beta.49...v6.23.1-beta.50) (2026-12-21)
+
+### Bug Fixes
+
+* fix(test): use os.tmpdir() for temporary test fixtures ([947d5d8](https://github.com/protorians/raiton/commit/947d5d8766e697a68be9d8755a476e7a963dd750))
+
+### Other Changes
+
+* force publishing ([aff8e10](https://github.com/protorians/raiton/commit/aff8e10f592dac76a9a6163c7079a24e9e82d246))
+
 ## [6.23.0-beta.49](https://github.com/protorians/raiton/compare/v6.22.0-beta.48...v6.23.0-beta.49) (2026-12-21)
 
 ### Features
