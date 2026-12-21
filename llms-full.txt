@@ -6,16 +6,18 @@
 
 ## Start
 
-- [Getting started](user-guide/getting-started.md): create, run and test a project in under five minutes.
-- [Configuration](user-guide/config.md): `raiton.config.ts` is typed and validated before the port opens.
-- [Contracts](user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
-- [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
-- [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
-- [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
-- [Authentication](user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
-- [GraphQL](user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
-- [Queues](user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
-- [CQRS](user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
+- [Getting started](docs/user-guide/getting-started.md): create, run and test a project in under five minutes.
+- [Configuration](docs/user-guide/config.md): `raiton.config.ts` is typed and validated before the port opens.
+- [Bun 1.5](docs/user-guide/bun-1.5.md): integrated tooling, HTTP/2, AOT, new APIs, security and benchmarks.
+- [Build and AOT](docs/user-guide/build.md): typecheck preflight, Bun/esbuild backends, archives and library declarations.
+- [Contracts](docs/user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
+- [MCP](docs/user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
+- [Observability](docs/user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+- [Events](docs/user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
+- [Authentication](docs/user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
+- [GraphQL](docs/user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
+- [Queues](docs/user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
+- [CQRS](docs/user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
 
 ## Commands
 
@@ -79,15 +81,16 @@
 - `raiton update`: Check GitHub releases, install an update and audit compatibility
 - `raiton update check`: Check GitHub releases for the current channel without installing
 - `raiton update audit`: Run the compatibility audit against the installed version
-- `raiton docs agents`: Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md
+- `raiton docs agents`: Generate root AGENTS.md, CLAUDE.md, llms.txt, llms-full.txt and references
 - `raiton artifact --dump`: Inspect detected artifacts
 - `raiton dev`: Run the application with HMR (NDJSON with --json)
-- `raiton build`: Build the application (NDJSON with --json)
-- `raiton start`: Run the application in production (NDJSON with --json)
+- `raiton check`: Typecheck the project (bun check --no-script or tsc fallback)
+- `raiton build`: Build the application (--backend, --compile, --archive, --dts; NDJSON with --json)
+- `raiton start`: Run the application in production (--check; NDJSON with --json)
 
 ## Project inventory
 
-- Framework: raiton 6.21.3-beta.47
+- Framework: raiton 6.22.0-beta.48
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0
@@ -130,6 +133,19 @@ bun test
 
 `--template` accepts `api`, `minimal` and `mcp-agent`. `--dry-run` prints the
 plan without writing, `--offline` and `--no-install` disable installation.
+
+Generated Bun projects include `bunfig.toml`, `@types/bun >= 1.5.0`, and
+`check`/`lint`/`fmt` scripts using `--no-script`:
+
+```bash
+bun run check          # bun check --no-script
+bun run lint           # bun lint --no-script
+bun run fmt            # bun fmt --no-script
+bun raiton build --compile   # opt-in standalone AOT executable
+```
+
+Node.js and Deno templates keep their own tooling and never depend on Bun
+commands. See [bun-1.5.md](bun-1.5.md) and [build.md](build.md).
 
 ## Install in an existing project
 
@@ -480,6 +496,18 @@ bun raiton agent inspect support
 
 Agents, tools and guardrails are exposed in the manifest (`manifest.agents`), which lets AI clients discover them.
 
+## Agent documentation
+
+Generate and verify the repository agent files and references:
+
+```bash
+bun raiton docs agents
+bun raiton docs agents --check
+```
+
+This writes `AGENTS.md`, `CLAUDE.md`, `llms.txt` and `llms-full.txt` at the project root,
+with the manifest, JSON schemas and CLI reference under `docs/generated/`.
+
 
 <!-- user-guide/vault.md -->
 
@@ -731,6 +759,11 @@ document on `stdout` (logs on `stderr`) and use stable exit
 codes: `0` success, `1` usage, `2` missing prerequisite, `3` file
 conflict, `4` diagnostic.
 
+`raiton docs agents` generates `AGENTS.md`, `CLAUDE.md`, `llms.txt` and `llms-full.txt`
+at the project root, and the manifest, JSON schemas and CLI reference under
+`docs/generated/`. Use `raiton docs agents --check` in CI to fail with exit code `4`
+when generated files are stale.
+
 ## ORM generators
 
 The CLI generates a persistence kit for common ORMs:
@@ -787,6 +820,48 @@ bun raiton cqrs check --json
 Destructive commands (`remove`, `drain`) require `--yes`. See the recipes
 [authentication](recipes/authentication.md), [graphql](recipes/graphql.md),
 [queues](recipes/queues.md) and [cqrs](recipes/cqrs.md).
+
+## Bun 1.5 tooling and build flags
+
+```bash
+bun check --no-script
+bun check --no-script -i
+bun check --no-script --no-follow-imports
+bun lint --no-script
+bun lint --no-script --type-aware
+bun fmt --no-script --check
+bun test --isolate=modules
+bun test tests --reporter=junit --reporter-outfile=junit.xml
+bun raiton check --json
+bun raiton build --check
+bun raiton build --no-check
+bun raiton build --backend bun
+bun raiton build --compile --trim --outfile ./.raiton/bin/app
+bun raiton build --compile --no-compile-runtime
+bun raiton build --compile --explain=trim
+bun raiton build --compile --disallow-code-generation-from-strings=strict
+bun raiton build --archive zip
+bun raiton build --dts --outdir build/types
+bun raiton build --library --outdir dist
+bun raiton start --check
+```
+
+`raiton check` exposes `--aot`, `--incremental`, `--no-follow-imports`,
+`--explain` and `--json`. `raiton doctor --json` exposes `BUN_VERSION`,
+`BUN_TOOLS`, `BUN_HTTP2`, `BUN_AOT`, `BUN_NATIVE_ADDON`, `BUN_TYPES_VERSION`
+and `BUN_SECURITY_RECOMMENDATION`, plus the additive `runtime.capabilities`
+block. `raiton inspect --json` adds `runtimeCapabilities`. A Bun < 1.5 version
+produces a non-blocking warning; unsupported capabilities use stable error
+codes and exit code `4`.
+
+`docs agents` also writes the generated references `docs/generated/manifest.json`,
+`config-schema.json`, `manifest-schema.json` and `cli/commands.md`. The
+`--no-script` flags avoid recursion when a project declares `check`, `lint` or
+`fmt` scripts with the same names. Bun 1.5 `bun test` options `--changed`,
+`--staged`, `--reporter-junit-suites`, `--cpu-prof`, `--heap-prof` and
+`--files-from` are documented in [bun-1.5.md](bun-1.5.md).
+
+See [build.md](build.md) for AOT, archives and library builds.
 
 ## Useful commands
 
@@ -1294,6 +1369,985 @@ export default {
 Unknown schemes or signature algorithms block startup with the supported list.
 See [pqc.md](pqc.md) for usage, key lifecycle and migration.
 
+## Bun 1.5 options
+
+All new fields are additive, validated and disabled by default. Existing
+configurations without them keep their previous behavior.
+
+```typescript
+export default {
+  rootDir: "./source",
+  http2: false,                 // opt-in Bun HTTP/2, requires https.enabled + certificate
+  reusePort: false,             // never inferred from development: false
+  idleTimeout: 30,              // seconds, integer 0..960
+  compression: {
+    enabled: false,
+    threshold: 1024,            // or minBytes
+    encodings: ["br", "gzip"],  // br|gzip|deflate
+    level: 6,                   // optional 0..11
+  },
+  websocket: {
+    backpressure: {enabled: true, highWaterMark: 64, maxBytes: 1_048_576},
+  },
+  http: {
+    allowedHosts: ["localhost"],
+    session: {
+      proxy: "http://proxy:8080", // or false, or {url, headers, respectNoProxy}
+      tls: {ca: ["..."], rejectUnauthorized: true},
+      keepAlive: {enabled: true, idleTimeout: 30, maxIdleSockets: 8},
+      unix: "/tmp/app.sock",
+    },
+  },
+  security: {
+    disallowCodeGeneration: false, // true | "strict"
+    allowedHosts: ["localhost"],
+  },
+  artifacts: {
+    mode: "scan",                 // "scan" (default) | "glob" | "static"
+  },
+  build: {
+    backend: "esbuild",           // "bun" for Bun.build()
+    aot: false,
+    trim: false,
+    outfile: undefined,
+    outdir: undefined,
+    assets: [],
+    sourcemap: "external",
+    obfuscate: false,
+    allowCodeFromDisk: false,
+    explain: false,
+    noCompileRuntime: false,
+    aotOrder: [],
+    development: false,
+    autoloadBunfig: false,
+    autoloadDotenv: false,
+    disallowCodeGeneration: false,
+    dts: false,
+    library: false,
+    loaders: {".txt": "text"},
+  },
+}
+```
+
+Validation rejects `http2: true` without a non-empty TLS certificate/key,
+out-of-range `idleTimeout`, invalid compression encodings/thresholds/levels,
+invalid loader maps and malformed HTTP session/security/websocket options before
+the port opens. See [bun-1.5.md](bun-1.5.md) and [build.md](build.md).
+
+
+<!-- user-guide/build.md -->
+
+# Build, AOT and packaging
+
+`raiton build` produces the compiled application output (`.raiton/server`),
+can typecheck first, can bundle with esbuild (default) or Bun, can create
+archives and can compile standalone AOT executables with Bun 1.5.
+
+## Typecheck preflight
+
+```bash
+raiton check                 # bun check --no-script on Bun >= 1.5, tsc fallback
+raiton check --incremental   # bun check -i (tsconfig.bun-check.tsbuildinfo)
+raiton check --no-follow-imports
+raiton check --aot           # report errors bun compile would report
+raiton check --explain=trim  # AOT slow-path report
+raiton build --check         # preflight before writing files
+raiton build --no-check      # skip the preflight explicitly
+raiton start --check         # preflight before opening the port
+```
+
+`typecheck()` returns stable error codes (`TYPECHECK_FAILED`,
+`TYPECHECK_UNAVAILABLE`) and exit code `4`; it runs before writing files or
+listening. The cache file `tsconfig.bun-check.tsbuildinfo` is ignored by Git.
+
+## Bundler backends
+
+`build.backend` / `--backend` selects `esbuild` (default fallback) or `bun`
+(`Bun.build()`), both targeting `bun` by default for the Bun backend.
+
+```bash
+raiton build                       # esbuild backend
+raiton build --backend bun         # Bun.build()
+raiton build --backend bun --outdir dist
+```
+
+Bun backend options exposed in `raiton.config.ts#build` and validated before
+building:
+
+- Loaders: `loaders: {".data": "base64", ".bin": "binary", ".tsx": "tsx"}`.
+  Supported loaders include `binary`, `base64`, `dataurl`, `copy`, `empty`,
+  `local-css`, `global-css`, `file`, `text`, `json`, `jsonc`, `toml`, `wasm`
+  and the JS/TS/CSS loaders.
+- Output: `outdir`, `outfile` (for single-file/AOT cases), `naming`,
+  `sourcemap` (`none|inline|external|linked`), `minify`, `keepNames`,
+  `drop`, `legalComments`, `lineLimit`, `splitting`, `allowOverwrite`.
+- Resolution/module options: `target` (`bun|node`), `external`, `define`,
+  `entrypoints`/`entries` (including Bun `Glob` entry patterns),
+  `preserveSymlinks`, `absPaths`, `inputSourcemaps`, `tsconfigRaw`,
+  `cssTarget`, `jsxRuntime`, `jsxFactory`, `jsxFragment`, `jsxImportSource`.
+- Bundler plugin API: pass Bun plugins through `build.plugins` when embedding
+  Raiton programmatically. Bun 1.5 plugin capabilities (`build.resolve`,
+  `pluginData`, `resolveDir`, `args.with`, `errors`/`warnings`, `onDispose`)
+  are available to those plugins; warnings/errors are surfaced in CLI/JSON
+  output with stable diagnostics.
+- Vite suffixes (`?inline`, `?init`, `?worker`, CSS modules, `import source`
+  wasm) are handled natively by the Bun 1.5 backend. The esbuild backend and
+  older runtimes reject them with `VITE_SUFFIX_UNSUPPORTED` and remediation.
+
+esbuild remains the default and keeps existing outputs. Comparative tests
+cover output, resolution, JSX, CSS and sourcemaps.
+
+## Archives
+
+```bash
+raiton build --archive zip
+raiton build --archive tar
+raiton build --archive tar.gz
+```
+
+`build.archive`/`--archive` writes `build/<name>.<ext>` (or
+`build.archiveOutfile`). ZIP is portable; TAR/TAR.GZ use `Bun.Archive` on Bun
+>= 1.5 and fail with `ARCHIVE_UNSUPPORTED_RUNTIME` elsewhere. Password
+protected archives are explicitly unsupported (`ARCHIVE_PASSWORD_UNSUPPORTED`).
+
+## AOT compilation (`bun compile`)
+
+```bash
+raiton build --compile
+raiton build --compile --outfile ./.raiton/bin/app
+raiton build --compile --trim
+raiton build --compile --explain=trim
+raiton build --compile --no-compile-runtime
+raiton build --compile --sourcemap=external --obfuscate --asset ./public
+raiton build --compile --aot-allow-code-from-disk
+raiton build --compile --disallow-code-generation-from-strings=strict
+```
+
+`--aot` is accepted as an alias of `--compile`. The build:
+
+1. runs the typecheck preflight (`--aot` diagnostics) before compiling;
+2. discovers convention artifacts deterministically and generates
+   `.raiton/aot/entry.ts` with static imports for the bootstrapper, artifacts,
+   bridge and configuration (no filesystem scan in the executable);
+3. rejects dynamic discovery (`import()` with a non-literal specifier,
+   template imports, `readdir`) with `AOT_DYNAMIC_DISCOVERY` unless
+   `--aot-allow-code-from-disk` is passed;
+4. invokes `bun build <entry> --compile --aot --outfile <out>` with explicit
+   production defaults: `--production --no-compile-autoload-bunfig
+   --no-compile-autoload-dotenv` (so `.env`/`bunfig.toml` are not loaded unless
+   `--compile-autoload-bunfig` or `autoloadDotenv` is enabled);
+5. writes metadata (outfile, bytes, explain report, Bun version, shared runtime)
+   to the JSON lifecycle event and `builder.aotResult`.
+
+Supported AOT options are validated before invoking Bun: `--trim`,
+`--no-compile-runtime`, `--explain[=trim|json|guards|allocations]`,
+`--sourcemap=external`, `--obfuscate`, `--asset`, `--aot-order`,
+`--development`, `--compile-autoload-bunfig`,
+`--disallow-code-generation-from-strings[=strict]` and
+`--aot-allow-code-from-disk`. Invalid combinations or unsupported versions fail
+with stable codes (`AOT_INVALID_OPTIONS`, `AOT_UNSUPPORTED_RUNTIME`,
+`AOT_DYNAMIC_DISCOVERY`, `AOT_ASSET_MISSING`, `AOT_ORDER_FILE_MISSING`,
+`AOT_COMPILE_FAILED`). Missing assets are reported before compilation.
+
+Limits:
+
+- `--trim` removes unused Bun/Node APIs. Reflection or native features removed
+  by trimming fail with `ERR_FEATURE_REMOVED` and remediation. Remove `--trim`
+  or add the required API/asset when a dependency relies on reflection.
+- `--no-compile-runtime` writes a program run by
+  `bun --aot-program-file <file>`; the Bun version must match the build version.
+  It cannot be combined with `--trim`.
+- `--obfuscate` writes `<outfile>.map`; use it with external/linked/none
+  sourcemaps.
+- AOT requires Bun >= 1.5. Native addons (`argon2`, `bcrypt`) may need
+  platform prebuilt binaries; Windows AOT and native addons have platform
+  limits and are covered by the Windows CI job for compatible features.
+- `--disallow-code-generation-from-strings` blocks `eval`/`new Function` in the
+  executable (`strict` also blocks other string execution paths).
+
+A minimal compiled API can be started without Bun in `PATH` and serves the same
+routes/contracts as the JIT build; CI runs a generated project smoke including
+`raiton build --compile` and `/api/health`.
+
+## Library and declarations
+
+```bash
+raiton build --dts --outdir build/types
+raiton build --library --outdir dist
+raiton build --library --entry ./source/lib/index.ts --outdir dist
+```
+
+Without `--entry`/`build.entrypoints`, declaration builds pick `source/index.ts`
+or `source/core/index.ts` (or `index.ts` at the project root). `--entry` is
+repeatable. `--dts` uses `bun build --dts` and `--library` uses `bun build --library`
+(JavaScript + `.d.ts` + package metadata). The Raiton repository also uses
+`scripts/build-types.ts`, which compares/handles `bun build --dts` and falls
+back to `tsc -p tsconfig.build.json`. The package exposes `index.aot.ts` and
+the `"aot"` export condition for AOT consumers; imports under
+`raiton/*` resolve for `nodenext` and AOT. CI validates type equivalence and
+runs `Are the Types Wrong?` when available.
+
+## Benchmarks
+
+```bash
+bun run bench:aot --check
+RAITON_BENCH_AOT_FULL=1 bun run bench:aot
+```
+
+See [benchmarks/README.md](../../benchmarks/README.md) for AOT/JIT/Node
+startup, RSS, executable size, HTTP/2, compression and WebSocket backpressure
+measurements.
+
+
+<!-- user-guide/bun-1.5.md -->
+
+# Bun 1.5 integration
+
+Raiton targets **Bun 1.5** as its recommended runtime. Bun 1.5 brings the
+integrated toolchain (`bun check`, `bun lint`, `bun fmt`), AOT compilation,
+HTTP/2, `Bun.FetchSession`, `Bun.Archive`, `Bun.diff`, `Promise.allKeyed`,
+`Bun.Glob` and security fixes. All new capabilities are **opt-in** and disabled
+by default; Node.js and Deno keep their documented fallbacks.
+
+## Upgrade
+
+```bash
+bun upgrade           # install Bun >= 1.5
+bun install --frozen-lockfile
+bun check --no-script
+bun lint --no-script
+bun fmt --no-script --check
+bun test
+```
+
+`@types/bun` must be aligned with Bun 1.5 (`^1.5.0`). The generated Bun
+projects declare it and add the `check`, `lint` and `fmt` scripts using
+`--no-script` so they never recurse into a `package.json` script with the same
+name. Node.js and Deno templates keep their own tooling.
+
+`raiton doctor --json` reports a stable, non-blocking `BUN_VERSION` warning
+when the detected Bun version is older than 1.5. Compatible features keep
+working; Bun-only capabilities fail with an actionable diagnostic.
+
+## Breaking changes from Bun 1.5
+
+- **Explicit production/development**: `raiton dev` (and `raiton build -d`)
+  set `development: true`; `raiton start` and `raiton build` set
+  `development: false`, even when `NODE_ENV=development`. Development pages and
+  error stacks are never mounted in production.
+- **`reusePort` is explicit**: `development: false` never enables `reusePort`.
+  Set `reusePort: true` or pass the explicit server option.
+- **Async assertions**: tests must `await expect(...).resolves/rejects` and
+  async `toThrow()` assertions; the Raiton suite is audited for this.
+- **No unresolved top-level `await`**: CLI/server processes stay alive through
+  the HTTP server, timers or explicit lifecycle, never an unresolved top-level
+  promise (exit code 13).
+- **TypeScript 7.1 defaults**: generated `tsconfig.json` files omit removed
+  options such as `baseUrl`; `bun check` is the preflight on Bun >= 1.5 and
+  `tsc` remains the fallback on other runtimes.
+- **`Bun.serve` in production by default**: Raiton always passes the explicit
+  `development` boolean and never relies on Bun's implicit mode.
+- **`Bun.file()` missing response**: returning a missing `Bun.file()` produces
+  a 404, never an empty 200/`{}` body.
+- **TLS options**: `ca: []` and `requestCert` are preserved in the Bun TLS
+  options.
+- **Native addons (Windows)**: `argon2` and `bcrypt` need prebuilt binaries;
+  verify `bun install --frozen-lockfile` in the Windows CI job. The AOT compiler
+  and native addons have platform limits documented in [build.md](build.md).
+
+## Integrated tooling
+
+| Command | Purpose | Notes |
+|---|---|---|
+| `bun check --no-script` | Typecheck (incremental, `--no-follow-imports`, `--aot`, `--explain`) | Uses `tsc` fallback outside Bun 1.5 |
+| `bun lint --no-script` | Linter (ESLint/oxlint compatible config) | `--type-aware`, `--changed`, `--staged`, `--fix` |
+| `bun fmt --no-script --check` | Formatter (Prettier compatible) | Generated files are excluded via `bunfig.toml` |
+| `bun test` | Test runner | `bun:test` remains the default; Vitest-compatible fixtures are opt-in |
+
+`bun check -i` writes `tsconfig.bun-check.tsbuildinfo`, ignored by Git
+(`*.tsbuildinfo`). The Raiton builder exposes `typecheck()`, uses
+`bun check --no-script` on Bun >= 1.5 and falls back to the project's `tsc`.
+`raiton check` and the `--check` preflight on `build`/`start` fail before any
+file is written or port is opened, with exit code `4`.
+
+Test runner notes:
+
+- Bun 1.5 isolates module mocks per test file; never rely on leaked mocks.
+- `bun test --isolate=modules` keeps the global object and reloads modules;
+  `--parallel` runs files in isolated worker processes. Raiton singletons
+  (config, thread, injection, artifact registry) make `--parallel` unsuitable
+  for the main Raiton suite; they are validated for stateless helper tests.
+- Useful flags: `--changed`, `--staged`, `--reporter=junit
+  --reporter-outfile=...`, `--reporter-junit-suites`, `--files-from`,
+  `--cpu-prof`, `--heap-prof` and `--aot`.
+- `test.extend` fixtures and Vitest-compatible assertions work without a
+  `vitest` dependency; templates keep `bun:test` by default.
+
+## Runtime capabilities and configuration
+
+`detectRuntimeCapabilities()` (exported by `raiton/framework`) reports the
+runtime name/version, integrated tools (`check`, `lint`, `fmt`, `compile`,
+`test`, `bundle`), Bun APIs (`http2`, `fetchSession`, `archive`, `diff`,
+`allKeyed`, `glob`, `streamingWrite`, `sql`, `redis`, `moduleGraph`, `cron`,
+`image`, `s3`, `fetchUnixSockets`, `tls`) and known limitations. The manifest
+exposes an additive `runtimeCapabilities` block and `raiton doctor --json`
+exposes `runtime.capabilities`, `tools`, `http2`, `aot`, `nativeAddon`,
+`typesVersion` and `securityRecommendation` without leaking secrets.
+
+New configuration fields (all optional, see [config.md](config.md)):
+
+```typescript
+export default {
+  rootDir: "./source",
+  http2: false,                 // Bun only, requires https + certificate
+  reusePort: false,             // explicit opt-in
+  idleTimeout: 30,              // seconds, 0..960
+  compression: {enabled: false, threshold: 1024, encodings: ["br", "gzip"]},
+  websocket: {backpressure: {enabled: true, highWaterMark: 64, maxBytes: 1_048_576}},
+  http: {
+    allowedHosts: ["localhost"],
+    session: {
+      proxy: undefined,         // URL, false, or {url, headers, respectNoProxy}
+      tls: {ca: undefined, rejectUnauthorized: true},
+      keepAlive: {enabled: true, idleTimeout: 30, maxIdleSockets: 8},
+    },
+  },
+  security: {disallowCodeGeneration: false}, // true | "strict"
+  artifacts: {mode: "scan"},    // "scan" | "glob" | "static"
+  build: {backend: "esbuild"},  // "bun" for Bun.build(), see build.md
+}
+```
+
+Invalid combinations are rejected before listening, notably `http2: true`
+without HTTPS and a non-empty certificate/key, out-of-range `idleTimeout`,
+invalid compression encodings/thresholds and invalid loader maps.
+
+## HTTP/2, compression and WebSocket backpressure
+
+- **HTTP/2**: opt-in `http2: true` on Bun 1.5 with `Bun.serve({http2: true})`
+  and TLS. Same routes, handlers and contracts as HTTP/1.1; HTTP/1.1 remains
+  the default. WebSockets, server push and trailers are not supported by Bun
+  1.5 over HTTP/2: WebSocket upgrades are refused explicitly with
+  `426 WEBSOCKET_HTTP2_UNSUPPORTED` and a startup warning is logged when
+  socket artifacts exist. Node.js/Deno fail with
+  `HTTP2_UNSUPPORTED_RUNTIME` instead of silently falling back.
+- **Compression**: opt-in `compression: {enabled: true}`. Negotiates
+  `Accept-Encoding` (including `q=0`), sets `Content-Encoding` and `Vary`,
+  recalculates `Content-Length`, weakens `ETag`, and never compresses empty
+  bodies, `204`/`304`, `HEAD`, SSE, WebSocket upgrades, pre-encoded responses,
+  `If-Range` requests or responses below `threshold`. Uses platform
+  `CompressionStream` (Bun/Node/Deno compatible).
+- **WebSocket backpressure**: per-socket bounded queues pause the socket at
+  `highWaterMark`/`maxBytes`, process messages sequentially and resume after
+  drain. Errors are reported through `error(error, ws)` and queues are cleaned
+  up on close/disconnect. Disabled/zero cost when no sockets are used.
+
+## New Bun APIs and portable fallbacks
+
+| API | Raiton integration | Non-Bun fallback |
+|---|---|---|
+| `Bun.diff` | `diffText`/`diffStructured` used by `contract`, `call`, debug replay | Portable Myers line diff |
+| `Promise.allKeyed` / `allSettledKeyed` | `allKeyed`/`allSettledKeyed` in health checks and diagnostics | `Promise.all` + key reconstruction |
+| `Bun.FetchSession` | `createHttpSession`/`httpFetch` used by `tracedFetch`, JWT JWKS and OAuth2 clients | Explicit `HTTP_SESSION_UNSUPPORTED_RUNTIME` for proxy/TLS/Unix; plain fetch otherwise |
+| `Bun.Archive` | `source/core/archive` for ZIP/TAR creation/extraction, `raiton build --archive` | `ARCHIVE_UNSUPPORTED_RUNTIME` for TAR outside Bun; ZIP is portable |
+| `Bun.Glob` | Artifact patterns and Bun backend entry globs | Portable matcher where supported; explicit diagnostic |
+| `import.meta.glob` / static registry | `artifacts.mode: "glob"/"static"` and AOT generated entry | Filesystem scan remains default |
+| `import source` wasm / `?inline` / `?init` / `?worker` / CSS modules | Diagnostic/loader support in Bun 1.5 backend | Explicit `VITE_SUFFIX_UNSUPPORTED` |
+| `Bun.redis` | Optional lazy adapter (`createBunRedisClient`) behind explicit opt-in | npm `ioredis`/`redis` stay default |
+| `bun:sqlite` | Optional lazy helpers (UDF, aggregate, native `onInsert/onUpdate/onDelete` hooks) | Explicit `SQLITE_UNSUPPORTED_RUNTIME` |
+| `Bun.ModuleGraph` | Isolated POC `scripts/poc-module-graph.ts` only | Not a security sandbox |
+
+`Bun.FetchSession` respects `NO_PROXY` (wildcards, CIDR, `host:port`),
+`ALL_PROXY`, `proxy: false`, TLS/CA and keep-alive, and sessions are disposed on
+shutdown and HMR reload. Sessions are created lazily on the first request.
+
+ZIP archives are portable; TAR/TAR.GZ archives use `Bun.Archive`. Password
+protected archives are rejected with `ARCHIVE_PASSWORD_UNSUPPORTED` (Bun.Archive
+does not support them). The optional `Bun.redis` adapter supports binary reads
+(`{buffer: true}` / `getBuffer`), reconnect options, TLS and redacted URLs.
+
+`Bun.cron(file:)`, `Bun.Image`, S3, `--env-file` pipes/FIFO, `--no-ffi-cc` and
+`allowedHosts` are documented as optional capabilities; configure
+`allowedHosts` via `http.allowedHosts` or `security.allowedHosts`. None are
+required for Raiton applications.
+
+## Security
+
+- Enable `security.disallowCodeGeneration: true` or `"strict"` to block
+  `eval`/`new Function` (and string timers in strict mode) at runtime with
+  `CODE_GENERATION_DISALLOWED` and remediation guidance. The CLI flag is
+  `--disallow-code-generation-from-strings[=strict]`; AOT builds pass it to
+  `bun build --compile`.
+- `raiton doctor --json` warns when Bun < 1.5 is exposed and recommends
+  upgrading for Bun 1.5 security fixes.
+- Never log secrets, proxy credentials, TLS keys or environment tokens; session
+  helpers redact Redis URLs and diagnostics expose only names/versions.
+- `Bun.ModuleGraph` is experimental, runs with host privileges and is **not** a
+  sandbox or isolation boundary.
+
+## Benchmarks
+
+```bash
+bun run bench:bun15 --check   # compression, backpressure, helpers, idle RSS
+bun run bench:aot --check     # AOT profile/option validation
+RAITON_BENCH_AOT_FULL=1 bun run bench:aot
+```
+
+See [benchmarks/README.md](../../benchmarks/README.md). CI also runs the
+generated Bun project smoke (`new`, check, lint, fmt, test, build, archive,
+start, compile) and an AOT-compiled test subset.
+
+## Limits and compatibility
+
+- Bun 1.5 HTTP/2: no WebSockets, server push or trailers.
+- AOT: requires a static module graph; dynamic `import()`/filesystem loading
+  needs `--aot-allow-code-from-disk`. Native addons and Windows have limits
+  described in [build.md](build.md).
+- Node.js and Deno never require Bun-only APIs; unsupported capabilities fail
+  with explicit codes or use documented fallbacks.
+- Existing applications without new fields keep their previous behavior.
+
+
+<!-- user-guide/https.md -->
+
+# HTTPS
+
+> **Navigation:** [← security](security.md) | [openapi →](openapi/README.md)
+
+The HTTPS module enables the TLS protocol on the Raiton server.
+It supports automatic certificate generation (openssl or mkcert), configuration merging, and dev/prod environment handling.
+
+## Quick example
+
+```typescript
+import "reflect-metadata"
+import { ThreadInterface } from "raiton/types"
+import { Application } from "raiton/core"
+import { RuntimeType } from "raiton/framework"
+import { defineHttps } from "raiton/framework"
+
+export default async (thread: ThreadInterface) => {
+  const app = new Application({
+    port: 5711,
+    prefix: "/api",
+    https: defineHttps()
+  })
+
+  return await thread.setup({
+    application: app,
+    runtime: RuntimeType.Bun
+  }).run()
+}
+```
+
+`defineHttps()` with no argument enables HTTPS in `localhost` mode with a self-signed certificate via openssl.
+Certificates are generated in `.raiton/certs/` and reused across restarts.
+
+## Combining configurations
+
+The `https` field accepts an array of configurations that are merged from left to right.
+The last non-undefined configuration wins.
+
+```typescript
+import { defineHttps, httpsLan } from "raiton/framework"
+
+const app = new Application({
+  port: 5711,
+  https: [
+    defineHttps({ port: 5711 }),
+    httpsLan(),
+  ]
+})
+```
+
+This is useful for layering configs:
+
+| Case | Syntax |
+|---|---|
+| Base config + LAN override | `[defineHttps(), httpsLan()]` |
+| Base config + custom certificates | `[defineHttps(), defineHttps({cert, key})]` |
+| Dev with mkcert, prod with openssl | Conditional array |
+
+The `mergeHttps()` function is also available if you want to merge manually:
+
+```typescript
+import { defineHttps, httpsLan, mergeHttps } from "raiton/framework"
+
+const config = mergeHttps(
+  defineHttps(),
+  httpsLan(),
+  { enabled: true, environment: 'localhost', generator: 'openssl', autoGenerate: true }
+)
+```
+
+## The 3 environments
+
+| Environment | Usage | Certificate |
+|---|---|---|
+| `localhost` | Local development | Self-signed, generated automatically |
+| `lan` | Access from another device on the local network | Self-signed with the LAN IP as domain |
+| `production` | Online server | Must be provided explicitly |
+
+```typescript
+import { defineHttps, HttpsEnvironment } from "raiton/framework"
+
+const dev = defineHttps({ environment: HttpsEnvironment.Localhost })
+const lan = defineHttps({ environment: HttpsEnvironment.LAN })
+const prod = defineHttps({
+  environment: HttpsEnvironment.Production,
+  certPath: "/etc/ssl/certs/server.pem",
+  keyPath: "/etc/ssl/private/server.key",
+})
+```
+
+## The 3 presets
+
+Shortcuts for common cases:
+
+```typescript
+import { httpsLocalhost, httpsLan, httpsProduction } from "raiton/framework"
+
+httpsLocalhost()
+httpsLan()
+
+httpsProduction({
+  cert: fs.readFileSync("./cert.pem", "utf-8"),
+  key: fs.readFileSync("./key.pem", "utf-8"),
+})
+```
+
+## Certificate generator: openssl or mkcert
+
+By default, Raiton uses `openssl`. You can switch to `mkcert` for browser-trusted certificates.
+
+```typescript
+import { defineHttps, HttpsGenerator } from "raiton/framework"
+
+// Avec openssl (défaut)
+defineHttps({ generator: HttpsGenerator.OpenSSL })
+
+// Avec mkcert (certificats de confiance locale)
+defineHttps({ generator: HttpsGenerator.Mkcert })
+```
+
+### openssl vs mkcert
+
+| | openssl | mkcert |
+|---|---|---|
+| Installation | Included in most OSes | `brew install mkcert` / `choco install mkcert` |
+| Trusted certificate | No (browser warning) | Yes (local root installed) |
+| Usage | Quick dev, CI/CD | Local dev, client demos |
+
+### mkcert: trusted certificates
+
+`mkcert` installs a local certificate authority. Generated certificates are trusted by Chrome, Firefox, Safari, etc. without warning.
+
+```bash
+# Installation
+brew install mkcert    # macOS
+choco install mkcert   # Windows
+# ou https://github.com/FiloSottile/mkcert
+
+# mkcert installe automatiquement sa CA locale
+mkcert -install
+```
+
+```typescript
+// Raiton utilise mkcert automatiquement
+const app = new Application({
+  port: 5711,
+  https: defineHttps({ generator: HttpsGenerator.Mkcert })
+})
+```
+
+## Controlling auto-generation
+
+The `autoGenerate` parameter lets you disable automatic certificate generation.
+Useful when you want the server to start only with provided certificates.
+
+```typescript
+// Ne génère rien, échoue si aucun certificat n'est fourni
+defineHttps({
+  autoGenerate: false,
+  certPath: "./certs/server.pem",
+  keyPath: "./certs/server.key",
+})
+
+// Génère via mkcert (échoue si mkcert n'est pas installé)
+defineHttps({
+  autoGenerate: true,
+  generator: HttpsGenerator.Mkcert,
+})
+```
+
+| autoGenerate | generator | Behavior |
+|---|---|---|
+| `true` (default) | `openssl` | Generates via openssl if no certificate is provided |
+| `true` (default) | `mkcert` | Generates via mkcert if no certificate is provided |
+| `false` | `*` | Generates nothing, error if no certificate |
+| `true` | `none` | Error: no generator selected |
+
+## Providing certificates
+
+### Self-signed (dev/lan)
+
+No configuration needed. Raiton generates the certificate and stores it in `.raiton/certs/`.
+
+### By content (string)
+
+```typescript
+defineHttps({
+  cert: process.env.TLS_CERT!,
+  key: process.env.TLS_KEY!,
+  ca: process.env.TLS_CA,
+})
+```
+
+### By file path
+
+```typescript
+defineHttps({
+  certPath: "./certs/server.pem",
+  keyPath: "./certs/server.key",
+  caPath: "./certs/ca.pem",
+})
+```
+
+## `.env` pattern for switching dev/prod
+
+```env
+# .env
+HTTPS_ENABLED=true
+HTTPS_CERT_PATH=./certs/fullchain.pem
+HTTPS_KEY_PATH=./certs/privkey.pem
+HTTPS_GENERATOR=mkcert
+```
+
+```typescript
+import { defineHttps, HttpsGenerator } from "raiton/framework"
+
+const https = process.env.HTTPS_ENABLED === "true"
+  ? defineHttps({
+      certPath: process.env.HTTPS_CERT_PATH,
+      keyPath: process.env.HTTPS_KEY_PATH,
+      generator: process.env.HTTPS_GENERATOR === "mkcert"
+        ? HttpsGenerator.Mkcert
+        : HttpsGenerator.OpenSSL,
+    })
+  : undefined
+
+const app = new Application({
+  port: 5711,
+  https,
+})
+```
+
+## Full bootstrap
+
+```typescript
+import "reflect-metadata"
+import { ThreadInterface } from "raiton/types"
+import { Application } from "raiton/core"
+import { RuntimeType, Security } from "raiton/framework"
+import { defineHttps } from "raiton/framework"
+
+export default async (thread: ThreadInterface) => {
+  const app = new Application({
+    port: 5711,
+    hostname: "0.0.0.0",
+    prefix: "/api",
+    https: [
+      defineHttps(),
+      { environment: 'lan', autoGenerate: true },
+    ],
+  })
+
+  app.register(Security.cors({ origin: "*" }))
+
+  return await thread.setup({
+    application: app,
+    runtime: RuntimeType.Bun
+  }).run()
+}
+```
+
+At startup, the logs show:
+
+```
+[info] Local access: https://localhost:5711/api
+[info] LAN access: https://192.168.1.42:5711/api
+[info] HTTPS: enabled (lan)
+```
+
+## HTTP/2 on Bun 1.5
+
+HTTP/2 is opt-in and disabled by default. It requires Bun >= 1.5 and TLS with a
+non-empty certificate and key; otherwise configuration validation or startup
+fails before listening with `HTTP2_TLS_REQUIRED`.
+
+```typescript
+export default {
+  rootDir: "./source",
+  http2: true,
+  https: {
+    enabled: true,
+    certificate: {
+      cert: process.env.TLS_CERT!,
+      key: process.env.TLS_KEY!,
+      ca: [],                 // explicit empty CA list preserved on Bun 1.5
+      requestCert: false,     // mTLS requestCert supported
+    },
+  },
+}
+```
+
+- The same routes, validation and contracts are served over HTTP/2 and
+  negotiated HTTP/1.1.
+- Bun 1.5 does **not** support WebSockets, server push or trailers over
+  HTTP/2. When socket artifacts are mounted, Raiton logs a startup warning and
+  refuses WebSocket upgrades with `426 WEBSOCKET_HTTP2_UNSUPPORTED`.
+- `http2: true` on Node.js or Deno throws `HTTP2_UNSUPPORTED_RUNTIME`; there is
+  no silent fallback to HTTP/1.1.
+- Bun backend Raiton passes `ca: []`, `requestCert` and `passphrase` to
+  `Bun.serve({tls})`.
+- `raiton doctor --json` reports `BUN_HTTP2` and `runtime.http2`.
+
+## Bun / Node compatibility
+
+HTTPS support works with both main runtimes:
+
+- **Bun** — uses `Bun.serve({ tls: { cert, key } })`
+- **Node** — uses `https.createServer({ cert, key })`
+
+```typescript
+// Bun
+return await thread.setup({ application: app, runtime: RuntimeType.Bun }).run()
+
+// Node
+return await thread.setup({ application: app, runtime: RuntimeType.Node }).run()
+```
+
+## API reference
+
+### `defineHttps(options?)`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `environment` | `HttpsEnvironment` | `localhost` | `localhost`, `lan`, or `production` |
+| `generator` | `HttpsGenerator` | `openssl` | `openssl`, `mkcert`, or `none` |
+| `autoGenerate` | `boolean` | `true` | Generate certificates automatically |
+| `cert` | `string` | — | PEM content of the certificate |
+| `key` | `string` | — | PEM content of the private key |
+| `ca` | `string` | — | PEM content of the CA certificate |
+| `certPath` | `string` | — | Path to the certificate file |
+| `keyPath` | `string` | — | Path to the key file |
+| `caPath` | `string` | — | Path to the CA file |
+| `certDir` | `string` | `.raiton/certs/` | Folder where generated certificates are stored |
+| `port` | `number` | — | HTTPS port (optional) |
+
+### `mergeHttps(...configs)`
+
+Merges several `HttpsConfigInterface` from left to right. The last defined value wins.
+
+### `resolveHttpsConfig(input)`
+
+Resolves `HttpsConfigInterface | HttpsConfigInterface[]` into a single config. Useful for normalizing the `https` field of the application.
+
+## Why use it
+
+- secure client-server exchanges
+- follow best practices even in development
+- test over HTTPS locally before deploying to production
+- LAN access to test on physical devices
+- mkcert for trusted certificates without warnings
+
+## Advantages
+
+- a single line to enable in dev (`defineHttps()`)
+- configuration merging via an array
+- choice between openssl and mkcert
+- auto-generation can be disabled
+- compatible with Bun and Node
+- granular: the configuration can vary by environment
+
+## Drawbacks
+
+- `openssl` or `mkcert` must be installed for automatic generation
+- in production, certificates must be provided explicitly
+- self-signed certificates (openssl) trigger a browser warning
+- mkcert requires `mkcert -install` to install the local CA
+
+---
+
+[← security](security.md) | [openapi →](openapi/README.md)
+
+
+<!-- user-guide/sockets.md -->
+
+# Sockets
+
+> **Navigation:** [← openapi](openapi/README.md) | [tutorial →](tutorial.md)
+
+Sockets are used to create real-time exchanges.
+
+## Example
+
+```typescript
+import { Socket, OnSocketConnect, OnSocketMessage } from "raiton/framework"
+
+@Socket("/chat")
+export class ChatSocket {
+  @OnSocketConnect()
+  connect() {
+    return { connected: true }
+  }
+
+  @OnSocketMessage("message")
+  message(payload: any) {
+    return { ok: true, payload }
+  }
+}
+```
+
+## Why use it
+
+- real-time notifications
+- chat
+- instant synchronization
+
+## How to use it
+
+- declare a socket class
+- add handlers with `@OnSocketConnect()` and `@OnSocketMessage()`
+
+## Advantages
+
+- natural integration with the Bun runtime
+- simple declaration API
+
+## Backpressure
+
+Each WebSocket connection has a bounded message queue managed by
+`SocketBackpressureManager`. Messages are processed sequentially per socket.
+When the queue reaches `highWaterMark` or `maxBytes`, the runtime calls
+`pause()` and stops reading until the queue drains below half the threshold,
+then calls `resume()`. Binary and large payloads are accounted for, errors are
+reported through `error(error, ws)` and queues are released on close or
+disconnect.
+
+```typescript
+export default {
+  rootDir: "./source",
+  websocket: {
+    backpressure: {enabled: true, highWaterMark: 64, maxBytes: 1_048_576},
+  },
+}
+```
+
+Set `websocket.backpressure: false` to disable bounded queues. The safe default
+is an enabled bounded queue (`highWaterMark: 64`); no allocator or timer runs
+when no socket is active.
+
+## Limitations
+
+- more limited support than HTTP
+- depends on the chosen runtime
+- Bun 1.5 does not support WebSockets over HTTP/2 (`http2: true` refuses
+  upgrades with `426 WEBSOCKET_HTTP2_UNSUPPORTED`)
+
+---
+
+[← openapi](openapi/README.md) | [tutorial →](tutorial.md)
+
+
+<!-- user-guide/security.md -->
+
+# Security
+
+> **Navigation:** [← body-parser](body-parser.md) | [csrf →](csrf.md)
+
+Security plugins are used to protect a publicly exposed API.
+
+## Available building blocks
+
+- `Security.headers()`
+- `Security.cors()`
+- `Security.csrf()` — [Full documentation](csrf.md)
+- `Security.rateLimit()`
+- `Security.bodyLimit()`
+- `Security.methodGuard()`
+- Passport authentication, sessions and roles/scopes — [Recipe](recipes/authentication.md)
+
+Authentication remains opt-in: `auth.enabled` installs the strategies, the
+guards, the sessions and the OpenAPI schemas. A route without an `@Authenticate`
+decorator is never protected implicitly.
+
+## Example
+
+```typescript
+app.register({
+  plugins: [
+    Security.headers(),
+    Security.cors({ origin: "*" }),
+    Security.csrf({ mode: CSRFModeEnum.DOUBLE_SUBMIT, secret: process.env.CSRF_SECRET }),
+    Security.rateLimit({ max: 100, windowMs: 60000 }),
+    Security.bodyLimit(1_000_000)
+  ]
+})
+```
+
+## Why use it
+
+- reduce abuse
+- control allowed origins
+- limit payload sizes
+- protect against CSRF attacks (Cross-Site Request Forgery)
+
+## Advantages
+
+- easy to enable
+- covers several baseline protections
+- CSRF supports stateless (double-submit) and stateful (synchronizer) modes
+- automatic detection of mobile/desktop clients
+
+## Code generation guard (Bun 1.5)
+
+`security.disallowCodeGeneration` blocks `eval`/`new Function` (and string
+timers in strict mode) with `EvalError` / code `CODE_GENERATION_DISALLOWED`
+and remediation guidance. It is disabled by default and can be enabled in
+configuration or via `--disallow-code-generation-from-strings[=strict]` on
+`raiton build --compile` and `raiton start`.
+
+```typescript
+export default {
+  rootDir: "./source",
+  security: {disallowCodeGeneration: "strict"},
+}
+```
+
+Audit dependencies (for example `class-validator`) before enabling `strict` in
+production. AOT builds pass the same flag to `bun build --compile`.
+
+## Bun 1.5 recommendation
+
+Bun >= 1.5 includes security fixes for exposed servers. `raiton doctor --json`
+reports `BUN_SECURITY_RECOMMENDATION` and warns when an older Bun is used.
+Never log secrets, tokens, TLS keys or proxy credentials; Raiton diagnostics
+redact URLs and environment values.
+
+`Bun.ModuleGraph` is experimental and **not** a security sandbox; Raiton only
+uses it in the isolated `scripts/poc-module-graph.ts` POC.
+
+## Limitations
+
+- `rateLimit()` is in-memory, so not distributed
+- `cors()` must be configured for the real context
+- `csrf()` requires client-side configuration for browsers
+
+---
+
+[← body-parser](body-parser.md) | [csrf →](csrf.md)
+
 
 <!-- user-guide/api/routes.md -->
 
@@ -1644,6 +2698,23 @@ the effective root, like the other Raiton generators.
 The generated Drizzle provider targets Bun (`bun:sql`). For Node.js, replace the
 driver with `drizzle-orm/node-postgres` or another driver while keeping the
 `drizzle` token.
+
+### Drizzle and Bun 1.5
+
+The generated Drizzle Bun provider is compatible with Bun 1.5 and includes:
+
+- explicit `DATABASE_URL` validation with a readable error when missing;
+- a readable `Bun SQL client` configuration error and a `ping()` connection
+  probe with a clear message on failure;
+- singleton reuse across HMR reloads and `onUnmount()` closing the pool;
+- optional `transform: SQL.camel` column mapping (commented example in the
+  provider);
+- documented Bun 1.5 SQL features: `COPY ... FROM STDIN` streams, JS arrays and
+  `sql.json(value)`, `result.columns` metadata and cancelling long queries via
+  `query.cancel()`.
+
+The generated `DrizzleService` exposes the database, `ping()` and transaction
+helper; other ORM templates are unchanged.
 
 ## Using the kit
 
@@ -2495,6 +3566,33 @@ The path is relative to the application prefix.
 - Incoming spans use `traceparent` when it is provided.
 - Outgoing calls must use `tracedFetch` (exported by `raiton/framework`) to share the trace.
 - OTLP/HTTP JSON export to `RAITON_OTEL_ENDPOINT`.
+
+## Outbound HTTP sessions (Bun 1.5)
+
+`tracedFetch`, JWT JWKS fetching and OAuth2 token/profile requests use the
+configured outbound HTTP session. `Bun.FetchSession` is created lazily on the
+first request, shared per configuration, and disposed on shutdown and HMR
+reload.
+
+```typescript
+export default {
+  rootDir: "./source",
+  http: {
+    session: {
+      proxy: "http://proxy:8080", // or false; ALL_PROXY/HTTP(S)_PROXY used otherwise
+      tls: {ca: ["-----BEGIN CERTIFICATE-----..."], rejectUnauthorized: true},
+      keepAlive: {enabled: true, idleTimeout: 30, maxIdleSockets: 8},
+      unix: "/tmp/service.sock",
+    },
+  },
+}
+```
+
+`NO_PROXY`/`no_proxy` entries support wildcards (`*.example.com`), CIDR
+(`10.0.0.0/8`), `host:port` and `*`; `proxy: false` forces a direct connection.
+On Node.js/Deno, plain requests fall back to global `fetch()` while custom
+proxy/TLS/Unix configurations fail explicitly with
+`HTTP_SESSION_UNSUPPORTED_RUNTIME` (never silently ignored).
 
 ## Errors
 
@@ -4194,9 +5292,52 @@ This layering keeps the application readable as the number of routes grows.
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.21.3-beta.47"
+    "version": "6.22.0-beta.48"
   },
   "runtime": "unknown",
+  "runtimeCapabilities": {
+    "name": "bun",
+    "version": "1.5.0",
+    "bun15": true,
+    "supported": true,
+    "tools": {
+      "check": true,
+      "lint": true,
+      "fmt": true,
+      "compile": true,
+      "test": true,
+      "bundle": true
+    },
+    "apis": {
+      "http2": true,
+      "fetchSession": true,
+      "archive": true,
+      "sql": true,
+      "redis": true,
+      "diff": true,
+      "allKeyed": true,
+      "importMetaGlob": true,
+      "moduleGraph": true,
+      "glob": true,
+      "streamingWrite": true,
+      "reusePort": true,
+      "compressionStream": true,
+      "cron": true,
+      "image": true,
+      "s3": true,
+      "fetchUnixSockets": true,
+      "http2WebSockets": false,
+      "tls": true
+    },
+    "limitations": [
+      "HTTP/2 on Bun 1.5 does not support WebSockets, server push or trailers."
+    ],
+    "build": {
+      "backend": "esbuild",
+      "aot": false,
+      "trim": false
+    }
+  },
   "project": {
     "rootDir": ".",
     "entry": "main.ts"
@@ -4228,7 +5369,14 @@ This layering keeps the application readable as the number of routes grows.
     "agents": "object",
     "vault": "object",
     "pqc": "object",
-    "kits": "object"
+    "kits": "object",
+    "http2": "boolean",
+    "reusePort": "boolean",
+    "compression": "object",
+    "artifacts": "object",
+    "build": "object",
+    "security": "object",
+    "websocket": "object"
   },
   "env": [
     "AMQP_URL",
@@ -4298,6 +5446,7 @@ This layering keeps the application readable as the number of routes grows.
     "NODE_TEST_WORKER_ID",
     "NODE_UNIQUE_ID",
     "NO_COLOR",
+    "NO_PROXY",
     "NO_UPDATE_NOTIFIER",
     "OSTYPE",
     "PATH",
@@ -4309,6 +5458,7 @@ This layering keeps the application readable as the number of routes grows.
     "PRETTIER_FALLBACK_RESOLVE",
     "RAITON_ACCESS_LOG",
     "RAITON_AMQP_URL",
+    "RAITON_BENCH_AOT_FULL",
     "RAITON_CACHE_DIR",
     "RAITON_CHANNEL",
     "RAITON_DEBUG",
@@ -4352,7 +5502,8 @@ This layering keeps the application readable as the number of routes grows.
     "VISUAL",
     "WT_SESSION",
     "XDG_CACHE_HOME",
-    "XDG_RUNTIME_DIR"
+    "XDG_RUNTIME_DIR",
+    "ZIP_PASSWORD"
   ],
   "mcp": [],
   "events": {

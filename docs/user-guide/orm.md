@@ -99,6 +99,23 @@ The generated Drizzle provider targets Bun (`bun:sql`). For Node.js, replace the
 driver with `drizzle-orm/node-postgres` or another driver while keeping the
 `drizzle` token.
 
+### Drizzle and Bun 1.5
+
+The generated Drizzle Bun provider is compatible with Bun 1.5 and includes:
+
+- explicit `DATABASE_URL` validation with a readable error when missing;
+- a readable `Bun SQL client` configuration error and a `ping()` connection
+  probe with a clear message on failure;
+- singleton reuse across HMR reloads and `onUnmount()` closing the pool;
+- optional `transform: SQL.camel` column mapping (commented example in the
+  provider);
+- documented Bun 1.5 SQL features: `COPY ... FROM STDIN` streams, JS arrays and
+  `sql.json(value)`, `result.columns` metadata and cancelling long queries via
+  `query.cancel()`.
+
+The generated `DrizzleService` exposes the database, `ping()` and transaction
+helper; other ORM templates are unchanged.
+
 ## Using the kit
 
 Each kit exposes three building blocks:

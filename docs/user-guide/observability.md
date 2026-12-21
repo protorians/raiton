@@ -50,6 +50,33 @@ The path is relative to the application prefix.
 - Outgoing calls must use `tracedFetch` (exported by `raiton/framework`) to share the trace.
 - OTLP/HTTP JSON export to `RAITON_OTEL_ENDPOINT`.
 
+## Outbound HTTP sessions (Bun 1.5)
+
+`tracedFetch`, JWT JWKS fetching and OAuth2 token/profile requests use the
+configured outbound HTTP session. `Bun.FetchSession` is created lazily on the
+first request, shared per configuration, and disposed on shutdown and HMR
+reload.
+
+```typescript
+export default {
+  rootDir: "./source",
+  http: {
+    session: {
+      proxy: "http://proxy:8080", // or false; ALL_PROXY/HTTP(S)_PROXY used otherwise
+      tls: {ca: ["-----BEGIN CERTIFICATE-----..."], rejectUnauthorized: true},
+      keepAlive: {enabled: true, idleTimeout: 30, maxIdleSockets: 8},
+      unix: "/tmp/service.sock",
+    },
+  },
+}
+```
+
+`NO_PROXY`/`no_proxy` entries support wildcards (`*.example.com`), CIDR
+(`10.0.0.0/8`), `host:port` and `*`; `proxy: false` forces a direct connection.
+On Node.js/Deno, plain requests fall back to global `fetch()` while custom
+proxy/TLS/Unix configurations fail explicitly with
+`HTTP_SESSION_UNSUPPORTED_RUNTIME` (never silently ignored).
+
 ## Errors
 
 All public HTTP errors follow the `code → status → message → docsUrl` catalog. In production, no stack trace is returned.

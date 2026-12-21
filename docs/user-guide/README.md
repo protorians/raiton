@@ -19,6 +19,8 @@ This folder describes how to use Raiton to create an API server.
 | [api/README.md](api/README.md) | Declare routes, parameters and responses |
 | [decorators/README.md](decorators/README.md) | Use controller, parameter, injection and OpenAPI decorators |
 | [runtime.md](runtime.md) | Choose and configure the runtime |
+| [bun-1.5.md](bun-1.5.md) | Bun 1.5 migration, integrated tooling, new APIs, security and benchmarks |
+| [build.md](build.md) | Typecheck preflight, Bun/esbuild backends, AOT compile, archives and library types |
 | [env.md](env.md) | Read environment variables |
 | [encryption.md](encryption.md) | Hash and verify secrets |
 | [injection.md](injection.md) | Inject services and separate business logic |
@@ -80,6 +82,8 @@ This folder describes how to use Raiton to create an API server.
 25. read [tutorial.md](tutorial.md)
 26. read [plugins.md](plugins.md)
 27. read [cli.md](cli.md)
+28. read [build.md](build.md)
+29. read [bun-1.5.md](bun-1.5.md)
 
 ## What this guide covers
 

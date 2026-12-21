@@ -3,9 +3,52 @@
   "generatedAt": "generated",
   "framework": {
     "name": "raiton",
-    "version": "6.21.3-beta.47"
+    "version": "6.22.0-beta.48"
   },
   "runtime": "unknown",
+  "runtimeCapabilities": {
+    "name": "bun",
+    "version": "1.5.0",
+    "bun15": true,
+    "supported": true,
+    "tools": {
+      "check": true,
+      "lint": true,
+      "fmt": true,
+      "compile": true,
+      "test": true,
+      "bundle": true
+    },
+    "apis": {
+      "http2": true,
+      "fetchSession": true,
+      "archive": true,
+      "sql": true,
+      "redis": true,
+      "diff": true,
+      "allKeyed": true,
+      "importMetaGlob": true,
+      "moduleGraph": true,
+      "glob": true,
+      "streamingWrite": true,
+      "reusePort": true,
+      "compressionStream": true,
+      "cron": true,
+      "image": true,
+      "s3": true,
+      "fetchUnixSockets": true,
+      "http2WebSockets": false,
+      "tls": true
+    },
+    "limitations": [
+      "HTTP/2 on Bun 1.5 does not support WebSockets, server push or trailers."
+    ],
+    "build": {
+      "backend": "esbuild",
+      "aot": false,
+      "trim": false
+    }
+  },
   "project": {
     "rootDir": ".",
     "entry": "main.ts"
@@ -37,7 +80,14 @@
     "agents": "object",
     "vault": "object",
     "pqc": "object",
-    "kits": "object"
+    "kits": "object",
+    "http2": "boolean",
+    "reusePort": "boolean",
+    "compression": "object",
+    "artifacts": "object",
+    "build": "object",
+    "security": "object",
+    "websocket": "object"
   },
   "env": [
     "AMQP_URL",
@@ -107,6 +157,7 @@
     "NODE_TEST_WORKER_ID",
     "NODE_UNIQUE_ID",
     "NO_COLOR",
+    "NO_PROXY",
     "NO_UPDATE_NOTIFIER",
     "OSTYPE",
     "PATH",
@@ -118,6 +169,7 @@
     "PRETTIER_FALLBACK_RESOLVE",
     "RAITON_ACCESS_LOG",
     "RAITON_AMQP_URL",
+    "RAITON_BENCH_AOT_FULL",
     "RAITON_CACHE_DIR",
     "RAITON_CHANNEL",
     "RAITON_DEBUG",
@@ -161,7 +213,8 @@
     "VISUAL",
     "WT_SESSION",
     "XDG_CACHE_HOME",
-    "XDG_RUNTIME_DIR"
+    "XDG_RUNTIME_DIR",
+    "ZIP_PASSWORD"
   ],
   "mcp": [],
   "events": {

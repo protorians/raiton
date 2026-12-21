@@ -87,3 +87,15 @@ bun raiton agent inspect support
 ```
 
 Agents, tools and guardrails are exposed in the manifest (`manifest.agents`), which lets AI clients discover them.
+
+## Agent documentation
+
+Generate and verify the repository agent files and references:
+
+```bash
+bun raiton docs agents
+bun raiton docs agents --check
+```
+
+This writes `AGENTS.md`, `CLAUDE.md`, `llms.txt` and `llms-full.txt` at the project root,
+with the manifest, JSON schemas and CLI reference under `docs/generated/`.

@@ -164,7 +164,7 @@ bun raiton artifact --dump --json
 | `mcp list\|inspect\|test` | MCP tools for reading or one-off invocation. |
 | `mcp serve [--stdio\|--http]` | Serves an MCP server over stdio (default) or streamable HTTP. |
 | `mcp conformance` | HTTP + stdio conformance suite. |
-| `docs agents [--check]` | Generates `llms.txt`, `llms-full.txt`, `AGENTS.md`, `CLAUDE.md`, schemas and references. |
+| `docs agents [--check]` | Generates root `AGENTS.md`, `CLAUDE.md`, `llms.txt` and `llms-full.txt`, plus schemas and references under `docs/generated/`. |
 
 > `grafts` has been removed while no stable implementation is available.
 

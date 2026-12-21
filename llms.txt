@@ -6,16 +6,18 @@
 
 ## Start
 
-- [Getting started](user-guide/getting-started.md): create, run and test a project in under five minutes.
-- [Configuration](user-guide/config.md): `raiton.config.ts` is typed and validated before the port opens.
-- [Contracts](user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
-- [MCP](user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
-- [Observability](user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
-- [Events](user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
-- [Authentication](user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
-- [GraphQL](user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
-- [Queues](user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
-- [CQRS](user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
+- [Getting started](docs/user-guide/getting-started.md): create, run and test a project in under five minutes.
+- [Configuration](docs/user-guide/config.md): `raiton.config.ts` is typed and validated before the port opens.
+- [Bun 1.5](docs/user-guide/bun-1.5.md): integrated tooling, HTTP/2, AOT, new APIs, security and benchmarks.
+- [Build and AOT](docs/user-guide/build.md): typecheck preflight, Bun/esbuild backends, archives and library declarations.
+- [Contracts](docs/user-guide/recipes/contracts.md): one schema feeds validation, TypeScript types, OpenAPI and the generated client.
+- [MCP](docs/user-guide/mcp.md): expose tools over HTTP and stdio with safety annotations.
+- [Observability](docs/user-guide/observability.md): correlation ids, Prometheus metrics, OTLP traces and graceful shutdown.
+- [Events](docs/user-guide/events/README.md): typed contracts, subscribers, transports, retries, DLQ, idempotency and outbox.
+- [Authentication](docs/user-guide/recipes/authentication.md): Passport-compatible strategies, sessions, roles/scopes and OpenAPI security.
+- [GraphQL](docs/user-guide/recipes/graphql.md): TypeBox schema, resolvers, limits, introspection, SSE subscriptions and errors.
+- [Queues](docs/user-guide/recipes/queues.md): Bull/BullMQ workers, processors, retries, stalled jobs, CLI and health.
+- [CQRS](docs/user-guide/recipes/cqrs.md): commands, queries, handlers, middleware, idempotency, events and async receipts.
 
 ## Commands
 
@@ -79,15 +81,16 @@
 - `raiton update`: Check GitHub releases, install an update and audit compatibility
 - `raiton update check`: Check GitHub releases for the current channel without installing
 - `raiton update audit`: Run the compatibility audit against the installed version
-- `raiton docs agents`: Generate llms.txt, llms-full.txt, AGENTS.md and CLAUDE.md
+- `raiton docs agents`: Generate root AGENTS.md, CLAUDE.md, llms.txt, llms-full.txt and references
 - `raiton artifact --dump`: Inspect detected artifacts
 - `raiton dev`: Run the application with HMR (NDJSON with --json)
-- `raiton build`: Build the application (NDJSON with --json)
-- `raiton start`: Run the application in production (NDJSON with --json)
+- `raiton check`: Typecheck the project (bun check --no-script or tsc fallback)
+- `raiton build`: Build the application (--backend, --compile, --archive, --dts; NDJSON with --json)
+- `raiton start`: Run the application in production (--check; NDJSON with --json)
 
 ## Project inventory
 
-- Framework: raiton 6.21.3-beta.47
+- Framework: raiton 6.22.0-beta.48
 - Runtime: unknown
 - Manifest schema: 1.0.0
 - Routes: 0

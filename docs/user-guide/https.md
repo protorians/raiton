@@ -267,6 +267,39 @@ At startup, the logs show:
 [info] HTTPS: enabled (lan)
 ```
 
+## HTTP/2 on Bun 1.5
+
+HTTP/2 is opt-in and disabled by default. It requires Bun >= 1.5 and TLS with a
+non-empty certificate and key; otherwise configuration validation or startup
+fails before listening with `HTTP2_TLS_REQUIRED`.
+
+```typescript
+export default {
+  rootDir: "./source",
+  http2: true,
+  https: {
+    enabled: true,
+    certificate: {
+      cert: process.env.TLS_CERT!,
+      key: process.env.TLS_KEY!,
+      ca: [],                 // explicit empty CA list preserved on Bun 1.5
+      requestCert: false,     // mTLS requestCert supported
+    },
+  },
+}
+```
+
+- The same routes, validation and contracts are served over HTTP/2 and
+  negotiated HTTP/1.1.
+- Bun 1.5 does **not** support WebSockets, server push or trailers over
+  HTTP/2. When socket artifacts are mounted, Raiton logs a startup warning and
+  refuses WebSocket upgrades with `426 WEBSOCKET_HTTP2_UNSUPPORTED`.
+- `http2: true` on Node.js or Deno throws `HTTP2_UNSUPPORTED_RUNTIME`; there is
+  no silent fallback to HTTP/1.1.
+- Bun backend Raiton passes `ca: []`, `requestCert` and `passphrase` to
+  `Bun.serve({tls})`.
+- `raiton doctor --json` reports `BUN_HTTP2` and `runtime.http2`.
+
 ## Bun / Node compatibility
 
 HTTPS support works with both main runtimes:

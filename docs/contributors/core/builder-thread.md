@@ -58,13 +58,26 @@ async boot(): Promise<any> {
 
 ### `builder.build(thread)`
 
-Compiles the application with TypeScript:
+Runs the optional typecheck preflight, then compiles with the selected backend
+(`compileWithEsbuild()` by default, `compileWithBun()` for `build.backend: "bun"`,
+or `compileAot()` for `--compile`/`build.aot`), optionally creates an archive
+and validates the bridge output.
 
-```typescript
-execSync(`npx tsc -p tsconfig.json --outDir ${out} --noEmit`)
-```
+### `builder.typecheck(options)`
 
-Note: uses `--noEmit` — the actual compilation is done by the `build` npm script.
+Public preflight used by `raiton check`, `raiton build` and `raiton start
+--check`. Uses `bun check --no-script` on Bun >= 1.5 (with `--aot`, `-i`,
+`--no-follow-imports`, `--explain`) and falls back to the project `tsc` on
+Node.js/Deno. Failures throw stable `TYPECHECK_FAILED` / `TYPECHECK_UNAVAILABLE`
+errors (exit code 4) before output is written or the port opens.
+
+### `builder.compileAot()`
+
+Delegates profile construction, validation, entry generation and compiler
+argument translation to `source/core/aot/index.ts`. The generated
+`.raiton/aot/entry.ts` statically imports the bootstrapper, configuration and
+discovered artifacts, registers the static module registry and delegates to
+`ControllerBuilder.scanStatic()`. See [bun-1.5.md](bun-1.5.md).
 
 ### HMR watcher
 

@@ -39,10 +39,35 @@ export class ChatSocket {
 - natural integration with the Bun runtime
 - simple declaration API
 
+## Backpressure
+
+Each WebSocket connection has a bounded message queue managed by
+`SocketBackpressureManager`. Messages are processed sequentially per socket.
+When the queue reaches `highWaterMark` or `maxBytes`, the runtime calls
+`pause()` and stops reading until the queue drains below half the threshold,
+then calls `resume()`. Binary and large payloads are accounted for, errors are
+reported through `error(error, ws)` and queues are released on close or
+disconnect.
+
+```typescript
+export default {
+  rootDir: "./source",
+  websocket: {
+    backpressure: {enabled: true, highWaterMark: 64, maxBytes: 1_048_576},
+  },
+}
+```
+
+Set `websocket.backpressure: false` to disable bounded queues. The safe default
+is an enabled bounded queue (`highWaterMark: 64`); no allocator or timer runs
+when no socket is active.
+
 ## Limitations
 
 - more limited support than HTTP
 - depends on the chosen runtime
+- Bun 1.5 does not support WebSockets over HTTP/2 (`http2: true` refuses
+  upgrades with `426 WEBSOCKET_HTTP2_UNSUPPORTED`)
 
 ---
 

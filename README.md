@@ -17,9 +17,10 @@ it also provides complete support for **Node.js** and **Deno**.
 - **Powerful CLI**: Project creation, generators, inventory, diagnostics, OpenAPI, typed client, contracts and custom commands versioned in `.raiton/cli/commands`.
 - **Schema-first**: a single TypeBox definition feeds runtime validation, types, OpenAPI and the client.
 - **ORM-ready**: ORM declarable in `raiton.config.ts` and kit generators for Prisma, Drizzle, TypeORM, Kysely and Sequelize, without coupling the framework to an ORM.
-- **AI-friendly**: versioned manifest, `llms.txt`, `AGENTS.md`, MCP over HTTP **and** stdio.
+- **AI-friendly**: versioned manifest, root `llms.txt`, `llms-full.txt`, `AGENTS.md`, `CLAUDE.md`, MCP over HTTP **and** stdio.
 - **Opt-in observability**: correlation, Prometheus metrics, OTLP traces, graceful shutdown.
 - **Opt-in event-driven**: typed contracts, `@EventSubscriber`/`@OnEvent`, in-memory, Redis Streams and RabbitMQ transports, retry/DLQ/idempotency/outbox.
+- **Bun 1.5 ready**: integrated `bun check`/`lint`/`fmt`/`test` tooling, AOT executables, HTTP/2, compression, WebSocket backpressure, `Bun.FetchSession`, `Bun.Archive`, `Bun.diff` and `Promise.allKeyed` with portable fallbacks.
 - **Bolt kernel**: enableable capabilities, adapters, dependencies, health, `*.module.ts` and `module` commands.
 - **AI & agents**: `AiProvider` contracts, `*.agent.ts`, tools, memory, guardrails, usage and `AgentRuntime`.
 - **Vault**: envelope encryption, `@Encrypted()` fields, rotation, signing and crypto-shredding.
@@ -68,8 +69,9 @@ Each feature has a guided walkthrough, a complete example and the CLI commands t
 | Generate database wiring             | [ORM kits](https://protorians.github.io/raiton.docs/en/docs/6.x/orm/)                          |
 | Automate with the CLI                | [CLI reference](https://protorians.github.io/raiton.docs/en/docs/6.x/cli/)                     |
 
-The offline reference lives in [`docs/`](docs/README.md) and remains the source for `llms.txt`,
-`llms-full.txt` and `AGENTS.md`.
+The offline reference lives in [`docs/`](docs/README.md). `raiton docs agents` writes
+`AGENTS.md`, `CLAUDE.md`, `llms.txt` and `llms-full.txt` at the project root, plus schemas
+and references under `docs/generated/`.
 
 ## Installation
 

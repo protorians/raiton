@@ -1,6 +1,7 @@
+<!-- raiton:generated:start -->
 # AGENTS.md — Raiton conventions
 
-This repository uses **Raiton** (raiton 6.21.3-beta.47).
+This repository uses **Raiton** (raiton 6.22.0-beta.48).
 
 ## Official documentation
 
@@ -65,7 +66,8 @@ Use `@Input(CreateUser)` and `@Output(User)`. Invalid input is rejected before t
 - GraphQL introspection and GraphiQL default to development only; mutations are rejected over GET.
 - Queue commands that destroy data require `--yes`; BullMQ and Redis are optional dependencies.
 - A command has exactly one handler; a query has exactly one handler. Domain events remain broadcast through `EventBus`.
-- Do not edit generated files under `docs/generated`; run `raiton docs agents`.
+- Generated agent files live at the project root (`AGENTS.md`, `CLAUDE.md`, `llms.txt`, `llms-full.txt`); do not edit them by hand, run `raiton docs agents`.
+- Generated schemas, CLI reference and manifest live under `docs/generated`; do not edit them by hand.
 - Never overwrite generated files without `--force`; use `--dry-run` first.
 
 ## Routes in this project
@@ -75,3 +77,17 @@ No route is currently mounted.
 ## MCP
 
 No MCP server registered.
+<!-- raiton:generated:end -->
+
+## Contribution language
+
+Always write the following in **English**:
+
+- commit messages, using Conventional Commits (`feat:`, `fix:`, `docs:`,
+  `chore:`, `test:`, `refactor:` with an optional scope such as
+  `feat(controller): ...`);
+- pull request titles and descriptions;
+- CHANGELOG entries and release notes.
+
+Existing French commits in the history stay as they are: do not rewrite or
+translate them unless explicitly asked.

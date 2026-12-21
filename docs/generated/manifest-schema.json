@@ -39,6 +39,78 @@
     "runtime": {
       "type": "string"
     },
+    "runtimeCapabilities": {
+      "additionalProperties": true,
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "bun15",
+        "supported",
+        "tools",
+        "apis",
+        "limitations"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "bun15": {
+          "type": "boolean"
+        },
+        "supported": {
+          "type": "boolean"
+        },
+        "tools": {
+          "type": "object",
+          "patternProperties": {
+            "^(.*)$": {
+              "type": "boolean"
+            }
+          }
+        },
+        "apis": {
+          "type": "object",
+          "patternProperties": {
+            "^(.*)$": {
+              "type": "boolean"
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "build": {
+          "additionalProperties": true,
+          "type": "object",
+          "required": [
+            "backend",
+            "aot",
+            "trim"
+          ],
+          "properties": {
+            "backend": {
+              "type": "string"
+            },
+            "aot": {
+              "type": "boolean"
+            },
+            "trim": {
+              "type": "boolean"
+            },
+            "outfile": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "project": {
       "type": "object",
       "required": [

@@ -22,6 +22,19 @@ bun test
 `--template` accepts `api`, `minimal` and `mcp-agent`. `--dry-run` prints the
 plan without writing, `--offline` and `--no-install` disable installation.
 
+Generated Bun projects include `bunfig.toml`, `@types/bun >= 1.5.0`, and
+`check`/`lint`/`fmt` scripts using `--no-script`:
+
+```bash
+bun run check          # bun check --no-script
+bun run lint           # bun lint --no-script
+bun run fmt            # bun fmt --no-script
+bun raiton build --compile   # opt-in standalone AOT executable
+```
+
+Node.js and Deno templates keep their own tooling and never depend on Bun
+commands. See [bun-1.5.md](bun-1.5.md) and [build.md](build.md).
+
 ## Install in an existing project
 
 ```bash

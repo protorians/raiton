@@ -247,3 +247,68 @@ export default {
 
 Unknown schemes or signature algorithms block startup with the supported list.
 See [pqc.md](pqc.md) for usage, key lifecycle and migration.
+
+## Bun 1.5 options
+
+All new fields are additive, validated and disabled by default. Existing
+configurations without them keep their previous behavior.
+
+```typescript
+export default {
+  rootDir: "./source",
+  http2: false,                 // opt-in Bun HTTP/2, requires https.enabled + certificate
+  reusePort: false,             // never inferred from development: false
+  idleTimeout: 30,              // seconds, integer 0..960
+  compression: {
+    enabled: false,
+    threshold: 1024,            // or minBytes
+    encodings: ["br", "gzip"],  // br|gzip|deflate
+    level: 6,                   // optional 0..11
+  },
+  websocket: {
+    backpressure: {enabled: true, highWaterMark: 64, maxBytes: 1_048_576},
+  },
+  http: {
+    allowedHosts: ["localhost"],
+    session: {
+      proxy: "http://proxy:8080", // or false, or {url, headers, respectNoProxy}
+      tls: {ca: ["..."], rejectUnauthorized: true},
+      keepAlive: {enabled: true, idleTimeout: 30, maxIdleSockets: 8},
+      unix: "/tmp/app.sock",
+    },
+  },
+  security: {
+    disallowCodeGeneration: false, // true | "strict"
+    allowedHosts: ["localhost"],
+  },
+  artifacts: {
+    mode: "scan",                 // "scan" (default) | "glob" | "static"
+  },
+  build: {
+    backend: "esbuild",           // "bun" for Bun.build()
+    aot: false,
+    trim: false,
+    outfile: undefined,
+    outdir: undefined,
+    assets: [],
+    sourcemap: "external",
+    obfuscate: false,
+    allowCodeFromDisk: false,
+    explain: false,
+    noCompileRuntime: false,
+    aotOrder: [],
+    development: false,
+    autoloadBunfig: false,
+    autoloadDotenv: false,
+    disallowCodeGeneration: false,
+    dts: false,
+    library: false,
+    loaders: {".txt": "text"},
+  },
+}
+```
+
+Validation rejects `http2: true` without a non-empty TLS certificate/key,
+out-of-range `idleTimeout`, invalid compression encodings/thresholds/levels,
+invalid loader maps and malformed HTTP session/security/websocket options before
+the port opens. See [bun-1.5.md](bun-1.5.md) and [build.md](build.md).

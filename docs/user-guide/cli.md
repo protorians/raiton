@@ -87,6 +87,11 @@ document on `stdout` (logs on `stderr`) and use stable exit
 codes: `0` success, `1` usage, `2` missing prerequisite, `3` file
 conflict, `4` diagnostic.
 
+`raiton docs agents` generates `AGENTS.md`, `CLAUDE.md`, `llms.txt` and `llms-full.txt`
+at the project root, and the manifest, JSON schemas and CLI reference under
+`docs/generated/`. Use `raiton docs agents --check` in CI to fail with exit code `4`
+when generated files are stale.
+
 ## ORM generators
 
 The CLI generates a persistence kit for common ORMs:
@@ -143,6 +148,48 @@ bun raiton cqrs check --json
 Destructive commands (`remove`, `drain`) require `--yes`. See the recipes
 [authentication](recipes/authentication.md), [graphql](recipes/graphql.md),
 [queues](recipes/queues.md) and [cqrs](recipes/cqrs.md).
+
+## Bun 1.5 tooling and build flags
+
+```bash
+bun check --no-script
+bun check --no-script -i
+bun check --no-script --no-follow-imports
+bun lint --no-script
+bun lint --no-script --type-aware
+bun fmt --no-script --check
+bun test --isolate=modules
+bun test tests --reporter=junit --reporter-outfile=junit.xml
+bun raiton check --json
+bun raiton build --check
+bun raiton build --no-check
+bun raiton build --backend bun
+bun raiton build --compile --trim --outfile ./.raiton/bin/app
+bun raiton build --compile --no-compile-runtime
+bun raiton build --compile --explain=trim
+bun raiton build --compile --disallow-code-generation-from-strings=strict
+bun raiton build --archive zip
+bun raiton build --dts --outdir build/types
+bun raiton build --library --outdir dist
+bun raiton start --check
+```
+
+`raiton check` exposes `--aot`, `--incremental`, `--no-follow-imports`,
+`--explain` and `--json`. `raiton doctor --json` exposes `BUN_VERSION`,
+`BUN_TOOLS`, `BUN_HTTP2`, `BUN_AOT`, `BUN_NATIVE_ADDON`, `BUN_TYPES_VERSION`
+and `BUN_SECURITY_RECOMMENDATION`, plus the additive `runtime.capabilities`
+block. `raiton inspect --json` adds `runtimeCapabilities`. A Bun < 1.5 version
+produces a non-blocking warning; unsupported capabilities use stable error
+codes and exit code `4`.
+
+`docs agents` also writes the generated references `docs/generated/manifest.json`,
+`config-schema.json`, `manifest-schema.json` and `cli/commands.md`. The
+`--no-script` flags avoid recursion when a project declares `check`, `lint` or
+`fmt` scripts with the same names. Bun 1.5 `bun test` options `--changed`,
+`--staged`, `--reporter-junit-suites`, `--cpu-prof`, `--heap-prof` and
+`--files-from` are documented in [bun-1.5.md](bun-1.5.md).
+
+See [build.md](build.md) for AOT, archives and library builds.
 
 ## Useful commands
 

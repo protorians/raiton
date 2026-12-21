@@ -39,6 +39,391 @@
     "verbose": {
       "type": "boolean"
     },
+    "http2": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enable HTTP/2 on Bun (requires TLS)."
+    },
+    "reusePort": {
+      "type": "boolean",
+      "default": false,
+      "description": "Explicitly reuse the listening port."
+    },
+    "idleTimeout": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 960,
+      "description": "Idle timeout in seconds."
+    },
+    "compression": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1024
+        },
+        "encodings": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "br",
+              "gzip",
+              "deflate"
+            ]
+          },
+          "default": [
+            "br",
+            "gzip"
+          ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11
+        },
+        "minBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "enum": [
+            "esbuild",
+            "bun"
+          ],
+          "default": "esbuild"
+        },
+        "aot": {
+          "type": "boolean",
+          "default": false
+        },
+        "trim": {
+          "type": "boolean",
+          "default": false
+        },
+        "outfile": {
+          "type": "string"
+        },
+        "outdir": {
+          "type": "string"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourcemap": {
+          "enum": [
+            "none",
+            "inline",
+            "external",
+            "linked"
+          ]
+        },
+        "obfuscate": {
+          "type": "boolean",
+          "default": false
+        },
+        "allowCodeFromDisk": {
+          "type": "boolean",
+          "default": false
+        },
+        "explain": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "trim",
+                "json",
+                "guards",
+                "allocations"
+              ]
+            }
+          ]
+        },
+        "noCompileRuntime": {
+          "type": "boolean",
+          "default": false
+        },
+        "aotOrder": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "development": {
+          "type": "boolean"
+        },
+        "autoloadBunfig": {
+          "type": "boolean",
+          "default": false
+        },
+        "autoloadDotenv": {
+          "type": "boolean",
+          "default": false
+        },
+        "disallowCodeGeneration": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "strict"
+            }
+          ]
+        },
+        "dts": {
+          "type": "boolean",
+          "default": false
+        },
+        "library": {
+          "type": "boolean",
+          "default": false
+        },
+        "loaders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "cssTarget": {
+          "type": "string"
+        },
+        "keepNames": {
+          "type": "boolean"
+        },
+        "drop": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "legalComments": {
+          "enum": [
+            "none",
+            "inline",
+            "eof",
+            "linked",
+            "external"
+          ]
+        },
+        "jsxRuntime": {
+          "enum": [
+            "automatic",
+            "classic",
+            "preserve"
+          ]
+        },
+        "jsxFactory": {
+          "type": "string"
+        },
+        "jsxFragment": {
+          "type": "string"
+        },
+        "jsxImportSource": {
+          "type": "string"
+        },
+        "lineLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tsconfigRaw": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "preserveSymlinks": {
+          "type": "boolean"
+        },
+        "absPaths": {
+          "type": "boolean"
+        },
+        "inputSourcemaps": {
+          "type": "boolean"
+        },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "external": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "define": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "minify": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "splitting": {
+          "type": "boolean"
+        },
+        "target": {
+          "enum": [
+            "bun",
+            "node"
+          ]
+        },
+        "archive": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "zip",
+                "tar",
+                "tar.gz"
+              ]
+            }
+          ]
+        },
+        "archiveOutfile": {
+          "type": "string"
+        }
+      }
+    },
+    "http": {
+      "type": "object",
+      "properties": {
+        "allowedHosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "proxy": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object"
+                }
+              ]
+            },
+            "tls": {
+              "type": "object"
+            },
+            "keepAlive": {
+              "oneOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "idleTimeout": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "maxIdleSockets": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              ]
+            },
+            "unix": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "disallowCodeGeneration": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "strict"
+            }
+          ],
+          "default": false
+        },
+        "allowedHosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "websocket": {
+      "type": "object",
+      "properties": {
+        "backpressure": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "highWaterMark": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "default": 64
+                },
+                "maxBytes": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
     "orm": {
       "description": "Persistence layer used by the project: an ORM name or detailed options.",
       "oneOf": [
@@ -94,6 +479,15 @@
             "type": "string"
           },
           "uniqueItems": true
+        },
+        "mode": {
+          "enum": [
+            "scan",
+            "glob",
+            "static"
+          ],
+          "default": "scan",
+          "description": "Artifact discovery mode: filesystem scan (default) or deterministic glob registry."
         },
         "bridge": {
           "oneOf": [

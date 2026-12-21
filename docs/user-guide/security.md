@@ -46,6 +46,34 @@ app.register({
 - CSRF supports stateless (double-submit) and stateful (synchronizer) modes
 - automatic detection of mobile/desktop clients
 
+## Code generation guard (Bun 1.5)
+
+`security.disallowCodeGeneration` blocks `eval`/`new Function` (and string
+timers in strict mode) with `EvalError` / code `CODE_GENERATION_DISALLOWED`
+and remediation guidance. It is disabled by default and can be enabled in
+configuration or via `--disallow-code-generation-from-strings[=strict]` on
+`raiton build --compile` and `raiton start`.
+
+```typescript
+export default {
+  rootDir: "./source",
+  security: {disallowCodeGeneration: "strict"},
+}
+```
+
+Audit dependencies (for example `class-validator`) before enabling `strict` in
+production. AOT builds pass the same flag to `bun build --compile`.
+
+## Bun 1.5 recommendation
+
+Bun >= 1.5 includes security fixes for exposed servers. `raiton doctor --json`
+reports `BUN_SECURITY_RECOMMENDATION` and warns when an older Bun is used.
+Never log secrets, tokens, TLS keys or proxy credentials; Raiton diagnostics
+redact URLs and environment values.
+
+`Bun.ModuleGraph` is experimental and **not** a security sandbox; Raiton only
+uses it in the isolated `scripts/poc-module-graph.ts` POC.
+
 ## Limitations
 
 - `rateLimit()` is in-memory, so not distributed

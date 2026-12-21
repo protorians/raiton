@@ -103,6 +103,30 @@ The name passed to `@Plugin({ name })` serves as a unique identity. A plugin tha
 is not reinstalled; the manifest, `raiton artifact` and the debug surfaces
 expose its origin (`scan`, `bridge` or `package`).
 
+## Compression plugin
+
+HTTP response compression is an opt-in plugin (`compressionPlugin()`), installed
+automatically only when `compression.enabled` is true. Disabled, it adds no
+middleware, wrapper or allocation on the request path.
+
+```typescript
+export default {
+  rootDir: "./source",
+  compression: {
+    enabled: true,
+    threshold: 1024,
+    encodings: ["br", "gzip"],
+    level: 6,
+  },
+}
+```
+
+It negotiates `Accept-Encoding` (including `q=0` and wildcard), sets
+`Content-Encoding`/`Vary`, recomputes `Content-Length`, weakens `ETag`, and
+skips empty bodies, `204`/`304`, `HEAD`, SSE, WebSocket upgrades, encoded
+responses, `If-Range` and responses below the threshold. It uses the platform
+`CompressionStream` and works on Bun, Node.js and Deno.
+
 ## Advantages
 
 - reusable
